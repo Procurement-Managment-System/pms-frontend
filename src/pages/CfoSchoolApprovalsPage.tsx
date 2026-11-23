@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuBuilding2, LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuArrowLeft, LuBuilding2, LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -9,9 +9,14 @@ import {
 import { notifyNotificationsChanged } from '../api/activity/notifications.ts';
 import { SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
 
-type Props = { onOpenSchools: () => void; onOpenConfigurations: () => void };
+type Props = {
+  onOpenSchools: () => void;
+  onOpenConfigurations: () => void;
+  onBackToApproval?: () => void;
+  showHeader?: boolean;
+};
 
-export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: Props) {
+export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations, onBackToApproval, showHeader = true }: Props) {
   const api = useApiCollection<AdminConfigurationChange>(
     '/api/configuration/changes/?assigned=true&include_reviewed=true&kind=School',
   );
@@ -64,21 +69,45 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations }: 
   }
   return (
     <DashboardPageLayout
+      showHeader={showHeader}
       eyebrow="Chief Financial Officer / Approvals"
       title="School approvals"
       description="Review schools submitted by the system administrator. Approved schools become available throughout GreenHill."
-      className="cfo-approvals-page"
+      className={`cfo-approvals-page ${showHeader ? '' : '!p-0'}`}
       controls={
-        <button
-          type="button"
-          className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
-          disabled={api.busy || api.loading}
-          onClick={api.reload}
-        >
-          <LuRefreshCw aria-hidden="true" /> Refresh
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {onBackToApproval && (
+            <button
+              type="button"
+              className="secondary-button !inline-flex items-center gap-2"
+              onClick={onBackToApproval}
+            >
+              <LuArrowLeft aria-hidden="true" /> Back to Approval
+            </button>
+          )}
+          <button
+            type="button"
+            className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
+            disabled={api.busy || api.loading}
+            onClick={api.reload}
+          >
+            <LuRefreshCw aria-hidden="true" /> Refresh
+          </button>
+        </div>
       }
     >
+      {!showHeader && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
+            disabled={api.busy || api.loading}
+            onClick={api.reload}
+          >
+            <LuRefreshCw aria-hidden="true" /> Refresh
+          </button>
+        </div>
+      )}
       <div className="cfo-approval-tabs" aria-label="Approval type">
         <button type="button" aria-current="page" className="cfo-approval-tab" onClick={onOpenSchools}>School approvals</button>
         <button type="button" className="cfo-approval-tab" onClick={onOpenConfigurations}>Configuration approvals</button>

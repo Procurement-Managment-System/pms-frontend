@@ -47,8 +47,7 @@ export const navigation: NavigationItem[] = [
 
 export const executiveNavigation: NavigationItem[] = [
   { label: 'Executive Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard },
-  { label: 'Approval queue', icon: LuCircleCheck },
-  { label: 'School approvals', displayLabel: 'School approvals', icon: LuBuilding2 },
+  { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },

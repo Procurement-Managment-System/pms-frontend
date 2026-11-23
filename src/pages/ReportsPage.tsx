@@ -13,6 +13,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import {
+  orderedReportResults,
   reportsApi,
   type ReportHistoryItem,
   type ReportOverview,
@@ -90,6 +91,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [error, setError] = useState('');
   const [reportGenerated, setReportGenerated] = useState('');
 
+  const reportResults = report ? orderedReportResults(report) : [];
   const selected = types.find((item) => item.report_type === selectedType);
   const pageCount = Math.max(1, Math.ceil(historyCount / historyPageSize));
   const activityPoints = overview?.activity_points ?? [];
@@ -326,7 +328,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
             {modal === 'details' && report && <>
               <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format === 'csv' ? 'CSV' : 'PDF'}</button></div>
               {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
-              <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{report.results.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!report.results.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
+              <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{reportResults.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!reportResults.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
             </>}
           </section>
         </div>}
@@ -460,7 +462,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           {modal === 'details' && report && <>
             <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, 'pdf')}>Download PDF</button><button className="report-secondary-button" type="button" onClick={() => void download(report.id, 'excel')}>Download Excel</button></div>
             {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
-            <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{report.results.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!report.results.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
+            <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{reportResults.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!reportResults.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
           </>}
           {modal === 'activity' && <div className="mt-3 max-h-[65vh] divide-y divide-line overflow-auto">{(overview?.recent_activity ?? []).map((item) => <div key={item.id} className="flex gap-3 py-3"><span className="mt-0.5 rounded-full bg-table p-2 text-accent"><LuActivity size={15} /></span><div><strong className="text-sm">{item.details || `${item.action} · ${item.module}`}</strong><p>{item.actor} · {item.module} · {new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(item.created_at))}</p></div></div>)}{!overview?.recent_activity.length && <p className="py-4">No recent activity records.</p>}</div>}
           {modal === 'saved' && <div className="mt-4 rounded-lg border border-dashed border-line bg-surface/40 p-5"><div className="flex items-start gap-3"><LuFileChartColumn className="mt-0.5 shrink-0 text-accent" size={19} /><div><strong className="text-sm">Saved configurations are coming soon</strong><p className="mt-1">You’ll be able to save a report type, its filters, and preferred format for reuse.</p></div></div></div>}
