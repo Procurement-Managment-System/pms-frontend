@@ -115,3 +115,8 @@ The URLs below are frontend paths. A role landing page can also open at `/`. Pub
 - App and test TypeScript passed. Tooling still reports the two pre-existing TS2307 errors for missing Playwright and Vitest modules. Lint reported 163 warnings and zero errors. All 54 Node test files passed. Vitest and Playwright are unavailable in the checkout. No visual checks were performed.
 - Connectivity is 256 EXISTS, 37 MISSING, 95 UNRESOLVED and zero WRONG METHOD in the static table. Backend `dev` at `561d242` already has the Stores and Finance routes wired during this run. Sage integration depends on deployment configuration. Goods returns and Finance purchase-order lookup and analytics remain documented backend requests.
 - T6 is next.
+
+## Dev merge
+
+- merged dev at `719b501b1769e42d9ce9cee9c3afdae313e42dc8` into `feature/frontend-alignment`.
+- Preserved the Finance decisions and T3 access rules. The access matrix records the Board workspace and its backend permissions.
