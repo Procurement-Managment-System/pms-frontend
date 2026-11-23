@@ -25,7 +25,7 @@ export type DepartmentHeadFrameLayout = 'page' | 'full-height' | 'app';
 
 /** The shared app shell around every Department Head page, as for the other roles. */
 const SHELL =
-  'app app-shell operations-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)]';
+  'app app-shell operations-shell reference-sidebar-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)]';
 
 /**
  * The column beside the sidebar carries the Department Head page styles (`outer`), and the

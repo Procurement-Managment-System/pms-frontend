@@ -491,13 +491,6 @@ export const requisitionsApi = {
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
 
-  recordSingleSourcePurchase: (requisition: number, supplier: number, justification: string) =>
-    request<{ id: number; requisition: number; supplier: number; justification: string }>('/api/requisitions/single-source/', {
-      method: 'POST',
-      body: JSON.stringify({ requisition, supplier, justification }),
-    }),
-
-
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/review/${id}/`, { signal }));

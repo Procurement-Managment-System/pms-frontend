@@ -22,7 +22,10 @@ import {
 } from '../../services/profileStore.ts';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
+import {
+  playNotificationSound,
+  prepareNotificationSound,
+} from '../../services/notificationSound.ts';
 import {
   notificationIsEmergencyApproval,
   notificationRelatedConfigurationChangeId,
@@ -38,8 +41,11 @@ import {
   type NotificationRecord,
 } from '../../api/activity/notifications.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
+import { NavigationSearch, type NavigationDestination } from './NavigationSearch.tsx';
 
 interface HeaderProps {
+  referenceNavigation?: boolean;
+  navigationDestinations?: NavigationDestination[];
   onCheckoutCart?: () => void;
   data: DashboardData | null;
   navigate: Navigate;
@@ -63,6 +69,8 @@ export function Header({
   onOpenConfigurationChange,
   action,
   previewAction,
+  referenceNavigation = false,
+  navigationDestinations = [],
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
   const showPersonalSettings = accessProfile.pages.includes('Personal settings');
@@ -95,7 +103,8 @@ export function Header({
       active = false;
     };
   }, [showPersonalSettings]);
-  const hasSavedProfile = showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
+  const hasSavedProfile =
+    showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
   const profileName = hasSavedProfile
     ? getProfileDisplayName(savedProfile)
     : data?.profile.name || 'User';
@@ -162,12 +171,20 @@ export function Header({
         <LuMenu size={22} />
       </button>
 
+      {accessProfile.id === 'general-user' && <div id="requester-header-search" />}
+      {referenceNavigation && accessProfile.id === 'system-admin' && (
+        <NavigationSearch items={navigationDestinations} onNavigate={navigate} />
+      )}
       <div className="top-actions">
-        {accessProfile.capabilities.includes('createRequisition') && <CatalogueCartButton onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))} />}
+        {accessProfile.capabilities.includes('createRequisition') && (
+          <CatalogueCartButton
+            onCheckout={onCheckoutCart ?? (() => navigate('Create Requisition'))}
+          />
+        )}
         {!operational && (
           <>
             {previewAction}
-            {action}
+            {!(referenceNavigation && accessProfile.id === 'system-admin') && action}
           </>
         )}
         {operational && showPersonalSettings && (
@@ -223,7 +240,9 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+          {showPersonalSettings &&
+          savedProfile.photoUrl &&
+          failedPhoto !== savedProfile.photoUrl ? (
             <img
               src={savedProfile.photoUrl}
               alt={profileName}
@@ -259,7 +278,9 @@ export function Header({
           text-white transition-colors duration-300
           bg-brand-400 dark:bg-[#625A83]`}
               >
-                {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+                {showPersonalSettings &&
+                savedProfile.photoUrl &&
+                failedPhoto !== savedProfile.photoUrl ? (
                   <img
                     className="h-full w-full rounded-full object-cover"
                     src={savedProfile.photoUrl}
@@ -298,31 +319,33 @@ export function Header({
             />
 
             {/* Description */}
-            {showPersonalSettings && <>
-            <p
-              className={`mb-4 text-xs leading-5 transition-colors duration-300
+            {showPersonalSettings && (
+              <>
+                <p
+                  className={`mb-4 text-xs leading-5 transition-colors duration-300
         text-muted`}
-            >
-              View your full profile in Settings.
-            </p>
+                >
+                  View your full profile in Settings.
+                </p>
 
-            {/* View profile action */}
-            <button
-              type="button"
-              onClick={() => {
-                setProfileOpen(false);
-                navigate('Personal settings');
-              }}
-              className="flex w-full items-center justify-center gap-2
+                {/* View profile action */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate('Personal settings');
+                  }}
+                  className="flex w-full items-center justify-center gap-2
         rounded-lg bg-brand-400 px-4 py-2.5
         text-sm font-semibold text-white
         transition-colors duration-300 hover:bg-[#766BEF]
         focus:outline-none focus:ring-2 focus:ring-[#B3ADFF]"
-            >
-              View profile
-              <LuArrowRight size={16} />
-            </button>
-            </>}
+                >
+                  View profile
+                  <LuArrowRight size={16} />
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -344,18 +367,20 @@ export function Header({
                 <h2 className="text-lg font-semibold text-content">Notifications</h2>
 
                 <div className="flex items-center gap-1">
-                  {showPersonalSettings && <button
-                    type="button"
-                    aria-label="Notification settings"
-                    title="Personal settings"
-                    className="rounded-full p-2 text-muted transition hover:bg-table hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    onClick={() => {
-                      setNotificationsOpen(false);
-                      navigate('Personal settings');
-                    }}
-                  >
-                    <LuSettings size={19} />
-                  </button>}
+                  {showPersonalSettings && (
+                    <button
+                      type="button"
+                      aria-label="Notification settings"
+                      title="Personal settings"
+                      className="rounded-full p-2 text-muted transition hover:bg-table hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      onClick={() => {
+                        setNotificationsOpen(false);
+                        navigate('Personal settings');
+                      }}
+                    >
+                      <LuSettings size={19} />
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -419,7 +444,11 @@ export function Header({
                       <span className="min-w-0 flex-1 break-words pt-1 text-[13px] leading-5 text-content">
                         <strong className="block text-[14px] font-semibold">{item.title}</strong>
                         <span className="mt-1 block">{item.message}</span>
-                        {notificationIsEmergencyApproval(item) && <span className="mt-2 block"><EmergencyDueChip requiredDate={item.related_due_date} /></span>}
+                        {notificationIsEmergencyApproval(item) && (
+                          <span className="mt-2 block">
+                            <EmergencyDueChip requiredDate={item.related_due_date} />
+                          </span>
+                        )}
                         <small className="mt-1 block text-[11px] text-muted">
                           {formatDateTime(item.created_at)}
                         </small>

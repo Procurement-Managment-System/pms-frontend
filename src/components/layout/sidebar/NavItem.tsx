@@ -37,7 +37,12 @@ export function NavItem({
       <span className={labelClassName} title={labelTitle}>
         {label}
       </span>
-      {count !== undefined && count > 0 && <small className="operational-nav-count">{count}</small>}
+      {count !== undefined && count > 0 && (
+        <>
+          {' '}
+          <small className="operational-nav-count">{count}</small>
+        </>
+      )}
     </button>
   );
 }

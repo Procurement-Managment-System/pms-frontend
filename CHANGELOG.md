@@ -1,0 +1,45 @@
+# Changelog
+
+Project changes are recorded here so dashboard and design-system work stays reviewable.
+
+## 2026-11-23
+
+### Merge resolution
+
+- Reconciled six frontend conflicts when merging the updated `origin/dev`. Preserved the shared reference sidebar, requester page search and single-source purchase workflow while adopting incoming role restrictions, emergency notifications, owner-scoped requisition APIs and nullable budget summaries.
+- Applied personal-settings permissions to the shared account menu so Supplier and Store Manager accounts retain the incoming restrictions and internal accounts honour their actual page grants; added interaction checks for those cases.
+- Validation: production build and eleven focused interaction checks passed. The full Node test run exposed an obsolete Department Head avatar assertion; updated it to verify signed-in identity in the shared account menu. All ten affected dashboard/sidebar integration checks passed on rerun. No conflict markers or unmerged paths remain.
+
+### Requester dashboard and shared navigation
+
+- Rolled the grouped reference sidebar out to every role and page. Consolidated workspace and operations rendering into one implementation and converted the older Department Head purchase-request sidebar into an adapter.
+- Preserved access-filtered destinations, dashboard/overview links, approval badges, Department Head routes, role previews, account identity, appearance, help and sign-out. Kept the top-bar/main-content rollout separate from sidebar adoption.
+- Kept the account panel usable beyond the collapsed icon rail and retained approval-count badges. Verified all-role destination coverage, sidebar routing/group behavior, account actions and requester search with 33 navigation/dashboard checks and eight interaction checks. Production build passed; live browser visual review remains pending.
+- Grouped the admin reference sidebar into Organisation & users, Procurement, System, Reports & support, and My requests. One category opens at a time, active pages open their category automatically, and Dashboard stays directly accessible.
+- Verified the grouped sidebar with three interaction checks and a successful production build.
+- Admin navigation pilot: reused the requester sidebar and top-bar presentation through a shared reference-navigation stylesheet. Admin Dashboard sections stay visible, with working page search and an account/appearance menu.
+- Aligned admin main content surfaces, headings, primary action and content edges with the shell; moved New request into the page header. Other admin pages retain their existing navigation presentation pending review.
+- Navigation pilot verification: production build, nine dashboard checks and six requester/navigation interaction checks passed. The interaction checks were rerun serially after parallel execution exceeded the default timeout. Live visual review remains pending.
+- Established the shared design-system entry point, tokenized dashboard contract, DashboardFrame and team usage guide. Admin is the first migration pilot; other role pages remain pending review.
+- Admin pilot: one shared page heading, reference-colored metrics, responsive content-sized panels, shorter configuration wording and shared View all links. Removed the decorative calendar and redundant identity explanation.
+- Corrected the duplicate pending metric: draft configurations now use the existing draft count, while pending review uses its own count.
+- Added project instructions to commit critical work under the user's configured identity and never push.
+- Validation for the design-system pilot: production build passed, nine dashboard checks passed, and fifteen requester/button interaction and accessibility checks passed. Live browser visual comparison remains pending.
+- Softened the Action needed request hover to a pale, theme-aware tint with a neutral border, overriding the legacy gray hover background.
+- Added database-backed DEMO requisitions through the backend seed command for the three existing department-assigned accounts, covering pending, approved, returned, rejected, and draft statuses. No hardcoded frontend data was introduced.
+- Reduced desktop main padding to 24px and aligned the top-bar search with the content edge. Corrected small-screen rule priority so its 16px horizontal padding takes effect.
+- Matched the requester reference proportions, Arial typography, pale page background, original bright status-card colors, and the purple line trend chart.
+- Moved live dashboard search into the top bar; kept one main New request button and a compact four-row request preview.
+- Replaced requester sidebar accordions with always-visible Dashboard, My requests, My drafts, and Help & guidance destinations; added a compact account menu for settings, appearance, and sign-out.
+- Applied requester styles after legacy styles so old role typography and sidebar treatments no longer override the reference.
+- Corrected category summaries to count distinct requests in each category, rather than item quantities. Verified top-bar search, request details, returned-request actions, and create navigation with interaction tests.
+- Validation: production build and nine dashboard checks passed; two requester interaction tests passed. Live browser visual comparison remains unavailable in this session.
+
+- Reworked the general requester dashboard around creating a requisition, tracking submitted requests, and following up on drafts or returned requests.
+- Added live request search, status filtering, and date-range filtering while keeping the existing requisition API as the data source.
+- Kept request activity, most requested items, and category summaries below the primary request workflow.
+- Added reusable dashboard action buttons and semantic metric cards, and standardized requester panel styling.
+- Applied a shared spacing, icon, active-state, and footer rhythm to the workspace and operations sidebars.
+- Added the generated requester dashboard concept to `docs/references/requester-dashboard-concept.svg` as the design reference.
+- Refined the requester page against the reference: removed the duplicate create control, date and status filters, and summary clutter; kept live search, request details, and the last-six-month insight period.
+- Simplified the general-user sidebar links and tightened its utility area to match the reference layout.

@@ -11,6 +11,10 @@ import './styles/operations.css';
 import './styles/overview.css';
 import './styles/lightShell.css';
 import './styles/catalogueActions.css';
+import './styles/sharedSidebar.css';
+import './styles/requesterDashboard.css';
+import './design-system/dashboard.css';
+import './design-system/referenceNavigation.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary fallback={() => <AppErrorFallback />}>

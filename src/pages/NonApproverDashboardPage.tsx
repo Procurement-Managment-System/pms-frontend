@@ -9,8 +9,10 @@ import { DashboardPage, type DashboardPageProps } from './DashboardPage.tsx';
 import { RequesterDashboardPage } from './RequesterDashboardPage.tsx';
 import { SupplierDashboard } from './SupplierDashboard.tsx';
 import { ProcurementOfficerDashboard } from './ProcurementOfficerDashboard.tsx';
+import { DashboardFrame } from '../design-system/layout/index.ts';
+import { dashboardContent } from '../design-system/content.ts';
 
-type Props = Omit<DashboardPageProps, 'procurementView'>;
+type Props = Omit<DashboardPageProps, 'procurementView'> & { onViewRequest?: (id: number) => void };
 
 /** New non-approving roles inherit the same frame until their live content is wired. */
 export function NonApproverDashboardPage(props: Props) {
@@ -18,13 +20,19 @@ export function NonApproverDashboardPage(props: Props) {
   switch (profile.id) {
     case 'system-admin':
       return (
-        <>
+        <DashboardFrame {...dashboardContent.admin} className="admin-dashboard-pilot">
           <DashboardPage {...props} />
           <ConfigurationOverview navigate={props.navigate} />
-        </>
+        </DashboardFrame>
       );
     case 'general-user':
-      return <RequesterDashboardPage navigate={props.navigate} />;
+      return (
+        <RequesterDashboardPage
+          navigate={props.navigate}
+          onViewRequest={props.onViewRequest}
+          profileName={props.data.profile.name}
+        />
+      );
     case 'procurement-officer':
       return <ProcurementOfficerDashboard navigate={props.navigate} />;
     case 'supplier':

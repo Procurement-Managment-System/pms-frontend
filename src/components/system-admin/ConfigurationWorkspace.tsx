@@ -1,5 +1,9 @@
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
-import { CatalogueAvailabilityEditor, CatalogueSchoolTypes, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
+import {
+  CatalogueAvailabilityEditor,
+  CatalogueSchoolTypes,
+  type CatalogueAssignment,
+} from './CatalogueAvailabilityEditor.tsx';
 import {
   createContext,
   Fragment,
@@ -154,7 +158,8 @@ export function ConfigurationProvider({
       }
     };
     window.addEventListener('greenhill:records-changed', refreshAfterExternalChange);
-    return () => window.removeEventListener('greenhill:records-changed', refreshAfterExternalChange);
+    return () =>
+      window.removeEventListener('greenhill:records-changed', refreshAfterExternalChange);
   }, [enabled, reload]);
   async function mutate(action: () => Promise<unknown>) {
     if (busy) return false;
@@ -264,29 +269,19 @@ function Surface({
 }
 export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
   const descriptions: Record<string, string> = {
-    organisation:
-      'Map every school, department and cost centre to its funding and accountable role.',
-    policies:
-      'Manage purchase rules, approval workflows, catalogue records and supplier performance.',
-    services: 'Connect SAGE, document standards, notification events and retention policies.',
-    changes: 'Review the reason, scope and impact of every proposed configuration release.',
+    organisation: 'Schools, departments and cost centres.',
+    policies: 'Purchasing rules, workflows and catalogue.',
+    services: 'SAGE, notifications and document standards.',
+    changes: 'Review proposed configuration changes.',
   };
   return (
     <div className="sa-workspace sa-home-grid mt-6">
-      <Surface
-        title="Configuration workspace"
-        note="Follow the setup sequence, or go directly to the control you need."
-        action={
-          <small>
-            {referenceSections.filter((section) => section.id !== 'access').length} connected areas
-          </small>
-        }
-      >
+      <Surface title="Configuration workspace">
         <ConfigurationStatus />
         <div className="sa-area-grid">
           {referenceSections
             .filter((s) => s.id !== 'access')
-            .map((section, index) => {
+            .map((section) => {
               const Icon = icons[section.id];
               return (
                 <button
@@ -294,14 +289,12 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
                   onClick={() => go(section.id, navigate)}
                   className="sa-area-card"
                 >
-                  <span className="sa-area-number">0{index + 1}</span>
                   <span className="sa-symbol">
                     <Icon size={20} />
                   </span>
                   <div>
                     <h3>{section.label}</h3>
                     <p>{descriptions[section.id]}</p>
-                    <small>{section.tabs.slice(0, 3).join(' · ')}</small>
                   </div>
                   <LuArrowUpRight className="sa-area-arrow" />
                 </button>
@@ -342,22 +335,16 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
             </button>
           ))}
         </Surface>
-        <Surface title="One owner for identity">
-          <LuShield className="text-accent" size={24} />
-          <p>
-            PMS defines business rules. Shared authentication supplies the users, roles and
-            permissions eligible to carry them out.
-          </p>
-          <button className="text-button" onClick={() => go('access', navigate)}>
-            View identity references <LuArrowRight />
-          </button>
-        </Surface>
       </aside>
     </div>
   );
 }
 
-export function ConfigurationStats() {
+export function ConfigurationStats({
+  presentation = 'legacy',
+}: {
+  presentation?: 'legacy' | 'reference';
+}) {
   const {
     data: { summary, financial_year },
     loading,
@@ -379,21 +366,21 @@ export function ConfigurationStats() {
       color: 'green',
     },
     {
-      label: 'Pending configurations',
-      value: loading || error ? '—' : summary.pending_review,
+      label: 'Draft configurations',
+      value: loading || error ? '—' : summary.drafts,
       note: 'Proposals awaiting submission',
       icon: LuFileText,
       color: 'yellow',
     },
     {
-      label: 'Independent review',
+      label: 'Pending review',
       value: loading || error ? '—' : summary.pending_review,
       note: 'Proposals queued for review',
       icon: LuShield,
       color: 'lavender',
     },
   ];
-  return <DashboardStats cards={cards} />;
+  return <DashboardStats cards={cards} presentation={presentation} />;
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
@@ -647,7 +634,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             className="sa-button"
             onClick={() => {
               if (!department) {
-                setNotice('Select a school and department in the organisation tree before adding a cost centre.');
+                setNotice(
+                  'Select a school and department in the organisation tree before adding a cost centre.',
+                );
                 return;
               }
               addOrganisationRecord('Cost centres');
@@ -698,7 +687,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               if (!centre.details?.allocation_id) {
-                setNotice('Set a budget allocation for this cost centre before adding a budget line.');
+                setNotice(
+                  'Set a budget allocation for this cost centre before adding a budget line.',
+                );
                 return;
               }
               addOrganisationRecord('Budget lines');
@@ -1100,7 +1091,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       ) : (
         <div className="sa-content-grid">
           <Surface
-            title={tab === 'Performance' ? 'Supplier performance rules' : configurationTabLabel(tab)}
+            title={
+              tab === 'Performance' ? 'Supplier performance rules' : configurationTabLabel(tab)
+            }
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
@@ -1130,7 +1123,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               </div>
             )}
             <div className="sa-toolbar">
-              <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder={`Search ${tab.toLowerCase()}…`} aria-label={`Search ${tab}`} /></div>
+              <div className="min-w-0">
+                <SearchInput
+                  value={search}
+                  onValueChange={setSearch}
+                  placeholder={`Search ${tab.toLowerCase()}…`}
+                  aria-label={`Search ${tab}`}
+                />
+              </div>
               <SearchableSelect
                 aria-label="Filter configuration status"
                 value={status}
@@ -1175,7 +1175,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <div className="sa-budget" key={r.id}>
                     <div>
                       <b>{r.name}</b>
-                      <small>{formatMoney((r.budget || 0) - (r.reserved || 0) - (r.spent || 0))}</small>
+                      <small>
+                        {formatMoney((r.budget || 0) - (r.reserved || 0) - (r.spent || 0))}
+                      </small>
                     </div>
                     <progress max={r.budget || 1} value={(r.spent || 0) + (r.reserved || 0)} />
                   </div>
@@ -1241,12 +1243,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               closeEditor();
-              setNotice(data.approval_required_tabs?.includes(tab) ? 'Sent for approval.' : 'Changes saved.');
+              setNotice(
+                data.approval_required_tabs?.includes(tab)
+                  ? 'Sent for approval.'
+                  : 'Changes saved.',
+              );
             }}
           >
             <div className="sa-section-heading">
               <div>
-                <small className="sa-eyebrow">{data.approval_required_tabs?.includes(tab) ? 'Proposed change' : 'Rule details'}</small>
+                <small className="sa-eyebrow">
+                  {data.approval_required_tabs?.includes(tab) ? 'Proposed change' : 'Rule details'}
+                </small>
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
@@ -1259,7 +1267,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <LuX />
               </button>
             </div>
-            <p>{tab} · {data.approval_required_tabs?.includes(tab) ? 'Changes require approval.' : 'Changes apply when saved and are recorded in the audit trail.'}</p>
+            <p>
+              {tab} ·{' '}
+              {data.approval_required_tabs?.includes(tab)
+                ? 'Changes require approval.'
+                : 'Changes apply when saved and are recorded in the audit trail.'}
+            </p>
             <ConfigurationStatus />
             {editorError && (
               <p role="alert" className="sa-callout sa-callout-error">
@@ -1293,7 +1306,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               <label>
                 {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
                 <output className="sa-readonly-value">
-                  {data.approval_required_tabs?.includes(tab) ? 'Awaiting approval' : 'Ready to save'}
+                  {data.approval_required_tabs?.includes(tab)
+                    ? 'Awaiting approval'
+                    : 'Ready to save'}
                 </output>
               </label>
               {editing.code !== undefined && (
@@ -1487,7 +1502,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'} <LuArrowRight />
+                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'}{' '}
+                <LuArrowRight />
               </button>
             </div>
           </form>
@@ -1943,7 +1959,10 @@ function WorkspaceFields({
           {record.kind === 'School' && (
             <label>
               School type
-              <SearchableSelect value={String(details.school_type || '')} onChange={(event) => setDetail('school_type', event.target.value)}>
+              <SearchableSelect
+                value={String(details.school_type || '')}
+                onChange={(event) => setDetail('school_type', event.target.value)}
+              >
                 <option value="">Not set</option>
                 <option value="nursery">Nursery</option>
                 <option value="primary">Primary</option>
@@ -2088,19 +2107,24 @@ function WorkspaceFields({
       )}
       {tab === 'Catalogue & categories' && (
         <>
-        <CatalogueSchoolTypes value={(details.school_types ?? []) as string[]} onChange={(school_types) => setDetail('school_types', school_types)} />
-        <CatalogueAvailabilityEditor value={(details.availability ?? []) as CatalogueAssignment[]}
-          onChange={(availability) => setDetail('availability', availability)} />
-        <label>
-          Category type
-          <SearchableSelect
-            value={String(details.type || 'goods')}
-            onChange={(event) => setDetail('type', event.target.value)}
-          >
-            <option value="goods">Goods</option>
-            <option value="services">Services</option>
-          </SearchableSelect>
-        </label>
+          <CatalogueSchoolTypes
+            value={(details.school_types ?? []) as string[]}
+            onChange={(school_types) => setDetail('school_types', school_types)}
+          />
+          <CatalogueAvailabilityEditor
+            value={(details.availability ?? []) as CatalogueAssignment[]}
+            onChange={(availability) => setDetail('availability', availability)}
+          />
+          <label>
+            Category type
+            <SearchableSelect
+              value={String(details.type || 'goods')}
+              onChange={(event) => setDetail('type', event.target.value)}
+            >
+              <option value="goods">Goods</option>
+              <option value="services">Services</option>
+            </SearchableSelect>
+          </label>
         </>
       )}
       {tab === 'Approval matrix' && (
@@ -2173,7 +2197,11 @@ function WorkspaceFields({
                       )
                     }
                   >
-                    <option value="">{data.approval_levels.length ? 'Select an approval level' : 'No approval levels set up yet'}</option>
+                    <option value="">
+                      {data.approval_levels.length
+                        ? 'Select an approval level'
+                        : 'No approval levels set up yet'}
+                    </option>
                     {data.approval_levels.map((level) => (
                       <option key={level.id} value={level.id}>
                         {level.name} · {level.role}
@@ -2181,7 +2209,10 @@ function WorkspaceFields({
                     ))}
                   </SearchableSelect>
                   {!data.approval_levels.length && (
-                    <small>Create approval levels under Purchase rules → Approval workflow → Approval levels, then return here to build your route.</small>
+                    <small>
+                      Create approval levels under Purchase rules → Approval workflow → Approval
+                      levels, then return here to build your route.
+                    </small>
                   )}
                 </label>
                 <label className="sa-checkbox">
@@ -2321,7 +2352,12 @@ function WorkspaceFields({
           {select('Approval level', 'approval_level_id', data.approval_levels, false)}
           <label>
             When overdue
-            <SearchableSelect value={details.transfer_approval !== false ? 'transfer' : 'notify'} onChange={(event) => setDetail('transfer_approval', event.target.value === 'transfer')}>
+            <SearchableSelect
+              value={details.transfer_approval !== false ? 'transfer' : 'notify'}
+              onChange={(event) =>
+                setDetail('transfer_approval', event.target.value === 'transfer')
+              }
+            >
               <option value="notify">Notify the selected role</option>
               <option value="transfer">Transfer this stage to the selected role</option>
             </SearchableSelect>
@@ -2428,9 +2464,7 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
               <p>
                 {log.actor} · {log.details}
               </p>
-              <small>
-                {formatDateTime(log.date)}
-              </small>
+              <small>{formatDateTime(log.date)}</small>
             </div>
             <Badge>{log.action}</Badge>
           </div>
@@ -2467,12 +2501,24 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
                     </pre>
                   </details>
                 </div>
-                <Badge>{change.status === 'Approved' && !data.approval_required_tabs?.includes(change.tab) ? 'Saved' : change.status}</Badge>
-                {change.status === 'Pending review' && !data.approval_required_tabs?.includes(change.tab) && (
-                  <button className="primary-button" disabled={busy} onClick={() => void mutate(() => adminConfigurationApi.reviewChange(change.id, 'apply'))}>
-                    Apply change
-                  </button>
-                )}
+                <Badge>
+                  {change.status === 'Approved' &&
+                  !data.approval_required_tabs?.includes(change.tab)
+                    ? 'Saved'
+                    : change.status}
+                </Badge>
+                {change.status === 'Pending review' &&
+                  !data.approval_required_tabs?.includes(change.tab) && (
+                    <button
+                      className="primary-button"
+                      disabled={busy}
+                      onClick={() =>
+                        void mutate(() => adminConfigurationApi.reviewChange(change.id, 'apply'))
+                      }
+                    >
+                      Apply change
+                    </button>
+                  )}
                 {change.status === 'Pending review' && change.can_review && (
                   <div className="sa-rail">
                     <label className="sa-field">
@@ -2740,7 +2786,10 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           </label>
           <label>
             Exception authority
-            <SearchableSelect value={authority} onChange={(event) => setAuthority(event.target.value)}>
+            <SearchableSelect
+              value={authority}
+              onChange={(event) => setAuthority(event.target.value)}
+            >
               <option>Budget Holder + Finance → CFO</option>
               <option>Finance → CFO</option>
             </SearchableSelect>
@@ -2960,7 +3009,14 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
               </button>
             }
           >
-            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search templates…" aria-label="Search notification templates" /></div>
+            <div className="min-w-0">
+              <SearchInput
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search templates…"
+                aria-label="Search notification templates"
+              />
+            </div>
             <div className="sa-event-list">
               {templates
                 .filter((template) => template.name.toLowerCase().includes(query.toLowerCase()))
@@ -3017,10 +3073,10 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
             <label className="sa-field">
               Placeholder values (JSON)
               <Textarea
-
                 value={contextText}
                 onChange={(event) => setContextText(event.target.value)}
-                placeholder='{"recipient_name": "Your name"}' />
+                placeholder='{"recipient_name": "Your name"}'
+              />
             </label>
             <button
               className="sa-button mt-4 w-full"
@@ -3163,7 +3219,11 @@ function DocumentTemplates({
         >
           <label>
             Purchase order
-            <SearchableSelect required value={order} onChange={(event) => setOrder(event.target.value)}>
+            <SearchableSelect
+              required
+              value={order}
+              onChange={(event) => setOrder(event.target.value)}
+            >
               <option value="">Select a saved purchase order</option>
               {sources.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -3327,7 +3387,14 @@ function ProcurementSteps({
           }
         >
           <div className="sa-toolbar">
-            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search rules" aria-label="Search purchase rules" /></div>
+            <div className="min-w-0">
+              <SearchInput
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search rules"
+                aria-label="Search purchase rules"
+              />
+            </div>
             <SearchableSelect
               aria-label="Rule status"
               value={status}
@@ -3621,7 +3688,10 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
             </label>
             <label>
               Cost centre allocation
-              <SearchableSelect value={centreId} onChange={(event) => setCentreId(event.target.value)}>
+              <SearchableSelect
+                value={centreId}
+                onChange={(event) => setCentreId(event.target.value)}
+              >
                 <option value="">Use a scenario budget</option>
                 {data.records['Cost centres']
                   .filter(
