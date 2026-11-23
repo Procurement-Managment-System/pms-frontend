@@ -73,3 +73,15 @@ The Stores page shows that goods return notes are unavailable.
 
 - Manual escalation is present in backend `dev` at `02455ea`. The Finance UI for it belongs to the separate job.
 - Finance report overview, Finance purchase order lookup, Goods Return Notes and Store Manager purchase request access remain in that separate job.
+
+### Procurement contract visibility
+
+- Blocked screen: Procurement Contracts shows an availability message.
+- Search done: Checked Django URL registrations and the OpenAPI contract list, detail and resource paths, the contract serializers and permission classes, and the frontend history. The contract list requires contract management, CFO or administrator access under standard RBAC. Supplier awards and linked purchase orders are separate records.
+- Proposed route: A Procurement read-only contract list and detail scoped to awarded purchase requests. Return contract reference, supplier, source request, stage and dates.
+- Expected permission: `CanAccessProcurement` plus contract-level scope agreed with the Contract Officer.
+
+### Procurement budget summary
+
+- Status: Removed an unused caller of `GET /api/procurement/budget-summary/`. The Procurement overview keeps Approved Value Ordered, derived from approved requests and purchase orders.
+- Search done: Checked Django URLs, the OpenAPI budget and dashboard operations, permissions and frontend history. The similar Finance dashboard uses Finance-specific access, and the old Procurement client had no caller.
