@@ -13,6 +13,7 @@
  */
 export const PAGE_PATHS: Record<string, string> = {
   'Approval queue': '/approval-queue',
+  Approval: '/approval',
   'Approve request': '/approve-request',
   'Archive & retention': '/archive-and-retention',
   'Audit trail': '/audit-trail',
