@@ -85,3 +85,10 @@ The Stores page shows that goods return notes are unavailable.
 
 - Status: Removed an unused caller of `GET /api/procurement/budget-summary/`. The Procurement overview keeps Approved Value Ordered, derived from approved requests and purchase orders.
 - Search done: Checked Django URLs, the OpenAPI budget and dashboard operations, permissions and frontend history. The similar Finance dashboard uses Finance-specific access, and the old Procurement client had no caller.
+
+### Supplier invoices and payments
+
+- Blocked screen: Supplier Invoices and Payments shows an availability message.
+- Search done: Checked all Django URLs, the OpenAPI invoice, payment and supplier portal operations, and the invoice permissions, serializers and frontend history. Existing invoice and payment routes use Finance permissions. Suppliers can see their purchase orders, but have no portal invoice or payment resource.
+- Proposed route: `GET /api/suppliers/me/invoices/` with paginated invoice reference, purchase order reference, amount, currency and status. Add a supplier-scoped payment summary when its display rules are agreed.
+- Expected permission: `IsActiveSupplier` with supplier ownership checked on every record.
