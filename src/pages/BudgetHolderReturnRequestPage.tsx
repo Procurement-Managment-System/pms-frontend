@@ -1,284 +1,10 @@
 import { useState } from 'react';
-import { DashboardPanel } from '../components/dashboard/index.ts';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
+import { requestCode } from '../utils/recordCodes.ts';
 import '../styles/budget-holder/return-correction.css';
-import { formatMoney } from '../lib/format/index.ts';
-import { SearchableSelect } from '../design-system/ui/index.ts';
-
-const pendingStatuses = [
-  { label: 'Pending', count: 3, tone: 'pending' },
-  { label: 'In progress', count: 2, tone: 'in-progress' },
-  { label: 'Complete', count: 5, tone: 'complete' },
-] as const;
-const periodBars = [14, 21, 17, 28, 23, 25] as const;
-const workflowTicks = Array.from({ length: 11 }, (_, index) => {
-  const angle = ((-160 + index * 14) * Math.PI) / 180;
-  const innerRadius = 30;
-  const outerRadius = 39;
-  return {
-    x1: 50 + innerRadius * Math.cos(angle),
-    y1: 49 + innerRadius * Math.sin(angle),
-    x2: 50 + outerRadius * Math.cos(angle),
-    y2: 49 + outerRadius * Math.sin(angle),
-    complete: index < 7,
-  };
-});
-function PendingStatusCard() {
-  return (
-    <DashboardPanel
-      title="Pending status"
-      className="return-correction-summary-card"
-    >
-      <div className="return-correction-status-content">
-        <div className="return-correction-status-donut" aria-hidden="true">
-          <span>
-            <strong>61%</strong>
-            <small>complete</small>
-          </span>
-        </div>
-        <ul className="return-correction-status-legend" aria-label="Request status counts">
-          {pendingStatuses.map(({ label, count, tone }) => (
-            <li key={label}>
-              <span className={`return-correction-status-dot is-${tone}`} aria-hidden="true" />
-              <span>{label}</span>
-              <strong>{count}</strong>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </DashboardPanel>
-  );
-}
-
-function CurrentPeriodCard() {
-  return (
-    <DashboardPanel
-      title="Current period"
-      className="return-correction-summary-card"
-    >
-      <div className="return-correction-period-content">
-        <div>
-          <strong className="return-correction-period-name">FY 2026</strong>
-          <span className="return-correction-period-link">View workflow details</span>
-        </div>
-        <div className="return-correction-period-bars" aria-hidden="true">
-          {periodBars.map((height, index) => (
-            <span
-              key={index}
-              className={index === periodBars.length - 1 ? 'is-current' : ''}
-              style={{ height }}
-            />
-          ))}
-        </div>
-      </div>
-    </DashboardPanel>
-  );
-}
-
-function WorkflowProgressCard() {
-  return (
-    <DashboardPanel
-      title="Workflow progress"
-      className="return-correction-summary-card"
-    >
-      <div className="return-correction-workflow-content">
-        <span className="return-correction-workflow-step">Budget availability · current step</span>
-        <svg
-          className="return-correction-workflow-gauge"
-          viewBox="0 0 100 56"
-          role="img"
-          aria-label="Workflow 60 percent complete"
-        >
-          {workflowTicks.map((tick, index) => (
-            <line
-              key={index}
-              x1={tick.x1}
-              y1={tick.y1}
-              x2={tick.x2}
-              y2={tick.y2}
-              className={tick.complete ? 'is-complete' : ''}
-            />
-          ))}
-          <text className="return-correction-workflow-value" x="50" y="43">60%</text>
-          <text className="return-correction-workflow-caption" x="50" y="51">complete</text>
-        </svg>
-        <strong className="return-correction-workflow-state">ACTIVE</strong>
-      </div>
-    </DashboardPanel>
-  );
-}
-
-function WorkflowRelatedItemsCard({ onViewBudget, record }: { onViewBudget: () => void; record: RequisitionRecord }) {
-  return (
-    <DashboardPanel
-      title="Workflow & related items"
-      className="return-correction-workflow-card"
-      action={<span className="return-correction-workflow-badge">IN PROGRESS</span>}
-    >
-      <dl className="return-correction-workflow-details">
-        <div>
-          <dt>Owner</dt>
-          <dd>Grace N.</dd>
-        </div>
-        <div>
-          <dt>Current step</dt>
-          <dd>Return request</dd>
-        </div>
-        <div>
-          <dt>Reference</dt>
-          <dd>{`REQ-${String(record.id).padStart(4, '0')}`} • {record.department_budget?.financial_year?.name || 'Current financial year'}</dd>
-        </div>
-        <div>
-          <dt>Budget status</dt>
-          <dd>
-            <button type="button" onClick={onViewBudget}>
-              See approved budget record
-            </button>
-          </dd>
-        </div>
-        <div>
-          <dt>Next action</dt>
-          <dd>Authorized approval</dd>
-        </div>
-        <div>
-          <dt>Last updated</dt>
-          <dd>Today • sample activity</dd>
-        </div>
-      </dl>
-      <section className="return-correction-audit-trail" aria-labelledby="return-audit-title">
-        <h3 id="return-audit-title">Audit trail</h3>
-        <ul>
-          <li>Request submitted by J. Okello</li>
-          <li>Budget check passed automatically</li>
-        </ul>
-      </section>
-    </DashboardPanel>
-  );
-}
-
-function ReturnWithCommentsSection({
-  reason,
-  onReasonChange,
-  record,
-}: {
-  reason: string;
-  onReasonChange: (value: string) => void;
-  record: RequisitionRecord;
-}) {
-  const [reasonTouched, setReasonTouched] = useState(false);
-  const [attachments, setAttachments] = useState<string[]>([]);
-  const reasonIsInvalid = reason.trim().length < 10;
-
-  return (
-    <DashboardPanel
-      title="Return with comments"
-      className="return-correction-form-card"
-    >
-      <div className="return-correction-form-fields">
-        <label className="return-correction-field" htmlFor="return-request-reference">
-          <span>Request reference</span>
-          <input id="return-request-reference" value={`REQ-${String(record.id).padStart(4, '0')}`} readOnly />
-        </label>
-        <label className="return-correction-field" htmlFor="return-requester-department">
-          <span>Requester / department</span>
-          <input
-            id="return-requester-department"
-            value={`${record.requester_name || 'Requester'} • ${record.department_name || 'Department not set'}`}
-            readOnly
-          />
-        </label>
-        <label className="return-correction-field" htmlFor="return-request-amount">
-          <span>Request amount</span>
-          <input id="return-request-amount" value={record.estimated_total == null ? 'Price pending' : formatMoney(Number(record.estimated_total))} readOnly />
-        </label>
-        <label className="return-correction-field" htmlFor="return-budget-status">
-          <span>Budget status</span>
-          <SearchableSelect id="return-budget-status" defaultValue="available">
-            <option value="available">Approved budget • available</option>
-            <option value="unavailable">Approved budget • unavailable</option>
-          </SearchableSelect>
-        </label>
-        <label className="return-correction-field" htmlFor="return-reason">
-          <span>Reason for return</span>
-          <textarea
-            id="return-reason"
-            rows={1}
-            value={reason}
-            maxLength={1000}
-            required
-            minLength={10}
-            aria-invalid={reasonTouched && reasonIsInvalid}
-            aria-describedby={reasonTouched && reasonIsInvalid ? 'return-reason-error' : undefined}
-            placeholder="Enter decision note"
-            onChange={(event) => onReasonChange(event.target.value)}
-            onBlur={() => setReasonTouched(true)}
-          />
-          {reasonTouched && reasonIsInvalid && (
-            <span className="return-correction-field-error" id="return-reason-error" role="alert">
-              Enter a reason of at least 10 characters to return this request.
-            </span>
-          )}
-        </label>
-      </div>
-      <div className="return-correction-supporting-documents">
-        <span className="return-correction-supporting-title">Supporting documents</span>
-        <div className="return-correction-supporting-actions">
-          <label className="return-correction-attachment-trigger">
-            + Add attachment
-            <input
-              type="file"
-              multiple
-              aria-label="Add supporting attachments"
-              onChange={(event) =>
-                setAttachments(Array.from(event.target.files ?? [], (file) => file.name))
-              }
-            />
-          </label>
-          <span>or</span>
-          <input
-            className="return-correction-record-link"
-            type="url"
-            aria-label="Link a related procurement record"
-            placeholder="Link a related procurement record"
-          />
-        </div>
-        {attachments.length > 0 && (
-          <ul className="return-correction-attachment-list" aria-label="Attached documents">
-            {attachments.map((file) => <li key={file}>{file}</li>)}
-          </ul>
-        )}
-      </div>
-    </DashboardPanel>
-  );
-}
-
-const relatedRecords = [
-  { reference: 'REQ-2418', description: 'Medical supplies • Ward A', status: 'Linked' },
-  { reference: 'BUD-4102', description: 'Clinical supplies budget', status: 'Available' },
-  { reference: 'SUP-028', description: 'Crestline Distributors', status: 'Verified' },
-  { reference: 'POL-04', description: 'Competitive quote policy', status: 'Compliant' },
-] as const;
-
-function RelatedRecordsSection({ requestId }: { requestId: number }) {
-  return (
-    <DashboardPanel
-      title="Related records"
-      className="return-correction-records-card"
-    >
-      <ul className="return-correction-records-grid">
-        {relatedRecords.map(({ reference, description, status }, index) => (
-          <li key={reference}>
-            <strong className="return-correction-record-reference">{index === 0 ? `REQ-${String(requestId).padStart(4, '0')}` : reference}</strong>
-            <span className="return-correction-record-description">{description}</span>
-            <span className={`return-correction-record-status is-${status.toLowerCase()}`}>
-              {status}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </DashboardPanel>
-  );
-}
 
 export function BudgetHolderReturnRequestPage({
   onViewBudget,
@@ -293,23 +19,14 @@ export function BudgetHolderReturnRequestPage({
   record: RequisitionRecord;
   error: string;
 }) {
-  const [reason, setReason] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-
-  async function continueDecision() {
-    if (reason.trim().length < 10) {
-      setFormError('Enter a reason of at least 10 characters before returning this request.');
-      return;
-    }
-    setFormError('');
-    setSubmitting(true);
-    try {
-      await onContinue('return', reason);
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const canReturn = record.status === 'SUBMITTED' && record.can_return === true;
+  const details = [
+    ['Department', record.department_name || 'Unavailable'],
+    ['Requester', record.requester_name || 'Unavailable'],
+    ['Submitted', formatDate(record.submitted_at)],
+    ['Estimated cost', formatMoney(requestAmount(record))],
+  ];
 
   return (
     <section className="budget-holder-dashboard return-correction-page" aria-labelledby="return-correction-title">
@@ -317,28 +34,39 @@ export function BudgetHolderReturnRequestPage({
         <div>
           <p className="bh-breadcrumb">Budget Holder / Return request</p>
           <h1 id="return-correction-title">Return request</h1>
-          <p className="bh-description">Enter comments so the requester can revise and resubmit.</p>
+          <p className="bh-description">Tell the requester what to change before they submit again.</p>
         </div>
       </header>
-      <div className="return-correction-summary-grid">
-        <PendingStatusCard />
-        <CurrentPeriodCard />
-        <WorkflowProgressCard />
-      </div>
       <div className="return-correction-main-grid">
-        <ReturnWithCommentsSection
-          reason={reason}
-          onReasonChange={setReason}
-          record={record}
-        />
-        <WorkflowRelatedItemsCard onViewBudget={onViewBudget} record={record} />
+        <section className="min-w-0 rounded-xl border border-line bg-panel p-4">
+          <h2 className="mt-0 text-sm">{requestCode(record.id)} · {record.title || 'Purchase request'}</h2>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            {details.map(([label, value]) => <div className="min-w-0" key={label}>
+              <dt className="text-muted">{label}</dt>
+              <dd className="m-0 break-words">{value}</dd>
+            </div>)}
+          </dl>
+        </section>
+        <section className="min-w-0 rounded-xl border border-line bg-panel p-4">
+          <h2 className="mt-0 text-sm">Approval stage</h2>
+          <p>{record.current_level_name || 'Unavailable'}</p>
+          <button className="secondary-button" type="button" onClick={onViewBudget}>View budget</button>
+        </section>
       </div>
-      <RelatedRecordsSection requestId={record.id} />
-      {(formError || error) && <p className="text-sm text-rose-700" role="alert">{formError || error}</p>}
-      <footer className="return-correction-actions" aria-label="Return request actions">
+      {error && <p role="alert">{error}</p>}
+      {!canReturn && <p role="status">This purchase request cannot be sent back for changes.</p>}
+      <footer className="return-correction-actions flex-wrap" aria-label="Return request actions">
         <button type="button" className="return-correction-save-button" onClick={onBack}>Back to queue</button>
-        <button type="button" className="return-correction-continue-button" disabled={submitting} onClick={() => void continueDecision()}>{submitting ? 'Saving…' : 'Continue'}</button>
+        {canReturn && <button type="button" className="return-correction-continue-button" onClick={() => setDialogOpen(true)}>Send back for changes</button>}
       </footer>
+      {dialogOpen && canReturn && <FinanceDecisionDialog
+        decision="return"
+        reasonOptions={{ label: 'Reason', minLength: 10, maxLength: 1000, description: 'Explain what the requester needs to correct. Use at least 10 characters.' }}
+        onClose={() => setDialogOpen(false)}
+        onConfirm={async (reason) => {
+          if (!await onContinue('return', reason)) throw new Error('The purchase request could not be returned.');
+        }}
+      />}
     </section>
   );
 }

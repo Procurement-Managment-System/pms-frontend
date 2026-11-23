@@ -189,6 +189,7 @@ export interface RequisitionRecord {
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   available_actions?: string[];
+  approval_stages?: RequisitionApprovalStage[];
   can_reject?: boolean;
   finance_budget_validation?: {
     id: number;
