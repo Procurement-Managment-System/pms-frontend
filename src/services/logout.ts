@@ -33,6 +33,7 @@ export function logout(): Promise<void> {
       window.localStorage.removeItem('gh-profile');
       window.localStorage.removeItem('gh-drafts');
       window.localStorage.removeItem('gh-requisition-drafts');
+      window.localStorage.removeItem('greenhill.technical-specification-delegations');
     } catch {
       // Restricted browser storage must not prevent leaving an ended session.
     }
