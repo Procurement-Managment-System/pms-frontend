@@ -2,6 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script>
+      if (new URLSearchParams(location.search).has('supplierInvitation') ||
+          /^\/(external-approval|committee-evaluation)\/[^/]+\/?$/.test(location.pathname)) {
+        document.querySelector('meta[name="referrer"]').content = 'no-referrer';
+      }
+    </script>
     <link id="app-favicon" rel="icon" type="image/png" href="%BASE_URL%favicon.png?v=2" />
     <script defer src="%BASE_URL%favicon-theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
