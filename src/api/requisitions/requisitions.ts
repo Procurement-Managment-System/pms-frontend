@@ -491,43 +491,12 @@ export const requisitionsApi = {
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
 
-  saveProcurementMethod: async (
-    id: number,
-    values: {
-      procurementRuleId: number;
-      proposedSupplier?: string;
-      estimatedAmount?: string;
-      reasonCategory?: string;
-      justification?: string;
-      evidence?: File | null;
-    },
-    withoutAuth = false,
-  ) => {
-    const formData = new FormData();
-    formData.set('procurement_rule', String(values.procurementRuleId));
-    formData.set('proposed_supplier', values.proposedSupplier ?? '');
-    if (values.estimatedAmount) {
-      formData.set('estimated_procurement_amount', values.estimatedAmount);
-    }
-    formData.set('single_source_reason_category', values.reasonCategory ?? '');
-    formData.set('single_source_justification', values.justification ?? '');
-    if (values.evidence) formData.set('single_source_evidence', values.evidence);
-    const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const record = await apiRequest<RawRequisition>(
-      `/api/requisitions/${id}/procurement-method/`,
-      { method: 'POST', body: formData },
-    );
-    return normalizeRequisition(record);
-  },
+  recordSingleSourcePurchase: (requisition: number, supplier: number, justification: string) =>
+    request<{ id: number; requisition: number; supplier: number; justification: string }>('/api/requisitions/single-source/', {
+      method: 'POST',
+      body: JSON.stringify({ requisition, supplier, justification }),
+    }),
 
-  submitProcurementMethod: async (id: number, withoutAuth = false) => {
-    const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const record = await apiRequest<RawRequisition>(
-      `/api/requisitions/${id}/procurement-method/submit/`,
-      { method: 'POST' },
-    );
-    return normalizeRequisition(record);
-  },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;

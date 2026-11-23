@@ -232,7 +232,6 @@ function SingleSourceWorkspace({
   const [priceCheck, setPriceCheck] = useState('');
   const [neededBy, setNeededBy] = useState('');
   const [contractMonths, setContractMonths] = useState('12');
-  const [priceEvidence, setPriceEvidence] = useState<File | null>(null);
   const [includedDocumentKeys, setIncludedDocumentKeys] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -254,7 +253,7 @@ function SingleSourceWorkspace({
   ];
   const selectedHasEvidence = selectedRecords.some((record) => Boolean(record.single_source_evidence_url)
     || (record.attachments ?? []).some((file) => (includedDocumentKeys[`${record.id}-${file.id}`] ?? true) && /sole|authori[sz]ation|manufacturer/i.test(file.original_name)));
-  const priceEvidenceReady = Boolean(priceEvidence || (selectedRecords.length > 0 && selectedRecords.every((record) => record.single_source_evidence_url)));
+  const priceEvidenceReady = selectedRecords.length > 0 && selectedRecords.every((record) => Boolean(record.single_source_evidence_url) || (record.attachments ?? []).some((file) => includedDocumentKeys[`${record.id}-${file.id}`] ?? true));
   const futureNeededBy = Boolean(neededBy && new Date(`${neededBy}T23:59:59`) > new Date());
   const readiness = [
     ['Requisition linked', selectedRecords.length > 0],
@@ -267,20 +266,7 @@ function SingleSourceWorkspace({
     ['Sole-authorisation letter', reason !== 'only_suitable_supplier' || selectedHasEvidence],
   ] as const;
   const readyCount = readiness.filter(([, ready]) => ready).length;
-  const handleEvidenceFile = (file?: File) => {
-    setPriceEvidence(null);
-    if (!file) return;
-    if (!allowedDocumentExtensions.test(file.name) || (file.type !== '' && !allowedDocumentTypes.includes(file.type))) {
-      setErrors((current) => ({ ...current, evidence: 'Choose a PDF, JPG, JPEG, or PNG file.' }));
-      return;
-    }
-    if (file.size > MAX_DOCUMENT_SIZE) {
-      setErrors((current) => ({ ...current, evidence: 'The file must be 10 MB or smaller.' }));
-      return;
-    }
-    setPriceEvidence(file);
-    setErrors((current) => { const { evidence: _ignored, ...rest } = current; return rest; });
-  };
+
 
   const addRecord = (record: RequisitionRecord) => {
     if (selectedIds.includes(record.id)) return;
@@ -334,7 +320,7 @@ function SingleSourceWorkspace({
     if (complete && priceCheck.trim().length < 10) next.priceCheck = 'Describe how the price was checked.';
     if (complete && !futureNeededBy) next.neededBy = 'Choose a future needed-by date.';
     if (complete && (!Number(contractMonths) || Number(contractMonths) <= 0)) next.contract = 'Enter the contract period.';
-    if (complete && !priceEvidenceReady) next.evidence = 'Attach price-check or supporting evidence before submission.';
+    if (complete && !priceEvidenceReady) next.evidence = 'Include a supporting document already attached to each purchase request.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -342,65 +328,35 @@ function SingleSourceWorkspace({
     `Why this supplier is suitable: ${supplierJustification.trim()}`,
     `Checks for alternatives: ${alternativesChecked.trim()}`,
     `Why open tender is not suitable: ${openTenderReason.trim()}`,
+    `Reason: ${reason}. Quoted price: UGX ${amount}`,
     `Price check: ${priceCheck.trim()}`,
     `Needed by: ${neededBy || 'Not set'}`,
     `Contract period: ${contractMonths || 'Not set'} months`,
     `Supporting documents included: ${selectedRecords.flatMap((record) => (record.attachments ?? []).filter((file) => includedDocumentKeys[`${record.id}-${file.id}`] ?? true).map((file) => file.original_name)).join(', ') || 'None'}`,
   ].join('\n\n');
-  const saveRecords = async (complete: boolean) => {
-    if (!validate(complete)) return false;
-    if (rulesLoading || rulesError) {
-      setStatus(rulesLoading ? 'Procurement rules are still loading.' : `Procurement rules are unavailable: ${rulesError}`);
-      return false;
-    }
-    const resolvedSupplier = selectedSupplier?.name ?? '';
+  const submitPurchase = async () => {
+    if (busy || !validate(true) || !selectedSupplier || rulesLoading || rulesError) return;
+    setBusy(true);
+    const recorded: number[] = [];
     try {
       for (const record of selectedRecords) {
-        const rule = matchingSingleSourceRule(record, rules);
-        if (!rule) throw new Error(`No active single-source rule matches ${requestCode(record.id)}.`);
-        await requisitionsApi.saveProcurementMethod(record.id, {
-          procurementRuleId: rule.id,
-          proposedSupplier: resolvedSupplier,
-          estimatedAmount: amount,
-          reasonCategory: reason,
-          justification: persistedJustification,
-          evidence: priceEvidence,
-        });
+        await requisitionsApi.recordSingleSourcePurchase(record.id, selectedSupplier.id, persistedJustification);
+        recorded.push(record.id);
       }
-      return true;
+      setStatus(`${recorded.map((id) => requestCode(id)).join(', ')} recorded as single-source purchases.`);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'The single-source details could not be saved.');
-      return false;
-    }
-  };
-  const saveDraft = async () => {
-    setBusy(true);
-    try {
-      if (await saveRecords(false)) setStatus(`Draft details saved for ${selectedRecords.map((record) => requestCode(record.id)).join(', ')}.`);
+      const message = error instanceof Error ? error.message : 'The purchase could not be recorded.';
+      setStatus(recorded.length ? `${recorded.map((id) => requestCode(id)).join(', ')} recorded. ${message}` : message);
     } finally {
-      setBusy(false);
-    }
-  };
-  const submitForApproval = async () => {
-    setStatus('');
-    setBusy(true);
-    try {
-      if (!(await saveRecords(true))) return;
-      const submitted: number[] = [];
-      for (const record of selectedRecords) {
-        await requisitionsApi.submitProcurementMethod(record.id);
-        submitted.push(record.id);
+      if (recorded.length) {
+        setSelectedIds((current) => current.filter((id) => !recorded.includes(id)));
+        window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
       }
-      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
-      setStatus(`${submitted.map((id) => requestCode(id)).join(', ')} sent to the configured approval route.`);
-    } catch (error) {
-      setStatus(`${error instanceof Error ? error.message : 'Submission failed.'} Some earlier requisitions may already have been sent; check the sourcing queue.`);
-    } finally {
       setBusy(false);
     }
   };
 
-  return <DashboardPageLayout eyebrow="Sourcing / Single-source / New" title="Record single-source justification" description="The requisition’s title, scope, and items are filled in for you. Record the supplier, justification, price, and dates, then send for approval." controls={<><span className="rounded-full bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700">Method: Single-source</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}>
+  return <DashboardPageLayout eyebrow="Sourcing / Single-source / New" title="Record single-source justification" description="The requisition’s title, scope, and items are filled in for you. Record the supplier, justification, price, and dates, then record the purchase against the approved request." controls={<><span className="rounded-full bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700">Method: Single-source</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.72fr)]">
       <div className="min-w-0 space-y-4">
         <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-requisitions-heading"><h2 id="ss-requisitions-heading" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-content">From the requisition <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">✓ Filled in automatically</span></h2>
@@ -424,11 +380,11 @@ function SingleSourceWorkspace({
         <section className="rounded-xl border border-brand-500 bg-panel p-4" aria-labelledby="ss-price-dates-heading"><h2 id="ss-price-dates-heading" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-content">Price and dates <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700">{readiness[5][1] && readiness[6][1] ? 'Ready' : 'To complete'}</span></h2><div className="mt-3 grid gap-3 sm:grid-cols-2"><div><label htmlFor="ss-amount" className="mb-1 block text-[10px] font-semibold text-content">Price quoted by the supplier (UGX) <span className="text-red-600">*</span></label><input id="ss-amount" className={inputClassName} type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" />{errors.amount && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.amount}</p>}</div><div><label htmlFor="ss-price-check" className="mb-1 block text-[10px] font-semibold text-content">How was the price checked? <span className="text-red-600">*</span></label><input id="ss-price-check" className={inputClassName} value={priceCheck} onChange={(event) => setPriceCheck(event.target.value)} placeholder="e.g. compared with last contract" />{errors.priceCheck && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.priceCheck}</p>}</div><div><label htmlFor="ss-needed-by" className="mb-1 block text-[10px] font-semibold text-content">Needed by <span className="text-red-600">*</span></label><input id="ss-needed-by" className={inputClassName} type="date" value={neededBy} onChange={(event) => setNeededBy(event.target.value)} />{errors.neededBy && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.neededBy}</p>}</div><div><label htmlFor="ss-contract-months" className="mb-1 block text-[10px] font-semibold text-content">Contract period (months) <span className="text-red-600">*</span></label><input id="ss-contract-months" className={inputClassName} type="number" min="1" value={contractMonths} onChange={(event) => setContractMonths(event.target.value)} /><p className="mb-0 mt-1 text-[9px] text-muted">Suggested from the requisition.</p></div></div></section>
 
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="ss-supporting-documents-heading"><h2 id="ss-supporting-documents-heading" className="m-0 text-sm font-bold text-content">Supporting documents</h2><div className="mt-2 divide-y divide-line">{selectedRecords.flatMap((record) => (record.attachments ?? []).map((file) => { const key = `${record.id}-${file.id}`; const included = includedDocumentKeys[key] ?? true; return <label key={key} className="flex cursor-pointer items-center gap-2 py-2 text-[10px]"><input type="checkbox" className="size-4 accent-brand-500" checked={included} onChange={(event) => setIncludedDocumentKeys((current) => ({ ...current, [key]: event.target.checked }))} /><strong className="text-content">{file.original_name}</strong><span className="text-muted">· attached</span></label>; }))}{!selectedRecords.some((record) => record.attachments?.length) && <p className="mb-0 py-2 text-[10px] text-muted">No supporting documents are attached to the selected requisitions yet.</p>}
-            <div className="flex items-center gap-2 py-2 text-[10px]"><input type="checkbox" className="size-4 accent-brand-500" checked={priceEvidenceReady} onChange={(event) => { if (!event.target.checked) setPriceEvidence(null); }} disabled={selectedRecords.length > 0 && selectedRecords.every((record) => Boolean(record.single_source_evidence_url))} /><strong className="text-content">Evidence of price check</strong>{priceEvidenceReady ? <span className="text-muted">· {priceEvidence?.name || 'attached'}</span> : <><span className="text-amber-700">· missing ·</span><label htmlFor="ss-price-evidence" className="cursor-pointer font-semibold text-brand-700 underline">Upload<input id="ss-price-evidence" className="sr-only" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => handleEvidenceFile(event.target.files?.[0])} /></label></>}</div>
+            <p className="text-xs text-muted">{priceEvidenceReady ? 'Supporting documents are included.' : 'Include a supporting document from each purchase request. New uploads are unavailable here.'}</p>
           </div>{errors.evidence && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.evidence}</p>}</section>
 
         {status && <p className="mb-0 rounded-lg bg-surface p-3 text-xs text-content" role="status" aria-live="polite">{status}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted"><strong className="text-amber-700">{8 - readyCount} items left:</strong> {readiness.filter(([, ready]) => !ready).map(([label]) => label.toLowerCase()).join(', ') || 'Ready to continue.'}</p><div className="flex gap-2"><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Cancel</button><button type="button" disabled={busy || !selectedRecords.length || rulesLoading || Boolean(rulesError)} onClick={() => void saveDraft()} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface disabled:opacity-50">Save draft</button><button type="button" disabled={busy || readyCount < 8 || rulesLoading || Boolean(rulesError)} onClick={() => void submitForApproval()} className="rounded-lg bg-brand-500 px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">{busy ? 'Saving…' : 'Continue to approval'}</button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted"><strong className="text-amber-700">{8 - readyCount} items left:</strong> {readiness.filter(([, ready]) => !ready).map(([label]) => label.toLowerCase()).join(', ') || 'Ready to continue.'}</p><div className="flex gap-2"><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Cancel</button><button type="button" disabled={busy || readyCount < 8 || rulesLoading || Boolean(rulesError)} onClick={() => void submitPurchase()} className="rounded-lg bg-brand-500 px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">{busy ? 'Saving…' : 'Record purchase'}</button></div></div>
       </div>
       <aside className="space-y-3 xl:sticky xl:top-5"><section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="ss-readiness-heading"><div className="flex items-center justify-between"><h2 id="ss-readiness-heading" className="m-0 text-sm font-bold text-content">Readiness</h2><span className="text-[10px] font-semibold text-muted">{readyCount}/8</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-brand-500" style={{ width: `${readyCount / 8 * 100}%` }} /></div><ul className="mb-0 mt-3 space-y-2 p-0 text-[10px]">{readiness.map(([label, ready]) => <li key={label} className={`flex gap-2 ${ready ? 'text-emerald-700' : 'text-amber-700'}`}><span>{ready ? '✓' : '○'}</span><span>{label}</span></li>)}</ul></section><section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-xs font-bold text-content">Split-purchase check</h2><p className="mb-0 mt-1 text-[10px] leading-4 text-muted">Check for related purchases in the same category over the last 90 days before submitting.</p></section><section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-xs font-bold text-content">Approval</h2><p className="mb-0 mt-1 text-[10px] leading-4 text-muted">This justification goes to the configured Head of Procurement approval route. After approval, a purchase order can be raised directly.</p></section><section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-xs font-bold text-content">Workflow</h2><ol className="mb-0 mt-3 space-y-2 p-0 text-[10px]"><li className={selectedRecords.length ? 'text-emerald-700' : 'text-muted'}>✓ Requisition approved</li><li className="text-emerald-700">✓ Method assigned: single-source</li><li className="font-semibold text-brand-500">• Record justification</li><li className="text-muted">○ Head of Procurement approves</li><li className="text-muted">○ Purchase order raised</li></ol></section></aside>
     </div>
