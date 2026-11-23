@@ -36,7 +36,13 @@ const isReturned = (record: RequisitionRecord) =>
 const isApproved = (record: RequisitionRecord) =>
   record.status === 'APPROVED' || record.status === 'VERIFIED';
 
-export function CfoApprovalQueuePage({ showHeader = true }: { showHeader?: boolean } = {}) {
+export function CfoApprovalQueuePage({
+  showHeader = true,
+  onBackToApproval,
+}: {
+  showHeader?: boolean;
+  onBackToApproval?: () => void;
+} = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -187,6 +193,16 @@ export function CfoApprovalQueuePage({ showHeader = true }: { showHeader?: boole
     );
   }
 
+  const backButton = onBackToApproval ? (
+    <button
+      type="button"
+      onClick={onBackToApproval}
+      className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:border-accent hover:bg-surface"
+    >
+      <LuArrowLeft size={14} aria-hidden="true" />
+      Back to Approval
+    </button>
+  ) : null;
   const delegateButton = (
     <button
       type="button"
@@ -205,9 +221,19 @@ export function CfoApprovalQueuePage({ showHeader = true }: { showHeader?: boole
       title="Approval queue"
       description="Review requisitions waiting for executive approval. Approve, return with a comment, or reject with a reason."
       className={`cfo-approval-queue ${showHeader ? '' : '!p-0'}`}
-      controls={delegateButton}
+      controls={
+        <div className="flex flex-wrap justify-end gap-2">
+          {backButton}
+          {delegateButton}
+        </div>
+      }
     >
-      {!showHeader && <div className="flex justify-end">{delegateButton}</div>}
+      {!showHeader && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {backButton}
+          {delegateButton}
+        </div>
+      )}
       <BudgetSubmissions />
       {error && (
         <FinanceAlert tone="error">

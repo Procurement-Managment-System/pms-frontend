@@ -60,6 +60,7 @@ import { useLanguagePreference } from '../preferences/useLanguagePreference.ts';
 import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
 import { ExecutiveDashboardPage } from '../../pages/ExecutiveDashboardPage.tsx';
+import { CfoApprovalModulePage } from '../../pages/CfoApprovalModulePage.tsx';
 import { CfoSchoolApprovalsPage } from '../../pages/CfoSchoolApprovalsPage.tsx';
 import { BudgetHolderDepartmentApprovalsPage } from '../../pages/BudgetHolderDepartmentApprovalsPage.tsx';
 import { CfoVerificationReviewsPage } from '../../pages/CfoVerificationReviewsPage.tsx';
@@ -343,6 +344,7 @@ export function AdminApp({
             !(access.id === 'budget-holder' && page === 'Reports') &&
             page !== 'Requests' &&
             !(access.id === 'finance' && page === 'Request review') &&
+            !(access.id === 'cfo' && page === 'Approval') &&
             page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
@@ -596,19 +598,32 @@ export function AdminApp({
             <FinanceCatalogueApprovalsPage />
           ) : access.id === 'budget-holder' && page === 'Department approvals' ? (
             <BudgetHolderDepartmentApprovalsPage hideTitle />
+          ) : access.id === 'cfo' && page === 'Approval' ? (
+            <CfoApprovalModulePage
+              onOpenConfigurations={() => navigate('Configuration approvals')}
+            />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
-            <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+            <CfoSchoolApprovalsPage
+              onOpenSchools={() => navigate('School approvals')}
+              onOpenConfigurations={() => navigate('Configuration approvals')}
+              onBackToApproval={() => navigate('Approval')}
+            />
           ) : access.id === 'cfo' && page === 'Verification reviews' ? (
             <CfoVerificationReviewsPage />
           ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
-            <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+            <CfoConfigurationApprovalsPage
+              focusChangeId={configurationChangeId}
+              onOpenSchools={() => navigate('School approvals')}
+              onOpenConfigurations={() => navigate('Configuration approvals')}
+              onBackToApproval={() => navigate('Approval')}
+            />
           ) : access.id === 'cfo' && page === 'Purchase orders' ? (
             <CfoPurchaseOrdersPage />
           ) : access.id === 'cfo' && page === 'Budget utilization' ? (
             <CfoBudgetOversightPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage
-              onOpenApprovals={() => navigate('Approval queue')}
+              onOpenApprovals={() => navigate(access.id === 'cfo' ? 'Approval' : 'Approval queue')}
               onOpenAuditTrail={() => navigate('Audit trail')}
               onOpenBudget={() => navigate('Budget utilization')}
               onOpenPurchaseOrders={() => navigate('Purchase orders')}
@@ -633,7 +648,7 @@ export function AdminApp({
           ) : access.id === 'budget-holder' && page === 'Audit Trail' ? (
             <FinanceAuditTrailPage audience="Budget Holder" />
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
-            <CfoApprovalQueuePage />
+            <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
             <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
