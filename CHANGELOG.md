@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Requisition width and neutral inputs
+
+- Narrowed the shared requisition page and non-catalogue dialog to a 960px maximum. Reused dashboard spacing tokens: 24px outer padding, 20px card padding and 16px mobile padding, consistently across roles and steps.
+- Removed coloured editable-field and selected request-type fills, retained visible focus/validation borders, and masked browser autofill tint. Only read-only or disabled fields receive neutral grey fill, with light/dark tokens.
+- Updated the team guide and reused the mobile padding token in the migrated dashboard styles without changing their spacing.
+- Marked shared form controls so legacy dark-field and document-upload fills no longer override their appearance. Production build, eighteen form/dropdown interaction checks and whitespace checks passed; live visual comparison remains pending.
+
 ### Create requisition form reference
 
 - Applied the supplied inner-content reference across the shared create/edit form and the non-catalogue dialog. All five steps now use the same compact progress navigation, content-sized card, typography, two-column fields, request-type radios and action footer. The sidebar and top bar are unchanged.

@@ -236,7 +236,7 @@
 }
 @media (max-width: 760px) {
   #root .app.app-shell main:has(> .gh-dashboard-frame) {
-    padding: 16px;
+    padding: var(--dashboard-mobile-page-padding);
   }
 }
 @media (max-width: 380px) {

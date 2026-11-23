@@ -502,6 +502,7 @@ export function NonCatalogueRequestForm({
                       Requisition title <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       value={values.title}
                       onChange={(e) => update('title', e.target.value)}
@@ -513,6 +514,7 @@ export function NonCatalogueRequestForm({
                       School <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       readOnly
                       value={values.campus}
@@ -529,6 +531,7 @@ export function NonCatalogueRequestForm({
                       Department <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       readOnly
                       value={organisation?.department_name || ''}
@@ -541,6 +544,7 @@ export function NonCatalogueRequestForm({
                       Category <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       value={values.category}
                       onChange={(e) => update('category', e.target.value)}
@@ -549,6 +553,7 @@ export function NonCatalogueRequestForm({
                   <label className="purchase-field">
                     <span>Priority</span>
                     <SearchableSelect
+                      data-ds=""
                       value={values.priority}
                       onChange={(e) => update('priority', e.target.value as FormValues['priority'])}
                     >
@@ -559,6 +564,7 @@ export function NonCatalogueRequestForm({
                   <div className="requisition-emergency requisition-field-wide">
                     <label>
                       <input
+                        data-ds=""
                         type="checkbox"
                         checked={values.priority === 'Emergency'}
                         onChange={(e) =>
@@ -598,6 +604,7 @@ export function NonCatalogueRequestForm({
                       Item or service name <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       value={values.itemName}
                       onChange={(e) => update('itemName', e.target.value)}
@@ -609,6 +616,7 @@ export function NonCatalogueRequestForm({
                       Quantity <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       type="number"
                       min="1"
@@ -622,6 +630,7 @@ export function NonCatalogueRequestForm({
                       Custom details / specifications <b>*</b>
                     </span>
                     <textarea
+                      data-ds=""
                       required
                       rows={3}
                       value={values.details}
@@ -634,6 +643,7 @@ export function NonCatalogueRequestForm({
                       Unit of measure <b>*</b>
                     </span>
                     <input
+                      data-ds=""
                       required
                       value={values.unit}
                       onChange={(e) => update('unit', e.target.value)}
@@ -678,6 +688,7 @@ export function NonCatalogueRequestForm({
                     Business need <b>*</b>
                   </span>
                   <textarea
+                    data-ds=""
                     required
                     rows={3}
                     value={values.businessNeed}
@@ -699,6 +710,7 @@ export function NonCatalogueRequestForm({
                     <label className="purchase-field">
                       <span>Send to</span>
                       <input
+                        data-ds=""
                         value={values.sendTo}
                         onChange={(e) => update('sendTo', e.target.value)}
                         placeholder="Select a team or person"
@@ -707,6 +719,7 @@ export function NonCatalogueRequestForm({
                     <label className="purchase-field">
                       <span>Clarification note</span>
                       <textarea
+                        data-ds=""
                         rows={2}
                         value={values.clarification}
                         onChange={(e) => update('clarification', e.target.value)}
@@ -747,6 +760,7 @@ export function NonCatalogueRequestForm({
                 </div>
                 <label className="non-catalogue-delegation-toggle">
                   <input
+                    data-ds=""
                     type="checkbox"
                     checked={values.delegateTechnicalSpecifications}
                     onChange={(e) => {
@@ -766,6 +780,7 @@ export function NonCatalogueRequestForm({
                         Delegate <b>*</b>
                       </span>
                       <SearchableSelect
+                        data-ds=""
                         required
                         value={values.delegate}
                         onChange={(e) => {
@@ -800,6 +815,7 @@ export function NonCatalogueRequestForm({
                         Note to delegate <small>Optional</small>
                       </span>
                       <textarea
+                        data-ds=""
                         rows={2}
                         value={values.delegateNote}
                         onChange={(e) => update('delegateNote', e.target.value)}
@@ -823,6 +839,7 @@ export function NonCatalogueRequestForm({
                   <label className="purchase-field">
                     <span>Cost centre</span>
                     <input
+                      data-ds=""
                       value={values.costCentre}
                       onChange={(e) => update('costCentre', e.target.value)}
                       placeholder="Enter cost centre code or name"
@@ -831,6 +848,7 @@ export function NonCatalogueRequestForm({
                   <label className="purchase-field non-catalogue-field-wide">
                     <span>Required delivery / service date</span>
                     <input
+                      data-ds=""
                       required={values.priority === 'Emergency'}
                       type="date"
                       value={values.requiredBy}
@@ -847,6 +865,7 @@ export function NonCatalogueRequestForm({
                       </small>
                     </span>
                     <input
+                      data-ds=""
                       type="file"
                       multiple
                       accept={
@@ -885,6 +904,7 @@ export function NonCatalogueRequestForm({
                       Comments <small>Optional</small>
                     </span>
                     <textarea
+                      data-ds=""
                       rows={3}
                       maxLength={1000}
                       value={values.comments}

@@ -2361,7 +2361,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(label,div):has(input[placeholder*='search' i]) { border-radius:4px !important; }
 
 /* Shared presentation for visible native document upload controls. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]) {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]) {
   box-sizing:border-box;
   min-width:0;
   min-height:72px;
@@ -2374,7 +2374,7 @@
   font-size:12px;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
   min-height:32px;
   margin:0 10px 0 0;
   padding:0 12px;
@@ -2385,11 +2385,11 @@
   font:500 12px Poppins,Arial,sans-serif;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
   border-color:var(--color-brand-500) !important;
   background:color-mix(in srgb,var(--color-brand-500) 4%,var(--panel)) !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
   outline:2px solid color-mix(in srgb,var(--color-brand-500) 35%,transparent);
   outline-offset:2px;
 }

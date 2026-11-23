@@ -86,6 +86,10 @@
 :root {
   /* Dashboard layout contract: shared across every migrated role. */
   --dashboard-page-padding: 24px;
+  --dashboard-mobile-page-padding: 16px;
+  --requisition-content-max-width: 960px;
+  --form-inactive-background-light: #f3f4f6;
+  --form-inactive-background-dark: #374151;
   --dashboard-section-gap: 20px;
   --dashboard-panel-padding: 20px;
   --dashboard-heading-size: 28px;

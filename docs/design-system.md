@@ -118,6 +118,10 @@ All standard create, draft-edit and returned-request screens use `CreateRequisit
 
 `src/styles/requisitionForm.css` scopes the presentation to `.requisition-workflow` and its dialog. Use `data-theme="light"` or `"dark"` with the corresponding theme class. Keep the form content-sized: a compact horizontal stepper above one bordered card, 20px panel padding, two-column field groups and a single-column layout on narrow screens. Avoid stretching the request-type choices or card to fill the viewport. The form owns one `PageHeader`.
 
+Use `--requisition-content-max-width` (960px) for the page and dialog across roles. Match dashboard padding through `--dashboard-page-padding` (24px), `--dashboard-panel-padding` (20px) and `--dashboard-mobile-page-padding` (16px at 760px and below). Editable inputs, selects and textareas have a neutral, border-only appearance, including autofill and selected request-type cards. Grey fill is reserved for read-only and disabled fields, using the shared light/dark inactive-background tokens. Preserve visible focus and validation borders.
+
+Shared form controls carry `data-ds` so legacy native-field fills do not override them, including file uploads and dropdown search inputs. Retain that marker when extending the form.
+
 Basic information follows the reference: full-width title; School and Department; Category and Priority; a restrained emergency checkbox; Goods/Services radio cards. School and Department remain account-assigned. Show the emergency explanation when needed and preserve its validation. Optional non-catalogue cost-centre details belong in Additional details.
 
 Keep Cancel at the left and Save draft, Back and Next/review/submit at the right. Preserve incomplete-draft saving, step validation, editing from review, error/retry states, owner-scoped requests, selected catalogue/cart data, file limits and uploaded filenames. Technical delegation saves a draft until specifications return; it must not submit to Finance early. Review displays all entered details, including optional dates and attachments.

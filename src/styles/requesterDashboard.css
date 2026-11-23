@@ -544,7 +544,7 @@
 }
 @media (max-width: 760px) {
   #root .app.app-shell[data-role='general-user'] main:has(.requester-dashboard) {
-    padding: 24px 16px;
+    padding: var(--dashboard-page-padding) var(--dashboard-mobile-page-padding);
   }
 
   .requester-top-search {

@@ -287,6 +287,7 @@ export function SearchableSelect({
             <LuSearch aria-hidden="true" size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input
               ref={inputRef}
+              data-ds=""
               type="text"
               role="combobox"
               aria-expanded="true"

@@ -4,6 +4,7 @@ import { fieldClass, labelClass, sectionClass } from '../../config/requisitions/
 export interface FieldControlProps {
   id: string;
   className: string;
+  'data-ds': '';
   'aria-invalid': boolean;
   'aria-describedby'?: string;
 }
@@ -28,6 +29,7 @@ export function FormField({ id, label, error, hint, className, children }: FormF
       {children({
         id,
         className: fieldClass(Boolean(error)),
+        'data-ds': '',
         'aria-invalid': Boolean(error),
         'aria-describedby':
           [hint && `${id}-hint`, error && errorId].filter(Boolean).join(' ') || undefined,

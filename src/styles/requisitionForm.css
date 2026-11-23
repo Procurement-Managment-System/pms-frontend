@@ -16,20 +16,24 @@
   color: var(--content);
 }
 .requisition-workflow[data-theme='light'] {
+  color-scheme: light;
   --panel: white;
   --content: var(--requester-ink);
   --muted: var(--requester-muted);
   --line: var(--requester-line);
   --surface: var(--requester-background);
   --table: var(--requester-background);
+  --form-inactive-background: var(--form-inactive-background-light);
 }
 .requisition-workflow[data-theme='dark'] {
+  color-scheme: dark;
   --panel: var(--gh-dark-card);
   --content: var(--gh-dark-primary);
   --muted: var(--gh-dark-secondary);
   --line: var(--gh-dark-border);
   --surface: var(--gh-dark-topbar);
   --table: var(--gh-dark-topbar);
+  --form-inactive-background: var(--form-inactive-background-dark);
 }
 #root .app.app-shell .create-requisition-workspace {
   display: block;
@@ -38,7 +42,7 @@
 }
 .create-requisition-page {
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--requisition-content-max-width);
   margin-inline: auto;
   min-width: 0;
 }
@@ -222,6 +226,15 @@
   line-height: 1.5;
   outline: none;
 }
+/* Editable controls inherit the neutral card surface; only unavailable fields are filled. */
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  --requisition-field-fill: var(--panel);
+  background: transparent;
+  box-shadow: none;
+  caret-color: var(--content);
+}
 :is(#root, .requisition-dialog-backdrop)
   .requisition-workflow
   :is(
@@ -231,17 +244,28 @@
     .purchase-field textarea
   ):focus-visible {
   border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 15%, transparent);
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
 }
 :is(#root, .requisition-dialog-backdrop)
   .requisition-workflow
-  :is(
-    .requisition-input,
-    .purchase-field input,
-    .purchase-field select,
-    .purchase-field textarea
-  )[readonly] {
-  background: var(--table);
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea):is(
+    [readonly],
+    :disabled,
+    [aria-disabled='true']
+  ) {
+  --requisition-field-fill: var(--form-inactive-background);
+  background: var(--form-inactive-background);
+  opacity: 1;
+  cursor: default;
+}
+/* Mask browser autofill's coloured background without hiding text or keyboard focus. */
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  input:is(:autofill, :-webkit-autofill) {
+  -webkit-box-shadow: 0 0 0 1000px var(--requisition-field-fill, var(--panel)) inset;
+  box-shadow: 0 0 0 1000px var(--requisition-field-fill, var(--panel)) inset;
+  -webkit-text-fill-color: var(--content);
 }
 .requisition-workflow :is(input, textarea)::placeholder {
   color: var(--muted);
@@ -257,9 +281,9 @@
 }
 .requisition-workflow input[type='file']::file-selector-button {
   margin-right: 12px;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 5px;
-  background: var(--table);
+  background: transparent;
   padding: 4px 10px;
   color: var(--content);
 }
@@ -324,7 +348,7 @@
 }
 .requisition-kind-option.is-selected {
   border-color: var(--color-brand-500);
-  background: color-mix(in srgb, var(--color-brand-500) 4%, var(--panel));
+  background: transparent;
 }
 .requisition-kind-option:focus-within {
   outline: 2px solid var(--color-brand-500);
@@ -338,7 +362,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin: 0 20px;
+  margin: 0 var(--dashboard-panel-padding);
   padding: 16px 0;
   border-top: 1px solid var(--line);
 }
@@ -404,13 +428,13 @@
   color: var(--color-success-text);
 }
 .requisition-dialog {
-  width: min(1040px, 100%);
+  width: min(var(--requisition-content-max-width), 100%);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 24px;
+  padding: var(--dashboard-page-padding);
 }
 .requisition-dialog-heading {
   display: flex;
@@ -430,6 +454,10 @@
   border-color: var(--color-brand-500);
 }
 @media (max-width: 760px) {
+  #root .app.app-shell .create-requisition-workspace,
+  .requisition-dialog {
+    padding: var(--dashboard-mobile-page-padding);
+  }
   .requisition-stepper ol {
     flex-wrap: wrap;
     gap: 8px 12px;
@@ -449,17 +477,7 @@
   .requisition-kind-options {
     grid-template-columns: minmax(0, 1fr);
   }
-  .requisition-form-content {
-    padding: 16px;
-  }
-  .requisition-form-actions {
-    margin-inline: 16px;
-  }
   .requisition-dialog {
     max-height: calc(100dvh - 16px);
-    padding: 16px;
-  }
-  #root .app.app-shell .create-requisition-workspace {
-    padding: 16px;
   }
 }
