@@ -2314,7 +2314,7 @@
   box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand-500) 24%,transparent) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
-  font-family:Poppins,Arial,sans-serif !important;
+  font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i] {
   min-width:0;
@@ -2331,7 +2331,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i]::placeholder {
   color:var(--muted);
   opacity:.9;
-  font-family:Poppins,Arial,sans-serif;
+  font-family:Montserrat,Arial,sans-serif;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]) > svg,
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) > svg {
@@ -2348,7 +2348,7 @@
   background-color:var(--panel) !important;
   color:var(--content) !important;
   box-shadow:0 1px 3px color-mix(in srgb,var(--content) 9%,transparent) !important;
-  font-family:Poppins,Arial,sans-serif !important;
+  font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
   border-color:#8a77f8 !important;
@@ -2370,7 +2370,7 @@
   border-radius:6px !important;
   background:var(--panel) !important;
   color:var(--muted) !important;
-  font-family:Poppins,Arial,sans-serif;
+  font-family:Montserrat,Arial,sans-serif;
   font-size:12px;
   cursor:pointer;
 }

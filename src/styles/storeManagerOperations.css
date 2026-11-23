@@ -1,4 +1,4 @@
-.store-operations-workspace { max-width: none !important; padding: 0 !important; color: #172033; font-family: Inter, Arial, sans-serif; }
+.store-operations-workspace { max-width: none !important; padding: 0 !important; color: #172033; font-family:Montserrat, Arial, sans-serif; }
 .store-operations-workspace > :not([hidden]) ~ :not([hidden]) { margin-top: 12px; }
 .store-ops-demo-banner { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid #dbe8f5; border-radius: 7px; background: #f5faff; color: #28608e; }
 .store-ops-demo-banner span { flex: 0 0 auto; font-size: 8px; font-weight: 750; letter-spacing: .04em; }

@@ -9,7 +9,7 @@
   --workspace-sidebar-width: 248px;
 }
 #root .reference-sidebar {
-  font-family: Arial, sans-serif;
+  font-family:Montserrat, sans-serif;
   color: var(--content);
 }
 /* Let the account panel extend beyond the collapsed icon rail. */
@@ -65,7 +65,7 @@
 #root .app.app-shell.reference-navigation {
   --workspace-sidebar-width: 248px;
   --font-navigation: 15px;
-  font-family: Arial, sans-serif;
+  font-family:Montserrat, sans-serif;
 }
 #root .app.app-shell.light.reference-navigation {
   --surface: var(--requester-background);
@@ -276,7 +276,7 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-brand {
-  font-family: Arial, sans-serif;
+  font-family:Montserrat, sans-serif;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))

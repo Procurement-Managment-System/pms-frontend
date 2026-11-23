@@ -1,4 +1,4 @@
-.store-manager-inventory { max-width: none !important; padding: 0 !important; color: #172033; font-family: Inter, Arial, sans-serif; }
+.store-manager-inventory { max-width: none !important; padding: 0 !important; color: #172033; font-family:Montserrat, Arial, sans-serif; }
 .store-manager-inventory > :not([hidden]) ~ :not([hidden]) { margin-top: 12px; }
 .store-inventory-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 16px; }
 .store-inventory-heading h1 { margin: 0; color: #131c33; font-size: 22px; font-weight: 750; letter-spacing: -.035em; line-height: 1.25; }

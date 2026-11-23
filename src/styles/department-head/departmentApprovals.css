@@ -87,7 +87,7 @@
 .approval-gauge .gauge-min { left: 9px; }.approval-gauge .gauge-max { right: 9px; }
 .approvals-workspace.theme-dark .approval-main, .approvals-workspace.theme-dark .purchase-content { background: var(--surface); }
 .approvals-workspace.theme-dark .approval-tabs button.is-active { background: var(--color-brand-500); border-color: var(--color-brand-500); color: #fff; }
-.approvals-workspace { grid-template-columns: 162px minmax(0, 1fr); font-family: Inter, Arial, sans-serif; }
+.approvals-workspace { grid-template-columns: 162px minmax(0, 1fr); font-family:Montserrat, Arial, sans-serif; }
 .approvals-workspace .purchase-content { grid-template-rows: 56px minmax(0, 1fr); }
 .approval-page-heading h1 { font-size: 16px; }
 .approval-page-heading p:last-child { font-size: 12px; }

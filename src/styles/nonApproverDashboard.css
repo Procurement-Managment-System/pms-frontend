@@ -337,7 +337,7 @@
 @media (max-width: 620px) { .supplier-document-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }.supplier-document-stats .completion { grid-column: 1/-1; }.supplier-documents-content { grid-template-columns: minmax(0,1fr); }.supplier-document-rail { grid-template-columns: minmax(0,1fr) minmax(0,.7fr); }.supplier-document-controls { flex-wrap: wrap; }.supplier-document-controls > label { flex-basis: 100%; }.supplier-documents-heading { align-items: flex-start; } }
 
 /* Supplier document management reference layout */
-.supplier-documents-page { gap: 10px; padding: 2px 0 12px; color: #1c2232; font-family: Inter, Arial, sans-serif; }
+.supplier-documents-page { gap: 10px; padding: 2px 0 12px; color: #1c2232; font-family:Montserrat, Arial, sans-serif; }
 .supplier-documents-heading { align-items: center; margin-bottom: 1px; }
 .supplier-documents-heading h1 { font-size: 22px; font-weight: 750; letter-spacing: -.035em; color: #171d31; }
 .supplier-documents-heading p { margin-top: 3px; color: #4f5669; font-size: 11px; }

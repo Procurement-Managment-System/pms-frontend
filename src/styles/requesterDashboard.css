@@ -8,7 +8,7 @@
   --font-navigation: 15px;
   --font-page-title: 29px;
   --font-card-title: 17px;
-  font-family: Arial, sans-serif;
+  font-family:Montserrat, sans-serif;
 }
 #root .app.app-shell.light[data-role='general-user'] {
   --surface: var(--requester-background);
