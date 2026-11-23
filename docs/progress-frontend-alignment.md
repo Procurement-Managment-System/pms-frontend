@@ -1,6 +1,7 @@
 # Frontend alignment progress
 
 Branch: `feature/frontend-alignment`. Base: `stores/suppliers` at `c8a8e46`.
+Part 2 continues on feature/frontend-alignment-part2 from dev at c476bba.
 
 | ID | Task | Status | Commits | Notes |
 | --- | --- | --- | --- | --- |
