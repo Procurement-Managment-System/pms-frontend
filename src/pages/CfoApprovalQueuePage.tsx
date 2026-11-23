@@ -7,17 +7,13 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { SearchInput, Select } from '../design-system/ui/index.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
 const tabs: QueueTab[] = ['All', 'Awaiting decision', 'Exceptions', 'Approved', 'Rejected', 'Returned'];
-const amountFor = (record: RequisitionRecord) => {
-  const explicit = Number(record.estimated_total);
-  if (record.estimated_total != null && Number.isFinite(explicit)) return explicit;
-  const amount = record.items.reduce((sum, item) => sum + Number(item.line_total ?? Number(item.estimated_unit_cost ?? item.unit_price ?? 0) * item.quantity), 0);
-  return Number.isFinite(amount) ? amount : 0;
-};
+const amountFor = requestAmount;
 const requestRef = (id: number) => `REQ-${String(id).padStart(4, '0')}`;
-const awaitingDecision = (record: RequisitionRecord) => record.status === 'SUBMITTED' && (record.can_review === true || /cfo|executive|financial director/i.test(record.current_level_name ?? ''));
+const awaitingDecision = (record: RequisitionRecord) => record.status === 'SUBMITTED' && record.can_review === true;
 const isException = (record: RequisitionRecord) => Boolean(record.workflow_route_is_exception || record.department_budget?.exceeds_available || record.sourcing_status === 'REJECTED');
 const isReturned = (record: RequisitionRecord) => record.status === 'RETURNED' || record.status === 'RETURNED_FOR_REVISION';
 const isApproved = (record: RequisitionRecord) => record.status === 'APPROVED' || record.status === 'VERIFIED';
@@ -36,7 +32,7 @@ export function CfoApprovalQueuePage() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
-    void requisitionsApi.listAll(controller.signal).then((items) => {
+    void requisitionsApi.listReview('', 100, controller.signal).then((items) => {
       if (!controller.signal.aborted) setRecords(items.filter((item) => item.status !== 'DRAFT'));
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) { setRecords([]); setError(reason instanceof Error ? reason.message : 'Executive approval queue could not be loaded.'); }
@@ -61,7 +57,7 @@ export function CfoApprovalQueuePage() {
     return matchesTab && (department === 'All departments' || (record.department_name || 'â€”') === department) && (budgetStatus === 'All budget statuses' || status === budgetStatus) && (!search.trim() || text.includes(search.trim().toLowerCase()));
   }), [records, tab, department, budgetStatus, search]);
 
-  if (detailId !== null) return <DashboardPageLayout eyebrow="CFO / Approval queue / Request review" title="Review request" description="Review request details and workflow history before making an executive decision." className="cfo-approval-queue" controls={<button type="button" onClick={() => { setDetailId(null); setRevision((value) => value + 1); }} className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Back to queue</button>}><RequestDetailsPage requestId={String(detailId)} onBack={() => { setDetailId(null); setRevision((value) => value + 1); }} onEditReturned={() => undefined} canReview={records.find((record) => record.id === detailId)?.can_review === true} canReturn={records.find((record) => record.id === detailId)?.can_review === true} sharedRequestAccess showTrackingApprovalHistory withoutAuth={false} approvalReviewDesign /></DashboardPageLayout>;
+  if (detailId !== null) return <DashboardPageLayout eyebrow="CFO / Approval queue / Request review" title="Review request" description="Review request details and workflow history before making an executive decision." className="cfo-approval-queue" controls={<button type="button" onClick={() => { setDetailId(null); setRevision((value) => value + 1); }} className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Back to queue</button>}><RequestDetailsPage requestId={String(detailId)} onBack={() => { setDetailId(null); setRevision((value) => value + 1); }} onEditReturned={() => undefined} canReview={records.find((record) => record.id === detailId)?.can_review === true} canReturn={records.find((record) => record.id === detailId)?.can_review === true} reviewMode showTrackingApprovalHistory withoutAuth={false} approvalReviewDesign /></DashboardPageLayout>;
 
   return <DashboardPageLayout eyebrow="Home / Executive / Approval queue" title="Approval queue" description="Review requisitions waiting for executive approval. Approve, return with a comment, or reject with a reason." className="cfo-approval-queue">
     <BudgetSubmissions />
@@ -154,7 +150,7 @@ export function CfoApprovalQueuePage() {
                 {!budget?.has_budget
                   ? 'Budget check unavailable'
                   : budget.exceeds_available
-                    ? `Over by ${formatMoney(Math.max(0, Number(budget.request_total ?? amountFor(record)) - Number(budget.available)))}`
+                    ? (budget.request_total == null && amountFor(record) == null ? 'Over budget' : `Over by ${formatMoney(Math.max(0, Number(budget.request_total ?? amountFor(record)) - Number(budget.available)))}`)
                     : record.sourcing_status === 'REJECTED'
                       ? 'Quotation blocked'
                       : 'Within budget'}

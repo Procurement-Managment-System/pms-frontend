@@ -3,6 +3,7 @@ import { LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuUserRound, LuX } fro
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { Textarea } from '../../design-system/ui/index.ts';
+import { requestAmount } from '../../utils/approvalQueue.ts';
 
 interface ApprovalConfirmationProps {
   busy: boolean;
@@ -60,11 +61,8 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
 
 /** The request summary shown at the top of the Approve and Decline dialogs. */
 export function RequisitionDialogSummary({ record }: { record: RequisitionRecord }) {
-  const requestTotal = record.estimated_total ?? record.items.reduce(
-    (total, item) => total + Number(item.unit_price || 0) * item.quantity,
-    0,
-  );
-  const totalLabel = requestTotal == null ? '—' : formatMoney(Number(requestTotal));
+  const requestTotal = requestAmount(record);
+  const totalLabel = formatMoney(requestTotal, { missing: 'Budget price unavailable' });
   return (
     <section className="mt-5 rounded-xl border border-line px-4" aria-label="Requisition summary">
       <div className="flex items-center gap-4 py-4">

@@ -4,8 +4,9 @@ import { useToast } from '../../hooks/useToast.ts';
 export function ToastViewport() {
   const { toast } = useToast();
   if (!toast) return null;
+  // A <p>, not a <div>: inside the app shell, `.app > div` layout rules would stretch it to full height.
   return (
-    <div
+    <p
       role={toast.type === 'error' ? 'alert' : 'status'}
       className={`toast toast-${toast.type}`}
     >
@@ -15,6 +16,6 @@ export function ToastViewport() {
         <LuCircleCheck size={19} aria-hidden="true" />
       )}
       {toast.message}
-    </div>
+    </p>
   );
 }

@@ -214,8 +214,8 @@ export interface RequisitionRecord {
     committed: string;
     spent: string;
     available: string;
-    request_total: string;
-    available_after_request: string;
+    request_total: string | null;
+    available_after_request: string | null;
     exceeds_available: boolean;
     requires_exception?: boolean;
     item_budget_issue?: string;
@@ -357,7 +357,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     status_display: raw.status_display ?? status,
     return_reason: raw.return_reason ?? raw.rejection_reason,
     returned_at: raw.returned_at ?? raw.rejected_at,
-    can_review: raw.can_review ?? status === 'SUBMITTED',
+    can_review: raw.can_review ?? false,
     can_edit: status !== 'REJECTED' && (raw.can_edit ?? ['DRAFT', 'RETURNED_FOR_REVISION'].includes(status)),
     can_approve: raw.can_approve,
     can_return: raw.can_return,
@@ -472,12 +472,9 @@ export const requisitionsApi = {
     }).then(normalizeRequisition),
 
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    // The Budget Holder queue shares the requisition list endpoint but only
-    // shows submitted requests at the Budget Holder workflow stage.
-    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
-      (record) =>
-        record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
-    ).map((record) => ({ ...record, can_review: true }));
+    return (await requisitionsApi.listReview('', 100, signal, withoutAuth)).filter(
+      (record) => record.status === 'SUBMITTED' && record.can_review === true,
+    );
   },
 
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {

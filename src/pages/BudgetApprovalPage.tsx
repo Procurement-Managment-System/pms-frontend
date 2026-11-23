@@ -26,12 +26,13 @@ import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.
 import '../styles/budget-holder/approval-queue.css';
 import { formatDate, formatDateTime, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import { SearchInput, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
+import { requestBudgetStatus } from '../utils/requestBudgetStatus.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
 
-const decisionButtonBase = 'inline-flex items-center justify-center rounded-lg border bg-transparent px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 function requestAmount(record: RequisitionRecord) {
   return record.items.reduce(
@@ -144,6 +145,7 @@ export function BudgetApprovalPage({
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
+  const [budgetCheckFailures, setBudgetCheckFailures] = useState<Record<number, boolean>>({});
   const [loadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
   const [decisionNotes, setDecisionNotes] = useState<Record<number, string>>({});
   const [actionError, setActionError] = useState('');
@@ -180,13 +182,10 @@ export function BudgetApprovalPage({
     setLoading(true);
     setError('');
     void requisitionsApi
-      .listAll(controller.signal)
+      .listReview('', 100, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) {
-          setRecords(items.map((record) => ({
-            ...record,
-            can_review: record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
-          })));
+          setRecords(items);
         }
       })
       .catch((reason: unknown) => {
@@ -369,6 +368,27 @@ export function BudgetApprovalPage({
   const reviewPageSize = 5;
   const reviewPageCount = Math.max(1, Math.ceil(reviewDisplayed.length / reviewPageSize));
   const pagedReviewDisplayed = reviewDisplayed.slice((reviewPage - 1) * reviewPageSize, reviewPage * reviewPageSize);
+  const visibleReviewIds = pagedReviewDisplayed.map((record) => record.id).join(',');
+  useEffect(() => {
+    if (title !== 'Review Requests' || loading || !visibleReviewIds) return;
+    const controller = new AbortController();
+    const ids = visibleReviewIds.split(',').map(Number);
+    setBudgetCheckFailures({});
+    setReviewDetails((current) => {
+      const next = { ...current };
+      ids.forEach((id) => { delete next[id]; });
+      return next;
+    });
+    void Promise.all(ids.map(async (id) => {
+      try {
+        const detail = await requisitionsApi.getReview(id, controller.signal);
+        if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [id]: detail }));
+      } catch {
+        if (!controller.signal.aborted) setBudgetCheckFailures((current) => ({ ...current, [id]: true }));
+      }
+    }));
+    return () => controller.abort();
+  }, [title, loading, visibleReviewIds, revision]);
   useEffect(() => { setReviewPage(1); }, [filter, search, departmentFilter]);
   useEffect(() => {
     if (reviewPage > reviewPageCount) setReviewPage(reviewPageCount);
@@ -563,9 +583,8 @@ export function BudgetApprovalPage({
             : record.status === 'REJECTED' ? 'Rejected'
               : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
                 : record.status_display || record.status;
-        const budgetStatus = record.department_budget?.has_budget
-          ? record.department_budget.exceeds_available ? 'Exceeds available' : 'Within budget'
-          : 'Budget not available';
+        const budgetStatus = !reviewDetails[record.id] && !budgetCheckFailures[record.id] && !pagedReviewDisplayed.some((row) => row.id === record.id)
+          ? 'Not loaded' : requestBudgetStatus(reviewDetails[record.id], budgetCheckFailures[record.id]).label;
         return [
           requestReference(record.id), record.title || 'Purchase request', record.department_name || '',
           record.requester_name || '', amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending',
@@ -684,10 +703,8 @@ export function BudgetApprovalPage({
                           : record.status === 'RETURNED_FOR_REVISION' ? 'Returned'
                             : record.status_display || record.status;
                     const statusClass = statusLabel === 'Approved' ? 'is-approved' : statusLabel === 'Rejected' ? 'is-rejected' : statusLabel === 'Returned' ? 'is-returned' : statusLabel === 'Pending' ? 'is-pending' : 'is-progress';
-                    const budgetStatus = record.department_budget?.has_budget
-                      ? record.department_budget.exceeds_available ? 'Exceeds available' : 'Within budget'
-                      : 'Not checked';
-                    const budgetClass = budgetStatus === 'Within budget' ? 'is-within-budget' : budgetStatus === 'Exceeds available' ? 'is-over-budget' : 'is-budget-unknown';
+                    const budgetStatus = requestBudgetStatus(reviewDetails[record.id], budgetCheckFailures[record.id]);
+                    const budgetClass = budgetStatus.kind === 'available' ? 'is-within-budget' : budgetStatus.kind === 'insufficient' ? 'is-over-budget' : 'is-budget-unknown';
                     const submitted = new Date(record.submitted_at || record.created_at);
                     const itemDescription = record.title || record.items.map((item) => item.custom_name || item.catalogue_item_name || item.item_name).filter(Boolean).join(', ') || 'Purchase request';
                     return (
@@ -697,7 +714,7 @@ export function BudgetApprovalPage({
                         <td>{record.department_name || '—'}</td>
                         <td>{record.requester_name || '—'}</td>
                         <td className="review-value-cell">{amountIsComplete(record) ? formatMoney(requestAmount(record)).replace('UGX', '').trim() : 'Price pending'}</td>
-                        <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus}</span></td>
+                        <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus.label}</span><small className="block mt-1">{budgetStatus.reason}</small></td>
                         <td><span className={`review-status-badge ${statusClass}`}>{statusLabel}</span></td>
                         <td>{formatDate(submitted)}</td>
                       </tr>
@@ -733,7 +750,7 @@ export function BudgetApprovalPage({
 
   function budgetAfter(record: RequisitionRecord) {
     const requestBudget = record.department_budget;
-    if (!requestBudget?.has_budget) return null;
+    if (!requestBudget?.has_budget || requestBudget.available_after_request == null) return null;
     const availableAfter = Number(requestBudget.available_after_request);
     return Number.isFinite(availableAfter) ? availableAfter : null;
   }
@@ -1235,7 +1252,7 @@ export function BudgetApprovalPage({
                     <span className="block font-semibold">Department budget{requestBudget?.financial_year?.name ? ` · ${requestBudget.financial_year.name}` : ''}</span>
                     <span className="block text-muted">Request cost centre: {record.cost_centre || 'Not specified'}</span>
                     {requestBudget?.has_budget ? (
-                      <span className="block text-muted">Allocated {formatMoney(Number(requestBudget.allocated))} · Available before request {formatMoney(Number(requestBudget.available))} · Request {formatMoney(Number(requestBudget.request_total))} · After request {formatMoney(Number(requestBudget.available_after_request))}</span>
+                      <span className="block text-muted">Allocated {formatMoney(requestBudget.allocated)} · Available before request {formatMoney(requestBudget.available)} · Request {formatMoney(requestBudget.request_total, { missing: 'Price unavailable' })} · After request {formatMoney(requestBudget.available_after_request, { missing: 'Unavailable' })}</span>
                     ) : (
                       <span className="block text-muted">{requestBudget ? 'No budget allocation is configured for this department and financial year.' : 'Department budget details are unavailable; approval is blocked until they load.'}</span>
                     )}
@@ -1244,14 +1261,17 @@ export function BudgetApprovalPage({
                   {requestBudget?.has_budget && allocation > 0 && <span className="shrink-0 font-semibold text-content">{impactPercent}% used</span>}
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Actions for ${requestReference(record.id)}`}>
-                  {waitingDecision ? <>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)} title={budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined)}>✓ Approve</button>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); }}>× Reject</button>
-                    <button type="button" className={`${decisionButtonBase} budget-holder-decision-button border-brand-500 bg-brand-500 text-white hover:bg-brand-600 focus-visible:ring-brand-500`} disabled={savingId === record.id} onClick={() => { setActionError(''); setActionPage({ type: 'return', record }); }}>▱ Request changes</button>
-                  </> : <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <ApprovalRowActions
+                    reference={requestReference(record.id)}
+                    view={{ hint: 'Review request', onClick: () => setReviewPageId(record.id) }}
+                    approve={waitingDecision ? { disabled: savingId === record.id, hint: budgetError || (after == null ? 'A live budget balance is required before approval.' : after < 0 ? 'This request exceeds the available budget.' : undefined), onClick: () => openApprovalDialog(reviewDetails[record.id] ?? record) } : undefined}
+                    reject={waitingDecision ? { disabled: savingId === record.id, onClick: () => { const closing = noteForId === record.id && noteAction === 'reject'; if (!closing) setDecisionNotes((current) => ({ ...current, [record.id]: '' })); setNoteForId(closing ? null : record.id); setNoteAction('reject'); setActionError(''); } } : undefined}
+                    returnForRevision={waitingDecision ? { disabled: savingId === record.id, onClick: () => { setActionError(''); setActionPage({ type: 'return', record }); } } : undefined}
+                    returnLabel="Request changes"
+                  />
+                  {!waitingDecision && <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
                   <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
-                  <button type="button" className="text-[10px] font-semibold text-accent hover:underline" onClick={() => setReviewPageId(record.id)}>Review request</button>
                 </div>
 
                 {waitingDecision && !previewData && noteForId === record.id && (

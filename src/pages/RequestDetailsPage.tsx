@@ -44,6 +44,15 @@ interface Props {
   reviewMode?: boolean;
   onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
   approvalReviewDesign?: boolean;
+  /**
+   * Sends approve/reject decisions to another endpoint (e.g. the Board's) instead of the
+   * requisition approval endpoints. `reviewable` replaces the request's own can_review flag.
+   */
+  decisionOverride?: {
+    reviewable: boolean;
+    approve: (requisitionId: number, comment: string) => Promise<RequisitionRecord>;
+    reject: (requisitionId: number, reason: string) => Promise<RequisitionRecord>;
+  };
 }
 
 
@@ -110,6 +119,7 @@ export default function RequestDetailsPage({
   reviewMode = false,
   onDecisionSaved,
   approvalReviewDesign = false,
+  decisionOverride,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
   // Tracking loads beside the request, not before it: the page shows as soon as the request arrives.
@@ -274,7 +284,7 @@ export default function RequestDetailsPage({
 
   /* ---------- request progress tracker stages ---------- */
   const { stages: trackerStages, currentLabel: trackerCurrentLabel, tone: trackerTone } = request
-    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute })
+    ? buildRequestProgress({ request, tracking: tracking ?? null, route: workflowRoute?.id === request.workflow_route ? workflowRoute : null })
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
@@ -288,7 +298,11 @@ export default function RequestDetailsPage({
       const id = Number(requestId);
       if (decision === 'APPROVED') await beforeApprove?.(id);
       const result =
-        decision === 'APPROVED'
+        decisionOverride && decision !== 'RETURNED'
+          ? decision === 'APPROVED'
+            ? await decisionOverride.approve(id, reason.trim())
+            : await decisionOverride.reject(id, (reason || comment).trim())
+          : decision === 'APPROVED'
           ? await requisitionsApi.approve(id, withoutAuth, reason.trim())
           : decision === 'REJECTED'
             ? await requisitionsApi.reject(id, (reason || comment).trim(), withoutAuth)
@@ -438,7 +452,7 @@ export default function RequestDetailsPage({
   if (approvalReviewDesign) {
     const budget = request.department_budget;
     const submittedBy = request.requester_name || 'Requester';
-    const canAct = canReviewRequest && request.can_review === true && request.status === 'SUBMITTED';
+    const canAct = canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED';
     return (
       <div className="finance-review-request text-content">
         <header className="finance-review-header">
@@ -446,7 +460,7 @@ export default function RequestDetailsPage({
           {canAct && <div className="finance-review-actions finance-review-header-actions">
             {canReturnRequest && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuMessageSquare size={15}/>Request Changes</button>}
             <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>
-            <button type="button" className="finance-review-approve" disabled={reviewing || (request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
+            <button type="button" className="finance-review-approve" disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
           </div>}
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
@@ -496,6 +510,7 @@ export default function RequestDetailsPage({
           <section className="finance-review-card">
             <h2>Budget Information</h2>
             {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{formatMoney(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{formatMoney(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{formatMoney(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{formatMoney(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
+            {budget?.item_budget_issue && <p className="finance-review-empty">{budget.item_budget_issue}</p>}
           </section>
         </div>
 
@@ -606,15 +621,15 @@ export default function RequestDetailsPage({
           <dl className="request-summary-fields">
             <div>
               <dt>Purpose</dt>
-              <dd>{request.justification || 'No purpose provided.'}</dd>
+              <dd>{request.justification || 'No saved purpose is available for this request.'}</dd>
             </div>
             <div>
-              <dt>Category</dt>
+              <dt>Categories (from catalogue)</dt>
               <dd>{request.category || '—'}</dd>
             </div>
             <div>
-              <dt>Cost centre</dt>
-              <dd>{request.cost_centre || '—'}</dd>
+              <dt>Cost centres (matched items)</dt>
+              <dd>{request.cost_centre || 'No cost centre matched the request items.'}</dd>
             </div>
           </dl>
           {request.is_emergency && request.emergency_justification && (
@@ -682,6 +697,9 @@ export default function RequestDetailsPage({
             </ul>
           ) : (
             <p className="request-detail-muted">No items have been added.</p>
+          )}
+          {items.some((item) => item.unit_price == null && item.line_total == null) && (
+            <p className="request-detail-muted">Some item prices are unavailable. Check the approved budget for this request’s school, department, unit and date.</p>
           )}
           {isRejected && <p className="request-detail-muted">Requisition closed following rejection.</p>}
         </section>
@@ -783,7 +801,7 @@ export default function RequestDetailsPage({
 
 
       {/* 5. Reviewer decision (reviewers only, while under review) */}
-      {canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
+      {canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <section className="rounded-xl border border-line bg-panel p-5 text-content">
           <h2 className="text-lg font-semibold">Reviewer decision</h2>
           <label htmlFor="review-comment" className="mt-3 block text-sm text-muted">
@@ -807,7 +825,7 @@ export default function RequestDetailsPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={reviewing || (request.can_approve === false && request.can_validate_budget !== true)}
+              disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)}
               onClick={() => setConfirmApproval(true)}
               className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
@@ -835,7 +853,7 @@ export default function RequestDetailsPage({
         </section>
       )}
 
-      {confirmApproval && canReviewRequest && request.can_review === true && request.status === 'SUBMITTED' && (
+      {confirmApproval && canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation
           busy={reviewing}
           error={actionError}

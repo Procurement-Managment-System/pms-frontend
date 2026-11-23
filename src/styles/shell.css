@@ -459,4 +459,14 @@
   }
 }
 
-
+/* A toast is fixed to a corner of the screen. The `.app > div` and `.app.app-shell > div` rules
+   size the shell's columns and must never size a toast placed directly inside the shell. Kept here,
+   outside any cascade layer, so it also outranks the small-screen rules above. */
+.app > .toast,
+.app.app-shell > .toast {
+  display: inline-flex;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}

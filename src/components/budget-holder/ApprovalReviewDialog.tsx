@@ -4,6 +4,7 @@ import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { Textarea } from '../../design-system/ui/index.ts';
+import { requestAmount } from '../../utils/approvalQueue.ts';
 
 export function ApprovalReviewDialog({
   record,
@@ -31,10 +32,7 @@ export function ApprovalReviewDialog({
   const [approvalConfirmationOpen, setApprovalConfirmationOpen] = useState(false);
   const departmentReview = record.reviews?.find((review) => /department/i.test(review.level_name || ''));
   const departmentApproval = departmentReview?.decision_display || (/budget[\s-]*holder/i.test(record.current_level_name || '') ? 'Approved' : 'Pending');
-  const requestValue = record.estimated_total ?? record.items.reduce((sum, item) => {
-    const unitPrice = Number(item.unit_price);
-    return sum + (Number.isFinite(unitPrice) ? unitPrice * item.quantity : 0);
-  }, 0);
+  const requestValue = requestAmount(record);
   const budget = record.department_budget;
 
   return (
@@ -62,7 +60,7 @@ export function ApprovalReviewDialog({
             <div className="flex justify-between gap-3"><span className="text-muted">Requested by</span><strong className="text-right">{record.requester_name || '—'}</strong></div>
             <div className="flex justify-between gap-3"><span className="text-muted">Date Submitted</span><strong className="text-right">{formatDate(record.submitted_at || record.created_at)}</strong></div>
             <div className="flex justify-between gap-3"><span className="text-muted">Dept. Approval</span><strong className="text-right">{departmentApproval}</strong></div>
-            <div className="flex justify-between gap-3 sm:col-span-2"><span className="text-muted">Request Value</span><strong className="text-right">{formatMoney(requestValue)}</strong></div>
+            <div className="flex justify-between gap-3 sm:col-span-2"><span className="text-muted">Request Value</span><strong className="text-right">{formatMoney(requestValue, { missing: 'Budget price unavailable' })}</strong></div>
           </section>
 
           <section className="mt-3 rounded-lg border border-line p-3" aria-label="Budget impact">

@@ -37,8 +37,9 @@ test('Finance and CFO have the audit destination, and Budget Holder has no audit
   assert.ok(!roleProfiles['budget-holder'].pages.some((page) => /audit trail/i.test(page)));
 });
 
-test('external and Stores roles have no internal create-request capability', () => {
-  const excluded = ['supplier', 'store-manager'];
+test('internal requester roles can open the shared create-request flow', () => {
+  // Board members only review Board items. The backend excludes suppliers and Store Managers from requisitions.
+  const excluded = ['supplier', 'store-manager', 'board-member'];
   for (const profile of Object.values(roleProfiles)) {
     assert.equal(profile.capabilities.includes('createRequisition'), !excluded.includes(profile.id), profile.label);
   }

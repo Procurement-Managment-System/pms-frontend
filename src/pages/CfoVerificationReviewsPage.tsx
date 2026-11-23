@@ -8,19 +8,20 @@ import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
 
 type ReviewLane = 'Verification queue' | 'Finance review';
-type Row = { record: RequisitionRecord; ref: string; name: string; amount: number; lane: ReviewLane; budgetLabel: string; exception: boolean };
+type Row = { record: RequisitionRecord; ref: string; name: string; amount: number | null; lane: ReviewLane; budgetLabel: string; exception: boolean };
 type Tab = 'All' | ReviewLane;
 const tabs: Tab[] = ['All', 'Verification queue', 'Finance review'];
 function rowFor(record: RequisitionRecord): Row {
-  const amount = Number(record.estimated_total ?? record.items.reduce((sum, item) => sum + Number(item.line_total ?? Number(item.estimated_unit_cost ?? item.unit_price ?? 0) * item.quantity), 0));
+  const amount = requestAmount(record);
   const budget = record.department_budget;
   const overBudget = Boolean(budget?.exceeds_available);
   const blockedQuotation = record.sourcing_status === 'REJECTED';
-  const shortage = Math.max(0, Number(budget?.request_total ?? amount) - Number(budget?.available ?? 0));
+  const shortage = amount == null || budget?.available == null ? null : Math.max(0, Number(budget.request_total ?? amount) - Number(budget.available));
   const lane: ReviewLane = /verification/i.test(record.current_level_name ?? '') ? 'Verification queue' : 'Finance review';
-  return { record, ref: `REQ-${String(record.id).padStart(4, '0')}`, name: record.title || record.items.map((item) => item.item_name || item.custom_name || item.catalogue_item_name).filter(Boolean).join(', ') || 'Purchase request', amount: Number.isFinite(amount) ? amount : 0, lane, budgetLabel: blockedQuotation ? 'Quotation blocked' : !budget?.has_budget ? 'Budget check unavailable' : overBudget ? `Over by ${formatMoney(shortage)}` : 'Within budget', exception: overBudget || blockedQuotation };
+  return { record, ref: `REQ-${String(record.id).padStart(4, '0')}`, name: record.title || record.items.map((item) => item.item_name || item.custom_name || item.catalogue_item_name).filter(Boolean).join(', ') || 'Purchase request', amount, lane, budgetLabel: blockedQuotation ? 'Quotation blocked' : !budget?.has_budget ? 'Budget check unavailable' : overBudget ? shortage == null ? 'Over budget' : `Over by ${formatMoney(shortage)}` : amount == null ? 'Budget price unavailable' : 'Within budget', exception: overBudget || blockedQuotation };
 }
 
 export function CfoVerificationReviewsPage() {
