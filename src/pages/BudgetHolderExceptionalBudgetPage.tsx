@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -103,7 +104,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
         const shortfallAmount = requestedAmount === '' || departmentBudget === '' ? '' : Math.max(0, Number(requestedAmount) - Number(departmentBudget));
         return [`REQ-${String(record.id).padStart(4, '0')}`, record.title, record.department_name || '', requestedAmount, departmentBudget, shortfallAmount, record.status_display || record.status];
       }),
-    ].map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    ].map((row) => row.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([rows], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;

@@ -189,6 +189,7 @@ export interface RequisitionRecord {
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   available_actions?: string[];
+  approval_stages?: RequisitionApprovalStage[];
   can_reject?: boolean;
   finance_budget_validation?: {
     id: number;
@@ -471,11 +472,6 @@ export const requisitionsApi = {
       method: 'POST', body: JSON.stringify({ reason }),
     }).then(normalizeRequisition),
 
-  escalateFinanceReviewToCfo: (id: number, reason: string, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<{ notified: number; detail: string }>(`/api/finance/review/${id}/escalate/`, {
-      method: 'POST', body: JSON.stringify({ reason }),
-    }),
-
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
     return (await requisitionsApi.listReview('', 100, signal, withoutAuth)).filter(
       (record) => record.status === 'SUBMITTED' && record.can_review === true,
@@ -495,43 +491,12 @@ export const requisitionsApi = {
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
 
-  saveProcurementMethod: async (
-    id: number,
-    values: {
-      procurementRuleId: number;
-      proposedSupplier?: string;
-      estimatedAmount?: string;
-      reasonCategory?: string;
-      justification?: string;
-      evidence?: File | null;
-    },
-    withoutAuth = false,
-  ) => {
-    const formData = new FormData();
-    formData.set('procurement_rule', String(values.procurementRuleId));
-    formData.set('proposed_supplier', values.proposedSupplier ?? '');
-    if (values.estimatedAmount) {
-      formData.set('estimated_procurement_amount', values.estimatedAmount);
-    }
-    formData.set('single_source_reason_category', values.reasonCategory ?? '');
-    formData.set('single_source_justification', values.justification ?? '');
-    if (values.evidence) formData.set('single_source_evidence', values.evidence);
-    const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const record = await apiRequest<RawRequisition>(
-      `/api/requisitions/${id}/procurement-method/`,
-      { method: 'POST', body: formData },
-    );
-    return normalizeRequisition(record);
-  },
+  recordSingleSourcePurchase: (requisition: number, supplier: number, justification: string) =>
+    request<{ id: number; requisition: number; supplier: number; justification: string }>('/api/requisitions/single-source/', {
+      method: 'POST',
+      body: JSON.stringify({ requisition, supplier, justification }),
+    }),
 
-  submitProcurementMethod: async (id: number, withoutAuth = false) => {
-    const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const record = await apiRequest<RawRequisition>(
-      `/api/requisitions/${id}/procurement-method/submit/`,
-      { method: 'POST' },
-    );
-    return normalizeRequisition(record);
-  },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
@@ -598,14 +563,14 @@ export const requisitionsApi = {
   getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
+  createDraft: (payload: DraftPayload, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(ownerScoped ? '/api/requisitions/my/' : '/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
 
-  submitDraft: (draftId: number, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/submit/`, { method: 'POST' }),
 
   delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
@@ -613,8 +578,8 @@ export const requisitionsApi = {
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),

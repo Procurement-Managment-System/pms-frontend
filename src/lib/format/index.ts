@@ -6,4 +6,6 @@ export {
   formatRelative,
   formatTime,
   toDate,
+  kampalaDate,
+  todayInKampala,
 } from './date.ts';

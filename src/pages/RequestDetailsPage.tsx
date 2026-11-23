@@ -1,3 +1,4 @@
+import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowLeft, LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuMessageSquare, LuPackage, LuUserRound, LuX } from 'react-icons/lu';
@@ -17,7 +18,6 @@ import {
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
 import { buildRequestProgress, requestProgressNotice } from '../utils/requestProgressTracker.ts';
 import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
-import { sampleDepartmentHeadRequests } from '../utils/departmentHeadRequisition.ts';
 import '../styles/requests/requests.css';
 import '../styles/finance-review-request.css';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
@@ -37,9 +37,9 @@ interface Props {
   backLabel?: string;
   isDepartmentHead?: boolean;
   sharedRequestAccess?: boolean;
+  sharedReasonDialog?: boolean;
   showTrackingApprovalHistory?: boolean;
   withoutAuth?: boolean;
-  demoMode?: boolean;
   beforeApprove?: (requisitionId: number) => Promise<void>;
   reviewMode?: boolean;
   onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
@@ -112,9 +112,9 @@ export default function RequestDetailsPage({
   backLabel,
   isDepartmentHead = false,
   sharedRequestAccess = false,
+  sharedReasonDialog = false,
   showTrackingApprovalHistory = false,
   withoutAuth = true,
-  demoMode = false,
   beforeApprove,
   reviewMode = false,
   onDecisionSaved,
@@ -140,13 +140,13 @@ export default function RequestDetailsPage({
     ? approvalHistoryResult
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
-  const displayApprovalHistory = showApprovalHistory && !demoMode;
+  const displayApprovalHistory = showApprovalHistory;
   const approvalHistoryLoading = displayApprovalHistory && !currentApprovalHistory;
   const tracking = trackingResult?.requestId === requestId ? trackingResult.value : null;
-  const trackingLoaded = demoMode || trackingResult?.key === loadKey;
+  const trackingLoaded = trackingResult?.key === loadKey;
   const history = useMemo<RequisitionReviewEvent[]>(() => (request ? reviewEvents(tracking, request) : []), [tracking, request]);
-  const canReviewRequest = canReview && !demoMode;
-  const canReturnRequest = canReturn && !demoMode;
+  const canReviewRequest = canReview;
+  const canReturnRequest = canReturn;
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
@@ -170,27 +170,13 @@ export default function RequestDetailsPage({
     const id = Number(requestId);
     let loadError = '';
 
-    if (demoMode) {
-      const sample = sampleDepartmentHeadRequests.find((item) => item.id === id);
-      if (sample) {
-        setRequest(sample);
-        setTrackingResult({ requestId: String(id), key, value: null });
-      } else {
-        setRequest(null);
-        loadError = 'This demo request is no longer available.';
-      }
-      setLoadResult({ key, error: loadError });
-      return () => controller.abort();
-    }
-
     // Tracking is secondary: it fills in when it arrives, and if it fails the page works without it.
     requisitionsApi.tracking(id, controller.signal, withoutAuth)
       .then((value) => {
         if (!controller.signal.aborted) setTrackingResult({ requestId: String(id), key, value });
       })
-      .catch((reason: unknown) => {
+      .catch(() => {
         if (controller.signal.aborted) return;
-        console.warn(`Could not load tracking for requisition ${id}`, reason);
         setTrackingResult({ requestId: String(id), key, value: null });
       });
 
@@ -215,11 +201,11 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, demoMode, reviewMode]);
+  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, reviewMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
-    if (demoMode || !request?.workflow_route) {
+    if (!request?.workflow_route) {
       setWorkflowRoute(null);
       return;
     }
@@ -228,14 +214,13 @@ export default function RequestDetailsPage({
       .then((route) => {
         if (!controller.signal.aborted) setWorkflowRoute(route);
       })
-      .catch((reason: unknown) => {
+      .catch(() => {
         if (!controller.signal.aborted) {
-          console.warn(`Could not load workflow route for requisition ${request.id}`, reason);
           setWorkflowRoute(null);
         }
       });
     return () => controller.abort();
-  }, [request?.id, request?.workflow_route, demoMode, withoutAuth]);
+  }, [request?.id, request?.workflow_route, withoutAuth]);
 
   /* ---------- refresh when another screen changes requisitions ---------- */
   useEffect(() => {
@@ -288,7 +273,7 @@ export default function RequestDetailsPage({
     : { stages: [], currentLabel: '', tone: 'neutral' as const };
 
   /* ---------- reviewer decision ---------- */
-  const decide = async (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', reason = '') => {
+  const decide = async (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', reason = '', reportErrorInDialog = false) => {
     if (decisionInFlight.current) return;
     decisionInFlight.current = true;
     setReviewing(true);
@@ -313,16 +298,6 @@ export default function RequestDetailsPage({
       setConfirmApproval(false);
       setReturnDialogOpen(false);
       setDeclineDialogOpen(false);
-      if (decision === 'APPROVED') {
-        try {
-          const key = 'greenhill.department-head.approvals-completed';
-          const stored: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? '[]');
-          const completed = Array.isArray(stored) ? stored as number[] : [];
-          if (!completed.includes(id)) window.sessionStorage.setItem(key, JSON.stringify([...completed, id]));
-        } catch {
-          // The approval succeeds even if browser-only session progress cannot be saved.
-        }
-      }
       setSuccess(
         decision === 'APPROVED'
           ? 'Requisition approved.'
@@ -346,6 +321,7 @@ export default function RequestDetailsPage({
         );
       }
     } catch (reason: unknown) {
+      if (reportErrorInDialog) throw reason;
       setActionError(
         reason instanceof Error ? reason.message : 'The review decision could not be saved.',
       );
@@ -462,14 +438,15 @@ export default function RequestDetailsPage({
   if (approvalReviewDesign) {
     const budget = request.department_budget;
     const submittedBy = request.requester_name || 'Requester';
+    const useReasonDialog = isDepartmentHead || sharedReasonDialog;
     const canAct = canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED';
     return (
       <div className="finance-review-request text-content">
         <header className="finance-review-header">
           <div className="finance-review-heading"><button type="button" className="finance-review-back" onClick={onBack}><LuArrowLeft size={15}/>{backLabel ?? 'Requisitions'}</button><h1>Requisition – REQ-{String(request.id).padStart(4, '0')}</h1><p>{request.title || 'Purchase request'}</p></div>
           {canAct && <div className="finance-review-actions finance-review-header-actions">
-            {canReturnRequest && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuMessageSquare size={15}/>Request Changes</button>}
-            <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>
+            {canReturnRequest && (!useReasonDialog || request.can_return === true) && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuMessageSquare size={15}/>Request Changes</button>}
+            {(!isDepartmentHead || request.can_reject !== false) && <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>}
             <button type="button" className="finance-review-approve" disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
           </div>}
         </header>
@@ -511,11 +488,11 @@ export default function RequestDetailsPage({
 
         <div className="finance-review-lower finance-review-bottom">
             <section className="finance-review-card finance-review-comments">
-              <header className="finance-review-section-header"><h2>Notes &amp; Activity</h2><button type="button" disabled={demoMode} onClick={() => document.getElementById('request-message-input')?.focus()}><LuMessageSquare size={13}/>Add Note</button></header>
+              <header className="finance-review-section-header"><h2>Notes &amp; Activity</h2><button type="button" onClick={() => document.getElementById('request-message-input')?.focus()}><LuMessageSquare size={13}/>Add Note</button></header>
               {request.comments && <article className="finance-review-comment"><strong>{submittedBy} (Requester)</strong><small>{formatDateTime(request.submitted_at)}</small><p>{request.comments}</p></article>}
               {history.filter((event) => event.comment).map((event) => <article className="finance-review-comment" key={event.id}><strong>{event.actor_name || 'Reviewer'}</strong><small>{formatDateTime(event.created_at)}</small><p>{event.comment}</p></article>)}
               {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">{trackingLoaded ? 'No comments have been added.' : 'Loading review comments…'}</p>}
-              <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
+              <RequestMessages key={request.id} requestId={request.id} />
             </section>
           <section className="finance-review-card">
             <h2>Budget Information</h2>
@@ -535,7 +512,10 @@ export default function RequestDetailsPage({
 
         {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} record={request} onCancel={() => setConfirmApproval(false)} onConfirm={(approvalComment) => void decide('APPROVED', approvalComment)}/>}
         {declineDialogOpen && canAct && <DeclineRequisitionDialog busy={reviewing} error={actionError} record={request} onCancel={() => setDeclineDialogOpen(false)} onConfirm={(declineReason) => void decide('REJECTED', declineReason)}/>}
-        {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+        {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <FinanceDecisionDialog decision="return"
+          reasonOptions={{ label: 'Reason', minLength: 10, maxLength: 1000, description: 'Explain what the requester needs to correct. Use at least 10 characters.' }}
+          onClose={() => setReturnDialogOpen(false)} onConfirm={(reason) => decide('RETURNED', reason, true)} />}
+        {!useReasonDialog && returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
       </div>
     );
   }
@@ -735,7 +715,7 @@ export default function RequestDetailsPage({
           {!request.comments && !history.some((event) => event.comment) && (
             <p className="request-detail-muted">{trackingLoaded ? 'No comments were added to this request.' : 'Loading review comments…'}</p>
           )}
-          <RequestMessages key={request.id} requestId={request.id} demoMode={demoMode} />
+          <RequestMessages key={request.id} requestId={request.id} />
         </section>
       </div>
 

@@ -1,3 +1,4 @@
+import { FinanceAuditTrailPage } from '../../pages/FinanceAuditTrailPage.tsx';
 /**
  * The signed-in app for every role except the Department Head workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
@@ -66,15 +67,14 @@ import { BudgetHolderDepartmentApprovalsPage } from '../../pages/BudgetHolderDep
 import { CfoVerificationReviewsPage } from '../../pages/CfoVerificationReviewsPage.tsx';
 import { CfoApprovalQueuePage } from '../../pages/CfoApprovalQueuePage.tsx';
 import { CfoConfigurationApprovalsPage } from '../../pages/CfoConfigurationApprovalsPage.tsx';
-import { CfoPurchaseOrdersPage } from '../../pages/CfoPurchaseOrdersPage.tsx';
 import { CfoBudgetOversightPage } from '../../pages/CfoBudgetOversightPage.tsx';
+import { CfoPurchaseOrdersPage } from '../../pages/CfoPurchaseOrdersPage.tsx';
 import { FinanceDashboardPage } from '../../pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from '../../pages/BudgetHolderDashboardPage.tsx';
 import { FinanceAllocatedBudgetPage } from '../../pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
 import { FinanceRequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
-import { FinanceAuditTrailPage } from '../../pages/FinanceAuditTrailPage.tsx';
 import { FinanceFinancialCodingPage } from '../../pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from '../../pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx';
@@ -637,16 +637,12 @@ export function AdminApp({
             <PaymentConfirmationPage />
           ) : access.id === 'finance' && page === 'Financial coding' ? (
             <FinanceFinancialCodingPage />
-          ) : access.id === 'finance' && page === 'Audit trail' ? (
-            <FinanceAuditTrailPage />
-          ) : access.id === 'cfo' && page === 'Audit trail' ? (
-            <FinanceAuditTrailPage audience="CFO" />
+          ) : (access.id === 'finance' || access.id === 'cfo') && page === 'Audit trail' ? (
+            <FinanceAuditTrailPage audience={access.id === 'cfo' ? 'CFO' : 'Finance'} />
           ) : access.id === 'finance' && page === 'Request review' ? (
             <FinanceRequestReviewPage />
           ) : access.id === 'finance' && page === 'Approval queue' ? (
             <FinanceApprovalsPage />
-          ) : access.id === 'budget-holder' && page === 'Audit Trail' ? (
-            <FinanceAuditTrailPage audience="Budget Holder" />
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
             <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
@@ -799,6 +795,7 @@ export function AdminApp({
         </main>
         {reportIssueOpen && (
           <ReportIssueModal
+            available={access.id !== 'store-manager'}
             campuses={campusApi.records.map((item) => item.name)}
             onClose={() => setReportIssueOpen(false)}
             onSubmitted={() => {

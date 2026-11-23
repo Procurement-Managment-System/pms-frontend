@@ -65,6 +65,7 @@ export function Header({
   previewAction,
 }: HeaderProps) {
   const { profile: accessProfile } = useAccess();
+  const showPersonalSettings = accessProfile.pages.includes('Personal settings');
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -73,6 +74,7 @@ export function Header({
   const [failedPhoto, setFailedPhoto] = useState('');
   useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
   useEffect(() => {
+    if (!showPersonalSettings) return;
     let active = true;
     request<{ username: string; full_name: string; email: string; photo_url: string }>(
       '/api/users/me/',
@@ -92,8 +94,8 @@ export function Header({
     return () => {
       active = false;
     };
-  }, []);
-  const hasSavedProfile = Boolean(savedProfile.fullName || savedProfile.username);
+  }, [showPersonalSettings]);
+  const hasSavedProfile = showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
   const profileName = hasSavedProfile
     ? getProfileDisplayName(savedProfile)
     : data?.profile.name || 'User';
@@ -168,7 +170,7 @@ export function Header({
             {action}
           </>
         )}
-        {operational && (
+        {operational && showPersonalSettings && (
           <button
             type="button"
             className="icon-button operations-settings-button"
@@ -221,7 +223,7 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+          {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
             <img
               src={savedProfile.photoUrl}
               alt={profileName}
@@ -257,7 +259,7 @@ export function Header({
           text-white transition-colors duration-300
           bg-brand-400 dark:bg-[#625A83]`}
               >
-                {savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
+                {showPersonalSettings && savedProfile.photoUrl && failedPhoto !== savedProfile.photoUrl ? (
                   <img
                     className="h-full w-full rounded-full object-cover"
                     src={savedProfile.photoUrl}
@@ -296,6 +298,7 @@ export function Header({
             />
 
             {/* Description */}
+            {showPersonalSettings && <>
             <p
               className={`mb-4 text-xs leading-5 transition-colors duration-300
         text-muted`}
@@ -319,6 +322,7 @@ export function Header({
               View profile
               <LuArrowRight size={16} />
             </button>
+            </>}
           </div>
         )}
 
@@ -340,7 +344,7 @@ export function Header({
                 <h2 className="text-lg font-semibold text-content">Notifications</h2>
 
                 <div className="flex items-center gap-1">
-                  <button
+                  {showPersonalSettings && <button
                     type="button"
                     aria-label="Notification settings"
                     title="Personal settings"
@@ -351,7 +355,7 @@ export function Header({
                     }}
                   >
                     <LuSettings size={19} />
-                  </button>
+                  </button>}
 
                   <button
                     type="button"

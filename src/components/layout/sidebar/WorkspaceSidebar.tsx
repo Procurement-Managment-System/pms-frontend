@@ -196,12 +196,12 @@ export function WorkspaceSidebar({
               <i />
             </span>
           </button>
-          <button onClick={() => navigate('Personal settings')}>
+          {role !== 'supplier' && <button onClick={() => navigate('Personal settings')}>
             <span className="flex items-center gap-3">
               <LuSettings size={20} aria-hidden="true" />
               Personal settings
             </span>
-          </button>
+          </button>}
           <button onClick={() => navigate('Log out')}>
             <span className="flex items-center gap-3">
               <LuLogOut size={20} aria-hidden="true" />

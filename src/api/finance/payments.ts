@@ -20,7 +20,20 @@ export interface PaymentRecord {
   evidence_url: string;
 }
 
-export type ConfirmPaymentResponse = PaymentRecord;
+export type ConfirmPaymentResponse = PaymentRecord & {
+  invoice_check: {
+    verified_invoice_total: string;
+    paid_total_after: string;
+    status: 'NO_PURCHASE_ORDER' | 'NO_VERIFIED_INVOICE' | 'EXCEEDS_VERIFIED_INVOICES' | 'OK';
+  };
+};
+
+export const paymentInvoiceMessages: Record<ConfirmPaymentResponse['invoice_check']['status'], string> = {
+  NO_PURCHASE_ORDER: 'This purchase request has no purchase order.',
+  NO_VERIFIED_INVOICE: 'No verified invoice was found for this purchase order.',
+  EXCEEDS_VERIFIED_INVOICES: 'Total payments are more than the verified invoices.',
+  OK: 'Verified invoices cover the total paid.',
+};
 
 /** The finance service stores payment details and attaches evidence to the referenced record. */
 export function confirmCompletedPayment(payload: FormData) {

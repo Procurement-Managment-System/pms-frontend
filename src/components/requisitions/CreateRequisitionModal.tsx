@@ -1,3 +1,4 @@
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
@@ -30,12 +31,13 @@ import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
-import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
+import { myRequisitionService, type SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export type { RequisitionPayload } from '../../types';
 
 interface CreateRequisitionFormProps {
+  ownerScoped?: boolean;
   dark?: boolean;
   onCancel: () => void;
   draftId?: number;
@@ -48,6 +50,7 @@ interface CreateRequisitionFormProps {
 }
 
 export function CreateRequisitionForm({
+  ownerScoped = false,
   dark = false,
   onCancel,
   draftId,
@@ -55,6 +58,7 @@ export function CreateRequisitionForm({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
+  const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
   const [cartSelection, setCartSelection] = useState(() => draftId ? [] : cart.basket);
   const checkoutVersion = useRef(cart.checkoutVersion);
@@ -105,6 +109,7 @@ export function CreateRequisitionForm({
     sendClarification,
     resetForm,
   } = useRequisitionForm({
+    service: ownerScoped ? myRequisitionService : undefined,
     initialForm: cartSelection.length ? cartToRequisition(cartSelection) : undefined,
     draftId,
     onSubmitted: (requestId) => { finishCartSelection(); setSubmittedRequestId(requestId ?? 0); },
@@ -955,8 +960,9 @@ export function CreateRequisitionForm({
           dark={dark}
           onClose={() => setShowOtherRequestForm(false)}
           onSubmitted={onSubmitted}
-          userName="Angella Tendo"
-          userRole="Department Head"
+          ownerScoped={ownerScoped}
+          userName={sessionUser?.name}
+          userRole={ownerScoped ? 'Department Head' : undefined}
           requestItems={form.items.map((item) => ({
             source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
             description: item.name,

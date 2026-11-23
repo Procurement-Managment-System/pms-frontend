@@ -1,138 +1,209 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { LuBoxes, LuChevronDown, LuChevronLeft, LuChevronRight, LuCircleAlert, LuDownload, LuEllipsisVertical, LuEye, LuLayers3, LuMapPin, LuPackagePlus, LuPlus, LuRefreshCw, LuSearch, LuUpload, LuX } from 'react-icons/lu';
+import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/client.ts';
+import { storesStockApi, stockShortageMessage, type StockAdjustment, type StockIssue, type StockItem, type StockMovement } from '../api/stores/stock.ts';
+import { DataTable } from '../components/data/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { Dialog, Input, Select, Textarea } from '../design-system/ui/index.ts';
+import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import '../styles/storeManagerInventory.css';
-import { SearchableSelect } from '../design-system/ui/index.ts';
 
-type StockStatus = 'Sufficient' | 'Low Stock' | 'Shortage';
-type InventoryItem = { code: string; name: string; category: string; unit: string; opening: number; received: number; issued: number; available: number; status: StockStatus; location: string; requirement: number };
-type InventoryWorkspaceTab = 'Stock Items' | 'Stock Adjustments' | 'Stock Transfers' | 'Stocktaking' | 'Movement History' | 'Reorder & Alerts';
-
-const initialItems: InventoryItem[] = [
-  { code: 'STK-0001', name: 'Exercise Books (A5)', category: 'Stationery', unit: 'Pcs', opening: 2000, received: 1000, issued: 1200, available: 1800, status: 'Sufficient', location: 'Main Store', requirement: 3000 },
-  { code: 'STK-0002', name: 'A4 Paper (80gsm)', category: 'Stationery', unit: 'Ream', opening: 500, received: 300, issued: 250, available: 550, status: 'Low Stock', location: 'Main Store', requirement: 700 },
-  { code: 'STK-0003', name: 'Chalk Boxes', category: 'Teaching Aids', unit: 'Box', opening: 200, received: 100, issued: 80, available: 220, status: 'Sufficient', location: 'Main Store', requirement: 180 },
-  { code: 'STK-0004', name: 'Lab Gloves', category: 'Laboratory', unit: 'Pair', opening: 100, received: 50, issued: 90, available: 60, status: 'Shortage', location: 'Science Lab', requirement: 150 },
-  { code: 'STK-0005', name: 'Marker Pens', category: 'Teaching Aids', unit: 'Pcs', opening: 300, received: 290, issued: 10, available: 280, status: 'Sufficient', location: 'Main Store', requirement: 240 },
-  { code: 'STK-0006', name: 'Chart Papers', category: 'Teaching Aids', unit: 'Sheet', opening: 400, received: 380, issued: 0, available: 380, status: 'Low Stock', location: 'Main Store', requirement: 400 },
-  { code: 'STK-0007', name: 'Envelopes (A4)', category: 'Stationery', unit: 'Pack', opening: 500, received: 420, issued: 500, available: 420, status: 'Sufficient', location: 'Admin Block', requirement: 350 },
-  { code: 'STK-0008', name: 'Science Lab Coats', category: 'Laboratory', unit: 'Pcs', opening: 50, received: 0, issued: 0, available: 50, status: 'Low Stock', location: 'Science Lab', requirement: 100 },
-];
-
-const number = (value: number) => value.toLocaleString('en-US');
-
-function InventoryDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return <div className="store-inventory-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}><section className="store-inventory-modal" role="dialog" aria-modal="true" aria-label={title}><header><h2>{title}</h2><button type="button" aria-label="Close dialog" onClick={onClose}><LuX/></button></header>{children}</section></div>;
-}
-
-const inventoryRecords: Record<Exclude<InventoryWorkspaceTab, 'Stock Items'>, { columns: string[]; rows: string[][]; action: string }> = {
-  'Stock Adjustments': { columns: ['Adjustment No.', 'Item', 'Adjustment Type', 'Quantity Change', 'Reason', 'Date', 'Status', 'Actions'], rows: [['ADJ-2026-014','Exercise Books (A5)','Increase','+80','Count correction','19 Nov 2026','Pending','•••'],['ADJ-2026-013','Lab Gloves','Decrease','−4','Damaged stock','18 Nov 2026','Approved','•••'],['ADJ-2026-012','A4 Paper (80gsm)','Increase','+20','Opening balance correction','15 Nov 2026','Approved','•••']], action: 'Add Adjustment' },
-  'Stock Transfers': { columns: ['Transfer Ref.','Source','Destination','Items','Quantity','Date','Status','Actions'], rows: [['TRF-2026-008','Main Store','East Campus','Exercise Books (A5)','120','19 Nov 2026','In Transit','•••'],['TRF-2026-007','Main Store','Science Lab','Lab Gloves','40','18 Nov 2026','Pending','•••'],['TRF-2026-006','Admin Block','Main Store','Envelopes (A4)','25','16 Nov 2026','Completed','•••']], action: 'New Transfer' },
-  Stocktaking: { columns: ['Count Ref.','Store / Location','Scheduled Date','Items Counted','Expected Qty.','Counted Qty.','Variance','Status'], rows: [['CNT-2026-021','Main Store','22 Nov 2026','0 / 48','—','—','—','Scheduled'],['CNT-2026-020','Science Lab','18 Nov 2026','18 / 18','312','308','−4','Review'],['CNT-2026-019','Admin Block','14 Nov 2026','24 / 24','485','485','0','Complete']], action: 'Start Stocktake' },
-  'Movement History': { columns: ['Date & Time','Reference','Item','Movement Type','Quantity','Balance After','Performed By'], rows: [['19 Nov 2026 · 10:42','GRN-2026-028','Exercise Books (A5)','Received','+120','1,800','Sarah Chen'],['19 Nov 2026 · 09:16','ISS-2026-116','A4 Paper (80gsm)','Issued','−25','550','Peter Okello'],['18 Nov 2026 · 16:05','ADJ-2026-013','Lab Gloves','Adjustment','−4','60','Sarah Chen']], action: 'Export History' },
-  'Reorder & Alerts': { columns: ['Item Code','Item Name','Category','Available Qty.','Reorder Level','Suggested Reorder','Alert Status','Actions'], rows: [['STK-0004','Lab Gloves','Laboratory','60','100','90','Shortage','•••'],['STK-0006','Chart Papers','Teaching Aids','380','400','100','Low Stock','•••'],['STK-0008','Science Lab Coats','Laboratory','50','75','50','Low Stock','•••'],['STK-0002','A4 Paper (80gsm)','Stationery','550','600','150','Low Stock','•••']], action: 'Create Reorder List' },
-};
-
-function InventorySubworkspace({ tab }: { tab: Exclude<InventoryWorkspaceTab, 'Stock Items'> }) {
-  const data = inventoryRecords[tab];
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [extraRows, setExtraRows] = useState<string[][]>([]);
-  const movement = tab === 'Movement History';
-  const [movementType, setMovementType] = useState('All movement types');
-  const [movementItem, setMovementItem] = useState('All items');
-  const [movementCampus, setMovementCampus] = useState('All campuses');
-  const [movementFrom, setMovementFrom] = useState('');
-  const [movementTo, setMovementTo] = useState('');
-  function finish(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); const item = String(form.get('item')); const quantity = Number(form.get('quantity')) || 0; const date = String(form.get('date')); const reason = String(form.get('reason')); const location = String(form.get('location')); const id = `${tab === 'Stock Adjustments' ? 'ADJ' : tab === 'Stock Transfers' ? 'TRF' : tab === 'Stocktaking' ? 'CNT' : 'MOV'}-LOCAL-${Date.now().toString().slice(-3)}`; const row = tab === 'Stock Adjustments' ? [id,item,'Increase',`+${quantity}`,reason,date,'Pending','•••'] : tab === 'Stock Transfers' ? [id,location,'Main Store',item,String(quantity),date,'Pending','•••'] : tab === 'Stocktaking' ? [id,location,date,'0 / 1','—','—','—','Scheduled'] : tab === 'Reorder & Alerts' ? ['STK-LOCAL',item,'Other',String(quantity),'—',String(quantity),'Pending','•••'] : [date,id,item,'Adjustment',String(quantity),'—','Demo User']; setExtraRows((current) => [row,...current]); setDialogOpen(false); setNotice(`${tab} entry saved in this browser session only.`); }
-  const visibleRows = [...extraRows,...data.rows].filter((row) => {
-    if (!movement) return true;
-    const rowDate = new Date(row[0]!.split(' · ')[0]!);
-    const start = movementFrom ? new Date(`${movementFrom}T00:00:00`) : null;
-    const end = movementTo ? new Date(`${movementTo}T23:59:59`) : null;
-    const knownCampus = row[1]?.startsWith('GRN') || row[1]?.startsWith('ISS') ? 'Main Store' : row[1]?.startsWith('MOV') ? movementCampus : '';
-    return (movementType === 'All movement types' || row[3] === movementType) && (movementItem === 'All items' || row[2] === movementItem) && (movementCampus === 'All campuses' || knownCampus === movementCampus) && (!start || rowDate >= start) && (!end || rowDate <= end);
-  });
-  return <section className="inventory-tab-panel">
-    <header><div><h2>{tab}</h2><p>Review and manage store records in the local demo workspace.</p></div><div>{movement && <><label><SearchableSelect aria-label="Filter movement type"><option>All movement types</option><option>Received</option><option>Issued</option><option>Adjustment</option></SearchableSelect></label><label><SearchableSelect aria-label="Filter movement campus"><option>All campuses</option><option>Main Store</option><option>East Campus</option><option>Science Lab</option></SearchableSelect></label><label><input type="date" aria-label="Filter movement date"/></label></>}<button type="button" onClick={() => tab === 'Movement History' ? setNotice('Movement history export is ready in this local demo.') : setDialogOpen(true)}>{data.action}</button></div></header>
-    {notice && <p className="inventory-tab-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')}>×</button></p>}
-    <div className="inventory-tab-table-wrap"><table className="inventory-tab-table"><thead><tr>{data.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{visibleRows.map((row) => <tr key={row[0]}>{row.map((cell, index) => { const statusCell = tab === 'Stocktaking' ? index === row.length - 1 : tab !== 'Movement History' && index === row.length - 2; return <td key={`${row[0]}-${index}`}>{statusCell ? <span className={`inventory-tab-status ${cell.toLowerCase().replaceAll(' ', '-')}`}>{cell}</span> : cell}</td>; })}</tr>)}</tbody></table>{visibleRows.length===0 && <p className="inventory-subworkspace-empty">No movement records match these filters.</p>}</div>
-    {tab === 'Movement History' && <footer className="inventory-movement-filters"><label>Movement type <SearchableSelect value={movementType} onChange={(event) => setMovementType(event.target.value)}><option>All movement types</option><option>Received</option><option>Issued</option><option>Adjustment</option></SearchableSelect></label><label>Item <SearchableSelect value={movementItem} onChange={(event) => setMovementItem(event.target.value)}><option>All items</option>{initialItems.slice(0,3).map((item) => <option key={item.code}>{item.name}</option>)}</SearchableSelect></label><label>Campus <SearchableSelect value={movementCampus} onChange={(event) => setMovementCampus(event.target.value)}><option>All campuses</option><option>Main Store</option><option>East Campus</option><option>Science Lab</option></SearchableSelect></label><label>Date from <input type="date" value={movementFrom} onChange={(event) => setMovementFrom(event.target.value)}/></label><label>Date to <input type="date" value={movementTo} onChange={(event) => setMovementTo(event.target.value)}/></label><button type="button" onClick={() => { setMovementType('All movement types'); setMovementItem('All items'); setMovementCampus('All campuses'); setMovementFrom(''); setMovementTo(''); }}>Reset filters</button></footer>}
-    {dialogOpen && <InventoryDialog title={data.action} onClose={() => setDialogOpen(false)}><form className="inventory-item-form" onSubmit={finish}><label>Item<SearchableSelect name="item" required><option value="">Select inventory item</option>{initialItems.map((item) => <option key={item.code}>{item.name}</option>)}</SearchableSelect></label><div><label>Quantity<input name="quantity" type="number" min="1" required placeholder="Enter quantity"/></label><label>Date<input name="date" type="date" required/></label></div><label>Reason / notes<input name="reason" required placeholder="Add a reason for this record"/></label><label>Store / location<SearchableSelect name="location"><option>Main Store</option><option>Science Lab</option><option>Admin Block</option></SearchableSelect></label><footer><button type="button" onClick={() => setDialogOpen(false)}>Cancel</button><button className="primary" type="submit">Save {tab.replace(/s$/, '')}</button></footer><small>Demo only. This action stays in this browser session and does not write to the backend.</small></form></InventoryDialog>}
-  </section>;
+function errorMessage(cause: unknown) {
+  if (cause instanceof ApiError) {
+    const shortage = stockShortageMessage(cause.body);
+    if (shortage) return shortage;
+    const fields = Object.values(cause.fieldErrors).flat();
+    if (fields.length) return fields.join(' ');
+  }
+  return cause instanceof Error ? cause.message : 'Could not complete this action. Try again.';
 }
 
 export function StoreManagerInventoryPage() {
-  const [items, setItems] = useState(initialItems);
-  const [selected, setSelected] = useState(initialItems[0]!);
-  const [itemDialogOpen, setItemDialogOpen] = useState(false);
-  const [inventoryTab, setInventoryTab] = useState<InventoryWorkspaceTab>('Stock Items');
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All Categories');
-  const [location, setLocation] = useState('All Locations');
-  const [status, setStatus] = useState('All Stock Status');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [detailTab, setDetailTab] = useState<'Stock Details' | 'Movement' | 'Details'>('Details');
-  const [dialog, setDialog] = useState<'add' | 'import' | null>(null);
-  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
-  const [openItemMenu, setOpenItemMenu] = useState<string | null>(null);
-  const [itemMenuPosition, setItemMenuPosition] = useState({ top: 0, left: 0 });
-  const [newItem, setNewItem] = useState({ name: '', category: 'Stationery', unit: 'Pcs', opening: '0', received: '0', issued: '0', location: 'Main Store', requirement: '0' });
-  const [importName, setImportName] = useState('');
+  const [issueItems, setIssueItems] = useState<StockItem[]>([]);
+  const [items, setItems] = useState<StockItem[]>([]);
+  const [issues, setIssues] = useState<StockIssue[]>([]);
+  const [departments, setDepartments] = useState<{ id: number; name: string }[]>([]);
+  const [query, setQuery] = useState({ q: '', low: false });
+  const [tab, setTab] = useState<'stock' | 'issues'>('stock');
+  const [revision, setRevision] = useState(0);
+  const [item, setItem] = useState<StockItem | null>(null);
+  const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [issue, setIssue] = useState<StockIssue | null>(null);
+  const [dialog, setDialog] = useState<'issue' | 'adjust' | null>(null);
+  const [lines, setLines] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const pending = useRef(false);
 
-  const filtered = useMemo(() => items.filter((item) => {
-    const term = search.trim().toLowerCase();
-    return (!term || `${item.name} ${item.code} ${item.category}`.toLowerCase().includes(term)) && (category === 'All Categories' || item.category === category) && (location === 'All Locations' || item.location === location) && (status === 'All Stock Status' || item.status === status);
-  }), [items, search, category, location, status]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const load = tab === 'stock'
+      ? storesStockApi.items(query.q, query.low, signal).then(rows => { if (!signal.aborted) setItems(rows); })
+      : storesStockApi.issues(signal).then(rows => { if (!signal.aborted) setIssues(rows); });
+    void load.catch((cause: unknown) => { if (!signal.aborted) setError(errorMessage(cause)); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [tab, query, revision]);
 
-  function resetFilters() { setSearch(''); setCategory('All Categories'); setLocation('All Locations'); setStatus('All Stock Status'); setPage(1); }
-  function addItem(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const opening = Number(newItem.opening) || 0; const received = Number(newItem.received) || 0; const issued = Number(newItem.issued) || 0; const available = opening + received - issued; const requirement = Number(newItem.requirement) || 0;
-    const item: InventoryItem = { code: `STK-${String(Date.now()).slice(-4)}`, name: newItem.name.trim(), category: newItem.category, unit: newItem.unit, opening, received, issued, available, status: available <= 0 ? 'Shortage' : available < requirement ? 'Low Stock' : 'Sufficient', location: newItem.location, requirement };
-    setItems((current) => [item, ...current]); setSelected(item); setPage(1); setSearch(''); setCategory('All Categories'); setLocation('All Locations'); setStatus('All Stock Status'); setDialog(null); setNotice('Item added to this local demo. No data was sent to a server.');
+  async function run(action: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true); setError(''); setNotice('');
+    try { await action(); }
+    catch (cause) { setError(errorMessage(cause)); }
+    finally { pending.current = false; setBusy(false); }
   }
-  function updateItem(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editingItem) return;
-    const form = new FormData(event.currentTarget);
-    const opening = Number(form.get('opening')) || 0;
-    const received = Number(form.get('received')) || 0;
-    const issued = Number(form.get('issued')) || 0;
-    const requirement = Number(form.get('requirement')) || 0;
-    const available = opening + received - issued;
-    const updated: InventoryItem = { ...editingItem, name: String(form.get('name')).trim(), category: String(form.get('category')), unit: String(form.get('unit')).trim(), opening, received, issued, available, requirement, location: String(form.get('location')), status: available <= 0 ? 'Shortage' : available < requirement ? 'Low Stock' : 'Sufficient' };
-    setItems((current) => current.map((item) => item.code === editingItem.code ? updated : item));
-    setSelected(updated); setEditingItem(null); setItemDialogOpen(false); setNotice('Inventory item updated in this local demo only.');
-  }
-  function chooseImport(file?: File) { if (!file) return; setImportName(file.name); setNotice(`“${file.name}” is ready for the local demo. Nothing has been uploaded.`); }
 
-  return <DashboardPageLayout eyebrow="" title="Inventory & Stock" description="" className="store-manager-inventory" showHeader={false}>
-    <header className="store-inventory-heading"><div><h1>Inventory &amp; Stock</h1><p>View and manage all store items, stock balances and movement for the term.</p></div><div className="store-inventory-header-actions"><button type="button" onClick={() => { setImportName(''); setDialog('import'); }}><LuDownload/>Import Items</button><button className="primary" type="button" onClick={() => setDialog('add')}><LuPlus/>Add Item</button></div></header>
-    {notice && <div className="store-inventory-notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}><LuX/></button></div>}
-    <section className="store-inventory-metrics" aria-label="Inventory summary">
-      <article className="items"><i><LuLayers3/></i><div><small>Total Items</small><strong>{number(4860 + Math.max(0, items.length - initialItems.length))}</strong><span>Unique stock items</span></div></article>
-      <article className="in-stock"><i><LuBoxes/></i><div><small>In-Stock Items</small><strong>4,320</strong><span>88.9% of total items</span></div></article>
-      <article className="low-stock"><i><LuCircleAlert/></i><div><small>Low Stock Items</small><strong>12</strong><span>Below reorder level</span></div></article>
-      <article className="replenish"><i><LuRefreshCw/></i><div><small>Items to Replenish</small><strong>8</strong><span>Recommended for purchase</span></div></article>
-    </section>
-    <nav className="store-inventory-tabs" aria-label="Inventory workspace tabs">{(['Stock Items','Stock Adjustments','Stock Transfers','Stocktaking','Movement History','Reorder & Alerts'] as const).map((tab) => <button key={tab} type="button" className={inventoryTab === tab ? 'active' : ''} onClick={() => setInventoryTab(tab)}>{tab}</button>)}</nav>
-    {inventoryTab === 'Stock Items' && <section className="store-inventory-workspace">
-      <div className="store-inventory-list-card">
-        <div className="store-inventory-filters"><label className="store-inventory-search"><LuSearch/><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search by item name, code or SKU..." aria-label="Search inventory"/></label><label className="store-inventory-select"><SearchableSelect value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} aria-label="Filter by category"><option>All Categories</option>{[...new Set(items.map((item) => item.category))].map((value) => <option key={value}>{value}</option>)}</SearchableSelect><LuChevronDown/></label><label className="store-inventory-select"><SearchableSelect value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }} aria-label="Filter by location"><option>All Locations</option>{[...new Set(items.map((item) => item.location))].map((value) => <option key={value}>{value}</option>)}</SearchableSelect><LuChevronDown/></label><label className="store-inventory-select status-select"><i/><SearchableSelect value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} aria-label="Filter by stock status"><option>All Stock Status</option><option>Sufficient</option><option>Low Stock</option><option>Shortage</option></SearchableSelect><LuChevronDown/></label><button className="inventory-reset" type="button" onClick={resetFilters}><LuRefreshCw/>Reset</button></div>
-        <div className="store-inventory-table-scroll"><table className="store-inventory-table"><thead><tr><th className="check-column"><input type="checkbox" aria-label="Select all visible items"/></th><th>Item Code</th><th>Item Name</th><th>Category</th><th>Unit</th><th>Opening Stock</th><th>Received</th><th>Issued</th><th>Available</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map((item) => <tr key={item.code} className={selected.code === item.code ? 'selected' : ''} onClick={() => { setSelected(item); setDetailTab('Details'); setItemDialogOpen(true); }}><td className="check-column"><input type="checkbox" aria-label={`Select ${item.name}`} onClick={(event) => event.stopPropagation()}/></td><td className="code-cell">{item.code}</td><td className="item-name-cell">{item.name}</td><td><span className={`inventory-category ${item.category.toLowerCase().replaceAll(' ', '-')}`}>{item.category}</span></td><td>{item.unit}</td><td>{number(item.opening)}</td><td>{number(item.received)}</td><td>{number(item.issued)}</td><td className="available-cell">{number(item.available)}</td><td><span className={`inventory-status ${item.status.toLowerCase().replaceAll(' ', '-')}`}><i/>{item.status}</span></td><td className="inventory-action-cell"><button className="inventory-row-menu" type="button" aria-label={`Item actions: ${item.name}`} title="Item actions" aria-expanded={openItemMenu === item.code} onClick={(event) => { event.stopPropagation(); if (openItemMenu === item.code) { setOpenItemMenu(null); return; } const rect = event.currentTarget.getBoundingClientRect(); setItemMenuPosition({ top: Math.min(rect.bottom + 4, window.innerHeight - 82), left: Math.max(8, Math.min(rect.right - 132, window.innerWidth - 140)) }); setOpenItemMenu(item.code); }}><LuEllipsisVertical/></button>{openItemMenu === item.code && <div className="inventory-row-menu-popover" style={{ top: itemMenuPosition.top, left: itemMenuPosition.left }} onClick={(event) => event.stopPropagation()}><button type="button" onClick={() => { setSelected(item); setDetailTab('Details'); setItemDialogOpen(true); setOpenItemMenu(null); }}><LuEye/>View</button><button type="button" onClick={() => { setEditingItem(item); setOpenItemMenu(null); }}><LuPackagePlus/>Update</button></div>}</td></tr>)}</tbody></table>{rows.length === 0 && <p className="store-inventory-empty">No items match these filters.</p>}</div>
-        <footer className="store-inventory-pagination"><span>Showing {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filtered.length)} of {filtered.length === items.length && !search && category === 'All Categories' && location === 'All Locations' && status === 'All Stock Status' ? number(4860 + Math.max(0, items.length - initialItems.length)) : number(filtered.length)} items</span><div className="inventory-page-controls"><label><SearchableSelect value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label="Items per page"><option value={8}>8 per page</option><option value={10}>10 per page</option><option value={20}>20 per page</option></SearchableSelect><LuChevronDown/></label><button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><LuChevronLeft/></button><button className="active" type="button">{currentPage}</button><button type="button" onClick={() => setPage((value) => value + 1)}>{currentPage + 1}</button><button type="button" onClick={() => setPage((value) => value + 2)}>{currentPage + 2}</button><span>…</span><button type="button" onClick={() => setPage(Math.max(1, Math.ceil(4860 / pageSize)))}>486</button><button type="button" aria-label="Next page" onClick={() => setPage((value) => value + 1)}><LuChevronRight/></button></div></footer>
-      </div>
-      {itemDialogOpen && <div className="store-inventory-item-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setItemDialogOpen(false); }}><aside className="store-inventory-detail-card store-inventory-item-modal" role="dialog" aria-modal="true" aria-label={selected.name + ' item details'}><header><div className="inventory-item-illustration"><LuLayers3/></div><div><strong>{selected.name}</strong><small>{selected.code} <span>·</span> {selected.category}</small><span className={`inventory-status ${selected.status.toLowerCase().replaceAll(' ', '-')}`}><i/>{selected.status}</span></div><button type="button" aria-label="Close item details" onClick={() => setItemDialogOpen(false)}><LuX/></button></header><nav aria-label="Selected item details">{(['Stock Details', 'Movement', 'Details'] as const).map((tab) => <button type="button" key={tab} className={detailTab === tab ? 'active' : ''} onClick={() => setDetailTab(tab)}>{tab}</button>)}</nav>{detailTab === 'Stock Details' ? <div className="inventory-detail-values"><div><span><LuBoxes/>Available Stock</span><strong>{number(selected.available)}</strong></div><div><span><LuPackagePlus/>Term Requirement</span><strong>{number(selected.requirement)}</strong></div><div className={selected.available - selected.requirement < 0 ? 'negative' : ''}><span><LuCircleAlert/>Shortage / Surplus</span><strong>{number(Math.abs(selected.available - selected.requirement))}</strong></div></div> : detailTab === 'Movement' ? <div className="inventory-detail-values"><div><span><LuLayers3/>Opening Stock</span><strong>{number(selected.opening)}</strong></div><div><span><LuDownload/>Received</span><strong>{number(selected.received)}</strong></div><div><span><LuUpload/>Issued</span><strong>{number(selected.issued)}</strong></div></div> : <div className="inventory-detail-values"><div><span>Category</span><strong>{selected.category}</strong></div><div><span>Unit</span><strong>{selected.unit}</strong></div><div><span><LuMapPin/>Location</span><strong>{selected.location}</strong></div></div>}<button className="inventory-view-details" type="button" onClick={() => setDetailTab('Details')}><LuEye/>View Full Details</button></aside></div>}
+  function refresh(message: string) {
+    setNotice(message);
+    setLoading(true);
+    setRevision(value => value + 1);
+  }
+
+  return <DashboardPageLayout eyebrow="Stores" title="Inventory & Stock" description="Review stock, issue items to departments, and record adjustments." className="store-inventory-page">
+    <nav aria-label="Stock sections" className="flex flex-wrap gap-2">
+      {(['stock', 'issues'] as const).map(value => <button key={value} type="button" className="secondary-button"
+        aria-pressed={value === tab} disabled={busy} onClick={() => {
+          if (value === tab) return;
+          setTab(value); setLoading(true); setItem(null); setIssue(null); setError('');
+        }}>{value === 'stock' ? 'Stock items' : 'Stock issues'}</button>)}
+      <button type="button" className="secondary-button" disabled={busy} onClick={() => { setError(''); setDialog('adjust'); }}>Adjust stock</button>
+      <button type="button" className="primary-button" disabled={busy} onClick={() => void run(async () => {
+        const [available, availableDepartments] = await Promise.all([storesStockApi.items('', false), storesStockApi.departments()]);
+        setIssueItems(available); setDepartments(availableDepartments); setLines(1); setDialog('issue');
+      })}>Issue stock</button>
+    </nav>
+    {!dialog && error && <p role="alert" className="text-rose-700">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {tab === 'stock' ? <DataTable label="Stock items" rows={items} rowKey={row => row.id} loading={loading}
+      minWidthClass="min-w-[560px]" empty={{ title: 'No stock items match your search.' }}
+      toolbar={<form className="flex flex-wrap items-end gap-2" onSubmit={event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        setError(''); setLoading(true); setQuery({ q: String(values.get('q') ?? '').trim(), low: values.has('low') });
+      }}>
+        <label>Stock item<Input name="q" placeholder="Search by name" /></label>
+        <label className="flex items-center gap-2"><input name="low" type="checkbox"/> Low stock only</label>
+        <button className="secondary-button">Search</button>
+      </form>}
+      columns={[
+        { key: 'name', header: 'Item', cell: row => row.item_name },
+        { key: 'stock', header: 'On hand', cell: row => row.quantity_on_hand + ' ' + row.unit },
+        { key: 'cost', header: 'Average unit cost', cell: row => formatMoney(row.average_unit_cost) },
+        { key: 'level', header: 'Reorder level', cell: row => row.reorder_level ?? '—' },
+        { key: 'action', header: 'Action', cell: row => <button type="button" className="secondary-button" disabled={busy}
+          onClick={() => void run(async () => {
+            const [detail, history] = await Promise.all([storesStockApi.item(row.id), storesStockApi.movements(row.id)]);
+            setItem(detail); setMovements(history);
+          })}>View stock</button> },
+      ]} /> : <DataTable label="Stock issues" rows={issues} rowKey={row => row.id} loading={loading}
+      empty={{ title: 'No stock issues recorded.' }} minWidthClass="min-w-[460px]" columns={[
+        { key: 'number', header: 'Issue', cell: row => row.number },
+        { key: 'department', header: 'Department ID', cell: row => row.department },
+        { key: 'date', header: 'Issued', cell: row => formatDateTime(row.issued_at) },
+        { key: 'action', header: 'Action', cell: row => <button type="button" className="secondary-button" disabled={busy}
+          onClick={() => void run(async () => { setIssue(await storesStockApi.issue(row.id)); })}>View issue</button> },
+      ]} />}
+    {item && tab === 'stock' && <section className="grid gap-3 rounded-lg border border-line bg-panel p-4">
+      <h2 className="font-semibold">{item.item_name}</h2>
+      <form key={item.id} className="flex flex-wrap items-end gap-2" onSubmit={event => {
+        event.preventDefault();
+        const value = String(new FormData(event.currentTarget).get('level') ?? '');
+        void run(async () => {
+          setItem(await storesStockApi.reorder(item.id, value === '' ? null : Number(value)));
+          refresh('Reorder level saved.');
+        });
+      }}>
+        <label>Reorder level (blank to clear)<Input type="number" name="level" min={0} step={1} defaultValue={item.reorder_level ?? ''} disabled={busy} /></label>
+        <button className="secondary-button" disabled={busy}>Save reorder level</button>
+      </form>
+      <DataTable label="Stock movements" rows={movements} rowKey={row => row.id} minWidthClass="min-w-[520px]"
+        empty={{ title: 'No movements for this item.' }} columns={[
+          { key: 'date', header: 'Date', cell: row => formatDateTime(row.created_at) },
+          { key: 'type', header: 'Movement', cell: row => row.movement_type.toLowerCase().replaceAll('_', ' ') },
+          { key: 'quantity', header: 'Quantity', cell: row => (row.direction === 'IN' ? '+' : '−') + row.quantity },
+          { key: 'cost', header: 'Unit cost', cell: row => formatMoney(row.unit_cost) },
+          { key: 'balance', header: 'Balance', cell: row => row.balance_after },
+          { key: 'note', header: 'Note', cell: row => row.note },
+        ]} />
+      <button type="button" className="secondary-button justify-self-start" onClick={() => setItem(null)}>Close details</button>
     </section>}
-    {inventoryTab !== 'Stock Items' && <InventorySubworkspace tab={inventoryTab} /> }
-    {editingItem && <InventoryDialog title={`Update ${editingItem.name}`} onClose={() => setEditingItem(null)}><form className="inventory-item-form" onSubmit={updateItem}><label>Item name<input name="name" required defaultValue={editingItem.name}/></label><div><label>Category<SearchableSelect name="category" defaultValue={editingItem.category}><option>Stationery</option><option>Teaching Aids</option><option>Laboratory</option></SearchableSelect></label><label>Unit<input name="unit" required defaultValue={editingItem.unit}/></label></div><div><label>Opening stock<input name="opening" type="number" min="0" defaultValue={editingItem.opening}/></label><label>Received<input name="received" type="number" min="0" defaultValue={editingItem.received}/></label></div><div><label>Issued<input name="issued" type="number" min="0" defaultValue={editingItem.issued}/></label><label>Term requirement<input name="requirement" type="number" min="0" defaultValue={editingItem.requirement}/></label></div><label>Location<SearchableSelect name="location" defaultValue={editingItem.location}><option>Main Store</option><option>Science Lab</option><option>Admin Block</option></SearchableSelect></label><footer><button type="button" onClick={() => setEditingItem(null)}>Cancel</button><button className="primary" type="submit">Save Update</button></footer><small>Changes stay in this browser session. Nothing is sent to the backend.</small></form></InventoryDialog>}
-    {dialog === 'add' && <InventoryDialog title="Add Inventory Item" onClose={() => setDialog(null)}><form className="inventory-item-form" onSubmit={addItem}><label>Item name<input autoFocus required value={newItem.name} onChange={(event) => setNewItem((current) => ({ ...current, name: event.target.value }))} placeholder="e.g. Exercise Books"/></label><div><label>Category<SearchableSelect value={newItem.category} onChange={(event) => setNewItem((current) => ({ ...current, category: event.target.value }))}><option>Stationery</option><option>Teaching Aids</option><option>Laboratory</option></SearchableSelect></label><label>Unit<input value={newItem.unit} onChange={(event) => setNewItem((current) => ({ ...current, unit: event.target.value }))}/></label></div><div><label>Opening stock<input type="number" min="0" value={newItem.opening} onChange={(event) => setNewItem((current) => ({ ...current, opening: event.target.value }))}/></label><label>Received<input type="number" min="0" value={newItem.received} onChange={(event) => setNewItem((current) => ({ ...current, received: event.target.value }))}/></label></div><div><label>Issued<input type="number" min="0" value={newItem.issued} onChange={(event) => setNewItem((current) => ({ ...current, issued: event.target.value }))}/></label><label>Term requirement<input type="number" min="0" value={newItem.requirement} onChange={(event) => setNewItem((current) => ({ ...current, requirement: event.target.value }))}/></label></div><label>Location<SearchableSelect value={newItem.location} onChange={(event) => setNewItem((current) => ({ ...current, location: event.target.value }))}><option>Main Store</option><option>Science Lab</option><option>Admin Block</option></SearchableSelect></label><footer><button type="button" onClick={() => setDialog(null)}>Cancel</button><button className="primary" type="submit"><LuPlus/>Add Item</button></footer><small>Saved in this browser session only. Nothing is connected to the backend.</small></form></InventoryDialog>}
-    {dialog === 'import' && <InventoryDialog title="Import Items" onClose={() => setDialog(null)}><div className="inventory-import-panel"><div><LuUpload/><strong>Choose a stock file</strong><span>CSV or Excel inventory file</span></div><input type="file" accept=".csv,.xls,.xlsx" aria-label="Choose inventory file" onChange={(event) => chooseImport(event.target.files?.[0])}/>{importName && <p>{importName} selected for demo import.</p>}<small>This is a local preview. Files are not uploaded or sent to a server.</small><footer><button type="button" onClick={() => setDialog(null)}>Close</button></footer></div></InventoryDialog>}
+    {issue && tab === 'issues' && <section className="grid gap-2 rounded-lg border border-line bg-panel p-4">
+      <h2 className="font-semibold">{issue.number}</h2>
+      <p>{formatDateTime(issue.issued_at)} · Department {issue.department}</p>
+      <p className="break-words">{issue.notes}</p>
+      <ul>{issue.lines.map(line => <li key={line.id}>{line.item_name} · {line.quantity} · {formatMoney(line.line_value)}</li>)}</ul>
+      <button type="button" className="secondary-button justify-self-start" onClick={() => setIssue(null)}>Close details</button>
+    </section>}
+    {dialog && <Dialog open title={dialog === 'issue' ? 'Issue stock' : 'Adjust stock'} onClose={() => { if (!pending.current) setDialog(null); }}>
+      {error && <p role="alert" className="break-words text-sm text-rose-700">{error}</p>}
+      {dialog === 'issue' ? <form className="grid gap-3" onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const stockLines = Array.from({ length: lines }, (_, index) => ({
+          stock_item: Number(data.get('item-' + index)), quantity: Number(data.get('quantity-' + index)),
+        }));
+        if (!stockLines.every(line => Number.isSafeInteger(line.quantity) && line.quantity > 0 && line.stock_item > 0)) {
+          setError('Choose an item and enter a positive whole quantity for each line.'); return;
+        }
+        void run(async () => {
+          const saved = await storesStockApi.recordIssue({
+            department: Number(data.get('department')),
+            cost_center: Number(data.get('cost_center')) || undefined,
+            requisition: Number(data.get('requisition')) || undefined,
+            notes: String(data.get('notes') ?? '').trim(), lines: stockLines,
+          });
+          setIssue(saved); setTab('issues'); setDialog(null); refresh('Stock issue recorded.');
+        });
+      }}>
+        <label>Department<Select name="department" defaultValue="" required disabled={busy}>
+          <option value="">Choose a department</option>{departments.map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
+        </Select></label>
+        <label>Cost centre ID (optional)<Input name="cost_center" type="number" min={1} step={1} disabled={busy}/></label>
+        <label>Purchase request ID (optional)<Input name="requisition" type="number" min={1} step={1} disabled={busy}/></label>
+        {Array.from({ length: lines }, (_, index) => <fieldset key={index} className="grid gap-2 rounded border border-line p-2">
+          <legend>Item {index + 1}</legend>
+          <label>Stock item<Select name={'item-' + index} defaultValue="" required disabled={busy}>
+            <option value="">Choose an item</option>{issueItems.map(row => <option value={row.id} key={row.id}>{row.item_name} ({row.quantity_on_hand} available)</option>)}
+          </Select></label>
+          <label>Quantity<Input name={'quantity-' + index} min={1} step={1} type="number" required disabled={busy}/></label>
+        </fieldset>)}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="secondary-button" disabled={busy} onClick={() => setLines(value => value + 1)}>Add line</button>
+          <button type="button" className="secondary-button" disabled={busy || lines < 2} onClick={() => setLines(value => value - 1)}>Remove last line</button>
+        </div>
+        <label>Notes<Textarea name="notes" rows={2} disabled={busy}/></label>
+        <button className="primary-button" disabled={busy || !departments.length || !issueItems.length}>{busy ? 'Saving…' : 'Record stock issue'}</button>
+      </form> : <form className="grid gap-3" onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const existing = Number(data.get('stock_item'));
+        const quantity_delta = Number(data.get('quantity_delta'));
+        const reason = String(data.get('reason') ?? '').trim();
+        const unit_cost = String(data.get('unit_cost') ?? '').trim();
+        const item_name = String(data.get('item_name') ?? '').trim();
+        const unit = String(data.get('unit') ?? '').trim();
+        if (!Number.isSafeInteger(quantity_delta) || quantity_delta === 0 || !reason ||
+            (quantity_delta > 0 && !unit_cost) || (!existing && (quantity_delta < 0 || !item_name || !unit))) {
+          setError('Enter a nonzero whole quantity and a reason. Increases need a unit cost. New items need a name and unit.'); return;
+        }
+        const body: StockAdjustment = { quantity_delta, reason, ...(existing ? { stock_item: existing } : { item_name, unit }),
+          ...(unit_cost ? { unit_cost } : {}) };
+        void run(async () => {
+          await storesStockApi.adjust(body);
+          setItem(null); setDialog(null); refresh('Stock adjustment recorded.');
+        });
+      }}>
+        <label>Existing stock item ID (leave blank for an opening balance)<Input type="number" name="stock_item" min={1} step={1} defaultValue={item?.id ?? ''} disabled={busy}/></label>
+        <label>New item name<Input name="item_name" maxLength={255} disabled={busy}/></label>
+        <label>New item unit<Input name="unit" maxLength={50} disabled={busy}/></label>
+        <label>Quantity change<Input type="number" name="quantity_delta" step={1} required disabled={busy}/></label>
+        <label>Unit cost for an increase (UGX)<Input type="number" name="unit_cost" step="0.01" min={0} disabled={busy}/></label>
+        <label>Reason<Textarea name="reason" rows={3} required disabled={busy}/></label>
+        <button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Record adjustment'}</button>
+      </form>}
+    </Dialog>}
   </DashboardPageLayout>;
 }

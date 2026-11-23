@@ -171,6 +171,12 @@ for (const [id, roleName] of ROLES) {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '');
         await capture(page, `${id}--${String(index).padStart(2, '0')}-${slug}`);
+        if (id === 'store-manager' && link.name === 'Help & Support') {
+          const help = page.getByRole('dialog', { name: 'Report an issue' });
+          await expect(help.getByText(/online support requests are unavailable/i)).toBeVisible();
+          await help.getByRole('button', { name: 'Close' }).click();
+          await expect(help).toHaveCount(0);
+        }
       }
     });
   });

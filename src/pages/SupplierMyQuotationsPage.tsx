@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/format/index.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuFilter } from 'react-icons/lu';
 import { DataTable } from '../components/data/index.ts';
@@ -34,12 +35,12 @@ function QuotationDetailsDialog({ quote, onClose }: { quote: QuoteRow; onClose: 
       {section === 'Overview' && <div className="supplier-quote-detail-content">
         <section className="supplier-quote-amount"><small>Quoted amount</small><strong>{quote.amount}</strong><span>Valid for {quote.validity || 'Not specified'}</span></section>
         <div className="supplier-quote-detail-grid">
-          <section><h3>Opportunity</h3><dl><div><dt>Title</dt><dd>{quote.title}</dd></div><div><dt>Description</dt><dd>{quote.description || 'No quotation note was provided.'}</dd></div><div><dt>RFQ reference</dt><dd>{quote.rfq}</dd></div><div><dt>Department</dt><dd>{quote.department || 'Not provided by quotation API'}</dd></div><div><dt>Closing</dt><dd>{quote.closing}</dd></div></dl></section>
+          <section><h3>Opportunity</h3><dl><div><dt>Title</dt><dd>{quote.title}</dd></div><div><dt>Description</dt><dd>{quote.description || 'No quotation note was provided.'}</dd></div><div><dt>RFQ reference</dt><dd>{quote.rfq}</dd></div><div><dt>Department</dt><dd>{quote.department || 'Not recorded'}</dd></div><div><dt>Closing</dt><dd>{quote.closing}</dd></div></dl></section>
           <section><h3>Terms</h3><dl><div><dt>Submitted</dt><dd>{quote.submitted}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section>
         </div>
       </div>}
       {section === 'Submitted Offer' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted offer</h3><dl><div><dt>Quotation reference</dt><dd>{quote.quotation}</dd></div><div><dt>Quoted amount</dt><dd>{quote.amount}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery terms</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment terms</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section></div>}
-      {section === 'Documents' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted documents</h3><p>The supplier quotation API does not return quotation attachment records or download links.</p></section></div>}
+      {section === 'Documents' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted documents</h3><p>Quotation attachments cannot be viewed here yet.</p></section></div>}
       {section === 'Evaluation & Award' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Evaluation &amp; award</h3><p>Current status: <strong>{quote.status}</strong></p>{quote.statusHistory?.length ? <ol>{quote.statusHistory.map((change) => <li key={change.id}><strong>{change.from_status} → {change.to_status}</strong><time>{new Date(change.changed_at).toLocaleString()}</time>{change.note && <p>{change.note}</p>}</li>)}</ol> : <p>No status history is available for this quotation.</p>}</section></div>}
 
       <footer className="supplier-quote-detail-footer"><span><button type="button" disabled title="Submission download is not available in this preview">Download submission</button><button type="button" disabled title="RFQ download is not available in this preview">Download RFQ</button></span><span><button type="button" onClick={() => window.print()}>Print</button><button type="button" className="primary" onClick={() => setSection('Submitted Offer')}>View full submission</button></span></footer>
@@ -119,9 +120,9 @@ export function SupplierMyQuotationsPage() {
 function mapQuotation(record: SupplierQuotation): QuoteRow {
   const status: QuoteStatus = ({ SUBMITTED: 'Submitted', UNDER_EVALUATION: 'Evaluation', AWARDED: 'Awarded', NOT_SELECTED: 'Not Awarded' } as Record<string, QuoteStatus>)[record.status] ?? record.status as QuoteStatus;
   return {
-    id: record.id, quotation: record.reference, rfq: 'Unavailable from API', title: record.solicitation_title,
-    submitted: record.submitted_at ? new Date(record.submitted_at).toLocaleDateString() : '—',
-    amount: `${record.amount} UGX`, closing: 'Unavailable from API', status,
+    id: record.id, quotation: record.reference, rfq: 'Not available', title: record.solicitation_title,
+    submitted: formatDate(record.submitted_at),
+    amount: `${record.amount} UGX`, closing: 'Not available', status,
     validity: record.valid_until ?? 'Not provided', delivery: record.delivery_terms || (record.delivery_days == null ? 'Not provided' : `${record.delivery_days} days`),
     payment: record.payment_terms || 'Not provided', description: record.notes || 'Not provided', statusHistory: record.status_history,
   };

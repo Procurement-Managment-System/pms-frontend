@@ -1,3 +1,4 @@
+import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import { CatalogueManagement } from '../components/system-admin/CatalogueManagement.tsx';
 import { OrganisationApprovalRequests } from './NotificationsPage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -10,7 +11,7 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
-import { SearchInput, Textarea } from '../design-system/ui/index.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 type Decision = 'approve' | 'reject' | 'return';
 type FinanceOutcome = 'Approved' | 'Rejected' | 'Returned';
@@ -31,9 +32,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
   const [oldestFirst, setOldestFirst] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
-  const [reasonFor, setReasonFor] = useState<number | null>(null);
-  const [reason, setReason] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [confirmation, setConfirmation] = useState<{ record: RequisitionRecord; decision: Decision } | null>(null);
   const [notice, setNotice] = useState('');
   const [outcomes, setOutcomes] = useState<Record<number, FinanceOutcome>>({});
   const [votedIds, setVotedIds] = useState<number[]>([]);
@@ -118,15 +117,8 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       });
   }, [oldestFirst, outcomes, pending, records, search, statusFilter]);
 
-  async function decide(record: RequisitionRecord, decision: Decision) {
-    const note = reasonFor === record.id ? reason.trim() : '';
-    if (decision !== 'approve' && !note) {
-      setReasonFor(record.id);
-      setActionError('Enter a reason before rejecting or returning this request.');
-      return;
-    }
+  async function decide(record: RequisitionRecord, decision: Decision, note: string) {
     setSavingId(record.id);
-    setActionError('');
     setNotice('');
     try {
       let updated: RequisitionRecord;
@@ -139,8 +131,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
             : current;
         });
         if (!validation.is_sufficient) {
-          setActionError(validation.message || 'Available department funds are insufficient for this request.');
-          return;
+          throw new Error(validation.message || 'Available department funds are insufficient for this request.');
         }
         updated = await requisitionsApi.approve(record.id);
       } else if (decision === 'reject') {
@@ -153,14 +144,10 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       const stageCompleted = decision !== 'approve' || updated.status !== 'SUBMITTED' || updated.current_level !== record.current_level;
       if (decision === 'approve' && !stageCompleted) setVotedIds((current) => current.includes(record.id) ? current : [...current, record.id]);
       if (stageCompleted) setOutcomes((current) => ({ ...current, [record.id]: outcome }));
-      setReasonFor(null);
-      setReason('');
       setNotice(stageCompleted
         ? `${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`
         : `${requestCode(record.id)} approval recorded. Further Finance review is still needed.`);
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
-    } catch (cause: unknown) {
-      setActionError(cause instanceof Error ? cause.message : 'The decision could not be saved.');
     } finally {
       setSavingId(null);
     }
@@ -199,7 +186,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
   >
     {includeSupplementalApprovals && <CatalogueManagement review />}
     {includeSupplementalApprovals && <OrganisationApprovalRequests />}
-    {(error || (actionError && reasonFor === null)) && <FinanceAlert tone="error"><strong className="mb-1 block">{error ? 'Approval queue could not be loaded' : 'Action could not be completed'}</strong>{error || actionError}</FinanceAlert>}
+    {error && <FinanceAlert tone="error">{error}</FinanceAlert>}
     {notice && <FinanceAlert tone="success">{notice}</FinanceAlert>}
     <div className="flex flex-wrap items-center justify-between gap-3" aria-label="Filter finance approvals">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Approval status">
@@ -246,13 +233,17 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
               <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={budgetStatus}>{budgetStatus}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>
-            {reasonFor === record.id && <div className="mt-3 grid gap-2">{actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}<label className="text-[10px] font-semibold text-muted">Reason for rejection<Textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain why the request is being returned or rejected." className="mt-1 w-full" /></label></div>}
-            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setActionError(''); setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Finance stage decision: {outcome}</span> : votedIds.includes(record.id) ? <span className="text-[10px] text-muted">Your approval was recorded; awaiting the next workflow stage.</span> : !record.can_review ? <span className="text-[10px] text-muted">Awaiting an eligible Finance approver</span> : <div className="flex flex-wrap gap-2">{reasonFor === record.id ? <><button type="button" className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold" onClick={() => { setReasonFor(null); setReason(''); setActionError(''); }}>Cancel</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'return')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return for clarification</button><button type="button" disabled={!reason.trim() || savingId === record.id} onClick={() => void decide(record, 'reject')} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Reject</button></> : <><button type="button" disabled={savingId === record.id || total == null} onClick={() => void decide(record, 'approve')} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-[10px] font-semibold text-white hover:brightness-110 disabled:opacity-40">{savingId === record.id ? <LuRefreshCw className="animate-spin" size={12}/> : <LuCheck size={12}/>}Approve</button><button type="button" disabled={savingId === record.id} onClick={() => { setReasonFor(record.id); setActionError(''); }} className="rounded-md border border-line bg-panel px-3 py-1.5 text-[10px] font-semibold disabled:opacity-40">Return / reject</button></>}</div>}</div>
+            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Finance stage decision: {outcome}</span> : votedIds.includes(record.id) ? <span className="text-[10px] text-muted">Your approval was recorded; awaiting the next workflow stage.</span> : !record.can_review ? <span className="text-[10px] text-muted">Awaiting an eligible Finance approver</span> : <div className="flex flex-wrap gap-2"><button type="button" disabled={savingId !== null || total == null} onClick={() => setConfirmation({ record, decision: 'approve' })} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"><LuCheck size={12}/>Approve request</button>
+              <button type="button" disabled={savingId !== null || record.can_return === false} onClick={() => setConfirmation({ record, decision: 'return' })} className="rounded-md border border-line bg-panel px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Send back for changes</button>
+              <button type="button" disabled={savingId !== null || record.can_reject === false} onClick={() => setConfirmation({ record, decision: 'reject' })} className="rounded-md border border-line bg-panel px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Reject request</button></div>}</div>
           </article>;
         })}
         {!loading && !error && !displayed.length && <p className="p-8 text-center text-xs text-muted">No Finance approvals match this view.</p>}
       </div>
     </section>
+    {confirmation && <FinanceDecisionDialog decision={confirmation.decision}
+      onClose={() => setConfirmation(null)}
+      onConfirm={(reason) => decide(confirmation.record, confirmation.decision, reason)} />}
   </DashboardPageLayout>;
 }
 

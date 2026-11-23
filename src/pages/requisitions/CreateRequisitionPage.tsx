@@ -32,6 +32,7 @@ export function CreateRequisitionPage({
   const content = (
     <div className="create-requisition-page mx-auto flex h-full min-h-0 w-full max-w-[1500px] min-w-0 flex-col">
       <CreateRequisitionForm
+        ownerScoped={departmentHeadLayout}
         dark={dark}
         draftId={draftId}
         onCancel={onCancel}

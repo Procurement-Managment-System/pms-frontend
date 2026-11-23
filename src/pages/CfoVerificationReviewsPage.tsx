@@ -1,3 +1,5 @@
+import { FinanceDocumentVerification } from '../components/finance/FinanceDocumentVerification.tsx';
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuClock3, LuDownload, LuFileText, LuRefreshCw, LuTriangle } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -124,9 +126,7 @@ export function CfoVerificationReviewsPage() {
         row.record.updated_at,
       ]),
     ];
-    const csv = data
-      .map((line) => line.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(','))
-      .join('\r\n');
+    const csv = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -442,6 +442,7 @@ export function CfoVerificationReviewsPage() {
           </p>
         </Dialog>
       )}
+      <FinanceDocumentVerification />
     </DashboardPageLayout>
   );
 }
