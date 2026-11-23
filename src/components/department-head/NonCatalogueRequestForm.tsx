@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { LuCalendarDays, LuFileText, LuSend, LuX } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
@@ -55,6 +55,7 @@ const emptyForm: FormValues = {
 
 interface NonCatalogueRequestFormProps {
   open: boolean;
+  ownerScoped?: boolean;
   dark: boolean;
   onClose: () => void;
   onSubmitted?: (requestId?: number) => void;
@@ -64,9 +65,11 @@ interface NonCatalogueRequestFormProps {
   userRole?: string;
 }
 
-export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, initialValues, requestItems = [], userName = 'General User', userRole = 'Requester' }: NonCatalogueRequestFormProps) {
+export function NonCatalogueRequestForm({ open, ownerScoped = false, dark, onClose, onSubmitted, initialValues, requestItems = [], userName = 'General User', userRole = 'Requester' }: NonCatalogueRequestFormProps) {
   const [values, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...initialValues }));
   const [submissionState, setSubmissionState] = useState<'idle' | 'submitting' | 'submitted' | 'error'>('idle');
+  const [savingDraft, setSavingDraft] = useState(false);
+  const inFlight = useRef(false);
   const [savedDraftId, setSavedDraftId] = useState<number | null>(null);
   const [delegationStatus, setDelegationStatus] = useState('Not requested');
   const [files, setFiles] = useState<File[]>([]);
@@ -169,13 +172,24 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       required_date: values.requiredBy || null,
       request_type: requestType,
       is_emergency: values.priority === 'Emergency',
-      emergency_justification: values.priority === 'Emergency' ? values.businessNeed : '',
+      emergency_justification: values.businessNeed,
       is_non_catalogue: true,
       items,
     };
   }
 
+  async function uploadSelectedDocuments(requestId: number) {
+    if (!ownerScoped) return;
+    for (const file of files) {
+      await requisitionsApi.uploadAttachment(requestId, file);
+      setFiles((current) => current.filter((queued) => queued !== file));
+    }
+  }
+
   async function saveDraft() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSavingDraft(true);
     try {
       if (!values.title.trim()) {
         setNotice('Enter a requisition title before saving the draft.');
@@ -184,26 +198,31 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       }
       const payload = buildPayload();
       const saved = savedDraftId
-        ? await requisitionsApi.updateDraft(savedDraftId, payload)
-        : await requisitionsApi.createDraft(payload);
+        ? await requisitionsApi.updateDraft(savedDraftId, payload, false, ownerScoped)
+        : await requisitionsApi.createDraft(payload, false, ownerScoped);
       setSavedDraftId(saved.id);
+      await uploadSelectedDocuments(saved.id);
       setNotice(`Draft REQ-${saved.id} saved to your requisitions.`);
       setNoticeKind('success');
     } catch (reason) {
       setNotice(reason instanceof Error ? reason.message : 'The draft could not be saved. Please try again.');
       setNoticeKind('error');
+    } finally {
+      inFlight.current = false;
+      setSavingDraft(false);
     }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submissionState === 'submitting' || submissionState === 'submitted') return;
+    if (inFlight.current || submissionState === 'submitted') return;
     const delegate = userOptions.find((user) => String(user.id) === values.delegate);
     if (values.delegateTechnicalSpecifications && !delegate) {
       setDelegateError('Select a delegate from the list before submitting.');
       return;
     }
     setDelegateError('');
+    inFlight.current = true;
     setSubmissionState('submitting');
     setNotice('Submitting requisition to Finance');
     setNoticeKind('info');
@@ -216,9 +235,10 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       }
       const payload = buildPayload();
       const saved = savedDraftId
-        ? await requisitionsApi.updateDraft(savedDraftId, payload)
-        : await requisitionsApi.createDraft(payload);
+        ? await requisitionsApi.updateDraft(savedDraftId, payload, false, ownerScoped)
+        : await requisitionsApi.createDraft(payload, false, ownerScoped);
       setSavedDraftId(saved.id);
+      await uploadSelectedDocuments(saved.id);
       if (values.delegateTechnicalSpecifications && delegate) {
         await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim());
         setDelegationStatus('Awaiting specifications');
@@ -227,7 +247,7 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
         setSubmissionState('idle');
         return;
       }
-      await requisitionsApi.submitDraft(saved.id);
+      await requisitionsApi.submitDraft(saved.id, false, ownerScoped);
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', {
           detail: { path: '/api/requisitions/' },
@@ -240,6 +260,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
       setNotice(reason instanceof Error ? reason.message : 'The request could not be saved. Please try again.');
       setNoticeKind('error');
       setSubmissionState('error');
+    } finally {
+      inFlight.current = false;
     }
   }
 
@@ -248,6 +270,11 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
     const oversized = next.find((file) => file.size > MAX_SUPPORTING_DOCUMENT_SIZE);
     if (oversized) {
       setNotice(`${oversized.name} is larger than the 5 MB limit.`);
+      setNoticeKind('error');
+      return;
+    }
+    if (ownerScoped && next.some((file) => !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type))) {
+      setNotice('Choose PDF, JPG or PNG documents.');
       setNoticeKind('error');
       return;
     }
@@ -342,8 +369,8 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
             <section className="non-catalogue-step-card">
               <div className="non-catalogue-step-heading"><span>4</span><div><h2>Additional details</h2><p>Add timing and any special instructions.</p></div></div>
               <div className="non-catalogue-fields">
-                {values.priority === 'Emergency' && <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date <b>*</b></span><input required type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>}
-                <label className="purchase-field non-catalogue-field-wide"><span>Supporting documents <small>Optional: PDF, image, Word or Excel, max 5 MB per file</small></span><input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} /></label>
+                <label className="purchase-field non-catalogue-field-wide"><span>Required delivery / service date</span><input required={values.priority === 'Emergency'} type="date" value={values.requiredBy} onChange={(e) => update('requiredBy', e.target.value)} /><LuCalendarDays className="non-catalogue-date-icon" size={15} /></label>
+                <label className="purchase-field non-catalogue-field-wide"><span>Supporting documents <small>{ownerScoped ? 'PDF, JPG or PNG. Up to 5 MB per file.' : 'Optional: PDF, image, Word or Excel, max 5 MB per file'}</small></span><input type="file" multiple accept={ownerScoped ? '.pdf,.png,.jpg,.jpeg' : '.pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx'} onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} /></label>
                 {files.length > 0 && <div className="non-catalogue-field-wide"><AttachmentPreviewList files={filePreviews} onRemove={(index) => setFiles((current) => current.filter((_, i) => i !== index))} /></div>}
                 <label className="purchase-field non-catalogue-field-wide"><span>Comments <small>Optional</small></span><textarea rows={3} maxLength={1000} value={values.comments} onChange={(e) => update('comments', e.target.value)} placeholder="Additional notes, preferred delivery location, or special instructions" /><small className="non-catalogue-character-count">{values.comments.length}/1000</small></label>
               </div>
@@ -352,11 +379,11 @@ export function NonCatalogueRequestForm({ open, dark, onClose, onSubmitted, init
           </div>
           <footer className="non-catalogue-dialog-actions">
             <button className="purchase-button purchase-button-outline" type="button" onClick={requestClose}>Cancel</button>
-            <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft} disabled={!organisation?.department || Boolean(organisationError)}>Save as Draft</button>
+            <button className="purchase-button purchase-button-outline" type="button" onClick={saveDraft} disabled={savingDraft || submissionState === 'submitting' || !organisation?.department || Boolean(organisationError)}>{savingDraft ? 'Saving…' : 'Save draft'}</button>
             {submissionState === 'submitted' ? (
               <button className="purchase-button purchase-button-primary" type="button" onClick={() => onSubmitted?.(savedDraftId ?? undefined)}>View Request</button>
             ) : (
-              <button className="purchase-button purchase-button-primary" type="submit" disabled={submissionState === 'submitting' || !organisation?.department || Boolean(organisationError)}>
+              <button className="purchase-button purchase-button-primary" type="submit" disabled={savingDraft || submissionState === 'submitting' || !organisation?.department || Boolean(organisationError)}>
                 <LuSend size={14} /> {submissionState === 'submitting' ? 'Submitting' : submissionState === 'error' ? 'Try again' : 'Submit for Finance approval'}
               </button>
             )}

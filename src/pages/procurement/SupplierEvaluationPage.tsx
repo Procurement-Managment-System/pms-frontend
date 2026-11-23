@@ -1,3 +1,4 @@
+import { csvCell } from '../../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuRefreshCw } from 'react-icons/lu';
 import { evaluationsApi, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
@@ -52,7 +53,7 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
         quote.currency, ...lineKeys.map((key) => quote.lines?.find((line) => line.line_key === key)?.line_total ?? ''), quote.delivery_date ?? '', quote.delivery_terms ?? '', quote.payment_terms ?? '', quote.submitted_at, quote.response,
       ]),
     ];
-    const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;

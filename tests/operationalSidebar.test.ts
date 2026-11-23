@@ -22,13 +22,14 @@ test('Department Head sidebar uses the authenticated account without a saved pro
     const markup = renderToStaticMarkup(createElement(CurrentSessionContext.Provider, {
       value: { id: '3', name: 'anitah', email: '', roles: ['Department Head'] },
     }, createElement(Sidebar, {
-      look: 'operations', page: 'Overview', dark: false, sidebar: false, setSidebar: () => {},
+      look: 'operations', role: 'department-head', page: 'Overview', dark: false, sidebar: false, setSidebar: () => {},
       toggleTheme: () => {}, navigate: () => {}, items: [],
       profileName: 'User', profileRole: 'Department Head',
       showCreateRequisition: false, onCreateRequisition: () => {}, onNeedHelp: () => {},
     })));
     assert.match(markup, /<strong>anitah<\/strong>/);
-    assert.match(markup, /operational-avatar">AN<\/span>/);
+    assert.match(markup, /reference-account-identity/);
+    assert.match(markup, /<small>Department Head<\/small>/);
     assert.doesNotMatch(markup, /<strong>User<\/strong>/);
   } finally {
     await server.close();

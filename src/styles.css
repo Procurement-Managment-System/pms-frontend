@@ -396,7 +396,7 @@
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
     background-image: none;
   }
-  .reports-page .report-label select[aria-label='Report type'] {
+  .budget-holder-reports-page .report-label select[aria-label='Report type'] {
     @apply min-h-10 rounded-md border border-line bg-table px-3;
   }
   .reports-page .report-input select {
@@ -2553,7 +2553,7 @@
 .cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: var(--color-brand-500); }
 .cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
-/* The CFO School approvals refresh action follows its selected purple tab. */
+/* The School approvals refresh action follows its active approval tab. */
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
   border-color: var(--color-brand-500) !important;
   background: var(--color-brand-500) !important;
@@ -2562,8 +2562,29 @@
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
   border-color: #5d3be0 !important;
   background: #5d3be0 !important;
+}
+#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
   color: #fff !important;
 }
+#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+}
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+}
+.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
+.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
+.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
 .cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
 .cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }

@@ -1,3 +1,4 @@
+import { csvCell } from '../../api/reports/spreadsheetCells.ts';
 import { useMemo } from 'react';
 import { LuActivity, LuDownload, LuStar, LuTriangleAlert, LuTruck } from 'react-icons/lu';
 
@@ -26,7 +27,7 @@ export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: Perform
 
   function exportPerformance() {
     const rows = [['Supplier', 'Rating', 'On-time delivery', 'Risk'], ...suppliers.map((supplier) => [supplier.name, supplier.rating ?? '', supplier.onTimeDelivery ?? '', supplier.portalAccess === 'Suspended' || supplier.qualification === 'Documents expired' ? 'At risk' : 'Low'])];
-    const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = url;

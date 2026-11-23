@@ -17,16 +17,16 @@ export function BudgetPageHeader({ title, departmentName, onBack, backLabel = 'R
   </div>;
 }
 
-export function BudgetSummaryCards({ allocation, available, commitments, utilization, onOpen, interactive = true }: { allocation: number | null; available: number | null; commitments: number; utilization: number | null; onOpen: (metric: BudgetMetric) => void; interactive?: boolean }) {
+export function BudgetSummaryCards({ allocation, available, commitments, utilization, onOpen, interactive = true }: { allocation: number | null; available: number | null; commitments: number | null; utilization: number | null; onOpen: (metric: BudgetMetric) => void; interactive?: boolean }) {
   const cards: { key: BudgetMetric; label: string; amount: number | null; description: string }[] = [
     { key: 'allocation', label: 'Total budget', amount: allocation, description: 'Approved department allocation' },
     { key: 'available', label: 'Available balance', amount: available, description: 'Allocation less commitments' },
     { key: 'commitments', label: 'Commitments', amount: commitments, description: 'Approved and pending requests' },
     { key: 'utilization', label: 'Utilization', amount: utilization, description: 'Share of approved allocation' },
   ];
-  const cardClass = 'grid min-h-[92px] content-start gap-1.5 rounded-xl border border-line bg-panel p-3 text-left text-content shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#a5b9d6] hover:shadow-lg';
+  const cardClass = 'grid min-w-0 min-h-[92px] content-start gap-1.5 rounded-xl border border-line bg-panel p-3 text-left text-content shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#a5b9d6] hover:shadow-lg';
   return <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">{cards.map((card) => {
-    const content = <><span className="text-[10px] text-muted">{card.label}</span><strong className="text-[17px] leading-tight font-semibold text-content">{card.key === 'utilization' ? card.amount === null ? 'Unavailable' : `${card.amount.toFixed(0)}%` : formatMoney(card.amount)}</strong><small className="text-[9px] text-subtle">{card.description}</small></>;
+    const content = <><span className="text-[10px] text-muted">{card.label}</span><strong className="break-words text-[17px] leading-tight font-semibold text-content">{card.key === 'utilization' ? card.amount === null ? 'Unavailable' : `${card.amount.toFixed(0)}%` : formatMoney(card.amount)}</strong><small className="text-[9px] text-subtle">{card.description}</small></>;
     return interactive ? <button type="button" key={card.key} className={`${cardClass} cursor-pointer`} onClick={() => onOpen(card.key)}>{content}</button> : <div key={card.key} className={cardClass}>{content}</div>;
   })}</div>;
 }

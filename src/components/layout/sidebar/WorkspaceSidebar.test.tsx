@@ -5,8 +5,66 @@ import { LuBuilding2, LuClipboardList, LuFileText } from 'react-icons/lu';
 import { WorkspaceSidebar } from './WorkspaceSidebar.tsx';
 import { logout } from '../../../services/logout.ts';
 import { Sidebar } from './Sidebar.tsx';
+import { AccessProvider } from '../../../access/AccessContext.tsx';
+import { roleProfiles } from '../../../access/roleProfiles.ts';
 
 vi.mock('../../../services/logout.ts', () => ({ logout: vi.fn(async () => undefined) }));
+
+it('honours account page grants when its role normally has settings access', async () => {
+  const profile = roleProfiles['system-admin'];
+  render(
+    <AccessProvider
+      value={{
+        profile: {
+          ...profile,
+          pages: profile.pages.filter((page) => page !== 'Personal settings'),
+        },
+        isDevelopmentPreview: false,
+      }}
+    >
+      <Sidebar
+        role={profile.id}
+        page="Dashboard"
+        dark={false}
+        sidebar={false}
+        navigate={vi.fn()}
+        setSidebar={vi.fn()}
+        toggleTheme={vi.fn()}
+        showDashboard
+        showCreateRequisition={false}
+        onCreateRequisition={vi.fn()}
+        onNeedHelp={vi.fn()}
+      />
+    </AccessProvider>,
+  );
+  await userEvent.click(screen.getByText('Account & appearance'));
+  expect(screen.queryByRole('button', { name: 'Personal settings' })).not.toBeInTheDocument();
+});
+
+it.each(['supplier', 'store-manager'])(
+  'keeps restricted settings out of the %s account menu',
+  async (role) => {
+    render(
+      <Sidebar
+        role={role}
+        page="Dashboard"
+        dark={false}
+        sidebar={false}
+        navigate={vi.fn()}
+        setSidebar={vi.fn()}
+        toggleTheme={vi.fn()}
+        showDashboard
+        showCreateRequisition={false}
+        onCreateRequisition={vi.fn()}
+        onNeedHelp={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByText('Account & appearance'));
+    expect(screen.queryByRole('button', { name: 'Personal settings' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeVisible();
+  },
+);
 beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal('matchMedia', () => ({

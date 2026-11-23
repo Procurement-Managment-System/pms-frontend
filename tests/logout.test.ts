@@ -18,7 +18,7 @@ function fixture(context: { after: (callback: () => void) => void }) {
     const isLogout = url.endsWith('/auth/logout/');
     return new Response(JSON.stringify(isLogout
       ? (fail ? { detail: 'Logout unavailable' } : { authenticated: false })
-      : { csrfToken: 'fresh-logout-token' }), {
+      : { csrfToken: 'fresh-logout-token', user: { id: 42 } }), {
       status: isLogout && fail ? 500 : 200,
       headers: { 'content-type': 'application/json' },
     });
@@ -43,6 +43,19 @@ test('logout refreshes CSRF, ends the real session once and removes local identi
   assert.equal(new Headers(state.calls[1].init?.headers).get('X-CSRFToken'), 'fresh-logout-token');
   assert.ok(state.removed.includes('greenhill-dev-preview-user'));
   assert.ok(state.removed.includes('gh-profile'));
+  assert.ok(state.removed.includes('greenhill-store-demo-grns'));
+  assert.ok(state.removed.includes('greenhill-store-demo-last-grn'));
+  assert.ok(state.removed.includes('greenhill-store-demo-returns'));
+  assert.ok(state.removed.includes('gh-drafts'));
+  assert.ok(state.removed.includes('gh-requisition-drafts'));
+  assert.ok(state.removed.includes('greenhill.budget-holder.approvals-completed.42'));
+  assert.ok(!state.removed.includes('greenhill.budget-holder.approvals-completed.43'));
+  assert.ok(state.removed.includes('greenhill.department-head.approvals-completed'));
+  for (const key of ['greenhill.finance.payment-draft', 'greenhill.finance.budget-review-drafts']) {
+    assert.ok(state.removed.includes(key));
+    assert.ok(state.removed.includes(key + '.42'));
+    assert.ok(!state.removed.includes(key + '.43'));
+  }
   assert.deepEqual(state.redirects, ['/']);
 });
 

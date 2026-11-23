@@ -253,7 +253,7 @@ export function operationsGroups({
     ];
   }
   const auditTrail =
-    role === 'cfo' ? 'Audit trail' : role === 'budget-holder' ? 'Audit Trail' : null;
+    role === 'cfo' || role === 'finance' ? 'Audit trail' : null;
   const finance = items.filter(
     (item) => /budget|report|financial/i.test(item.label) || item.label === auditTrail,
   );

@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Merge resolution
+
+- Reconciled six frontend conflicts when merging the updated `origin/dev`. Preserved the shared reference sidebar, requester page search and single-source purchase workflow while adopting incoming role restrictions, emergency notifications, owner-scoped requisition APIs and nullable budget summaries.
+- Applied personal-settings permissions to the shared account menu so Supplier and Store Manager accounts retain the incoming restrictions and internal accounts honour their actual page grants; added interaction checks for those cases.
+- Validation: production build and eleven focused interaction checks passed. The full Node test run exposed an obsolete Department Head avatar assertion; updated it to verify signed-in identity in the shared account menu. All ten affected dashboard/sidebar integration checks passed on rerun. No conflict markers or unmerged paths remain.
+
 ### Requester dashboard and shared navigation
 
 - Rolled the grouped reference sidebar out to every role and page. Consolidated workspace and operations rendering into one implementation and converted the older Department Head purchase-request sidebar into an adapter.

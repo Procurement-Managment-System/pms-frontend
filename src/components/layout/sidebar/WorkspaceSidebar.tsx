@@ -1,8 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import { LuCircleHelp, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
 import { BrandLogo } from '../../brand/BrandLogo.tsx';
 import { logout } from '../../../services/logout.ts';
 import { useCurrentSessionUser } from '../../../access/CurrentSessionContext.ts';
+import { roleProfiles, type PreviewRoleId } from '../../../access/roleProfiles.ts';
+import { AccessContext } from '../../../access/context.ts';
 import {
   getProfileDisplayName,
   readUserProfile,
@@ -46,6 +48,12 @@ export function WorkspaceSidebar({
   const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
     setSidebar(false),
   );
+  const access = useContext(AccessContext);
+  const showPersonalSettings = access
+    ? access.profile.pages.includes('Personal settings')
+    : role
+      ? roleProfiles[role as PreviewRoleId]?.pages.includes('Personal settings') === true
+      : true;
   const { overview, groups } = referenceSidebarMenu({
     role,
     items,
@@ -147,7 +155,7 @@ export function WorkspaceSidebar({
         <SidebarAccount
           dark={dark}
           toggleTheme={toggleTheme}
-          onSettings={() => go('Personal settings')}
+          onSettings={showPersonalSettings ? () => go('Personal settings') : undefined}
           profileName={profileName}
           profileRole={profileRole}
           preview={preview}
@@ -181,14 +189,16 @@ function SidebarAccount({
   profileRole,
   preview,
 }: Pick<SidebarProps, 'dark' | 'toggleTheme' | 'profileName' | 'profileRole' | 'preview'> & {
-  onSettings: () => void;
+  onSettings?: () => void;
 }) {
   const sessionUser = useCurrentSessionUser();
   const [profile, setProfile] = useState(readUserProfile);
   useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
   const name =
     sessionUser?.name ||
-    (profile.fullName || profile.username ? getProfileDisplayName(profile) : profileName || 'User');
+    (onSettings && (profile.fullName || profile.username)
+      ? getProfileDisplayName(profile)
+      : profileName || 'User');
   const [error, setError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   async function signOut() {
@@ -220,10 +230,12 @@ function SidebarAccount({
             <LuMoon size={17} aria-hidden="true" />
             {dark ? 'Light mode' : 'Dark mode'}
           </button>
-          <button type="button" onClick={onSettings}>
-            <LuSettings size={17} aria-hidden="true" />
-            Personal settings
-          </button>
+          {onSettings && (
+            <button type="button" onClick={onSettings}>
+              <LuSettings size={17} aria-hidden="true" />
+              Personal settings
+            </button>
+          )}
           <button type="button" disabled={loggingOut} onClick={() => void signOut()}>
             <LuLogOut size={17} aria-hidden="true" />
             {loggingOut ? 'Logging out…' : 'Log out'}

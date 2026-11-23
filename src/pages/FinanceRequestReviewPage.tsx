@@ -1,3 +1,4 @@
+import { FinanceDecisionDialog, type FinanceDecision } from '../components/finance/FinanceDecisionDialog.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -5,15 +6,15 @@ import '../styles/finance-request-review.css';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { downloadCsv } from '../api/reports/tabularExport.ts';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
 
 type ReviewState = 'In Review' | 'Verified' | 'Returned';
-type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number; budget: string; state: ReviewState; date: string; requester: string };
+type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number | null; budget: string; state: ReviewState; date: string; requester: string };
 const tabs = ['All Requests', 'In Review', 'Verified', 'Returned'] as const;
-const requestRef = (id: number, submittedAt?: string | null) => `REQ-${submittedAt?.slice(0, 4) || new Date().getFullYear()}-${String(id).padStart(4, '0')}`;
-const requestAmount = (record: RequisitionRecord) => Number(record.estimated_total ?? record.items.reduce((sum, item) => sum + Number(item.line_total ?? (Number(item.estimated_unit_cost ?? item.unit_price ?? 0) * item.quantity)), 0));
+const requestRef = (id: number, submittedAt?: string | null) => `REQ-${(kampalaDate(submittedAt) || todayInKampala()).slice(0, 4)}-${String(id).padStart(4, '0')}`;
 const reviewRow = (record: RequisitionRecord): RequestRow => ({
   record,
   id: requestRef(record.id, record.submitted_at),
@@ -43,8 +44,7 @@ export function FinanceRequestReviewPage() {
   const [selected, setSelected] = useState<RequestRow | null>(null);
   const [detail, setDetail] = useState<RequisitionRecord | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [reasonDialog, setReasonDialog] = useState<'return' | 'escalate' | null>(null);
-  const [reasonText, setReasonText] = useState('');
+  const [reasonDialog, setReasonDialog] = useState<FinanceDecision | null>(null);
   const [previewDocument, setPreviewDocument] = useState<NonNullable<RequisitionRecord['attachments']>[number] | null>(null);
   const rows = useMemo(() => records.map(reviewRow), [records]);
 
@@ -89,44 +89,27 @@ export function FinanceRequestReviewPage() {
     finally { setDetailLoading(false); }
   }
 
-  async function decide(action: 'approve' | 'reject', rejectReason = '') {
-    if (!detail) return;
-    const reason = rejectReason.trim();
-    if (action === 'reject' && !reason) return;
+  async function decide(action: FinanceDecision, reason: string) {
+    if (!detail) throw new Error('Select a purchase request first.');
     setBusy(true); setError(''); setNotice('');
     try {
       if (action === 'approve') {
         const validation = await requisitionsApi.validateFinanceBudget(detail.id);
         if (!validation.is_sufficient) {
-          setNotice(validation.message || 'Available budget is insufficient for this request.');
           setDetail(await requisitionsApi.getFinanceReview(detail.id));
-          return;
+          throw new Error(validation.message || 'Available budget is insufficient for this request.');
         }
         await requisitionsApi.approve(detail.id);
         setNotice('Request verified and approved.');
-      } else {
+      } else if (action === 'reject') {
         await requisitionsApi.financeReject(detail.id, reason);
         setNotice('Request rejected.');
-      }
-      setSelected(null); setDetail(null); setReasonDialog(null); setPreviewDocument(null); setReloadKey((value) => value + 1);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'The Finance decision could not be saved.'); }
-    finally { setBusy(false); }
-  }
-
-  async function sendReasonAction() {
-    if (!detail || !reasonDialog || !reasonText.trim()) return;
-    setBusy(true); setError(''); setNotice('');
-    try {
-      if (reasonDialog === 'return') {
-        await requisitionsApi.financeReturn(detail.id, reasonText.trim());
-        setNotice('Request returned. The requester has been notified.');
       } else {
-        const result = await requisitionsApi.escalateFinanceReviewToCfo(detail.id, reasonText.trim());
-        setNotice(result.detail);
+        await requisitionsApi.financeReturn(detail.id, reason);
+        setNotice('Request sent back for changes.');
       }
-      setReasonDialog(null); setReasonText(''); setSelected(null); setDetail(null); setPreviewDocument(null); setReloadKey((value) => value + 1);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'This action could not be completed.'); }
-    finally { setBusy(false); }
+      setSelected(null); setDetail(null); setPreviewDocument(null); setReloadKey((value) => value + 1);
+    } finally { setBusy(false); }
   }
 
   const financeCount = records.length;
@@ -183,13 +166,14 @@ export function FinanceRequestReviewPage() {
         <strong className="frr-selected-id">{selected.id}</strong><p className="frr-selected-description">{detail?.title ?? selected.description}</p>
         {detailLoading ? <p className="frr-detail-loading">Loading request information…</p> : detail && <>
           <dl className="frr-request-facts"><div><dt><LuLandmark/>Department</dt><dd>{detail.department_name || '—'}</dd></div><div><dt><LuUserRound/>Requested by</dt><dd>{detail.requester_name || '—'}</dd></div><div><dt><LuCalendarDays/>Date Submitted</dt><dd>{formatDate(detail.submitted_at)}</dd></div><div><dt><LuCheck/>Finance budget check</dt><dd>{detail.finance_budget_validation ? (detail.finance_budget_validation.is_sufficient ? 'Passed' : 'Insufficient funds') : 'Not checked'}</dd></div><div><dt><LuWallet/>Request Value</dt><dd>{formatMoney(detail.estimated_total ?? selected.value)}</dd></div></dl>
-          <section className="frr-detail-section"><header><h3>Budget Impact</h3></header><div className="frr-budget-stats"><div><small>Allocated</small><strong>{formatMoney(budget?.allocated)}</strong></div><div><small>Committed</small><strong>{formatMoney(budget?.committed)}</strong></div><div><small>Available</small><strong className="available">{formatMoney(budget?.available_after_request ?? budget?.available)}</strong></div></div>{detail.finance_budget_validation && <p>{detail.finance_budget_validation.message}</p>}</section>
+          <section className="frr-detail-section"><header><h3>Budget Impact</h3></header><div className="frr-budget-stats"><div><small>Allocated</small><strong>{formatMoney(budget?.allocated)}</strong></div><div><small>Committed</small><strong>{formatMoney(budget?.committed)}</strong></div><div><small>Available after request</small><strong className="available">{formatMoney(budget?.available_after_request, { missing: 'Unavailable' })}</strong></div></div>{budget?.item_budget_issue && <p>{budget.item_budget_issue}</p>}{detail.finance_budget_validation && <p>{detail.finance_budget_validation.message}</p>}</section>
           <section className="frr-detail-section"><header><h3>Supporting Documents ({documents.length})</h3></header><ul className="frr-documents">{documents.map((document) => <li key={document.id}><button className="frr-document-open" type="button" onClick={() => setPreviewDocument(document)}><LuFileText size={15}/><span><strong>{document.original_name}</strong><small>{formatDate(document.uploaded_at)} · {document.original_name.split('.').pop()?.toUpperCase() || 'FILE'}</small></span></button><a className="frr-document-download" href={document.file} download={document.original_name} aria-label={`Download ${document.original_name}`}><LuArrowDownToLine size={13}/></a></li>)}{!documents.length && <li>No supporting documents attached.</li>}</ul>
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
-          <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => { setReasonText(''); setReasonDialog('return'); }}>Return</button><button type="button" className="verify" disabled={busy || !detail.can_validate_budget && !detail.can_approve} onClick={() => void decide('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => { const reason = window.prompt('Enter a reason for rejecting this request:'); if (reason?.trim()) void decide('reject', reason); }}>Reject</button><button type="button" className="frr-escalate" disabled={busy} onClick={() => { setReasonText(''); setReasonDialog('escalate'); }}>Escalate to CFO</button></div>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || !detail.can_validate_budget && !detail.can_approve} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => setReasonDialog('reject')}>Reject</button></div>
         </>}
       </aside></div>}
-    {reasonDialog && <div className="frr-reason-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setReasonDialog(null); }}><section className="frr-reason-dialog" role="dialog" aria-modal="true" aria-labelledby="frr-reason-title"><header><div><h2 id="frr-reason-title">{reasonDialog === 'return' ? 'Return request' : 'Escalate to CFO'}</h2><p>{reasonDialog === 'return' ? `This reason will be sent to ${detail?.requester_name || 'the requester'}.` : 'Explain why this request needs CFO review.'}</p></div><button type="button" aria-label="Close dialog" disabled={busy} onClick={() => setReasonDialog(null)}><LuX size={16}/></button></header><label htmlFor="frr-action-reason">Reason</label><textarea id="frr-action-reason" autoFocus value={reasonText} onChange={(event) => setReasonText(event.target.value)} placeholder={reasonDialog === 'return' ? 'Write the changes or information required…' : 'Write the reason for escalation…'} rows={4}/>{error && <p className="frr-reason-error" role="alert">{error}</p>}<footer><button type="button" disabled={busy} onClick={() => setReasonDialog(null)}>Cancel</button><button type="button" className="send" disabled={busy || !reasonText.trim()} onClick={() => void sendReasonAction()}>{busy ? 'Sending…' : 'Send'}</button></footer></section></div>}
+    {reasonDialog && <FinanceDecisionDialog decision={reasonDialog}
+      onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
   </DashboardPageLayout>;
 }

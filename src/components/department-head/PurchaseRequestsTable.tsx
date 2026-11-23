@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { Button, IconButton } from '../../design-system/ui/index.ts';
 import { DataTable } from '../data/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
+import { requestAmount as calculateRequestAmount } from '../../utils/approvalQueue.ts';
 
 function itemSummary(record: RequisitionRecord) {
   return record.items.length
@@ -18,11 +19,7 @@ function itemSummary(record: RequisitionRecord) {
 }
 
 function requestAmount(record: RequisitionRecord) {
-  const amount = record.items.reduce((total, item) => {
-    const unitPrice = Number(item.unit_price ?? 0);
-    return total + (Number.isFinite(unitPrice) ? unitPrice : 0) * item.quantity;
-  }, 0);
-  return formatMoney(amount);
+  return formatMoney(calculateRequestAmount(record), { missing: 'Budget price unavailable' });
 }
 
 export function PurchaseRequestsTable({

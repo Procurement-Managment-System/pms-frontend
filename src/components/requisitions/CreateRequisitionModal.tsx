@@ -1,3 +1,4 @@
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
@@ -30,12 +31,13 @@ import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
-import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
+import { myRequisitionService, type SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export type { RequisitionPayload } from '../../types';
 
 interface CreateRequisitionFormProps {
+  ownerScoped?: boolean;
   dark?: boolean;
   onCancel: () => void;
   draftId?: number;
@@ -48,6 +50,7 @@ interface CreateRequisitionFormProps {
 }
 
 export function CreateRequisitionForm({
+  ownerScoped = false,
   dark = false,
   onCancel,
   draftId,
@@ -55,6 +58,7 @@ export function CreateRequisitionForm({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
+  const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
   const [cartSelection, setCartSelection] = useState(() => draftId ? [] : cart.basket);
   const checkoutVersion = useRef(cart.checkoutVersion);
@@ -105,6 +109,7 @@ export function CreateRequisitionForm({
     sendClarification,
     resetForm,
   } = useRequisitionForm({
+    service: ownerScoped ? myRequisitionService : undefined,
     initialForm: cartSelection.length ? cartToRequisition(cartSelection) : undefined,
     draftId,
     onSubmitted: (requestId) => { finishCartSelection(); setSubmittedRequestId(requestId ?? 0); },
@@ -473,7 +478,6 @@ export function CreateRequisitionForm({
                           className="size-4 accent-amber-600"
                           onChange={(event) => {
                             setField('priority', event.target.checked ? 'emergency' : 'normal');
-                            if (!event.target.checked) setField('requiredDate', '');
                           }}
                         />
                         <LuTriangleAlert size={16} aria-hidden="true" />
@@ -487,10 +491,9 @@ export function CreateRequisitionForm({
                       </p>
                     </div>
 
-                    {isEmergency && (
                       <FormField
                         id="emergency-justification"
-                        label="Emergency justification *"
+                        label={isEmergency ? 'Emergency justification *' : 'Urgency justification (if needed)'}
                         error={getFieldError('emergencyJustification')}
                         className="md:col-span-4"
                       >
@@ -501,8 +504,8 @@ export function CreateRequisitionForm({
                               className={`${control.className} resize-y`}
                               rows={2}
                               maxLength={1000}
-                              minLength={20}
-                              required
+                              minLength={isEmergency ? 20 : undefined}
+                              required={isEmergency}
                               value={form.emergencyJustification}
                               onChange={(e) => setField('emergencyJustification', e.target.value)}
                               placeholder="Explain why this cannot wait for the normal approval path"
@@ -514,7 +517,6 @@ export function CreateRequisitionForm({
                           </>
                         )}
                       </FormField>
-                    )}
                   </div>
 
                   <RequestKindSelector
@@ -653,10 +655,9 @@ export function CreateRequisitionForm({
                   description="Add special instructions."
                 >
                   <div className="space-y-4">
-                    {isEmergency && (
                       <FormField
                         id="required-date"
-                        label="Required delivery / service date *"
+                        label="Required delivery / service date"
                         error={getFieldError('requiredDate')}
                       >
                         {(control) => (
@@ -669,14 +670,13 @@ export function CreateRequisitionForm({
                               {...control}
                               className={`${control.className} pl-10`}
                               type="date"
-                              required
+                              required={isEmergency}
                               value={form.requiredDate}
                               onChange={(e) => setField('requiredDate', e.target.value)}
                             />
                           </span>
                         )}
                       </FormField>
-                    )}
 
                     <FormField
                       id="documents"
@@ -955,8 +955,9 @@ export function CreateRequisitionForm({
           dark={dark}
           onClose={() => setShowOtherRequestForm(false)}
           onSubmitted={onSubmitted}
-          userName="Angella Tendo"
-          userRole="Department Head"
+          ownerScoped={ownerScoped}
+          userName={sessionUser?.name}
+          userRole={ownerScoped ? 'Department Head' : undefined}
           requestItems={form.items.map((item) => ({
             source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
             description: item.name,

@@ -157,7 +157,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Deliveries',
       'Invoices & Payments',
       'Supplier Requisition Details',
-      ...personalPages,
+      'Notifications',
     ],
     landingPage: 'Dashboard',
     capabilities: [],
@@ -168,6 +168,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     screenStatus: 'ready',
     pages: [
       ...executiveNavigation.map((item) => item.label),
+      'Approval queue',
+      'School approvals',
       'Configuration approvals',
       'Reports',
       'Create Requisition',
@@ -195,9 +197,9 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'store-manager',
     label: 'Store Manager',
     screenStatus: 'ready',
-    pages: [...storeManagerNavigation.map((item) => item.label), ...personalPages],
+    pages: [...storeManagerNavigation.map((item) => item.label)],
     landingPage: 'Dashboard',
-    capabilities: ['createRequisition'],
+    capabilities: [],
   },
   'board-member': {
     id: 'board-member',
@@ -227,6 +229,9 @@ export const roleProfileOptions: AccessProfile[] = [
 /** Resolve backend role names through the same registry used by the preview switcher. */
 export function accessProfileForRoles(roles: readonly string[]): AccessProfile | null {
   const names = new Set(roles.map((role) => role.trim().toLowerCase()));
+  // Django denies internal access when either of these exact groups is present.
+  if (names.has('supplier')) return roleProfiles.supplier;
+  if (names.has('store manager')) return roleProfiles['store-manager'];
   if (
     ['system administrator', 'system admin', 'administrator', 'admin'].some((name) =>
       names.has(name),
@@ -243,19 +248,15 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles['department-head'];
   if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
-  if (['procurement officer', 'procurement'].some((name) => names.has(name)))
+  if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];
   if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
     return roleProfiles.supplier;
   if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
     return roleProfiles['contract-officer'];
-  if (['cfo', 'chief financial officer'].some((name) => names.has(name))) return roleProfiles.cfo;
-  if (
-    ['finance', 'finance officer', 'finance-officer', 'finance_officer'].some((name) =>
-      names.has(name),
-    )
-  )
-    return roleProfiles.finance;
+  if (['cfo', 'chief financial officer', 'executive'].some((name) => names.has(name)))
+    return roleProfiles.cfo;
+  if (['finance', 'finance officer'].some((name) => names.has(name))) return roleProfiles.finance;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
   // Checked last, so an account that also holds another role keeps that role's workspace.

@@ -189,6 +189,7 @@ export interface RequisitionRecord {
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   available_actions?: string[];
+  approval_stages?: RequisitionApprovalStage[];
   can_reject?: boolean;
   finance_budget_validation?: {
     id: number;
@@ -214,8 +215,8 @@ export interface RequisitionRecord {
     committed: string;
     spent: string;
     available: string;
-    request_total: string;
-    available_after_request: string;
+    request_total: string | null;
+    available_after_request: string | null;
     exceeds_available: boolean;
     requires_exception?: boolean;
     item_budget_issue?: string;
@@ -471,11 +472,6 @@ export const requisitionsApi = {
       method: 'POST', body: JSON.stringify({ reason }),
     }).then(normalizeRequisition),
 
-  escalateFinanceReviewToCfo: (id: number, reason: string, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<{ notified: number; detail: string }>(`/api/finance/review/${id}/escalate/`, {
-      method: 'POST', body: JSON.stringify({ reason }),
-    }),
-
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
     return (await requisitionsApi.listReview('', 100, signal, withoutAuth)).filter(
       (record) => record.status === 'SUBMITTED' && record.can_review === true,
@@ -560,14 +556,14 @@ export const requisitionsApi = {
   getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
+  createDraft: (payload: DraftPayload, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(ownerScoped ? '/api/requisitions/my/' : '/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
 
-  submitDraft: (draftId: number, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/submit/`, { method: 'POST' }),
 
   delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
@@ -575,8 +571,8 @@ export const requisitionsApi = {
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),

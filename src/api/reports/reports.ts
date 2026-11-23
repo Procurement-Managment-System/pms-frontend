@@ -30,6 +30,11 @@ export interface ReportHistoryItem extends Omit<ReportRun, 'columns' | 'results'
   generated_by_username: string | null;
 }
 
+export function orderedReportResults(report: Pick<ReportRun, 'report_type' | 'results'>) {
+  if (report.report_type !== 'system_activity') return report.results;
+  return [...report.results].sort((left, right) => Number(left.id) - Number(right.id));
+}
+
 export interface ReportHistoryPage {
   count: number;
   next: string | null;
@@ -51,21 +56,7 @@ export interface ReportOverview {
   }[];
 }
 
-export interface DepartmentReportSummary {
-  department: string;
-  currency: string;
-  turnaround: { month: string; label: string; average_days: number | null; completed_count: number }[];
-  spend_by_category: { category: string; amount: string }[];
-  priced_request_count: number;
-  unpriced_request_count: number;
-  spend_total: string;
-}
-
 export const reportsApi = {
-  departmentSummary: (withoutAuth = false, departmentId?: number) => {
-    const query = departmentId ? `?department=${encodeURIComponent(String(departmentId))}` : '';
-    return (withoutAuth ? requestWithoutAuth : request)<DepartmentReportSummary>(`/api/reports/department-summary/${query}`);
-  },
   async types(
     audienceOrWithoutAuth?: ReportType['audience'] | boolean,
     withoutAuthOption = false,
@@ -125,8 +116,10 @@ export const reportsApi = {
     (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`),
   download: async (id: number, format: 'csv' | 'excel' | 'pdf', withoutAuth = false) => {
     const report = await (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`);
-    if (format === 'pdf') downloadReportPdf(report);
-    else if (format === 'csv') downloadCsv(`${report.title}-${report.id}.csv`, report.columns, report.results.map((row) => report.columns.map((column) => row[column])));
-    else downloadExcel(`${report.title}-${report.id}.xls`, report.columns, report.results.map((row) => report.columns.map((column) => row[column])));
+    const results = orderedReportResults(report);
+    const orderedReport = { ...report, results };
+    if (format === 'pdf') downloadReportPdf(orderedReport);
+    else if (format === 'csv') downloadCsv(`${report.title}-${report.id}.csv`, report.columns, results.map((row) => report.columns.map((column) => row[column])));
+    else downloadExcel(`${report.title}-${report.id}.xls`, report.columns, results.map((row) => report.columns.map((column) => row[column])));
   },
 };

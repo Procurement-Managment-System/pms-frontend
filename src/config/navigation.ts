@@ -47,10 +47,8 @@ export const navigation: NavigationItem[] = [
 
 export const executiveNavigation: NavigationItem[] = [
   { label: 'Executive Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard },
-  { label: 'Approval queue', icon: LuCircleCheck },
-  { label: 'School approvals', displayLabel: 'School approvals', icon: LuBuilding2 },
+  { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
-  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
@@ -72,6 +70,7 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Financial coding', icon: LuSettings2 },
   { label: 'Payments', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit trail', icon: LuSettings2 },
 ];
 
 export const budgetHolderNavigation: NavigationItem[] = [
@@ -86,7 +85,6 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Audit Trail', icon: LuActivity },
 ];
 
 // Review decisions remain accessible within the workspace, rather than becoming
@@ -96,7 +94,6 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Audit Trail', icon: LuSettings2 },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [

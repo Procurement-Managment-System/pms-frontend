@@ -50,8 +50,8 @@ test('the Store Manager sidebar groups goods receiving under its own heading', (
   assert.deepEqual(titles, ['MAIN', 'GOODS RECEIVING', 'MANAGE']);
 });
 
-test('CFO and Budget Holder audit trails sit in the finance group', () => {
-  for (const id of ['cfo', 'budget-holder']) {
+test('CFO and Finance audit trails sit in the finance group', () => {
+  for (const id of ['cfo', 'finance']) {
     const finance = groupsFor(id).find(([title]) => title === 'FINANCE');
     assert.ok(finance, id);
     assert.ok(

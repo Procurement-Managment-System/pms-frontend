@@ -1,10 +1,11 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuCalendarDays, LuDownload, LuEllipsis, LuSearch, LuTriangleAlert } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
-import { formatDate } from '../lib/format/index.ts';
+import { formatDate, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { Dialog, Input, Select } from '../design-system/ui/index.ts';
 
 type Status = 'Expected' | 'In Transit' | 'Partially Delivered' | 'Delivered' | 'Overdue';
@@ -17,8 +18,8 @@ function deliveryStatus(record: Pick<RequisitionRecord, 'status' | 'required_dat
   if (record.status === 'DELIVERED') return 'Delivered';
   if (record.status === 'VERIFIED') return 'Delivered';
   if (record.status === 'DISPUTED') return 'Partially Delivered';
-  const due = record.required_date ? new Date(record.required_date) : null;
-  if (due && !Number.isNaN(due.getTime()) && due < new Date()) return 'Overdue';
+  const due = kampalaDate(record.required_date);
+  if (due && due < todayInKampala()) return 'Overdue';
   return 'Expected';
 }
 
@@ -92,7 +93,7 @@ export function ProcurementDeliveriesPage() {
 
   function exportRows() {
     const rows = [['PO / Request', 'Supplier', 'Campus', 'Expected delivery', 'Items', 'Status'], ...visible.map((record) => [requestCode(record.id), record.proposed_supplier || 'Not specified', record.campus || '—', formatDate(record.required_date, { missing: 'Not scheduled' }), String(record.items.reduce((sum, item) => sum + item.quantity, 0)), deliveryStatus(record)])];
-    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     link.download = 'procurement-deliveries.csv'; link.click(); URL.revokeObjectURL(link.href);

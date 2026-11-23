@@ -69,6 +69,7 @@ export function SupplierCompanyProfilePage() {
 
   async function uploadDocument(file?: File) {
     if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setNotice(''); setError('Choose a document smaller than 5 MB.'); return; }
     const formData = new FormData(); formData.append('document_type', 'OTHER'); formData.append('file', file);
     setBusy(true); setError('');
     try { await supplierPortalApi.uploadDocument(formData); setNotice(`${file.name} uploaded.`); }
@@ -83,7 +84,7 @@ export function SupplierCompanyProfilePage() {
     {notice && <p className="supplier-profile-notice" role="status">{notice}</p>}
     <div className="supplier-profile-grid">
       <InfoCard title="Company Information" icon={<LuBuilding2/>}>
-        <dl><ProfileField label="Company Registered Name" value={profile.companyName || 'Not provided '}/><ProfileField label="Registration / Incorporation Number" value={profile.registrationNumber || 'Not provided'}/><ProfileField label="Date of Incorporation" value={profile.incorporationDate || 'Not provided '}/><ProfileField label="Business Type" value={profile.businessType || 'Not provided by profile API'}/><ProfileField label="Primary Industry Sector" value={profile.industry || 'Category names are unavailable '}/></dl>
+        <dl><ProfileField label="Company Registered Name" value={profile.companyName || 'Not provided '}/><ProfileField label="Registration / Incorporation Number" value={profile.registrationNumber || 'Not provided'}/><ProfileField label="Date of Incorporation" value={profile.incorporationDate || 'Not provided '}/><ProfileField label="Business Type" value={profile.businessType || 'Not recorded'}/><ProfileField label="Primary Industry Sector" value={profile.industry || 'Category names are unavailable '}/></dl>
       </InfoCard>
       <InfoCard title="Contact Information" icon={<LuPhone/>}>
         <dl><ProfileField label="Authorized Liaison Person" value={profile.contactName || 'Not provided'}/><ProfileField label="Corporate Email" value={profile.email || 'Not provided'}/><ProfileField label="Active Mobile Phone Number" value={profile.phone || 'Not provided'}/><ProfileField label="Registered Business Address" value={profile.businessAddress || 'Not provided'}/><ProfileField label="Postal Address" value={profile.postalAddress || 'Not provided'}/></dl>

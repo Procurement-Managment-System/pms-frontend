@@ -1,3 +1,4 @@
+import { myRequisitionService } from '../api/requisitions/RequisitionService.ts';
 import { useEffect, useState } from 'react';
 import { CurrentSessionContext, type CurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
@@ -184,7 +185,7 @@ function DepartmentHeadWorkspaceTool({
           {view === 'item-categorization' ? (
             <CatalogueSelectionPage onOtherRequest={onOtherRequest} onEditDraft={onEditDraft} />
           ) : (
-            <DraftsPage onEditDraft={onEditDraft} />
+            <DraftsPage onEditDraft={onEditDraft} submitService={myRequisitionService} />
           )}
           </ErrorBoundary>
     </DepartmentHeadFrame>

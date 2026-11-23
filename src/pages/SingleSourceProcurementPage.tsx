@@ -326,6 +326,7 @@ function SingleSourceWorkspace({
     `Why this supplier is suitable: ${supplierJustification.trim()}`,
     `Checks for alternatives: ${alternativesChecked.trim()}`,
     `Why open tender is not suitable: ${openTenderReason.trim()}`,
+    `Reason: ${reason}. Quoted price: UGX ${amount}`,
     `Price check: ${priceCheck.trim()}`,
     `Needed by: ${neededBy || 'Not set'}`,
     `Contract period: ${contractMonths || 'Not set'} months`,
@@ -2091,7 +2092,7 @@ export function SingleSourceProcurementPage({
               <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Owner</dt><dd className="mb-0 mt-1">{linkedRequisition?.requester_name || 'Available after requisition lookup'}</dd></div>
               <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Current step</dt><dd className="mb-0 mt-1">{workflowStep}</dd></div>
               <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Reference</dt><dd className="mb-0 mt-1">{displayedRequisitionId ? `REQ-${displayedRequisitionId}` : 'No requisition selected'}</dd></div>
-              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Budget status</dt><dd className="mb-0 mt-1">{budgetSummary ? (!budgetSummary.has_budget ? 'No budget record' : budgetSummary.exceeds_available ? `Insufficient · ${budgetSummary.available_after_request} after request` : `Available · ${budgetSummary.available_after_request} after request`) : 'Not available on loaded record'}</dd></div>
+              <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Budget status</dt><dd className="mb-0 mt-1">{budgetSummary ? (!budgetSummary.has_budget ? 'No budget record' : budgetSummary.available_after_request == null ? 'Item budget price unavailable' : budgetSummary.exceeds_available ? `Insufficient · ${budgetSummary.available_after_request} after request` : `Available · ${budgetSummary.available_after_request} after request`) : 'Not available on loaded record'}</dd></div>
               <div><dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Next action</dt><dd className="mb-0 mt-1">{workflowNextAction}</dd></div>
             </dl>
             <div className="mt-5 border-t border-line pt-4">

@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -40,13 +41,14 @@ export function FinanceAllocatedBudgetPage() {
 
   function exportCsv() {
     const content = [['Campus', 'Department', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)'], ...rows.map((row) => [row.campus, row.department, row.allocated, row.committed, row.spent, row.remaining])]
-      .map((line) => line.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      .map((line) => line.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = 'finance-allocated-budget.csv'; link.click(); URL.revokeObjectURL(url);
   }
 
   return <DashboardPageLayout eyebrow="Home / Finance / Allocated Budget" title="Allocated Budget" description="View approved budget allocations, commitments, spending and remaining balances across campuses and departments." controls={<button type="button" disabled={!rows.length} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content hover:bg-surface disabled:opacity-50" onClick={exportCsv}><LuDownload size={14}/> Export CSV</button>}>
     {error && <FinanceAlert tone="error" className="mb-3">{error}</FinanceAlert>}
+    {data?.calculation_basis.includes('excluded from this school filter') && <FinanceAlert tone="warning" className="mb-3">{data.calculation_basis}</FinanceAlert>}
     <p className="-mt-2 text-[10px] text-muted">{loading ? 'Loading finance allocations…' : `Live finance data · ${data?.financial_years.find((item) => String(item.id) === year)?.name ?? 'All financial years'}`}</p>
     <section className="fab-metrics" aria-label="Allocated budget summary">
       <article className="fab-kpi fab-kpi--allocated"><span>Total Allocated</span><strong>{totals ? formatMoney(number(totals.allocated)) : '—'}</strong></article>
@@ -60,8 +62,8 @@ export function FinanceAllocatedBudgetPage() {
       loading={loading && !rows.length}
       toolbar={<div className="fab-filters">
         <label>Financial Year<SearchableSelect value={year} onChange={(event) => setYear(event.target.value)}><option value="">All years</option>{(data?.financial_years ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
-        <label>Campus<SearchableSelect value={campus} onChange={(event) => setCampus(event.target.value)}><option value="">All Campuses</option>{(data?.campuses ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
-        <label>Department<SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{(data?.departments ?? []).filter((item) => !campus || String(item.campus_id ?? '') === campus).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
+        <label>Campus<SearchableSelect value={campus} onChange={(event) => { setCampus(event.target.value); setDepartment(''); }}><option value="">All Campuses</option>{(data?.campuses ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
+        <label>Department<SearchableSelect value={department} onChange={(event) => setDepartment(event.target.value)}><option value="">All Departments</option>{(data?.departments ?? []).filter((item) => !campus || (item.campus_ids?.some((id) => String(id) === campus) ?? (String(item.campus_id ?? '') === campus))).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</SearchableSelect></label>
         <label className="fab-search"><span>Search budget</span><div><LuSearch size={14}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Campus or department…"/></div></label>
       </div>}
       rows={rows.map((row, index) => ({ ...row, number: index + 1, utilisation: row.allocated ? Math.round(((row.committed + row.spent) / row.allocated) * 100) : 0 }))}
