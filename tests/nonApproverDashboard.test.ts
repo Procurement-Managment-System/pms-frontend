@@ -105,7 +105,7 @@ test('procurement officers render the dedicated role dashboard', async () => {
     'Purchase Orders',
     'Ready to Source',
     'Active Suppliers',
-    'Budget Utilization',
+    'Approved Value Ordered',
     'Approved Requisitions · Next Steps',
     'My Tasks',
   ]) {
