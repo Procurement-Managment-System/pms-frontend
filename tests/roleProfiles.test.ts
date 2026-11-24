@@ -115,11 +115,9 @@ test('Store Manager has a dedicated operational profile without Procurement Offi
   for (const page of [
     'Dashboard',
     'Inventory & Stock',
-    'Delivery Tracking',
-    'Receive Goods',
+    'Purchase Orders',
     'Goods Received Notes',
     'Goods Return Notes',
-    'Purchase Orders',
     'Reports & Analytics',
     'Notifications',
   ])

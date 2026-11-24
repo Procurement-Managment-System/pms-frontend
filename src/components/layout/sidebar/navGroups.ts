@@ -90,6 +90,22 @@ export function referenceSidebarMenu({
       ].filter((group) => group.items.length),
     };
   }
+  if (role === 'store-manager') {
+    return {
+      overview,
+      groups: [
+        { title: 'Inventory', items: pick(pages, ['Inventory & Stock']) },
+        {
+          title: 'Orders & receiving',
+          items: pick(pages, ['Purchase Orders', 'Goods Received Notes', 'Goods Return Notes']),
+        },
+        {
+          title: 'Reports & activity',
+          items: pick(pages, ['Reports & Analytics', 'Notifications']),
+        },
+      ].filter((group) => group.items.length),
+    };
+  }
   const receiving = pages.filter(({ label }) =>
     ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes'].includes(
       label,
@@ -238,17 +254,12 @@ export function operationsGroups({
         items: pick(items, ['Dashboard', 'Inventory & Stock']),
       },
       {
-        title: 'GOODS RECEIVING',
-        items: pick(items, [
-          'Delivery Tracking',
-          'Receive Goods',
-          'Goods Received Notes',
-          'Goods Return Notes',
-        ]),
+        title: 'ORDERS & RECEIVING',
+        items: pick(items, ['Purchase Orders', 'Goods Received Notes', 'Goods Return Notes']),
       },
       {
-        title: 'MANAGE',
-        items: pick(items, ['Purchase Orders', 'Reports & Analytics', 'Notifications']),
+        title: 'REPORTS & ACTIVITY',
+        items: pick(items, ['Reports & Analytics', 'Notifications']),
       },
     ];
   }

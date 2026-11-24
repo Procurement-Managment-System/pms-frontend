@@ -668,8 +668,6 @@ export function AdminApp({
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : access.id === 'store-manager' && [
             'Inventory & Stock',
-            'Delivery Tracking',
-            'Receive Goods',
             'Goods Received Notes',
             'Goods Return Notes',
             'Purchase Orders',

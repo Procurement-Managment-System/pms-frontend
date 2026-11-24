@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Store Manager purchase orders and receiving
+
+- Consolidated the duplicated Delivery Tracking, Receive Goods and Purchase Orders destinations into one Store Manager Purchase Orders page. The sidebar now groups Purchase Orders, Goods Received Notes and Goods Return Notes under Orders & receiving; dashboard receiving shortcuts open Purchase Orders.
+- Rebuilt the purchase-order list with table-level search and status filtering, shared semantic status badges and outline row actions. Order details now separate supplier/order information from item-level delivery progress and related goods receipts. Receive goods opens the existing receipt-draft form from the order heading, with the same API validation and save behavior plus a clear Cancel action.
+- Used the approved design tokens and shared components for purple actions, status colours, panels, controls and spacing. Goods Received Notes, Goods Return Notes, Reports, Notifications, Inventory and the Store Manager dashboard were not redesigned; approval-only concept images were generated for those screens.
+- Frontend only: no backend routes, database models or records changed. Validation: focused navigation/profile/sidebar/address checks passed (34 checks), the new purchase-order interaction check passed, production type-check passed and three browser journeys passed for list, delivery details and the unsaved receiving dialog. Browser data was simulated and all Stores writes were blocked.
+
 ### CI import-boundary failure
 
 - Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.

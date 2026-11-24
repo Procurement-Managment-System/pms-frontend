@@ -30,7 +30,7 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
 
   const display = (key: keyof Counts) => counts === null ? 'Loading…' : counts[key]?.toLocaleString() ?? 'Unavailable';
   const metrics = [
-    { label: 'Orders waiting for goods', value: display('orders'), detail: 'Orders ready for receiving', icon: LuTruck, tone: 'blue' as const, onClick: () => navigate('Receive Goods') },
+    { label: 'Orders waiting for goods', value: display('orders'), detail: 'Orders ready for receiving', icon: LuTruck, tone: 'blue' as const, onClick: () => navigate('Purchase Orders') },
     { label: 'Goods receipts', value: display('receipts'), detail: 'Draft and verified receipts', icon: LuPackageCheck, tone: 'green' as const, onClick: () => navigate('Goods Received Notes') },
     { label: 'Low-stock items', value: display('lowStock'), detail: 'Items at or below their reorder level', icon: LuBoxes, tone: 'amber' as const, onClick: () => navigate('Inventory & Stock') },
     { label: 'Waiting for Sage', value: display('sage'), detail: 'Pending receipt syncs', icon: LuClipboardList, tone: 'violet' as const, onClick: () => navigate('Reports & Analytics') },
@@ -38,7 +38,7 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
   return <RoleDashboardLayout eyebrow="Stores" title="Overview" description="Review orders, receipts, stock and Sage." className="store-manager-dashboard" metrics={metrics}>
     <DashboardPanel title="Store actions">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="secondary-button" onClick={() => navigate('Receive Goods')}>Receive goods</button>
+        <button type="button" className="secondary-button" onClick={() => navigate('Purchase Orders')}>Receive goods</button>
         <button type="button" className="secondary-button" onClick={() => navigate('Inventory & Stock')}>View inventory</button>
         <button type="button" className="secondary-button" onClick={() => navigate('Reports & Analytics')}>Open reports</button>
         <button type="button" className="secondary-button" onClick={() => navigate('Notifications')}>Read notifications</button>

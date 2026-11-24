@@ -1,13 +1,15 @@
 import { ReceiptQuality } from './ReceiptQuality.tsx';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { LuArrowUpRight, LuPackageCheck, LuSearch } from 'react-icons/lu';
 import { ApiError } from '../../api/client.ts';
 import {
   intakeOrderStatus, receiptLinesError, storesReceivingApi,
   type GoodsReceipt, type IntakeOrder, type IntakeOrderDetail, type ReceiptInput, type ReceiptLineInput, type StoresPage,
 } from '../../api/stores/receiving.ts';
-import { Dialog, Input, Select, Textarea } from '../../design-system/ui/index.ts';
+import { Badge, Button, Dialog, Input, PageHeader, Select, Textarea, type BadgeTone } from '../../design-system/index.ts';
 import { formatDate, formatDateTime } from '../../lib/format/index.ts';
 import { DataTable } from '../data/index.ts';
+import { DashboardPageLayout } from '../layout/DashboardPageLayout.tsx';
 
 function errorMessage(cause: unknown) {
   if (cause instanceof ApiError) {
@@ -22,8 +24,18 @@ function errorMessage(cause: unknown) {
 
 type WorkspaceState =
   | { kind: 'order'; order: IntakeOrderDetail }
-  | { kind: 'receipt'; receipt: GoodsReceipt }
-  | { kind: 'form'; order: IntakeOrderDetail; receipt?: GoodsReceipt };
+  | { kind: 'receipt'; receipt: GoodsReceipt; returnOrder?: IntakeOrderDetail }
+  | { kind: 'form'; order: IntakeOrderDetail; receipt?: GoodsReceipt; returnOrder?: IntakeOrderDetail };
+
+const orderStatuses = ['DISPATCHED', 'ACKNOWLEDGED', 'DISPUTED', 'PARTIALLY_RECEIVED', 'RECEIVED'] as const;
+
+function orderStatusTone(status: string): BadgeTone {
+  if (status === 'ACKNOWLEDGED' || status === 'RECEIVED') return 'success';
+  if (status === 'PARTIALLY_RECEIVED') return 'warning';
+  if (status === 'DISPUTED') return 'danger';
+  if (status === 'DISPATCHED') return 'info';
+  return 'neutral';
+}
 
 export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boolean }) {
   const [orders, setOrders] = useState<StoresPage<IntakeOrder> | null>(null);
@@ -31,12 +43,14 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
   const [selection, setSelection] = useState<WorkspaceState | null>(null);
   const [verify, setVerify] = useState(false);
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [relatedReceipts, setRelatedReceipts] = useState<GoodsReceipt[]>([]);
   const pending = useRef(false);
 
   useEffect(() => {
@@ -59,8 +73,17 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
     finally { pending.current = false; setBusy(false); }
   }
 
+  async function openOrder(order: IntakeOrder) {
+    const [detail, related] = await Promise.all([
+      storesReceivingApi.order(order.id),
+      storesReceivingApi.receipts(1, order.number),
+    ]);
+    setRelatedReceipts(related.results.filter(receipt => receipt.purchase_order === order.id));
+    setSelection({ kind: 'order', order: detail });
+  }
+
   const list = receipts ? receiptList : orders;
-  const toolbar = <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
+  const receiptToolbar = <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('search');
     setLoading(true); setError(''); setPage(1); setSearch(String(query ?? '').trim()); setRevision(value => value + 1);
@@ -68,16 +91,58 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
     <label className="min-w-0">Search<Input name="search" placeholder={receipts ? 'Receipt, order, or supplier' : 'Order or supplier'} /></label>
     <button type="submit" className="secondary-button">Search</button>
   </form>;
+  const orderToolbar = <form className="flex flex-wrap items-center justify-between gap-3" onSubmit={event => {
+    event.preventDefault();
+    const query = new FormData(event.currentTarget).get('search');
+    setLoading(true); setError(''); setPage(1); setSearch(String(query ?? '').trim());
+  }}>
+    <label className="min-w-[min(22rem,100%)] flex-1">
+      <span className="sr-only">Search purchase orders</span>
+      <Input name="search" defaultValue={search} iconStart={<LuSearch />} placeholder="Search orders or suppliers..." />
+    </label>
+    <button type="submit" className="sr-only">Search purchase orders</button>
+    <label className="min-w-40">
+      <span className="sr-only">Filter purchase orders by status</span>
+      <Select aria-label="Filter purchase orders by status" value={status} onChange={event => setStatus(event.target.value)}>
+        <option value="ALL">All statuses</option>
+        {orderStatuses.map(value => <option value={value} key={value}>{intakeOrderStatus(value)}</option>)}
+      </Select>
+    </label>
+  </form>;
   const pagination = { page, pageCount: Math.max(1, Math.ceil((list?.count ?? 0) / 20)), onPageChange: (value: number) => {
     setError(''); setLoading(true); setPage(value);
   } };
   const currentReceipt = selection?.kind === 'receipt' ? selection.receipt : null;
+  const selectedOrder = selection?.kind === 'order' || selection?.kind === 'form' ? selection.order : null;
+  const returnOrder = selection?.kind === 'receipt' ? selection.returnOrder : undefined;
+  const visibleOrders = (orders?.results ?? []).filter(order => status === 'ALL' || order.status === status);
 
-  return <div className="grid min-w-0 gap-4">
-    {error && !verify && selection?.kind !== 'form' && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+  const receiptDetail = currentReceipt && <section className="grid gap-3 rounded-lg border border-line bg-panel p-4">
+    <h3 className="font-semibold">Goods received note {currentReceipt.number}</h3>
+    <p>{currentReceipt.purchase_order_number} · {currentReceipt.supplier_name} · {formatDateTime(currentReceipt.received_at)}</p>
+    <ul className="grid gap-2">{currentReceipt.lines.map(line => <li key={line.id} className="break-words">
+      {line.item_name} · Received {line.received_qty}, accepted {line.accepted_qty}, rejected {line.rejected_qty}
+    </li>)}</ul>
+    <div className="flex flex-wrap gap-2">
+      {currentReceipt.status === 'DRAFT' && <>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(async () => {
+          const order = await storesReceivingApi.order(currentReceipt.purchase_order);
+          setSelection({ kind: 'form', order, receipt: currentReceipt, returnOrder });
+        })}>Edit draft</button>
+        <button type="button" className="primary-button" disabled={busy} onClick={() => { setError(''); setVerify(true); }}>Verify receipt</button>
+      </>}
+      <button type="button" className="secondary-button" disabled={busy} onClick={() => setSelection(returnOrder
+        ? { kind: 'order', order: returnOrder }
+        : null)}>Close details</button>
+    </div>
+    <ReceiptQuality key={currentReceipt.id} receipt={currentReceipt} />
+  </section>;
+
+  const receiptWorkspace = <div className="grid min-w-0 gap-4">
+    {error && !verify && selection?.kind !== 'form' && <p role="alert" className="text-sm text-danger-text">{error}</p>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
-    {receipts ? <DataTable label="Goods receipts" rows={receiptList?.results ?? []} rowKey={receipt => receipt.id}
-      loading={loading} pagination={pagination} toolbar={toolbar} minWidthClass="min-w-[540px]"
+    <DataTable label="Goods receipts" rows={receiptList?.results ?? []} rowKey={receipt => receipt.id}
+      loading={loading} pagination={pagination} toolbar={receiptToolbar} minWidthClass="min-w-[540px]"
       empty={{ title: 'No goods receipts found.' }} columns={[
         { key: 'number', header: 'Receipt', cell: row => row.number },
         { key: 'order', header: 'Purchase order', cell: row => row.purchase_order_number },
@@ -86,74 +151,126 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
         { key: 'status', header: 'Status', cell: row => row.status === 'DRAFT' ? 'Draft' : 'Verified' },
         { key: 'action', header: 'Action', cell: row => <button type="button" className="secondary-button" disabled={busy}
           onClick={() => void run(async () => { setSelection({ kind: 'receipt', receipt: await storesReceivingApi.receipt(row.id) }); })}>View receipt</button> },
-      ]} /> : <DataTable label="Orders waiting for goods" rows={orders?.results ?? []} rowKey={order => order.id}
-      loading={loading} pagination={pagination} toolbar={toolbar} minWidthClass="min-w-[540px]"
-      empty={{ title: 'No orders are waiting for goods.' }} columns={[
+      ]} />
+    {receiptDetail}
+  </div>;
+
+  const orderWorkspace = <div className="grid min-w-0 gap-4">
+    {error && selection?.kind !== 'form' && <p role="alert" className="text-sm text-danger-text">{error}</p>}
+    {notice && <p role="status" className="text-sm">{notice}</p>}
+    {!selectedOrder && <DataTable label="Purchase orders" rows={visibleOrders} rowKey={order => order.id}
+      loading={loading} pagination={pagination} toolbar={orderToolbar} minWidthClass="min-w-[620px]"
+      summary={`${visibleOrders.length} purchase ${visibleOrders.length === 1 ? 'order' : 'orders'}`}
+      empty={{ title: status === 'ALL' ? 'No purchase orders found.' : 'No purchase orders match this status.' }} columns={[
         { key: 'number', header: 'Purchase order', cell: row => row.number },
         { key: 'supplier', header: 'Supplier', cell: row => row.supplier_name },
         { key: 'expected', header: 'Expected delivery', cell: row => formatDate(row.expected_delivery_date) },
-        { key: 'status', header: 'Status', cell: row => intakeOrderStatus(row.status) },
-        { key: 'outstanding', header: 'Outstanding units', cell: row => row.outstanding_qty },
-        { key: 'action', header: 'Action', cell: row => <button type="button" className="secondary-button" disabled={busy}
-          onClick={() => void run(async () => { setSelection({ kind: 'order', order: await storesReceivingApi.order(row.id) }); })}>View order</button> },
+        { key: 'status', header: 'Status', cell: row => <Badge tone={orderStatusTone(row.status)}>{intakeOrderStatus(row.status)}</Badge> },
+        { key: 'action', header: 'Action', cell: row => <Button variant="outline" size="sm" iconEnd={<LuArrowUpRight />}
+          disabled={busy} onClick={() => void run(() => openOrder(row))}>View order</Button> },
       ]} />}
-    {selection?.kind === 'order' && <section className="grid gap-3 rounded-lg border border-line bg-panel p-4">
-      <h3 className="font-semibold">{selection.order.number} · {selection.order.supplier_name}</h3>
-      <p>{intakeOrderStatus(selection.order.status)} · {selection.order.department}</p>
-      <ul className="grid gap-2">{selection.order.lines.map(line =>
-        <li key={line.po_line_key.requisition_item} className="break-words">{line.item_name} · Ordered {line.ordered_qty}, received {line.received_qty}, outstanding {line.outstanding_qty} {line.unit}</li>)}</ul>
-      <div className="flex flex-wrap gap-2">
-        {selection.order.receivable && <button type="button" className="primary-button" onClick={() => {
-          setError(''); setSelection({ kind: 'form', order: selection.order });
-        }}>Receive goods</button>}
-        <button type="button" className="secondary-button" onClick={() => setSelection(null)}>Close details</button>
-      </div>
-    </section>}
-    {currentReceipt && <section className="grid gap-3 rounded-lg border border-line bg-panel p-4">
-      <h3 className="font-semibold">Goods received note {currentReceipt.number}</h3>
-      <p>{currentReceipt.purchase_order_number} · {currentReceipt.supplier_name} · {formatDateTime(currentReceipt.received_at)}</p>
-      <ul className="grid gap-2">{currentReceipt.lines.map(line => <li key={line.id} className="break-words">
-        {line.item_name} · Received {line.received_qty}, accepted {line.accepted_qty}, rejected {line.rejected_qty}
-      </li>)}</ul>
-      <div className="flex flex-wrap gap-2">
-        {currentReceipt.status === 'DRAFT' && <>
-          <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(async () => {
-            const order = await storesReceivingApi.order(currentReceipt.purchase_order);
-            setSelection({ kind: 'form', order, receipt: currentReceipt });
-          })}>Edit draft</button>
-          <button type="button" className="primary-button" disabled={busy} onClick={() => { setError(''); setVerify(true); }}>Verify receipt</button>
-        </>}
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => setSelection(null)}>Close details</button>
-      </div>
-      <ReceiptQuality key={currentReceipt.id} receipt={currentReceipt} />
-    </section>}
-    {selection?.kind === 'form' && <ReceiptEditor order={selection.order} receipt={selection.receipt} busy={busy} error={error}
-      onClose={() => { if (!pending.current) setSelection(null); }} onSave={input => void run(async () => {
-        const { purchase_order, ...update } = input;
-        const saved = selection.receipt
-          ? await storesReceivingApi.edit(selection.receipt.id, update)
-          : await storesReceivingApi.create({ purchase_order, ...update });
-        setNotice('Receipt draft saved.');
-        setSelection({ kind: 'receipt', receipt: saved });
-        setRevision(value => value + 1);
-      })} />}
-    {verify && currentReceipt && <Dialog open title="Verify receipt" onClose={() => { if (!pending.current) setVerify(false); }}
-      description="Check the quantities before verifying. You cannot edit a verified receipt."
-      footer={<button type="button" className="primary-button" disabled={busy} onClick={() => void run(async () => {
-        const verified = await storesReceivingApi.verify(currentReceipt.id);
-        setSelection({ kind: 'receipt', receipt: verified });
-        setNotice([
-          verified.already_verified ? 'This receipt was already verified.' : 'Receipt verified.',
-          verified.delivery_recorded ? 'Delivery was recorded.' : 'No delivery was recorded.',
-          verified.delivery_reason,
-        ].filter(Boolean).join(' '));
-        setVerify(false);
-        setPage(1);
-        setRevision(value => value + 1);
-      })}>{busy ? 'Verifying…' : 'Confirm verification'}</button>}>
-      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-    </Dialog>}
+    {selectedOrder && <>
+      <section className="grid gap-4 rounded-card border border-line bg-panel p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 text-base font-bold">Order details</h2>
+          <Badge tone={orderStatusTone(selectedOrder.status)}>{intakeOrderStatus(selectedOrder.status)}</Badge>
+        </div>
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <div><dt className="text-xs text-muted">Supplier</dt><dd className="m-0 mt-1 font-semibold">{selectedOrder.supplier_name}</dd></div>
+          <div><dt className="text-xs text-muted">Department</dt><dd className="m-0 mt-1 font-semibold">{selectedOrder.department || '—'}</dd></div>
+          <div><dt className="text-xs text-muted">Expected delivery</dt><dd className="m-0 mt-1 font-semibold">{formatDate(selectedOrder.expected_delivery_date)}</dd></div>
+        </dl>
+      </section>
+      <section className="overflow-hidden rounded-card border border-line bg-panel">
+        <div className="border-b border-line p-5"><h2 className="m-0 text-base font-bold">Delivery progress</h2></div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left text-xs">
+            <thead className="bg-table text-muted"><tr>
+              <th className="px-3 py-2 font-semibold">Item</th><th className="px-3 py-2 font-semibold">Ordered</th>
+              <th className="px-3 py-2 font-semibold">Received</th><th className="px-3 py-2 font-semibold">Outstanding</th>
+              <th className="px-3 py-2 font-semibold">Progress</th>
+            </tr></thead>
+            <tbody>{selectedOrder.lines.map(line => {
+              const progress = line.ordered_qty > 0 ? Math.min(100, Math.round((line.received_qty / line.ordered_qty) * 100)) : 0;
+              return <tr className="border-t border-line" key={line.po_line_key.requisition_item}>
+                <td className="px-3 py-3"><strong className="block font-semibold">{line.item_name}</strong><span className="text-muted">{line.unit}</span></td>
+                <td className="px-3 py-3">{line.ordered_qty}</td><td className="px-3 py-3">{line.received_qty}</td>
+                <td className="px-3 py-3">{line.outstanding_qty}</td>
+                <td className="px-3 py-3"><div className="flex min-w-36 items-center gap-3">
+                  <progress className={`store-delivery-progress h-2 flex-1 ${progress === 100 ? 'is-complete' : ''}`} max={100} value={progress} aria-label={`${line.item_name} delivery progress`} />
+                  <span className="w-12 whitespace-nowrap text-right text-muted">{progress}%</span>
+                </div></td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+      </section>
+      <section className="overflow-hidden rounded-card border border-line bg-panel">
+        <div className="border-b border-line p-5"><h2 className="m-0 text-base font-bold">Related receipts</h2></div>
+        <DataTable framed={false} label="Related receipts" rows={relatedReceipts} rowKey={receipt => receipt.id}
+          summary={`${relatedReceipts.length} related ${relatedReceipts.length === 1 ? 'receipt' : 'receipts'}`}
+          empty={{ title: 'No receipts have been recorded for this order.' }} minWidthClass="min-w-[460px]" columns={[
+            { key: 'number', header: 'Receipt (GRN)', cell: row => row.number },
+            { key: 'date', header: 'Date', cell: row => formatDate(row.received_at) },
+            { key: 'status', header: 'Status', cell: row => <Badge tone={row.status === 'VERIFIED' ? 'success' : 'neutral'}>{row.status === 'VERIFIED' ? 'Verified' : 'Draft'}</Badge> },
+            { key: 'action', header: 'Action', cell: row => <Button variant="outline" size="sm" iconEnd={<LuArrowUpRight />}
+              disabled={busy} onClick={() => void run(async () => { setSelection({ kind: 'receipt', receipt: await storesReceivingApi.receipt(row.id), returnOrder: selectedOrder }); })}>View receipt</Button> },
+          ]} />
+      </section>
+    </>}
   </div>;
+
+  const receiptEditor = selection?.kind === 'form' && <ReceiptEditor order={selection.order} receipt={selection.receipt} busy={busy} error={error}
+    onClose={() => {
+      if (pending.current) return;
+      setSelection(selection.receipt && receipts
+        ? { kind: 'receipt', receipt: selection.receipt }
+        : { kind: 'order', order: selection.returnOrder ?? selection.order });
+    }} onSave={input => void run(async () => {
+      const { purchase_order, ...update } = input;
+      const saved = selection.receipt
+        ? await storesReceivingApi.edit(selection.receipt.id, update)
+        : await storesReceivingApi.create({ purchase_order, ...update });
+      setNotice('Receipt draft saved.');
+      if (receipts) setSelection({ kind: 'receipt', receipt: saved });
+      else {
+        setRelatedReceipts(current => [saved, ...current.filter(receipt => receipt.id !== saved.id)]);
+        setSelection({ kind: 'order', order: selection.returnOrder ?? selection.order });
+      }
+      setRevision(value => value + 1);
+    })} />;
+
+  const verification = verify && currentReceipt && <Dialog open title="Verify receipt" onClose={() => { if (!pending.current) setVerify(false); }}
+    description="Check the quantities before verifying. You cannot edit a verified receipt."
+    footer={<button type="button" className="primary-button" disabled={busy} onClick={() => void run(async () => {
+      const verified = await storesReceivingApi.verify(currentReceipt.id);
+      setSelection({ kind: 'receipt', receipt: verified, returnOrder });
+      setNotice([
+        verified.already_verified ? 'This receipt was already verified.' : 'Receipt verified.',
+        verified.delivery_recorded ? 'Delivery was recorded.' : 'No delivery was recorded.',
+        verified.delivery_reason,
+      ].filter(Boolean).join(' '));
+      setVerify(false);
+      setPage(1);
+      setRevision(value => value + 1);
+    })}>{busy ? 'Verifying…' : 'Confirm verification'}</button>}>
+    {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
+  </Dialog>;
+
+  if (receipts) return <>{receiptWorkspace}{receiptEditor}{verification}</>;
+  return <DashboardPageLayout eyebrow="Stores" title="Purchase Orders" description="View and manage purchase orders." showHeader={false}>
+    <PageHeader
+      title={currentReceipt?.number ?? selectedOrder?.number ?? 'Purchase Orders'}
+      description={currentReceipt ? 'Review the receipt recorded against this purchase order.' : selectedOrder ? 'Review order details and delivery progress.' : 'View and manage purchase orders.'}
+      back={currentReceipt ? { label: returnOrder?.number ?? 'Purchase Orders', onClick: () => { setSelection(returnOrder ? { kind: 'order', order: returnOrder } : null); setError(''); } }
+        : selectedOrder ? { label: 'Purchase Orders', onClick: () => { setSelection(null); setRelatedReceipts([]); setError(''); } } : undefined}
+      actions={selectedOrder?.receivable && selection?.kind !== 'form' ? <Button iconStart={<LuPackageCheck />} onClick={() => {
+        setError(''); setSelection({ kind: 'form', order: selectedOrder });
+      }}>Receive goods</Button> : undefined} />
+    {currentReceipt ? <div className="grid min-w-0 gap-4">{notice && <p role="status" className="text-sm">{notice}</p>}{receiptDetail}</div> : orderWorkspace}
+    {receiptEditor}
+    {verification}
+  </DashboardPageLayout>;
 }
 
 function ReceiptEditor({ order, receipt, busy, error, onClose, onSave }: {
@@ -203,8 +320,11 @@ function ReceiptEditor({ order, receipt, busy, error, onClose, onSave }: {
         </fieldset>;
       })}
       <label>Receipt notes<Textarea rows={3} name="notes" defaultValue={receipt?.notes} disabled={busy} /></label>
-      {(formError || error) && <p role="alert" className="text-sm text-rose-700">{formError || error}</p>}
-      <button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save receipt draft'}</button>
+      {(formError || error) && <p role="alert" className="text-sm text-danger-text">{formError || error}</p>}
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+        <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button type="submit" loading={busy}>Save receipt draft</Button>
+      </div>
     </form>
   </Dialog>;
 }

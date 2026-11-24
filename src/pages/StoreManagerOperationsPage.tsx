@@ -5,6 +5,7 @@ import type { Navigate } from '../types';
 import '../styles/storeManagerOperations.css';
 
 export function StoreManagerOperationsPage({ page }: { page: string; navigate: Navigate }) {
+  if (page === 'Purchase Orders') return <StoreReceivingWorkspace />;
   const receipts = page === 'Goods Received Notes';
   const description = page === 'Reports & Analytics'
     ? 'Review stock consumption and receipts waiting to sync with Sage.'
