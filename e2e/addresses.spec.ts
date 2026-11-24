@@ -52,7 +52,7 @@ test.describe('every page has its own address', () => {
 
   test('a page address opens that page directly (shareable link)', async ({ page }) => {
     const errors = await open(page, '/requests', ['General User']);
-    await expect(selected(page)).toHaveText(/Requests/);
+    await expect(selected(page)).toHaveText(/My requests/i);
     expect(pathOf(page)).toBe('/requests');
     expect(errors).toEqual([]);
   });
@@ -61,7 +61,7 @@ test.describe('every page has its own address', () => {
     await open(page, '/', ['General User']);
     await clickSidebar(page, 'Item Categorization');
     await expect(page).toHaveURL(/\/item-categorization$/);
-    await clickSidebar(page, 'Requests');
+    await clickSidebar(page, 'My requests');
     await expect(page).toHaveURL(/\/requests$/);
 
     await page.goBack();
@@ -69,7 +69,7 @@ test.describe('every page has its own address', () => {
     await expect(selected(page)).toHaveText(/Item Categorization/);
     await page.goForward();
     await expect(page).toHaveURL(/\/requests$/);
-    await expect(selected(page)).toHaveText(/Requests/);
+    await expect(selected(page)).toHaveText(/My requests/i);
   });
 
   test('clicking the page you are on does not add a history entry', async ({ page }) => {
@@ -93,7 +93,7 @@ test.describe('every page has its own address', () => {
     await open(page, '/no-such-page', ['Procurement Officer']);
     await expect(page).toHaveURL(/127\.0\.0\.1:5173\/\?pageUnavailable=1$/);
     await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' })).toBeVisible();
-    await expect(selected(page)).toHaveText('Overview');
+    await expect(selected(page)).toHaveText('Dashboard');
   });
 
   test('the address ignores letter case and a trailing slash', async ({ page }) => {
@@ -105,7 +105,7 @@ test.describe('every page has its own address', () => {
 test.describe('addresses from before Phase 3 keep working', () => {
   test('/drafts opens My Drafts', async ({ page }) => {
     const errors = await open(page, '/drafts', ['General User']);
-    await expect(selected(page)).toHaveText(/Drafts/);
+    await expect(selected(page)).toHaveText(/drafts/i);
     expect(pathOf(page)).toBe('/drafts');
     expect(errors).toEqual([]);
   });
@@ -126,14 +126,14 @@ test.describe('addresses from before Phase 3 keep working', () => {
 
   test('?requestId= opens Requests on any address', async ({ page }) => {
     const errors = await open(page, '/?requestId=42', ['General User']);
-    await expect(selected(page)).toHaveText(/Requests/);
+    await expect(selected(page)).toHaveText(/My requests/i);
     expect(new URL(page.url()).searchParams.get('requestId')).toBe('42');
     expect(errors).toEqual([]);
   });
 
   test('?deliveryRequisitionId= opens Requests', async ({ page }) => {
     await open(page, '/?deliveryRequisitionId=7', ['General User']);
-    await expect(selected(page)).toHaveText(/Requests/);
+    await expect(selected(page)).toHaveText(/My requests/i);
     expect(new URL(page.url()).searchParams.get('deliveryRequisitionId')).toBe('7');
   });
 
