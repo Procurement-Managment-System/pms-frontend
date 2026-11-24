@@ -36,6 +36,7 @@ import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
 import { Select } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { requisitionAmount } from '../lib/requisitions/index.ts';
 import { nextProcurementStep, type ProcurementNextStep } from '../lib/procurement/nextStep.ts';
 import { orderedValueSummary, type OrderedValueSummary } from '../lib/procurement/orderedValue.ts';
 
@@ -249,7 +250,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
                 ),
               },
               { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
-              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(row.estimated_total) },
+              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(requisitionAmount(row)) },
               { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
               { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },
               { key: 'updated', header: 'Updated', className: 'text-muted', cell: (row) => formatDate(row.updated_at) },

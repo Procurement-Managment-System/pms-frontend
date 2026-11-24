@@ -16,6 +16,7 @@ import {
 import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
+import { requisitionAmount } from '../../lib/requisitions/index.ts';
 import { formatMoney } from '../../lib/format/index.ts';
 import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
@@ -40,10 +41,7 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
-const valueOf = (record: RequisitionRecord) =>
-  record.items.length && record.items.every((i) => i.unit_price != null && i.unit_price !== '')
-    ? record.items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0)
-    : null;
+const valueOf = requisitionAmount;
 const eatIso = (value: string) => new Date(`${value}:00+03:00`).toISOString();
 const eatInput = (value?: string | null) => {
   if (!value) return '';

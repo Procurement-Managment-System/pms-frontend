@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Grouped sourcing workspace
+
+- Combined Ready to convert and Sourcing pipeline into one workspace, keeping the existing cards, styling, document registers and RFQ/RFP templates. Approved requests start in category groups, with cost centre as a fallback. Requests covering several categories remain together rather than appearing twice.
+- Added controls to move requests between groups or set them aside under Ungrouped. Create RFQ/RFP opens the existing builder with the whole edited group. Backend draft membership removes requests from availability; discarding a draft releases them. Existing transactional duplicate protection remains authoritative.
+- Read the four summary counts from approved requests and saved sourcing documents, including every request in combined documents. Loading failures show unavailable values. Refresh request ownership after document changes. Use the shared backend estimate in the builder's combined-value policy checks.
+- Verified all 387 component tests, production build, 33 backend sourcing tests (including concurrent duplicate protection and PDF/Word templates), and RFQ/RFP browser journeys with edited groups.
+
 ### Internal Auditor workspace
 
 - Added the Internal Auditor role (groups `Internal Auditor`, `Auditor`, `Internal Audit`; read-only roles are matched last so an account with an operational role keeps that workspace). The role has no create, review or approve capability, so the shared top bar shows no request shortcut or cart.
@@ -48,7 +55,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Rebuilt the purchase-order list with table-level search and status filtering, shared semantic status badges and outline row actions. Order details now separate supplier/order information from item-level delivery progress and related goods receipts. Receive goods opens the existing receipt-draft form from the order heading, with the same API validation and save behavior plus a clear Cancel action.
 - Used the approved design tokens and shared components for purple actions, status colours, panels, controls and spacing. Goods Received Notes, Goods Return Notes, Reports, Notifications, Inventory and the Store Manager dashboard were not redesigned; approval-only concept images were generated for those screens.
 - Frontend only: no backend routes, database models or records changed. Validation: focused navigation/profile/sidebar/address checks passed (34 checks), the new purchase-order interaction check passed, production type-check passed and three browser journeys passed for list, delivery details and the unsaved receiving dialog. Browser data was simulated and all Stores writes were blocked.
-
 ### CI import-boundary failure
 
 - Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.

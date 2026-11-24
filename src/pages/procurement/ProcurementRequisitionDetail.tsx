@@ -3,9 +3,10 @@ import type { RequisitionApprovalHistory, RequisitionRecord } from '../../api/re
 import type { SolicitationRecord } from '../../api/procurement/solicitations.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { requisitionAmount } from '../../lib/requisitions/index.ts';
 
 export function ProcurementRequisitionDetail({ record, solicitation, history, historyLoading = false, historyError = '', onBack, onAssign }: { record: RequisitionRecord; solicitation?: SolicitationRecord; history?: RequisitionApprovalHistory | null; historyLoading?: boolean; historyError?: string; onBack: () => void; onAssign: () => void }) {
-  const total = record.estimated_total == null ? record.items.reduce((sum, item) => sum + (Number(item.unit_price ?? item.estimated_unit_cost) || 0) * item.quantity, 0) : Number(record.estimated_total);
+  const total = requisitionAmount(record);
   const approved = record.status === 'APPROVED' || ['RECEIVED', 'DELIVERED', 'VERIFIED'].includes(record.status);
   const checklist = [
     ['Budget available and committed', record.department_budget?.has_budget == null ? null : Boolean(record.department_budget.has_budget)],

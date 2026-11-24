@@ -159,6 +159,7 @@ export interface RequisitionDraftItem {
 export type RequisitionItemRecord = RequisitionDraftItem;
 
 export interface RequisitionRecord {
+  is_archived?: boolean;
   id: number;
   requester: number;
   requester_name?: string;
