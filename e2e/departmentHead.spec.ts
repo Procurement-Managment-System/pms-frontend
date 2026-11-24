@@ -80,7 +80,7 @@ test.describe('department head My requests link', () => {
     test(`opens the requester list from ${name}`, async ({ page }) => {
       const errors = await open(page, path, 'light');
       await expect(current(page)).not.toHaveText('My requests');
-      await page.locator('#workspace-sidebar').getByRole('button', { name: 'My requests' }).click();
+      await page.locator('#workspace-sidebar').getByRole('button', { name: 'My requests', exact: true }).and(page.locator('.nav-item')).click();
       await expect(page).toHaveURL(/\/department-head\/my-requests$/);
       await expect(page.getByRole('heading', { name: 'My Requests', level: 1 })).toBeVisible();
       await expect(current(page)).toHaveText('My requests');
@@ -88,10 +88,10 @@ test.describe('department head My requests link', () => {
     });
   }
 
-  test('the create requisition form highlights Create requisition', async ({ page }) => {
+  test('the create requisition form highlights New request', async ({ page }) => {
     await open(page, '/department-head/my-requests', 'light');
-    await page.locator('#workspace-sidebar').getByRole('button', { name: 'Create requisition' }).click();
-    await expect(current(page)).toHaveText('Create requisition');
+    await page.locator('#workspace-sidebar').getByRole('button', { name: 'New request' }).click();
+    await expect(current(page)).toHaveText('New request');
   });
 });
 
