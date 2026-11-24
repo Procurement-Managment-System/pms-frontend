@@ -176,7 +176,7 @@ for (const [id, roleName] of ROLES) {
         const help = page.getByRole('dialog', { name: 'Report an issue' });
         if (await help.isVisible()) {
           if (id === 'store-manager') await expect(help.getByText(/online support requests are unavailable/i)).toBeVisible();
-          await help.getByRole('button', { name: 'Close' }).click();
+          await help.getByRole('button', { name: /^(Close|Cancel)$/ }).click();
           await expect(help).toHaveCount(0);
         }
       }

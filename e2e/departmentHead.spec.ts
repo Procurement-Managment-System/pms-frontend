@@ -96,10 +96,10 @@ test.describe('department head My requests link', () => {
     });
   }
 
-  test('the create requisition form highlights New request', async ({ page }) => {
+  test('the create requisition form highlights Create requisition', async ({ page }) => {
     await open(page, '/department-head/my-requests', 'light');
-    await clickRequesterLink(page, 'New request');
-    await expect(current(page)).toHaveText('New request');
+    await clickRequesterLink(page, 'Create requisition');
+    await expect(current(page)).toHaveText('Create requisition');
   });
 });
 
