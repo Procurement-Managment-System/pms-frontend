@@ -26,6 +26,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Redesigned the approved public supplier onboarding screens with GreenHill branding, a compact two-step progress indicator, grouped border-only fields and a clearer pending-review confirmation. Existing email-code verification, resend timing, validation and submission endpoints remain unchanged.
 - Frontend only. Focused supplier, draft, requisition-form, sidebar, navigation and import-boundary checks passed. The exact staged snapshot passed production type-check and build; the shared working tree's full type-check remains blocked by unrelated in-progress Internal Auditor files with missing type definitions.
 
+### Supplier onboarding with an emailed one-time code
+
+- Procurement Officer → Supplier Registration → Invite Supplier now generates a shareable registration link (`/?supplierOnboarding&email=…`, plus `&name=…` when given) with Copy link and Open in email app actions, instead of the "invitations are not available yet" message. Editing the email or name hides the old link until a new one is generated. Removed the unused Category field and the Recent Invitations panel, which had no backend data behind it.
+- The public supplier onboarding page is now two steps. Step 1 requests a code from `POST /api/suppliers/register/request-code/` (email filled in from the link). Step 2 takes the 6-digit code and company details and submits them to `POST /api/suppliers/register/verify/`, showing the code's 10-minute expiry, a 45-second resend wait, field errors next to their fields and a Change email action. The submitted screen explains the pending review and links to sign-in. The page no longer posts to the unverified `/api/suppliers/register/` endpoint.
+- Added a "Supplier? Register your company" link to the login page. Moved the link builder into `src/lib/supplierOnboardingLink.ts`.
+- Frontend only: no backend routes, models or records changed. Emails are only delivered once the backend has real SMTP settings; the local `.env` uses Django's console email backend. The old `/api/suppliers/register/` endpoint still accepts sign-ups without a code and should be restricted by the backend team.
+- Validation: type-check passed; all 381 component tests across 89 files passed (run on a Linux copy of the project); the strict import-boundary check passed; no new lint warnings in the changed files.
+
 ### Store Manager workspace alignment
 
 - Matched every Store Manager content page to the requester dashboard's shared 24px desktop and 16px mobile page gutters, while keeping the sidebar, top navigation, reports and all other roles unchanged.

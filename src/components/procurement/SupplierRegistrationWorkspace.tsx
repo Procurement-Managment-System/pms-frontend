@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { LuArrowRight, LuBuilding2, LuCheck, LuFileText, LuMail, LuSend } from 'react-icons/lu';
+import { LuArrowRight, LuBuilding2, LuCheck, LuCopy, LuFileText, LuLink, LuMail } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
-import { Button, Dialog, FormField, Input, Select, Textarea } from '../../design-system/ui/index.ts';
+import { supplierOnboardingLink } from '../../lib/supplierOnboardingLink.ts';
+import { Button, Dialog, FormField, Input, Textarea } from '../../design-system/ui/index.ts';
 import { email, maxLength, phone, required, useForm } from '../../lib/forms/index.ts';
 
 type RegistrationDraft = {
@@ -14,7 +15,7 @@ type RegistrationDraft = {
   address: string;
 };
 
-const INVITE_CATEGORIES = ['Office Supplies', 'ICT & Electronics', 'Furniture & Fittings', 'Food & Provisions', 'Building Materials', 'Other'];
+type GeneratedLink = { email: string; name: string; url: string };
 
 const emptyDraft: RegistrationDraft = {
   name: '', registration_number: '', tax_id: '', contact_person: '', email: '', phone: '', address: '',
@@ -23,13 +24,14 @@ const emptyDraft: RegistrationDraft = {
 export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void }) {
   const [mode, setMode] = useState<'choose' | 'manual'>('choose');
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteMessage, setInviteMessage] = useState('');
+  const [inviteLink, setInviteLink] = useState<GeneratedLink | null>(null);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const form = useForm(emptyDraft, {
     name: [required('Enter the company name.'), maxLength(255)],
     email: [required('Enter the supplier’s email address.'), email()],
     phone: [phone()],
   });
-  const invite = useForm({ email: '', name: '', category: '' }, {
+  const invite = useForm({ email: '', name: '' }, {
     email: [required('Enter the supplier’s email address.'), email()],
   });
   const [busy, setBusy] = useState(false);
@@ -53,9 +55,40 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
     }
   }
 
-  function submitInvite() {
-    setInviteMessage('Supplier invitations are not available yet. No invitation was sent.');
+  function openInvite() {
+    invite.reset();
+    setInviteLink(null);
+    setCopyStatus('idle');
+    setInviteOpen(true);
   }
+
+  function generateInviteLink(values: { email: string; name: string }) {
+    const email = values.email.trim();
+    const name = values.name.trim();
+    setInviteLink({ email, name, url: supplierOnboardingLink(window.location.origin, email, name) });
+    setCopyStatus('idle');
+  }
+
+  async function copyInviteLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('failed');
+    }
+  }
+
+  // A link made for an earlier email or name is hidden once the officer edits either field.
+  const currentLink = inviteLink
+    && inviteLink.email === invite.values.email.trim()
+    && inviteLink.name === invite.values.name.trim()
+    ? inviteLink
+    : null;
+  const inviteMailto = currentLink
+    ? `mailto:${encodeURIComponent(currentLink.email)}?subject=${encodeURIComponent('Register as a GreenHill supplier')}&body=${encodeURIComponent(
+      `Hello${currentLink.name ? ` ${currentLink.name}` : ''},\n\nGreenHill Procurement invites you to register as a supplier. Open this link, confirm your email with the code we send you, and complete your company profile:\n\n${currentLink.url}\n\nThank you.`,
+    )}`
+    : '';
 
   return (
     <div className="grid gap-3">
@@ -72,8 +105,8 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
         <article className="rounded-xl border border-line bg-panel p-4 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-full bg-accent/15 text-accent"><LuMail size={22}/></span>
           <h3 className="mb-0 mt-3 text-sm font-bold text-content">Invite Supplier</h3>
-          <p className="mx-auto mb-4 mt-1 max-w-xs text-xs leading-5 text-muted">Send a registration link to the supplier’s email. The supplier can then complete their profile.</p>
-          <button type="button" onClick={() => { setInviteMessage(''); setInviteOpen(true); }} className="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-white">Invite Supplier <LuArrowRight size={14}/></button>
+          <p className="mx-auto mb-4 mt-1 max-w-xs text-xs leading-5 text-muted">Create a registration link to share with the supplier. They confirm their email with a one-time code, then complete their profile.</p>
+          <button type="button" onClick={openInvite} className="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-white">Invite Supplier <LuArrowRight size={14}/></button>
         </article>
         <article className="rounded-xl border border-line bg-panel p-4 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-full bg-blue-500/15 text-blue-500"><LuFileText size={22}/></span>
@@ -97,25 +130,38 @@ export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void
         </form>
       </section>}
 
-      <section className="overflow-hidden rounded-xl border border-line bg-panel">
-        <header className="border-b border-line px-4 py-3"><h3 className="m-0 text-sm font-bold text-content">Recent Invitations</h3></header>
-        <div className="grid min-h-20 place-items-center px-4 py-5 text-center text-xs text-muted">Invitation history is unavailable.</div>
-      </section>
 
       {inviteOpen && (
-<Dialog open onClose={() => setInviteOpen(false)} title="Invite Supplier for Registration" closeLabel="Close invitation dialog">
-<div className="grid md:grid-cols-[.9fr_1.1fr]">
-            <div className="grid content-center justify-items-center bg-accent/5 p-5 text-center"><span className="grid size-14 place-items-center rounded-xl bg-accent text-white"><LuMail size={30}/></span><h4 className="mb-0 mt-3 text-sm font-bold">Supplier Invitation</h4><p className="mb-0 mt-2 max-w-xs text-[11px] leading-5 text-muted">The supplier will receive an email with a secure registration link and an OTP to verify their email.</p></div>
-            <form onSubmit={invite.handleSubmit(submitInvite)} noValidate className="grid content-start gap-3 p-4">
-              <FormField label="Supplier email" required error={invite.errors.email}><Input {...invite.field('email')} type="email" autoFocus placeholder="e.g. supplier@company.com" /></FormField>
-              <FormField label="Supplier name (optional)"><Input {...invite.field('name')} placeholder="e.g. Brightline Furnishers Ltd" /></FormField>
-              <FormField label="Category (optional)"><Select {...invite.field('category')} placeholder="Select category" options={INVITE_CATEGORIES.map((category) => ({ value: category, label: category }))} /></FormField>
-              {inviteMessage && <p role="alert" className="m-0 rounded-md bg-warning-bg px-2.5 py-2 text-xs text-warning-text">{inviteMessage}</p>}
-              <div className="mt-1 flex justify-end gap-2"><Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button><Button type="submit" iconStart={<LuSend aria-hidden="true" />}>Send Invitation</Button></div>
+        <Dialog open onClose={() => setInviteOpen(false)} size="lg" title="Invite Supplier for Registration" closeLabel="Close invitation dialog">
+          <div className="grid md:grid-cols-[.8fr_1.2fr]">
+            <div className="grid content-center justify-items-center bg-accent/5 p-5 text-center"><span className="grid size-14 place-items-center rounded-xl bg-accent text-white"><LuLink size={28}/></span><h4 className="mb-0 mt-3 text-sm font-bold">Registration link</h4><p className="mb-0 mt-2 max-w-xs text-[11px] leading-5 text-muted">Share this link with the supplier. When they open it, they confirm their email with a one-time code that the system emails to them, then complete their profile.</p></div>
+            <form onSubmit={invite.handleSubmit(generateInviteLink)} noValidate className="grid content-start gap-3 p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label="Supplier email" required error={invite.errors.email}><Input {...invite.field('email')} type="email" autoFocus placeholder="e.g. supplier@company.com" /></FormField>
+                <FormField label="Supplier name (optional)"><Input {...invite.field('name')} placeholder="e.g. Brightline Furnishers Ltd" /></FormField>
+              </div>
+              {currentLink ? (
+                <div className="grid gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+                  <p role="status" className="m-0 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"><LuCheck size={15} aria-hidden="true"/>Link ready to share</p>
+                  <FormField label="Registration link" hint={copyStatus === 'failed' ? 'Copying was blocked by the browser. Select the link and copy it yourself.' : undefined}>
+                    <Input readOnly value={currentLink.url} onFocus={(event) => event.currentTarget.select()} />
+                  </FormField>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="m-0 max-w-sm text-[11px] leading-5 text-muted">The link doesn’t expire. The code the supplier receives is valid for 10 minutes, and they can request a new one from the same page.</p>
+                    <Button size="sm" iconStart={copyStatus === 'copied' ? <LuCheck /> : <LuCopy />} onClick={() => void copyInviteLink(currentLink.url)}>{copyStatus === 'copied' ? 'Copied' : 'Copy link'}</Button>
+                  </div>
+                </div>
+              ) : null}
+              <div className="mt-1 flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => setInviteOpen(false)}>{currentLink ? 'Done' : 'Cancel'}</Button>
+                {currentLink
+                  ? <a href={inviteMailto} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-content px-4 text-xs font-semibold text-surface no-underline"><LuMail aria-hidden="true" />Open in email app</a>
+                  : <Button type="submit" iconStart={<LuLink />}>Generate Link</Button>}
+              </div>
             </form>
           </div>
-</Dialog>
-)}
+        </Dialog>
+      )}
     </div>
   );
 }
