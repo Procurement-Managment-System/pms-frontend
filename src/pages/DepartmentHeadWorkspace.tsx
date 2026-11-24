@@ -260,11 +260,7 @@ function DepartmentHeadWorkspaceContent() {
   }
 
   function closeRequestDetails() {
-    if (window.history.state?.departmentHeadRequest) {
-      window.history.back();
-      return;
-    }
-    navigateTo('dashboard');
+    navigateTo('my-requests');
   }
 
   function closeCreateRequest() {
@@ -347,6 +343,7 @@ function DepartmentHeadWorkspaceContent() {
           departmentHeadLayout
           toggleTheme={toggleTheme}
           onCancel={closeCreateRequest}
+          onBackToRequests={() => { setCreateRequestOpen(false); navigateTo('my-requests'); }}
           onDepartmentNavigate={navigateFromSidebar}
           onSubmitted={(requestId) => {
             closeCreateRequest();

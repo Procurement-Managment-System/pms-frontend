@@ -1,7 +1,7 @@
 import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuArrowLeft, LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuMessageSquare, LuPackage, LuUserRound, LuX } from 'react-icons/lu';
+import { LuArrowLeft, LuCheck, LuMessageSquare, LuX } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { DeclineRequisitionDialog } from '../components/Requests/DeclineRequisitionDialog.tsx';
 import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.tsx';
@@ -24,6 +24,9 @@ import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts'
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { Textarea } from '../design-system/ui/index.ts';
+import { PageHeader } from '../design-system/index.ts';
+import { RequisitionItemsCard, RequisitionSummaryCard } from '../components/Requests/RequisitionDetailCards.tsx';
+import { RequesterRequisitionDetails } from '../components/Requests/RequesterRequisitionDetails.tsx';
 
 interface Props {
   requestId: string;
@@ -44,6 +47,8 @@ interface Props {
   reviewMode?: boolean;
   onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
   approvalReviewDesign?: boolean;
+  /** Owner-facing details, without approval controls, budgets or notes/activity. */
+  requesterView?: boolean;
   /**
    * Sends approve/reject decisions to another endpoint (e.g. the Board's) instead of the
    * requisition approval endpoints. `reviewable` replaces the request's own can_review flag.
@@ -119,6 +124,7 @@ export default function RequestDetailsPage({
   reviewMode = false,
   onDecisionSaved,
   approvalReviewDesign = false,
+  requesterView = false,
   decisionOverride,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
@@ -140,7 +146,7 @@ export default function RequestDetailsPage({
     ? approvalHistoryResult
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
-  const displayApprovalHistory = showApprovalHistory;
+  const displayApprovalHistory = showApprovalHistory && !requesterView;
   const approvalHistoryLoading = displayApprovalHistory && !currentApprovalHistory;
   const tracking = trackingResult?.requestId === requestId ? trackingResult.value : null;
   const trackingLoaded = trackingResult?.key === loadKey;
@@ -156,7 +162,7 @@ export default function RequestDetailsPage({
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
   const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
   const { previews: attachmentPreviews, downloadAttachment } = useRequisitionAttachmentPreviews(
-    approvalReviewDesign ? request?.attachments : undefined,
+    approvalReviewDesign || requesterView ? request?.attachments : undefined,
     withoutAuth,
   );
   const decisionInFlight = useRef(false);
@@ -332,7 +338,9 @@ export default function RequestDetailsPage({
   };
 
   /* ---------- shared header ---------- */
-  const header = (reference: string) => (
+  const header = (reference: string) => requesterView ? (
+    <PageHeader title={`Requisition – REQ-${String(requestId).padStart(4, '0')}`} back={{ label: backLabel ?? 'My requests', onClick: onBack }} />
+  ) : (
     <header className="request-details-header">
       <div>
         <button type="button" onClick={onBack} className="request-back-link">
@@ -435,6 +443,14 @@ export default function RequestDetailsPage({
     .filter(Boolean)
     .join(' · ');
 
+  if (requesterView) {
+    return <RequesterRequisitionDetails request={request} status={status} total={total}
+      stages={trackerStages} currentLabel={trackerCurrentLabel} tone={trackerTone}
+      reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
+      previews={attachmentPreviews} onDownload={downloadAttachment}
+      onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest} />;
+  }
+
   if (approvalReviewDesign) {
     const budget = request.department_budget;
     const submittedBy = request.requester_name || 'Requester';
@@ -454,21 +470,8 @@ export default function RequestDetailsPage({
 
         <ExceptionAuthorizationNotice {...request} />
 
-        <section className="finance-review-summary">
-          <div className="finance-review-summary-title"><span className="finance-review-icon-tile" aria-hidden="true"><LuFileText size={24}/></span><div><div><strong>{request.title || 'Purchase request'}</strong><StatusBadge status={status} /></div><p>REQ-{String(request.id).padStart(4, '0')} <span aria-hidden="true">·</span> {request.department_name || 'Department not listed'}{request.campus ? ` · ${request.campus}` : ''}</p></div></div>
-          <dl className="finance-review-meta">
-            <div><dt>Requested by</dt><dd><LuUserRound aria-hidden="true"/><span>{submittedBy}</span></dd></div>
-            <div><dt>Requisition date</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.submitted_at || request.created_at)}</span></dd></div>
-            <div><dt>Required by</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.required_date)}</span></dd></div>
-            <div><dt>Estimated cost</dt><dd><LuBanknote aria-hidden="true"/><span>{displayAmount(total)}</span></dd></div>
-            <div><dt>Priority</dt><dd><span className={`finance-review-priority-dot ${request.is_emergency ? 'is-emergency' : ''}`} aria-hidden="true"/><span>{request.is_emergency ? 'Emergency' : 'Normal'}</span></dd></div>
-          </dl>
-        </section>
-
-        <section className="finance-review-card finance-review-items-card">
-          <h2>Requisition Items <span className="finance-review-count">({items.length})</span></h2>
-          <div className="finance-review-table-wrap"><table className="finance-review-table"><colgroup><col className="item-number-col"/><col className="item-description-col"/><col className="item-specifications-col"/><col className="item-quantity-col"/><col className="item-price-col"/><col className="item-total-col"/></colgroup><thead><tr><th>#</th><th>Item / Description</th><th>Specifications</th><th>Quantity</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td><div className="finance-review-item"><span className="finance-review-icon-tile is-small" aria-hidden="true"><LuPackage size={16}/></span><div><span className="finance-review-item-name">{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</span>{item.custom_details && <small className="finance-review-item-subtitle">{item.custom_details}</small>}</div></div></td><td>{item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{displayAmount(item.unit_price)}</td><td>{displayAmount(item.line_total ?? (item.unit_price == null ? null : Number(item.unit_price) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Total (Estimated)</td><td>{displayAmount(total)}</td></tr></tfoot></table></div>
-        </section>
+        <RequisitionSummaryCard request={request} status={status} total={total} />
+        <RequisitionItemsCard request={request} total={total} />
 
         <section className="finance-review-card">
           <h2>Item budget details</h2>

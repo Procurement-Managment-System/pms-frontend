@@ -58,14 +58,10 @@ for (const department of [false, true]) {
     await expect(page.getByText('Medical supplies', { exact: true })).toBeVisible();
     await expect(page.locator('.request-list-metrics > article')).toHaveCount(4);
     await expect(page.locator('.requests-insight-grid, .requests-filter-panel')).toHaveCount(0);
-    await expect(panel.getByRole('combobox', { name: 'Filter by department' })).toBeVisible();
-    await panel.getByRole('combobox', { name: 'Filter by department' }).selectOption('ICT');
+    await expect(panel.getByRole('combobox', { name: 'Filter by department' })).toHaveCount(0);
     await panel.getByRole('combobox', { name: 'Filter by status' }).selectOption('Approved');
     await expect(page.getByText('Staff transport', { exact: true })).toBeVisible();
     await expect(page.getByText('Medical supplies', { exact: true })).toHaveCount(0);
-    await panel
-      .getByRole('combobox', { name: 'Filter by department' })
-      .selectOption('All Departments');
     await panel.getByRole('combobox', { name: 'Filter by status' }).selectOption('All statuses');
     await page.screenshot({
       path: test.info().outputPath('requests-desktop.png'),

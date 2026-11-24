@@ -48,6 +48,7 @@ export function DepartmentHeadRequestDetailsPage({
             canReturn={canReturn}
             reviewMode={canReview}
             approvalReviewDesign={canReview}
+            requesterView={!canReview}
             showApprovalHistory
             withoutAuth={false}
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}

@@ -108,7 +108,8 @@ for (const department of [false, true]) {
       path: test.info().outputPath('submission-confirmation.png'),
       animations: 'disabled',
     });
-    await page.getByRole('button', { name: 'Back to drafts', exact: true }).click();
-    await expect(page.getByText('No saved drafts yet.')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to requests', exact: true }).click();
+    await expect(page.locator('.request-list-page')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View request REQ-0101' })).toBeVisible();
   });
 }

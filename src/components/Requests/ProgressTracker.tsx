@@ -19,11 +19,13 @@ export default function ProgressTracker({
   currentLabel,
   tone = 'neutral',
   emptyMessage = 'Progress details are not available yet.',
+  title = 'Request Progress',
 }: {
   stages: WorkflowStage[];
   currentLabel?: string;
   tone?: 'good' | 'warn' | 'bad' | 'neutral';
   emptyMessage?: string;
+  title?: string;
 }) {
   const items = stages.map((stage) => ({ ...stage, status: normalise(stage.status) }));
   const legend: Status[] = ['completed', 'in_progress', 'pending'];
@@ -32,7 +34,7 @@ export default function ProgressTracker({
   return (
     <section className="request-progress-tracker" aria-labelledby="request-progress-title">
       <header>
-        <h2 id="request-progress-title">Request Progress</h2>
+        <h2 id="request-progress-title">{title}</h2>
         {currentLabel && (
           <span className={`request-progress-summary tone-${tone}`}>{currentLabel}</span>
         )}

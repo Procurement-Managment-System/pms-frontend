@@ -102,6 +102,25 @@ All role sidebars share the navigation design. Review the main-content pilot bef
 
 ## Maintenance rules
 
+### Shared requisition screens and requester details
+
+Apply changes at these shared entry points, not in per-role copies:
+
+| Screen | Shared implementation | Entry points |
+| --- | --- | --- |
+| Create, edit or review a requisition | `CreateRequisitionPage` / `CreateRequisitionForm` | Main app roles and Department Head; saved drafts and returned requests use the same form |
+| Item Categorization | `CatalogueSelectionPage` | Main app and Department Head; preserve administrative `canDelete` permissions |
+| My Requests / Requests | `RequestsPage` / `RequestListTable` | Main app and Department Head; Finance uses the same table panel with its all-request query and financial columns |
+| Requisition drafts | `DraftsPage` / `DraftsTable` | Main app roles and Department Head; preserve owner scoping and confirmed deletion |
+
+Procurement sourcing/RFQ drafts and approval queues are different workflows. Do not replace them with owner requisition lists or change access rights to achieve a visual match. The non-catalogue request form shares the five-step styling and controls while retaining delegation and Finance routing.
+
+The approved requester detail reference is `docs/references/requester-requisition-details-reference.png`. `RequestDetailsPage` opts personal-request routes into `requesterView`; dedicated approver routes continue to use their existing review presentation and permissions. Reuse `RequisitionSummaryCard` and `RequisitionItemsCard` for both views. They contain presentation only and must not own approval decisions, budget queries or role checks.
+
+`RequesterRequisitionDetails` composes the summary, live configured-route progress, items, justification and supporting documents. Exclude Notes & Activity, messages, budget information, item budgets and reviewer decision controls. Put the permitted Edit request action for an editable draft at the top right through the page-header `actions` slot; do not duplicate it below. Keep a returned/rejected reason and permitted requester correction actions as contextual notices; do not hide the route back to resubmission. Preserve missing-data states instead of inventing prices, dates or approval stages. Supporting documents use `AttachmentPreviewList layout="list"` with the existing authenticated preview/download handling. Wide item tables and progress tracks scroll within their panels.
+
+Normal, catalogue-prefilled and saved-draft submissions use `RequisitionSubmissionConfirmation` inside the same form wrapper. Preserve the normal success layout and callbacks; do not branch its presentation on `startAtReview`. View requisition opens the submitted record and Back to requests opens the list. Roles without that destination use their permitted draft destination and do not get a nonfunctional View button. Show confirmation only after the existing API confirms successful submission; Cancel before submission continues to return to the draft/form origin.
+
 ### List-page tables
 
 The approved My Requests / My Drafts reference is `docs/references/request-tables-reference.png`. These pages pilot the common table structure; migrate other lists individually while preserving role-specific data and actions.
@@ -111,8 +130,8 @@ The approved My Requests / My Drafts reference is `docs/references/request-table
 - Give `ListTable` a short `title`, `countLabel`, domain-specific `columns`, all filtered `rows` and a stable `rowKey`. Place a `TableToolbar` inside its `toolbar` prop, with `search` on the left and `filters` on the right. Keep controls transparent with a border, labels accessible and actions clearly named.
 - Filter the full fetched collection before passing rows. Pass `pageResetKey={JSON.stringify([search, ...filterValues])}` so every filter change, including clearing a filter, returns to page one. The default page size is five, matching the reference; use `pageSize` when a reviewed page needs a different density. Background refresh preserves the current page; deleting its final row clamps to the last available page.
 - Keep loading, empty and load-error states inside the table and pass `onRetry`. Action errors should leave rows available for correction and retry. Never hide draft editing because a submission failed.
-- Keep workflow status separate from urgency. My Requests filters by department and status. Every saved draft has status `DRAFT`, so My Drafts filters by Normal / Emergency using the existing `is_emergency` field. Preserve Edit, Submit and confirmed Delete actions.
-- Draft-list Submit calls `onEditDraft(id, 'review')`, navigating to the saved form with `?step=review`. Forward `startAtReview` through `CreateRequisitionPage`; the form opens at Review & Submit only for a saved draft. Edit opens at Basic information as before. Opening review must not write or submit anything. The user can edit each section and the final button validates all steps, saves changes, submits through the existing service and shows confirmation only after the API succeeds. Department Head retains the owner-scoped service. Back to drafts returns to the draft list, where submitted records no longer appear.
+- Keep workflow status separate from urgency. My Requests uses search and status filtering inside its table; do not add a department dropdown. Department remains visible in its column and searchable as text. Every saved draft has status `DRAFT`, so My Drafts filters by Normal / Emergency using the existing `is_emergency` field. Preserve Edit, Submit and confirmed Delete actions.
+- Draft-list Submit calls `onEditDraft(id, 'review')`, navigating to the saved form with `?step=review`. Forward `startAtReview` through `CreateRequisitionPage`; the form opens at Review & Submit only for a saved draft. Edit opens at Basic information as before. Opening review must not write or submit anything. The user can edit each section and the final button validates all steps, saves changes, submits through the existing service and shows confirmation only after the API succeeds. Department Head retains the owner-scoped service. Success uses the normal submission confirmation and its permitted return destination; Cancel before submission retains the draft origin.
 - Retain the shared page gutter and tokenized panel padding. Toolbars wrap on narrow screens; wide tables scroll inside their panel rather than stretching the page. Use semantic status badges, real icons and the existing outline buttons.
 
 ### Requisition form content

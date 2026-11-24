@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
-import { LuCircleCheck, LuMessageCircle, LuPlus } from 'react-icons/lu';
+import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
 import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
@@ -20,7 +20,7 @@ import {
 import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
-import { requestCode } from '../../utils/recordCodes.ts';
+import { RequisitionSubmissionConfirmation } from './RequisitionSubmissionConfirmation.tsx';
 import {
   myRequisitionService,
   type SavedRequisition,
@@ -34,6 +34,9 @@ interface CreateRequisitionFormProps {
   ownerScoped?: boolean;
   dark?: boolean;
   onCancel: () => void;
+  /** Success returns to requests even if Cancel would return to the draft list. */
+  onBackToRequests?: () => void;
+  confirmationBackLabel?: string;
   draftId?: number;
   /** Draft-list Submit opens the saved record for review; validation still runs on submission. */
   startAtReview?: boolean;
@@ -49,6 +52,8 @@ export function CreateRequisitionForm({
   ownerScoped = false,
   dark = false,
   onCancel,
+  onBackToRequests,
+  confirmationBackLabel,
   draftId,
   startAtReview = false,
   onDraftSaved,
@@ -205,62 +210,26 @@ export function CreateRequisitionForm({
   const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
 
   if (submittedRequestId !== null) {
-    const requestReference = submittedRequestId
-      ? requestCode(submittedRequestId)
-      : 'Your requisition';
     return (
       <div
         className={`requisition-workflow ${dark ? 'theme-dark dark' : 'theme-light'}`}
         data-theme={dark ? 'dark' : 'light'}
       >
-        <PageHeader title="Requisition submitted" className="requisition-page-heading" />
-        <section
-          className="requisition-form-card requisition-success"
-          aria-label="Submission confirmation"
-        >
-          <LuCircleCheck className="requisition-success-icon" size={40} aria-hidden="true" />
-          <h2>{requestReference}</h2>
-          <p>
-            Your requisition has been sent for approval. You’ll be notified when its status changes.
-          </p>
-          <dl className="requisition-grid requisition-review-summary">
-            <div>
-              <dt>Title</dt>
-              <dd>{form.title}</dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>Pending approval</dd>
-            </div>
-            <div>
-              <dt>Items</dt>
-              <dd>{form.items.length}</dd>
-            </div>
-            <div>
-              <dt>Category</dt>
-              <dd>{form.category}</dd>
-            </div>
-          </dl>
-          <div className="requisition-action-buttons">
-            <Button onClick={() => onSubmitted?.(submittedRequestId || undefined)}>
-              View requisition
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                resetForm();
-                setSubmittedRequestId(null);
-                setStep(1);
-                setFurthestStep(1);
-              }}
-            >
-              Create another
-            </Button>
-            <Button variant="outline" onClick={onCancel}>
-              {draftId && startAtReview ? 'Back to drafts' : 'Back to requests'}
-            </Button>
-          </div>
-        </section>
+        <RequisitionSubmissionConfirmation
+          requestId={submittedRequestId}
+          title={form.title}
+          itemCount={form.items.length}
+          category={form.category}
+          onView={onSubmitted ? () => onSubmitted(submittedRequestId || undefined) : undefined}
+          backLabel={confirmationBackLabel}
+          onBack={onBackToRequests ?? onCancel}
+          onCreateAnother={() => {
+            resetForm();
+            setSubmittedRequestId(null);
+            setStep(1);
+            setFurthestStep(1);
+          }}
+        />
       </div>
     );
   }

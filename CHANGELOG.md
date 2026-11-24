@@ -4,6 +4,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-23
 
+### Approved requester details and shared confirmation
+
+- Applied the approved approver-style summary and item table to requester details in both app shells. Kept requested-by, requisition date, required-by date, estimated cost, priority, live configured approval progress, justification and documents. Removed requester notes/activity, message inputs, budget panels and approval controls. Preserved returned/rejected reasons, permitted edit/resubmit actions, missing-data states and read-only procurement-method details when present.
+- Extracted shared requisition summary/item cards used by the approver and requester views. Added compact document rows using the existing authenticated preview modal and download handler. Dedicated approver screens retain their budget panels, notes and decision controls.
+- Extracted the existing normal submission screen into `RequisitionSubmissionConfirmation` for both new/catalogue and draft flows. Kept one presentation, fixed View requisition to open the submitted record and made the success return open the request list. Preserved Cancel's draft return and role-appropriate destinations where a Requests page is unavailable.
+- Audited shared create, catalogue, request-list and draft entry points across roles. Finance's instance of `RequestsPage` now also uses the integrated table panel while retaining its data scope and financial columns. Removed the department dropdown from every shared Requests table as requested; retained search, status filtering and the department column. Removed obsolete Finance list filter styling; dedicated sourcing/RFQ drafts and approval workflows remain separate.
+- Moved the permitted Edit request button for draft details to the page heading at the top right, with no duplicate lower action. Fixed the Department Head details back link to return to My requests, including when opened directly.
+- Saved the approved preview and updated the team guide. Frontend only: no backend or database changes.
+- Validation: production type-check/build passed. All 39 focused component/interaction checks passed serially after parallel form tests exceeded the default timeout; 12 detail/filter checks also passed after the final changes. Seventeen distinct browser scenarios passed, including the eight permitted role entry points, requester/Department Head desktop/mobile/light/dark details, document preview/download, draft editing at the heading, shared table controls and submission confirmation. Initial Department Head back-link failures passed after the navigation fix; one startup check passed with a longer wait. Inspected screenshots. Focused lint reported no errors and existing effect/Fast Refresh warnings; `git diff --check` passed. Browser data and submissions were simulated, with no database writes. Backend repository remains clean.
+
 ### Approved My Requests and My Drafts table design
 
 - Removed the whole analytics row from My Requests. Retained live Total requests, In progress, Delivered and Returned / rejected metrics using the shared purple, apple-green, gold and red cards. Moved search, department and status filters into the requests table panel and removed the old category/filter card and repeated explanatory copy.

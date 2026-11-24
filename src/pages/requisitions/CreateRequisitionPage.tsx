@@ -9,6 +9,8 @@ interface CreateRequisitionPageProps {
   draftId?: number;
   startAtReview?: boolean;
   onCancel: () => void;
+  onBackToRequests?: () => void;
+  confirmationBackLabel?: string;
   onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   onRequestClarification?: (
@@ -24,6 +26,8 @@ export function CreateRequisitionPage({
   draftId,
   startAtReview,
   onCancel,
+  onBackToRequests,
+  confirmationBackLabel,
   onSubmitted,
   onDraftSaved,
   onRequestClarification,
@@ -39,6 +43,8 @@ export function CreateRequisitionPage({
         draftId={draftId}
         startAtReview={startAtReview}
         onCancel={onCancel}
+        onBackToRequests={onBackToRequests}
+        confirmationBackLabel={confirmationBackLabel}
         onSubmitted={onSubmitted}
         onDraftSaved={onDraftSaved}
         onRequestClarification={onRequestClarification}

@@ -10,7 +10,6 @@ import {
   DashboardFrame,
   DashboardMetricCard,
   SearchInput,
-  SearchableSelect,
   Select,
   TableToolbar,
 } from '../design-system/index.ts';
@@ -34,7 +33,6 @@ export function RequestsPage({
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
-  const [department, setDepartment] = useState('All Departments');
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
@@ -97,22 +95,9 @@ export function RequestsPage({
         (status === 'Returned' && ['RETURNED', 'RETURNED_FOR_REVISION'].includes(item.status)) ||
         (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        (department === 'All Departments' || item.department_name === department)
-      );
+      return matchesSearch && matchesStatus;
     });
-  }, [requests, search, status, department]);
-
-  const departments = [
-    ...new Set(requests.map((item) => item.department_name).filter(Boolean)),
-  ].sort();
-  const pendingCount = requests.filter((item) =>
-    ['SUBMITTED', 'RECEIVED'].includes(item.status),
-  ).length;
-  const approvedCount = requests.filter((item) => item.status === 'APPROVED').length;
-  const declinedCount = requests.filter((item) => item.status === 'REJECTED').length;
+  }, [requests, search, status]);
   const inProgress = requests.filter(
     (item) =>
       ![
@@ -137,104 +122,45 @@ export function RequestsPage({
     setRevision((current) => current + 1);
   };
 
-  // Finance retains its review controls and columns during this requester pilot.
-  if (financeView) {
-    return (
-      <section className="requests-page" aria-label={requestTitle}>
-        <section className="requests-finance-filters" aria-label="Filter requests">
-          <div className="requests-finance-tabs" role="tablist" aria-label="Request status">
-            {[
-              ['All', 'All statuses', requests.length],
-              ['Pending', 'Under review', pendingCount],
-              ['Approved', 'Approved', approvedCount],
-              ['Declined', 'Rejected', declinedCount],
-            ].map(([label, value, count]) => (
-              <button
-                type="button"
-                key={label}
-                className={status === value ? 'is-active' : ''}
-                onClick={() => setStatus(String(value))}
-              >
-                {label} ({count})
-              </button>
-            ))}
-          </div>
-          <SearchInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder="Search requisitions…"
-            aria-label="Search requisitions"
-          />
-          <label className="requests-finance-department">
-            <span className="sr-only">Filter by department</span>
-            <SearchableSelect
-              value={department}
-              onChange={(event) => setDepartment(event.target.value)}
-            >
-              <option>All Departments</option>
-              {departments.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </SearchableSelect>
-          </label>
-        </section>
-        {error && (
-          <div className="requests-message requests-message--error" role="alert">
-            <span>{error}</span>
-            <button type="button" className="secondary-button" onClick={retry}>
-              Try again
-            </button>
-          </div>
-        )}
-        <RequestListTable
-          title="Request list"
-          requests={visibleRequests}
-          loading={loading}
-          error={error ? 'Requests could not be loaded.' : undefined}
-          emptyMessage="No requests match these filters."
-          onViewRequest={onViewRequest}
-          look="finance"
-        />
-      </section>
-    );
-  }
-
   return (
     <DashboardFrame title={requestTitle} className="request-list-page">
-      <section className="request-list-metrics" aria-label="Request summary">
-        <DashboardMetricCard
-          label="Total requests"
-          value={loading ? '—' : requests.length}
-          icon={LuClipboardList}
-          tone="brand"
-        />
-        <DashboardMetricCard
-          label="In progress"
-          value={loading ? '—' : inProgress}
-          icon={LuClock}
-          tone="success"
-        />
-        <DashboardMetricCard
-          label="Delivered"
-          value={loading ? '—' : delivered}
-          icon={LuPackageCheck}
-          tone="warning"
-        />
-        <DashboardMetricCard
-          label="Returned / rejected"
-          value={loading ? '—' : returnedOrRejected}
-          icon={LuTriangleAlert}
-          tone="danger"
-        />
-      </section>
+      {!financeView && (
+        <section className="request-list-metrics" aria-label="Request summary">
+          <DashboardMetricCard
+            label="Total requests"
+            value={loading ? '—' : requests.length}
+            icon={LuClipboardList}
+            tone="brand"
+          />
+          <DashboardMetricCard
+            label="In progress"
+            value={loading ? '—' : inProgress}
+            icon={LuClock}
+            tone="success"
+          />
+          <DashboardMetricCard
+            label="Delivered"
+            value={loading ? '—' : delivered}
+            icon={LuPackageCheck}
+            tone="warning"
+          />
+          <DashboardMetricCard
+            label="Returned / rejected"
+            value={loading ? '—' : returnedOrRejected}
+            icon={LuTriangleAlert}
+            tone="danger"
+          />
+        </section>
+      )}
       <RequestListTable
         title="Requests"
         layout="list"
+        look={financeView ? 'finance' : 'requester'}
         requests={visibleRequests}
         loading={loading}
         error={error || undefined}
         onRetry={retry}
-        pageResetKey={JSON.stringify([search, department, status])}
+        pageResetKey={JSON.stringify([search, status])}
         toolbar={
           <TableToolbar
             search={
@@ -247,16 +173,6 @@ export function RequestsPage({
             }
             filters={
               <>
-                <Select
-                  value={department}
-                  onChange={(event) => setDepartment(event.target.value)}
-                  aria-label="Filter by department"
-                >
-                  <option value="All Departments">All departments</option>
-                  {departments.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </Select>
                 <Select
                   value={status}
                   onChange={(event) => setStatus(event.target.value)}

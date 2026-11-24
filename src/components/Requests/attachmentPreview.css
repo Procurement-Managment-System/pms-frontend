@@ -1,4 +1,13 @@
 /* Supporting-document preview cards and the preview dialog (AttachmentPreview.tsx). */
+.attachment-preview-grid.attachment-preview-list { grid-template-columns: minmax(0, 1fr); }
+.attachment-preview-list .attachment-preview-card { flex-direction: row; align-items: center; }
+.attachment-preview-list-icon { display: grid; flex: none; place-items: center; padding-left: 12px; color: var(--muted); }
+.attachment-preview-list .attachment-preview-meta { align-items: center; min-width: 0; flex: 1; padding: 12px; }
+.attachment-preview-list .attachment-preview-meta > div { flex: 1; }
+.attachment-preview-list .attachment-preview-name { white-space: normal; overflow-wrap: anywhere; }
+.attachment-preview-list-open { display: block; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; }
+.attachment-preview-list-open:hover { color: var(--color-brand-500); }
+.attachment-preview-list-open:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
 .attachment-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

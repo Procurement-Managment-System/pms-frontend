@@ -31,8 +31,9 @@ it('combines table filters without changing the overview totals and opens the ma
   const tablePanel = screen
     .getByRole('heading', { name: 'Requests', exact: true })
     .closest('section')!;
-  const department = within(tablePanel).getByRole('combobox', { name: 'Filter by department' });
-  await userEvent.selectOptions(department, 'ICT');
+  expect(
+    within(tablePanel).queryByRole('combobox', { name: 'Filter by department' }),
+  ).not.toBeInTheDocument();
   await userEvent.selectOptions(
     within(tablePanel).getByRole('combobox', { name: 'Filter by status' }),
     'Approved',
@@ -75,7 +76,10 @@ it('retains Finance review filters, columns and its separate data scope', async 
   await screen.findByText('Request 1');
   expect(requisitionsApi.listAll).toHaveBeenCalled();
   expect(screen.getByRole('columnheader', { name: 'Estimated Cost' })).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Approved (4)' }));
+  await userEvent.selectOptions(
+    screen.getByRole('combobox', { name: 'Filter by status' }),
+    'Approved',
+  );
   await waitFor(() => expect(screen.queryByText('Request 1')).not.toBeInTheDocument());
   expect(screen.getByText('Request 8')).toBeVisible();
 });

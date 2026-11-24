@@ -182,6 +182,27 @@ it('takes an incomplete reviewed draft to its missing date before any API write'
   expect(mocks.submit).not.toHaveBeenCalled();
 });
 
+it('uses the normal confirmation and requests-list callback after submitting a saved draft', async () => {
+  mocks.get.mockResolvedValue(completeDraft());
+  const cancel = vi.fn(),
+    backToRequests = vi.fn();
+  render(
+    <CreateRequisitionForm
+      draftId={42}
+      startAtReview
+      onCancel={cancel}
+      onBackToRequests={backToRequests}
+    />,
+  );
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await screen.findByRole('heading', { name: 'Requisition submitted' });
+  expect(screen.queryByRole('button', { name: 'Back to drafts' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Back to requests' }));
+  expect(backToRequests).toHaveBeenCalledOnce();
+  expect(cancel).not.toHaveBeenCalled();
+});
+
 it('keeps reviewed details and retry available after the server rejects submission', async () => {
   mocks.get.mockResolvedValue(completeDraft());
   mocks.submit.mockRejectedValueOnce(new Error('Approval route unavailable'));

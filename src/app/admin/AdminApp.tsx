@@ -471,15 +471,18 @@ export function AdminApp({
               draftId={Number(window.location.pathname.match(/^\/requisitions\/(\d+)\/edit$/)?.[1]) || undefined}
               startAtReview={new URLSearchParams(window.location.search).get('step') === 'review'}
               onCancel={closeRequisitionPage}
-              onSubmitted={() => {
+              onBackToRequests={() => navigate(access.pages.includes('Requests') ? 'Requests' : 'My Drafts')}
+              confirmationBackLabel={access.pages.includes('Requests') ? 'Back to requests' : 'Back to drafts'}
+              onSubmitted={access.pages.includes('Requests') ? (requestId) => {
                 window.dispatchEvent(
                   new CustomEvent('greenhill:records-changed', {
                     detail: { path: '/api/requisitions/' },
                   }),
                 );
                 navigate('Requests');
+                if (requestId) openRequest(requestId);
                 notify('Requisition submitted successfully');
-              }}
+              } : undefined}
               onDraftSaved={(draftId, status) => {
                 window.dispatchEvent(
                   new CustomEvent('greenhill:records-changed', {
@@ -512,6 +515,7 @@ export function AdminApp({
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}
+              requesterView={access.id !== 'finance'}
               withoutAuth={false}
               showTrackingApprovalHistory={access.id === 'finance'}
             />
