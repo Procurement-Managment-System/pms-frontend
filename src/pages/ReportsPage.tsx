@@ -53,6 +53,7 @@ function reportDateRange(filters: Record<string, string>) {
 }
 
 export function ReportsPage({ audience, budgetHolder = false }: { audience?: ReportType['audience']; budgetHolder?: boolean } = {}) {
+  const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
   const formatSelectRef = useRef<HTMLSelectElement>(null);
@@ -360,10 +361,13 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
-            <SearchableSelect aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
-              {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
-              {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
-            </SearchableSelect>
+            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== reportTypeSelectRef.current) reportTypeSelectRef.current?.showPicker(); }}>
+              <SearchableSelect ref={reportTypeSelectRef} aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+                {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
+                {types.map((item) => <option key={item.report_type} value={item.report_type}>{item.name}</option>)}
+              </SearchableSelect>
+              <LuChevronDown size={14} />
+            </span>
           </label>
           {audience !== 'finance' && <label className="report-label">Date range
             <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><SearchableSelect ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
@@ -371,7 +375,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
             </SearchableSelect><LuChevronDown size={14} /></span>
           </label>}
           {audience !== 'finance' && <label className="report-label">Scope
-            {budgetHolder ? <span className="report-input"><SearchableSelect aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><SearchableSelect ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect></span>}
+            {budgetHolder ? <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><SearchableSelect ref={scopeSelectRef} aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect><LuChevronDown size={14} /></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><SearchableSelect ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect><LuChevronDown size={14} /></span>}
           </label>}
           <label className="report-label">Format
             <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><SearchableSelect ref={formatSelectRef} value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></SearchableSelect><LuChevronDown size={14} /></span>

@@ -4,6 +4,18 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Reports heading and filter controls
+
+- Removed the shared system-admin Reports heading so the page begins with its report content.
+- Styled Report type and Scope as inset dropdowns inside the same tinted control as Date range.
+
+
+### Change control and Reports headers
+
+- Hid the procurement scope and financial-year strip while Change control is selected.
+- Removed the generic workspace subtitle from the system-admin Reports heading.
+
+
 ### Admin typography and Purchase rules stepper
 
 - Applied the requester-aligned Montserrat type scale across the system-admin workspace.

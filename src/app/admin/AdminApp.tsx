@@ -327,6 +327,7 @@ export function AdminApp({
             // Board pages draw their own headers; only Reports uses this shared one.
             !(access.id === 'board-member' && page !== 'Reports') &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'system-admin' && page === 'Reports') &&
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
@@ -382,7 +383,7 @@ export function AdminApp({
               <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
                   <h1>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
-                  <p>
+                  {!(access.id === 'system-admin' && page === 'Reports') && <p>
                     {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
                       ? 'Registered suppliers and compliance status.'
                       : page === 'Procurement configuration'
@@ -394,7 +395,7 @@ export function AdminApp({
                         : page === 'Reports' && access.id === 'board-member'
                           ? 'Monitor procurement activity, high-value awards and decisions.'
                         : 'Manage your school administration workspace.'}
-                  </p>
+                  </p>}
                 </div>
                 {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
                   <span>{formatDateTime(new Date())} EAT</span>

@@ -752,7 +752,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      <div className="sa-scope">
+      {area !== 'changes' && <div className="sa-scope">
         <label>
           <LuBuilding2 />
           Procurement scope
@@ -788,7 +788,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           <i />
           Procurement rules · All changes are recorded
         </small>
-      </div>
+      </div>}
       {area === 'access' && <UserOrganisationAssignments />}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs
