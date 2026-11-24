@@ -250,94 +250,135 @@
   @apply h-3 w-3 border-b border-l border-line;
 }
 /* Purchase navigation uses one presentation for every step and theme. */
-.sa-step-list {
+.sa-procurement-steps {
   display: grid;
-  gap: 8px;
-}
-.sa-procurement-steps .sa-step-list > button {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-  padding: 12px 10px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  color: var(--content);
-  font-size: inherit;
-  transition:
-    background-color 150ms,
-    border-color 150ms;
-}
-.sa-procurement-steps .sa-step-list > button:hover {
-  @apply border-line bg-surface;
-}
-.sa-procurement-steps .sa-step-list > button[aria-current='step'] {
-  @apply border-accent/25 bg-accent/10 text-accent;
-}
-.sa-step-icon {
-  @apply flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-surface text-muted;
-  font-size: 18px;
-}
-.sa-step-list > button[aria-current='step'] .sa-step-icon {
-  @apply bg-accent text-white;
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--accent) 20%, transparent);
-}
-.sa-step-title {
-  display: grid;
-  gap: 3px;
   min-width: 0;
+  gap: 20px;
 }
-.sa-step-title small {
-  @apply text-muted;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-.sa-step-title strong {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.sa-step-list > button > svg {
-  width: 14px;
-  height: 14px;
-}
-.sa-step-children {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 8px 27px;
-  padding-left: 15px;
-  border-left: 1px solid var(--line);
-}
-.sa-procurement-steps .sa-step-children > button {
+.sa-purchase-stepper {
   display: flex;
+  align-items: center;
   width: 100%;
-  margin: 0;
-  padding: 9px 10px;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.sa-step-children strong {
   min-width: 0;
+  overflow-x: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  scrollbar-width: thin;
+}
+.sa-purchase-step {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.sa-purchase-step:hover {
+  background: var(--surface);
+}
+.sa-purchase-step[aria-current='step'] {
+  background: color-mix(in srgb, var(--color-brand-500) 9%, transparent);
+  color: var(--color-brand-700);
+  font-weight: 600;
+}
+.sa-purchase-step-number {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--content);
+  font-size: 13px;
   font-weight: 500;
 }
-.sa-step-children small {
-  @apply flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-surface px-1 text-muted;
-  margin-left: auto;
-  font-size: 10px;
+.sa-purchase-step[aria-current='step'] .sa-purchase-step-number {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
+  color: var(--gh-light-panel);
 }
-.sa-step-children button[aria-pressed='true'] small {
-  @apply bg-accent/15 text-accent;
+.sa-purchase-step-connector {
+  width: auto;
+  height: 1px;
+  min-width: 16px;
+  flex: 1 1 32px;
+  background: var(--line);
 }
-.sa-step-list button:focus-visible {
-  outline: 2px solid var(--accent);
+.sa-purchase-step-tabs {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sa-purchase-step-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.sa-purchase-step-tabs button:hover {
+  color: var(--content);
+}
+.sa-purchase-step-tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--color-brand-500);
+  color: var(--color-brand-700);
+  font-weight: 600;
+}
+.sa-purchase-step-tabs small {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.sa-purchase-step-tabs button[aria-pressed='true'] small {
+  background: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
+  color: var(--color-brand-700);
+}
+.sa-procurement-steps :is(.sa-purchase-step, .sa-purchase-step-tabs button):focus-visible {
+  outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
+@media (max-width: 760px) {
+  .sa-purchase-stepper {
+    padding-inline: 8px;
+    scroll-snap-type: x proximity;
+  }
+  .sa-purchase-step {
+    scroll-snap-align: center;
+  }
+  .sa-purchase-step-tabs {
+    gap: 0 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .sa-procurement-steps .sa-step-list > button {
+  .sa-purchase-step,
+  .sa-purchase-step-tabs button {
     transition: none;
   }
 }

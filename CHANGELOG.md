@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Admin typography and Purchase rules stepper
+
+- Applied the requester-aligned Montserrat type scale across the system-admin workspace.
+- Moved the five Purchase rules stages into a horizontal, keyboard-accessible stepper at the top of the rules content. Kept the current child rule tabs, counts, searches, status filter, rule table, route simulator and template actions.
+- Validation not run in this step.
+
 ### Admin workspace greeting and panel order
 
 - Matched the requester dashboard's MY WORKSPACE eyebrow, time-aware greeting, Montserrat type scale and title styling for the admin dashboard. Used the signed-in user's first name.

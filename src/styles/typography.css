@@ -221,5 +221,26 @@ body, button, input, select, textarea {
     width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
   }
 }
-
-
+/* System Admin follows the requester reference type scale throughout the workspace. */
+#root .app.app-shell[data-role='system-admin'] {
+  --type-body: 13px;
+  --type-label: 13px;
+  --type-caption: 12px;
+  --type-page-title: 29px;
+  --type-card-title: 17px;
+  --type-subheading: 14px;
+  --type-navigation: 15px;
+  --type-metric: 27px;
+  --font-body: 13px;
+  --font-label: 13px;
+  --font-caption: 12px;
+  --font-page-title: 29px;
+  --font-card-title: 17px;
+  --font-subheading: 14px;
+  --font-navigation: 15px;
+  --font-metric: 27px;
+  font-family: Montserrat, Arial, sans-serif;
+}
+#root .app.app-shell[data-role='system-admin'] * {
+  font-family: inherit;
+}
