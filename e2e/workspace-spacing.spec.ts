@@ -36,7 +36,10 @@ const overrides = {
 };
 
 for (const profile of Object.values(roleProfiles)) {
-  test(`${profile.label} uses the dashboard gutter on its landing and notification pages`, async ({
+  const secondaryPath = profile.id === 'department-head'
+    ? '/department-head/notifications'
+    : profile.id === 'store-manager' ? '/inventory-and-stock' : '/notifications';
+  test(`${profile.label} uses the dashboard gutter on its landing page and ${secondaryPath}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -49,9 +52,7 @@ for (const profile of Object.values(roleProfiles)) {
     await expect(main).toBeVisible({ timeout: 20_000 });
     await expect(main).toHaveCSS('padding-left', '24px');
     await expect(main).toHaveCSS('padding-right', '24px');
-    const path =
-      profile.id === 'department-head' ? '/department-head/notifications' : '/notifications';
-    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page.goto(secondaryPath, { waitUntil: 'domcontentloaded' });
     await expect(main).toBeVisible();
     await expect(main).toHaveCSS('padding-left', '24px');
     await page.setViewportSize({ width: 390, height: 844 });
