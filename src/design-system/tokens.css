@@ -35,9 +35,11 @@
   --color-warning-text: #896400;
   --color-warning-bg: #fff2d1;
   --color-warning-border: #fcd34d;
+  --color-warning-strong: #a34e00;
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
   --color-danger-text: #b42318;
+  --color-danger-strong: #b42332;
   --color-danger-bg: #fff0f0;
   --color-danger-border: #fecaca;
   --color-info: #168fc4;
@@ -82,6 +84,28 @@
 
 /* ---------------------------------------------------------------- Plain variables */
 :root {
+  /* Dashboard layout contract: shared across every migrated role. */
+  --dashboard-page-padding: 24px;
+  --dashboard-mobile-page-padding: 16px;
+  --dashboard-content-max-width: 1500px;
+  --requisition-content-max-width: var(--dashboard-content-max-width);
+  --form-inactive-background-light: #f3f4f6;
+  --form-inactive-background-dark: #374151;
+  --dashboard-section-gap: 20px;
+  --dashboard-panel-padding: 20px;
+  --dashboard-heading-size: 28px;
+  --dashboard-panel-heading-size: 17px;
+  --dashboard-body-size: 14px;
+  --dashboard-caption-size: 12px;
+  /* Requester reference palette. Kept separate from approval-action colours. */
+  --requester-green: #45bf76;
+  --requester-gold: #e5ae08;
+  --requester-red: #e75d78;
+  --requester-ink: #202a45;
+  --requester-muted: #76819c;
+  --requester-line: #e8eaf2;
+  --requester-background: #f5f6fb;
+  --requester-active: #f1edff;
   /* Light palette for the semantic colours (the app shell's light theme). */
   --gh-light-surface: #f2f4fa;
   --gh-light-panel: #fff;
@@ -147,9 +171,11 @@
   --color-warning-text: #f5cf62;
   --color-warning-bg: #3d3420;
   --color-warning-border: #6b5a2a;
+  --color-warning-strong: #b96820;
   --color-danger-text: #ff8b96;
   --color-danger-bg: #3f2228;
   --color-danger-border: #7a3440;
+  --color-danger-strong: #b83f50;
   --color-info-text: #7cc8ef;
   --color-info-bg: #16324a;
   --color-info-border: #275a7d;

@@ -13,11 +13,14 @@
  */
 export const PAGE_PATHS: Record<string, string> = {
   'Approval queue': '/approval-queue',
+  Approval: '/approval',
   'Approve request': '/approve-request',
   'Archive & retention': '/archive-and-retention',
   'Audit trail': '/audit-trail',
   'Audit Trail': '/audit-trail',
   'Bid Evaluation': '/bid-evaluation',
+  'Board approvals': '/board-approvals',
+  'Board exceptions': '/board-exceptional-approvals',
   'Budget availability': '/budget-availability',
   'Budget utilization': '/budget-utilization',
   'Catalogue approvals': '/catalogue-approvals',

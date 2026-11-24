@@ -67,9 +67,11 @@ describe('DepartmentHeadFrame', () => {
 
   it('opens other sidebar items through the workspace and ignores the current one', async () => {
     const navigate = renderFrame();
+    await userEvent.click(sidebarItem('Reports & activity'));
     await userEvent.click(sidebarItem('Reports'));
     expect(navigate).toHaveBeenCalledWith('reports');
     navigate.mockClear();
+    await userEvent.click(sidebarItem('Finance'));
     await userEvent.click(sidebarItem('Budgets'));
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -90,11 +92,13 @@ describe('DepartmentHeadFrame', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('uses the shared top bar, whose settings button opens Personal settings', async () => {
+  it('uses the shared page finder and profile controls', async () => {
     const { topBar } = renderFrame();
-    // The workspace page search was removed from the top bar.
-    expect(screen.queryByRole('searchbox', { name: /Find a workspace page/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Personal settings' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a page' }), 'drafts');
+    await userEvent.click(screen.getByRole('button', { name: 'My Drafts' }));
+    expect(topBar.openPage).toHaveBeenCalledWith('My Drafts');
+    await userEvent.click(screen.getByRole('button', { name: 'Open user profile' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
     expect(topBar.openPage).toHaveBeenCalledWith('Personal settings');
   });
 

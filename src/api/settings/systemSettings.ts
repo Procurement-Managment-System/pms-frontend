@@ -208,6 +208,9 @@ export const systemSettingsApi = {
   async loadParameters(signal?: AbortSignal) {
     return (await loadAll<ApiSystemSetting>('/api/system-settings/', signal)).map(mapParameter);
   },
+  deleteParameter(id: string) {
+    return request<void>(`/api/system-settings/${encodeURIComponent(id)}/`, { method: 'DELETE' });
+  },
   async saveParameter(
     item: Omit<SystemParameterRecord, 'isEditable' | 'isSecret'>,
     exists: boolean,
@@ -428,6 +431,9 @@ export const adminConfigurationApi = {
     eligible: boolean;
     emergency: boolean;
     requisition_type: string;
+    requester_id?: number;
+    department_id?: number;
+    required_date?: string;
     cost_center_id?: number;
     financial_year_id?: number;
   }) {

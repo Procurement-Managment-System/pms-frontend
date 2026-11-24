@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { csvCell, spreadsheetCell } from './spreadsheetCells.ts';
 
 export type ExportCell = unknown;
 
@@ -24,22 +25,15 @@ function saveBlob(blob: Blob, filename: string) {
 /** Download an Excel-readable SpreadsheetML workbook. */
 export function downloadExcel(name: string, columns: string[], rows: ExportCell[][]) {
   const table = [columns, ...rows].map((row) => `<Row>${row.map((value) => {
-    const raw = text(value);
-    const numeric = raw !== '' && /^-?(?:\d+\.?\d*|\.\d+)$/.test(raw);
-    return `<Cell><Data ss:Type="${numeric ? 'Number' : 'String'}">${escapeXml(raw)}</Data></Cell>`;
+    const cell = spreadsheetCell(value);
+    return `<Cell><Data ss:Type="${cell.type}">${escapeXml(cell.text)}</Data></Cell>`;
   }).join('')}</Row>`).join('');
   const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Report"><Table>${table}</Table></Worksheet></Workbook>`;
   saveBlob(new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' }), `${name.replace(/\.(csv|xlsx?)$/i, '')}.xls`);
 }
 
 export function downloadCsv(name: string, columns: string[], rows: ExportCell[][]) {
-  const csv = [columns, ...rows]
-    .map((row) =>
-      row
-        .map((value) => `"${text(value).replaceAll('"', '""')}"`)
-        .join(','),
-    )
-    .join('\r\n');
+  const csv = [columns, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
   saveBlob(
     new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }),
     `${name.replace(/\.(csv|xlsx?)$/i, '')}.csv`,

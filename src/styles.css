@@ -396,7 +396,7 @@
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
     background-image: none;
   }
-  .reports-page .report-label select[aria-label='Report type'] {
+  .budget-holder-reports-page .report-label select[aria-label='Report type'] {
     @apply min-h-10 rounded-md border border-line bg-table px-3;
   }
   .reports-page .report-input select {
@@ -2191,22 +2191,18 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
 }
 
-/* Keep the established accent colors on admin, requester, and drafts KPIs in dark mode. */
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card,
-.app.app-shell:not(.light) .drafts-page .metric-card {
+/* Keep the established accent colors on dashboard KPIs in dark mode. */
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card {
   background: var(--color-brand-500) !important;
   color: #fff !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green,
-.app.app-shell:not(.light) .drafts-page .metric-card.green {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green {
   background: #4bc576 !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow,
-.app.app-shell:not(.light) .drafts-page .metric-card.yellow {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow {
   background: #b68b34 !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender,
-.app.app-shell:not(.light) .drafts-page .metric-card.lavender {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender {
   background: #e9607c !important;
 }
 .app.app-shell:not(.light) :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl),
@@ -2314,7 +2310,7 @@
   box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand-500) 24%,transparent) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
-  font-family:Poppins,Arial,sans-serif !important;
+  font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i] {
   min-width:0;
@@ -2331,7 +2327,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i]::placeholder {
   color:var(--muted);
   opacity:.9;
-  font-family:Poppins,Arial,sans-serif;
+  font-family:Montserrat,Arial,sans-serif;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]) > svg,
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) > svg {
@@ -2348,7 +2344,7 @@
   background-color:var(--panel) !important;
   color:var(--content) !important;
   box-shadow:0 1px 3px color-mix(in srgb,var(--content) 9%,transparent) !important;
-  font-family:Poppins,Arial,sans-serif !important;
+  font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
   border-color:#8a77f8 !important;
@@ -2361,7 +2357,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(label,div):has(input[placeholder*='search' i]) { border-radius:4px !important; }
 
 /* Shared presentation for visible native document upload controls. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]) {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]) {
   box-sizing:border-box;
   min-width:0;
   min-height:72px;
@@ -2370,11 +2366,11 @@
   border-radius:6px !important;
   background:var(--panel) !important;
   color:var(--muted) !important;
-  font-family:Poppins,Arial,sans-serif;
+  font-family:Montserrat,Arial,sans-serif;
   font-size:12px;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
   min-height:32px;
   margin:0 10px 0 0;
   padding:0 12px;
@@ -2385,11 +2381,11 @@
   font:500 12px Poppins,Arial,sans-serif;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
   border-color:var(--color-brand-500) !important;
   background:color-mix(in srgb,var(--color-brand-500) 4%,var(--panel)) !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
   outline:2px solid color-mix(in srgb,var(--color-brand-500) 35%,transparent);
   outline-offset:2px;
 }
@@ -2553,7 +2549,7 @@
 .cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: var(--color-brand-500); }
 .cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
-/* The CFO School approvals refresh action follows its selected purple tab. */
+/* The School approvals refresh action follows its active approval tab. */
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
   border-color: var(--color-brand-500) !important;
   background: var(--color-brand-500) !important;
@@ -2562,8 +2558,29 @@
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
   border-color: #5d3be0 !important;
   background: #5d3be0 !important;
+}
+#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
   color: #fff !important;
 }
+#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+}
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+}
+.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
+.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
+.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
+.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
 .cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
 .cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }

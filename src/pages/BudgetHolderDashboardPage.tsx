@@ -54,7 +54,6 @@ export function BudgetHolderDashboardPage({
   onOpenBudgets,
   onOpenRequests,
   onOpenRequest,
-  onCreateRequest,
   onOpenReports,
 }: DashboardProps) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
@@ -231,9 +230,6 @@ export function BudgetHolderDashboardPage({
               aria-hidden="true"
             />{' '}
             Refresh
-          </button>
-          <button type="button" className="bho-new-request" onClick={onCreateRequest}>
-            New Request
           </button>
         </>
       }

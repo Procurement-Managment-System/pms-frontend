@@ -1,4 +1,4 @@
-import { LuFilePlus, LuLayoutDashboard } from 'react-icons/lu';
+import { LuFilePlus, LuLayoutDashboard, LuUsers } from 'react-icons/lu';
 import type { NavigationItem } from '../../../config/navigation.ts';
 import type { SidebarGroup } from './types.ts';
 
@@ -32,6 +32,151 @@ const myRequests = (item: NavigationItem): NavigationItem =>
 const pick = (items: NavigationItem[], labels: string[]) =>
   items.filter(({ label }) => labels.includes(label));
 const createRequisitionItem: NavigationItem = { label: CREATE_REQUISITION, icon: LuFilePlus };
+
+/** All role menus use the same grouped renderer; destinations remain caller supplied. */
+export function referenceSidebarMenu({
+  role,
+  items,
+  requestItems,
+  showDashboard,
+  showCreateRequisition,
+  showUserDirectory,
+}: {
+  role?: string;
+  items: NavigationItem[];
+  requestItems: NavigationItem[];
+  showDashboard: boolean;
+  showCreateRequisition: boolean;
+  showUserDirectory: boolean;
+}): { overview?: NavigationItem; groups: SidebarGroup[] } {
+  const unique = (rows: NavigationItem[]) => [
+    ...new Map(rows.map((row) => [destinationFor(row.label), row])).values(),
+  ];
+  const overview =
+    items.find(({ label }) => /dashboard$|overview$/i.test(label)) ||
+    (showDashboard ? { label: 'Dashboard', icon: LuLayoutDashboard } : undefined);
+  const pages = unique(items.filter(({ label }) => label !== overview?.label));
+  const requests = unique([
+    ...(showCreateRequisition ? [{ ...createRequisitionItem, displayLabel: 'New request' }] : []),
+    ...requestItems.map((item) => ({
+      ...item,
+      displayLabel:
+        item.label === 'Requests'
+          ? 'My requests'
+          : item.label === 'Drafts'
+            ? 'My drafts'
+            : item.displayLabel || item.label,
+    })),
+  ]).filter(
+    ({ label }) => !pages.some((item) => destinationFor(item.label) === destinationFor(label)),
+  );
+  if (role === 'system-admin')
+    return {
+      overview,
+      groups: adminGroups({ items: pages, requestItems, showCreateRequisition, showUserDirectory }),
+    };
+  if (role === 'supplier') {
+    const groups = supplierGroups(pages, false).map((group) => ({
+      ...group,
+      title: group.title === 'MAIN' ? 'Opportunities & activity' : 'Company & orders',
+    }));
+    const used = new Set(groups.flatMap((group) => group.items.map(({ label }) => label)));
+    return {
+      overview,
+      groups: [
+        ...groups,
+        { title: 'Other', items: pages.filter(({ label }) => !used.has(label)) },
+        { title: 'My requests', items: requests },
+      ].filter((group) => group.items.length),
+    };
+  }
+  const receiving = pages.filter(({ label }) =>
+    ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes'].includes(
+      label,
+    ),
+  );
+  const finance = pages.filter(({ label }) => /budget|financial|payment/i.test(label));
+  const vendors = pages.filter(
+    ({ label }) =>
+      /supplier|vendor|comparison/i.test(label) && !finance.some((item) => item.label === label),
+  );
+  const reports = pages.filter(
+    ({ label }) =>
+      /report|audit|notification|alert/i.test(label) &&
+      !finance.some((item) => item.label === label) &&
+      !vendors.some((item) => item.label === label),
+  );
+  const fulfilment = pages.filter(
+    ({ label }) =>
+      /purchase orders?|deliveries|contract/i.test(label) &&
+      ![...finance, ...vendors, ...reports].some((item) => item.label === label),
+  );
+  const used = new Set(
+    [...receiving, ...finance, ...vendors, ...reports, ...fulfilment].map(({ label }) => label),
+  );
+  return {
+    overview,
+    groups: [
+      {
+        title: role === 'store-manager' ? 'Inventory' : 'Work',
+        items: pages.filter(({ label }) => !used.has(label)),
+      },
+      { title: 'Goods receiving', items: receiving },
+      { title: 'Suppliers', items: vendors },
+      { title: 'Orders & delivery', items: fulfilment },
+      { title: 'Finance', items: finance },
+      { title: 'Reports & activity', items: reports },
+      { title: 'My requests', items: requests },
+    ].filter((group) => group.items.length),
+  };
+}
+
+/** Admin reference sidebar: category membership is separate from presentation. */
+export function adminGroups({
+  items,
+  requestItems,
+  showCreateRequisition,
+  showUserDirectory,
+}: {
+  items: NavigationItem[];
+  requestItems: NavigationItem[];
+  showCreateRequisition: boolean;
+  showUserDirectory: boolean;
+}): SidebarGroup[] {
+  const directory: NavigationItem[] =
+    showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions')
+      ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
+      : [];
+  const organisation = pick(items, ['Organisations', 'Users & Permissions']);
+  const procurement = pick(items, ['Procurement configuration']);
+  const reports = pick(items, ['Reports', 'Support & activity']);
+  const categorized = new Set(
+    [...organisation, ...procurement, ...reports].map(({ label }) => label),
+  );
+  return [
+    { title: 'Organisation & users', items: [...organisation, ...directory] },
+    { title: 'Procurement', items: procurement },
+    { title: 'System', items: items.filter(({ label }) => !categorized.has(label)) },
+    { title: 'Reports & support', items: reports },
+    {
+      title: 'My requests',
+      items: [
+        ...(showCreateRequisition
+          ? [{ ...createRequisitionItem, displayLabel: 'New request' }]
+          : []),
+        ...requestItems.map((item) => ({
+          ...item,
+          displayLabel:
+            item.label === 'Requests'
+              ? 'My requests'
+              : item.label === 'Drafts'
+                ? 'My drafts'
+                : item.displayLabel || item.label,
+        })),
+      ],
+    },
+  ].filter((group) => group.items.length > 0);
+}
 
 /** Workspace look, Supplier: two fixed headings. */
 export function supplierGroups(items: NavigationItem[], showDashboard: boolean): SidebarGroup[] {
@@ -94,7 +239,12 @@ export function operationsGroups({
       },
       {
         title: 'GOODS RECEIVING',
-        items: pick(items, ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes']),
+        items: pick(items, [
+          'Delivery Tracking',
+          'Receive Goods',
+          'Goods Received Notes',
+          'Goods Return Notes',
+        ]),
       },
       {
         title: 'MANAGE',
@@ -103,7 +253,7 @@ export function operationsGroups({
     ];
   }
   const auditTrail =
-    role === 'cfo' ? 'Audit trail' : role === 'budget-holder' ? 'Audit Trail' : null;
+    role === 'cfo' || role === 'finance' ? 'Audit trail' : null;
   const finance = items.filter(
     (item) => /budget|report|financial/i.test(item.label) || item.label === auditTrail,
   );

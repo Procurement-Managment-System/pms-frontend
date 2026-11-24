@@ -7,7 +7,7 @@ interface NavItemProps {
   icon?: IconType;
   current: boolean;
   onClick: () => void;
-  /** Tooltip for the button (the collapsed sidebar adds one from the label when this is empty). */
+  /** Tooltip for the button; defaults to its label in either sidebar state. */
   title?: string;
   labelClassName?: string;
   labelTitle?: string;
@@ -28,7 +28,8 @@ export function NavItem({
   return (
     <button
       type="button"
-      title={title}
+      title={title ?? label}
+      aria-label={count !== undefined && count > 0 ? `${label} ${count}` : label}
       className={cx('nav-item', current && 'selected')}
       aria-current={current ? 'page' : undefined}
       onClick={onClick}
@@ -37,7 +38,12 @@ export function NavItem({
       <span className={labelClassName} title={labelTitle}>
         {label}
       </span>
-      {count !== undefined && count > 0 && <small className="operational-nav-count">{count}</small>}
+      {count !== undefined && count > 0 && (
+        <>
+          {' '}
+          <small className="operational-nav-count">{count}</small>
+        </>
+      )}
     </button>
   );
 }

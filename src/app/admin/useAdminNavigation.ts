@@ -29,8 +29,9 @@ export function useAdminNavigation({
   notify,
   closeSidebar,
 }: AdminNavigationOptions) {
+  const isBoard = access.id === 'board-member';
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(() => {
-    if (!access.pages.includes('Requests')) return null;
+    if (!isBoard && !access.pages.includes('Requests')) return null;
     const value = new URLSearchParams(window.location.search).get('requestId');
     return value && /^\d+$/.test(value) ? Number(value) : null;
   });
@@ -72,7 +73,7 @@ export function useAdminNavigation({
       const params = new URLSearchParams(window.location.search);
       const value = params.get('requestId');
       const canViewRequests = access.pages.includes('Requests');
-      setSelectedRequestId(canViewRequests && value && /^\d+$/.test(value) ? Number(value) : null);
+      setSelectedRequestId((canViewRequests || isBoard) && value && /^\d+$/.test(value) ? Number(value) : null);
       const deliveryValue = params.get('deliveryRequisitionId');
       setSelectedDeliveryRequisitionId(
         canViewRequests && deliveryValue && /^\d+$/.test(deliveryValue)
@@ -87,7 +88,7 @@ export function useAdminNavigation({
       else if (window.location.pathname === '/drafts' && access.pages.includes('My Drafts'))
         setPage('My Drafts');
       else if ((value || deliveryValue) && canViewRequests) setPage('Requests');
-      else if (value || deliveryValue) setPage(access.landingPage);
+      else if ((value || deliveryValue) && !isBoard) setPage(access.landingPage);
       else if (
         window.location.pathname !== '/' &&
         pageForPath(window.location.pathname, access.pages, access.landingPage)
@@ -105,7 +106,7 @@ export function useAdminNavigation({
     };
     window.addEventListener('popstate', handleHistoryNavigation);
     return () => window.removeEventListener('popstate', handleHistoryNavigation);
-  }, [access]);
+  }, [access, isBoard]);
 
   // An address this role can't open shows the landing page (as before Phase 3b); make the
   // address bar match what is shown. Runs once, on first load.
@@ -247,12 +248,16 @@ export function useAdminNavigation({
   }
 
   function openRequest(id: number) {
+    if (access.id === 'store-manager') {
+      navigate('Goods Received Notes');
+      return;
+    }
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
     url.searchParams.set('requestId', String(id));
     url.searchParams.delete('deliveryRequisitionId');
     window.history.pushState(
-      { requestDetails: true, appPage: 'Requests' },
+      { requestDetails: true, appPage: isBoard ? page : 'Requests' },
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );
@@ -278,12 +283,12 @@ export function useAdminNavigation({
     closeSidebar();
   }
 
-  function openDraft(draftId: number) {
+  function openDraft(draftId: number, entry?: 'review') {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     window.history.pushState(
       { requisitionPage: true, appPage: page },
       '',
-      `/requisitions/${draftId}/edit`,
+      `/requisitions/${draftId}/edit${entry === 'review' ? '?step=review' : ''}`,
     );
     setPage('Create Requisition');
   }
@@ -306,6 +311,10 @@ export function useAdminNavigation({
   }
 
   function openDelivery(requisitionId: number) {
+    if (access.id === 'store-manager') {
+      navigate('Goods Received Notes');
+      return;
+    }
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
     url.searchParams.delete('requestId');
@@ -330,7 +339,7 @@ export function useAdminNavigation({
     url.searchParams.delete('requestId');
     url.searchParams.delete('deliveryRequisitionId');
     window.history.replaceState(
-      { ...window.history.state, appPage: 'Requests' },
+      { ...window.history.state, appPage: isBoard ? page : 'Requests' },
       '',
       `${url.pathname}${url.search}${url.hash}`,
     );

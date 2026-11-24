@@ -16,7 +16,6 @@ export function DepartmentHeadRequestDetailsPage({
   activeNavPage = 'requests',
   activeRequestItem,
   backLabel,
-  demoMode = false,
 }: {
   id: number;
   dark: boolean;
@@ -29,7 +28,6 @@ export function DepartmentHeadRequestDetailsPage({
   activeNavPage?: DepartmentHeadNavPage;
   activeRequestItem?: 'my-requests';
   backLabel?: string;
-  demoMode?: boolean;
 }) {
   return (
     <DepartmentHeadFrame
@@ -50,11 +48,11 @@ export function DepartmentHeadRequestDetailsPage({
             canReturn={canReturn}
             reviewMode={canReview}
             approvalReviewDesign={canReview}
+            requesterView={!canReview}
             showApprovalHistory
             withoutAuth={false}
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
-            demoMode={demoMode}
           />
     </DepartmentHeadFrame>
   );

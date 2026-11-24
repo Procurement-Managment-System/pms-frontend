@@ -1,0 +1,494 @@
+/* Shared inner-content contract for every requisition flow. Navigation is untouched. */
+.requisition-workflow {
+  --font-page-title: var(--dashboard-heading-size);
+  --font-card-title: 20px;
+  --font-subheading: 16px;
+  --font-body: 14px;
+  --font-label: 13px;
+  --purchase-ink: var(--content);
+  --purchase-muted: var(--muted);
+  --purchase-line: var(--line);
+  --purchase-canvas: var(--panel);
+  min-width: 0;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--dashboard-body-size);
+  color: var(--content);
+}
+.requisition-workflow[data-theme='light'] {
+  color-scheme: light;
+  --panel: white;
+  --content: var(--requester-ink);
+  --muted: var(--requester-muted);
+  --line: var(--requester-line);
+  --surface: var(--requester-background);
+  --table: var(--requester-background);
+  --form-inactive-background: var(--form-inactive-background-light);
+}
+.requisition-workflow[data-theme='dark'] {
+  color-scheme: dark;
+  --panel: var(--gh-dark-card);
+  --content: var(--gh-dark-primary);
+  --muted: var(--gh-dark-secondary);
+  --line: var(--gh-dark-border);
+  --surface: var(--gh-dark-topbar);
+  --table: var(--gh-dark-topbar);
+  --form-inactive-background: var(--form-inactive-background-dark);
+}
+#root .app.app-shell .create-requisition-workspace {
+  display: block;
+  overflow-y: auto;
+  padding: var(--dashboard-page-padding);
+}
+#root .app.app-shell main > .create-requisition-page {
+  width: 100%;
+  max-width: var(--requisition-content-max-width);
+  margin-inline: auto;
+  min-width: 0;
+}
+.requisition-urgency {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.requisition-urgency > svg {
+  flex-shrink: 0;
+}
+:is(#root, .requisition-dialog-backdrop) .requisition-workflow .requisition-page-heading {
+  margin: 0 0 20px;
+  min-height: 0;
+}
+:is(#root, .requisition-dialog-backdrop) .requisition-workflow h1 {
+  font-size: var(--dashboard-heading-size) !important;
+  line-height: 1.3;
+  color: var(--content);
+}
+.requisition-stepper {
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.requisition-stepper ol {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.requisition-stepper li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.requisition-stepper li:last-child {
+  flex: 0 1 auto;
+}
+.requisition-stepper li:not(:last-child)::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+  min-width: 12px;
+}
+:is(#root, .requisition-dialog-backdrop) .requisition-workflow .requisition-stepper button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px !important;
+  text-align: left;
+}
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  .requisition-stepper
+  [aria-current='step'] {
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  font-weight: 600;
+}
+.requisition-workflow[data-theme='dark'] .requisition-stepper [aria-current='step'] {
+  background: var(--color-brand-900) !important;
+  color: var(--color-brand-200) !important;
+}
+.requisition-step-number {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--content);
+}
+.requisition-stepper
+  :is([aria-current='step'], [data-complete='true'] button)
+  .requisition-step-number {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
+  color: white;
+}
+.requisition-form-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  min-width: 0;
+}
+.requisition-form-content {
+  min-width: 0;
+  padding: var(--dashboard-panel-padding);
+  outline: none;
+}
+.requisition-fields {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.requisition-step-section[hidden] {
+  display: none;
+}
+.requisition-section-heading,
+.requisition-review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+:is(#root, .requisition-dialog-backdrop) .requisition-workflow h2 {
+  margin: 0;
+  color: var(--content);
+  font-size: 20px !important;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.requisition-section-heading p,
+.requisition-hint {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.requisition-workflow :is(.requisition-grid, .non-catalogue-fields) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+.requisition-field-wide,
+.requisition-workflow .non-catalogue-field-wide {
+  grid-column: 1 / -1;
+}
+.requisition-field {
+  min-width: 0;
+}
+.requisition-field-error,
+.requisition-workflow .non-catalogue-error {
+  margin: 4px 0 0;
+  color: var(--color-danger-text);
+  font-size: 12px;
+}
+.requisition-clarification {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 16px;
+}
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  :is(.requisition-label, .purchase-field) {
+  display: block;
+  margin-bottom: 0;
+  color: var(--content);
+  font-size: 13px !important;
+  font-weight: 600;
+}
+.requisition-workflow .purchase-field > span {
+  display: block;
+  margin-bottom: 6px;
+}
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  :is(.requisition-input, .purchase-field input, .purchase-field select, .purchase-field textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height-md);
+  height: auto;
+  margin: 6px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: transparent;
+  color: var(--content);
+  font-family: inherit;
+  font-size: 14px !important;
+  line-height: 1.5;
+  outline: none;
+}
+/* Enforce border-only editable fields against legacy role and browser fills. */
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  --requisition-field-fill: var(--panel);
+  background: transparent !important;
+  box-shadow: none;
+  caret-color: var(--content);
+}
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  :is(
+    .requisition-input,
+    .purchase-field input,
+    .purchase-field select,
+    .purchase-field textarea
+  ):focus-visible {
+  border-color: var(--color-brand-500);
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea):is(
+    [readonly],
+    :disabled,
+    [aria-disabled='true']
+  ) {
+  --requisition-field-fill: var(--form-inactive-background);
+  background: var(--form-inactive-background) !important;
+  opacity: 1;
+  cursor: default;
+}
+/* Mask browser autofill's coloured background without hiding text or keyboard focus. */
+:is(#root, .requisition-dialog-backdrop)
+  .requisition-workflow
+  input:is(:autofill, :-webkit-autofill) {
+  -webkit-box-shadow: 0 0 0 1000px var(--requisition-field-fill, var(--panel)) inset;
+  box-shadow: 0 0 0 1000px var(--requisition-field-fill, var(--panel)) inset;
+  -webkit-text-fill-color: var(--content);
+}
+.requisition-workflow :is(input, textarea)::placeholder {
+  color: var(--muted);
+}
+.requisition-workflow textarea {
+  resize: vertical;
+}
+.requisition-workflow :is(.requisition-input-invalid, [aria-invalid='true']) {
+  border-color: var(--color-danger-text) !important;
+}
+.requisition-workflow input[type='file'] {
+  line-height: 1.8;
+}
+.requisition-workflow input[type='file']::file-selector-button {
+  margin-right: 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  padding: 4px 10px;
+  color: var(--content);
+}
+.requisition-emergency label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.requisition-emergency input {
+  margin-top: 3px;
+  accent-color: var(--color-brand-500);
+}
+.requisition-emergency svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-warning-text);
+}
+.requisition-emergency :is(strong, small) {
+  display: block;
+}
+.requisition-emergency small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.requisition-kind {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.requisition-kind-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 8px;
+}
+.requisition-kind-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.requisition-kind-option input {
+  flex-shrink: 0;
+  accent-color: var(--color-brand-500);
+}
+.requisition-kind-option :is(strong, small) {
+  display: block;
+}
+.requisition-kind-option small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.requisition-kind-option.is-selected {
+  border-color: var(--color-brand-500);
+  background: transparent;
+}
+.requisition-kind-option:focus-within {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.requisition-kind-option.is-invalid {
+  border-color: var(--color-danger-text);
+}
+.requisition-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 var(--dashboard-panel-padding);
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.requisition-cancel {
+  margin-right: auto;
+}
+.requisition-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.requisition-action-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-danger-text);
+}
+.requisition-review-block {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.requisition-workflow dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.requisition-workflow dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.requisition-workflow .requisition-line {
+  border-radius: 8px;
+}
+.requisition-success {
+  padding: 32px;
+}
+.requisition-success-icon {
+  color: var(--color-success-text);
+  margin-bottom: 16px;
+}
+.requisition-review-summary {
+  margin-block: 20px;
+  padding-block: 20px;
+  border-block: 1px solid var(--line);
+}
+.requisition-notice {
+  margin: 16px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--table);
+  color: var(--content);
+}
+.requisition-notice.error {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.requisition-notice.success {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+.requisition-dialog {
+  width: min(var(--requisition-content-max-width), 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--dashboard-page-padding);
+}
+.requisition-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.requisition-dialog-heading > button {
+  flex-shrink: 0;
+}
+.requisition-dialog-backdrop .non-catalogue-spec-help {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.requisition-dialog-backdrop .non-catalogue-send-clarification {
+  background: var(--color-brand-500);
+  border-color: var(--color-brand-500);
+}
+@media (max-width: 760px) {
+  #root .app.app-shell .create-requisition-workspace,
+  .requisition-dialog {
+    padding: var(--dashboard-mobile-page-padding);
+  }
+  .requisition-stepper ol {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .requisition-stepper li {
+    flex: 0 1 auto;
+  }
+  .requisition-stepper li::after {
+    display: none;
+  }
+  .requisition-section-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  .requisition-workflow :is(.requisition-grid, .non-catalogue-fields),
+  .requisition-kind-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .requisition-dialog {
+    max-height: calc(100dvh - 16px);
+  }
+}

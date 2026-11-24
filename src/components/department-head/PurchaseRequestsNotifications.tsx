@@ -56,7 +56,7 @@ export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { on
       <div className="flex items-center justify-between border-b border-line px-4 py-3 text-sm font-semibold"><span>Notifications</span><button className="rounded p-1 text-muted hover:bg-table" type="button" onClick={() => setOpen(false)} aria-label="Close notifications">×</button></div>
       {notifications.loading && !notifications.records.length ? <p className="px-4 py-5 text-sm text-muted">Loading notifications…</p>
         : notifications.error && !notifications.records.length ? <p className="px-4 py-5 text-sm text-muted">Notifications are unavailable.</p>
-          : !enabled ? <p className="dh-notifications-empty">Notifications are paused in demo mode.</p>
+          : !enabled ? <p className="dh-notifications-empty">Notifications are paused.</p>
             : notifications.records.length ? notifications.records.slice(0, 8).map((item) => <button className="flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left text-xs hover:bg-table" type="button" key={item.id} onClick={() => void openNotification(item)}>
             <LuBell className="mt-0.5 shrink-0" size={17} /><span className="min-w-0"><strong className="font-semibold">{item.title}</strong><br />{item.message}<small className="mt-1 block text-muted">{formatDateTime(item.created_at)}</small></span>{!item.is_read && <i className="mt-1 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
           </button>) : <p className="dh-notifications-empty">You’re all caught up. No notifications yet.</p>}

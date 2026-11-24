@@ -150,6 +150,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
+  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
 }
@@ -158,6 +159,7 @@ export interface RequisitionDraftItem {
 export type RequisitionItemRecord = RequisitionDraftItem;
 
 export interface RequisitionRecord {
+  is_archived?: boolean;
   id: number;
   requester: number;
   requester_name?: string;
@@ -188,6 +190,7 @@ export interface RequisitionRecord {
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   available_actions?: string[];
+  approval_stages?: RequisitionApprovalStage[];
   can_reject?: boolean;
   finance_budget_validation?: {
     id: number;
@@ -213,8 +216,8 @@ export interface RequisitionRecord {
     committed: string;
     spent: string;
     available: string;
-    request_total: string;
-    available_after_request: string;
+    request_total: string | null;
+    available_after_request: string | null;
     exceeds_available: boolean;
     requires_exception?: boolean;
     item_budget_issue?: string;
@@ -328,6 +331,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     unit: raw.unit ?? '',
     unit_price: raw.estimated_unit_cost ?? raw.unit_price ?? null,
     line_total: raw.line_total ?? null,
+    budget_details: raw.budget_details ?? null,
     notes: raw.notes ?? '',
   };
 }
@@ -355,7 +359,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     status_display: raw.status_display ?? status,
     return_reason: raw.return_reason ?? raw.rejection_reason,
     returned_at: raw.returned_at ?? raw.rejected_at,
-    can_review: raw.can_review ?? status === 'SUBMITTED',
+    can_review: raw.can_review ?? false,
     can_edit: status !== 'REJECTED' && (raw.can_edit ?? ['DRAFT', 'RETURNED_FOR_REVISION'].includes(status)),
     can_approve: raw.can_approve,
     can_return: raw.can_return,
@@ -377,13 +381,6 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
   };
 }
 
-function moneyString(value: number | string | null | undefined): string | null {
-  if (value == null || value === '') return null;
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) throw new Error('Enter a valid estimated unit cost.');
-  return amount.toFixed(2);
-}
-
 function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
   const { status: _status, items, ...fields } = payload as DraftPayload & { status?: unknown };
   return {
@@ -398,7 +395,6 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
               custom_details: item.custom_details ?? '',
               unit: item.unit ?? '',
               quantity: item.quantity,
-              estimated_unit_cost: moneyString(item.unit_price),
               notes: item.notes ?? '',
             };
           }),
@@ -477,18 +473,10 @@ export const requisitionsApi = {
       method: 'POST', body: JSON.stringify({ reason }),
     }).then(normalizeRequisition),
 
-  escalateFinanceReviewToCfo: (id: number, reason: string, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<{ notified: number; detail: string }>(`/api/finance/review/${id}/escalate/`, {
-      method: 'POST', body: JSON.stringify({ reason }),
-    }),
-
   listForBudgetHolderReview: async (signal?: AbortSignal, withoutAuth = false) => {
-    // The Budget Holder queue shares the requisition list endpoint but only
-    // shows submitted requests at the Budget Holder workflow stage.
-    return (await requisitionsApi.listAll(signal, withoutAuth)).filter(
-      (record) =>
-        record.status === 'SUBMITTED' && /budget[\s-]*holder/i.test(record.current_level_name ?? ''),
-    ).map((record) => ({ ...record, can_review: true }));
+    return (await requisitionsApi.listReview('', 100, signal, withoutAuth)).filter(
+      (record) => record.status === 'SUBMITTED' && record.can_review === true,
+    );
   },
 
   get: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -502,44 +490,6 @@ export const requisitionsApi = {
   getVisible: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
-  },
-
-  saveProcurementMethod: async (
-    id: number,
-    values: {
-      procurementRuleId: number;
-      proposedSupplier?: string;
-      estimatedAmount?: string;
-      reasonCategory?: string;
-      justification?: string;
-      evidence?: File | null;
-    },
-    withoutAuth = false,
-  ) => {
-    const formData = new FormData();
-    formData.set('procurement_rule', String(values.procurementRuleId));
-    formData.set('proposed_supplier', values.proposedSupplier ?? '');
-    if (values.estimatedAmount) {
-      formData.set('estimated_procurement_amount', values.estimatedAmount);
-    }
-    formData.set('single_source_reason_category', values.reasonCategory ?? '');
-    formData.set('single_source_justification', values.justification ?? '');
-    if (values.evidence) formData.set('single_source_evidence', values.evidence);
-    const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const record = await apiRequest<RawRequisition>(
-      `/api/requisitions/${id}/procurement-method/`,
-      { method: 'POST', body: formData },
-    );
-    return normalizeRequisition(record);
-  },
-
-  submitProcurementMethod: async (id: number, withoutAuth = false) => {
-    const apiRequest = withoutAuth ? requestWithoutAuth : request;
-    const record = await apiRequest<RawRequisition>(
-      `/api/requisitions/${id}/procurement-method/submit/`,
-      { method: 'POST' },
-    );
-    return normalizeRequisition(record);
   },
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
@@ -607,14 +557,14 @@ export const requisitionsApi = {
   getWorkflowRoute: async (id: number, signal?: AbortSignal, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<WorkflowRoute>(`/api/workflow-routes/${id}/`, { signal }),
 
-  createDraft: (payload: DraftPayload, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>('/api/requisitions/', {
+  createDraft: (payload: DraftPayload, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(ownerScoped ? '/api/requisitions/my/' : '/api/requisitions/', {
       method: 'POST',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),
 
-  submitDraft: (draftId: number, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${draftId}/submit/`, { method: 'POST' }),
+  submitDraft: (draftId: number, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RequisitionDraft>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/submit/`, { method: 'POST' }),
 
   delegateDraft: (draftId: number, delegatedTo: number, note: string, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<unknown>(`/api/requisitions/${draftId}/delegate/`, {
@@ -622,8 +572,8 @@ export const requisitionsApi = {
       body: JSON.stringify({ delegated_to: delegatedTo, note }),
     }),
 
-  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false) =>
-    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${draftId}/`, {
+  updateDraft: (draftId: number, payload: Partial<DraftPayload>, withoutAuth = false, ownerScoped = false) =>
+    (withoutAuth ? requestWithoutAuth : request)<RawRequisition>(`/api/requisitions/${ownerScoped ? 'my/' : ''}${draftId}/`, {
       method: 'PATCH',
       body: JSON.stringify(draftPayload(payload)),
     }).then(normalizeRequisition),

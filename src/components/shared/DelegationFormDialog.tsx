@@ -42,8 +42,8 @@ export function DelegationFormDialog({ onClose }: { onClose: () => void }) {
       await request('/api/delegations/', {
         method: 'POST',
         body: JSON.stringify({
-          delegator_id: Number(delegatorId),
-          delegate_id: Number(delegateId),
+          delegator: Number(delegatorId),
+          delegate: Number(delegateId),
           reason: reason.trim(),
           start_date: startDate,
           end_date: endDate,

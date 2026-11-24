@@ -12,7 +12,7 @@ export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: st
     setLoading(true);
     setError('');
     budgetsApi.getAssignedDepartmentBudgets(controller.signal, financialYear, budgetPeriod)
-      .then((value) => setBudgets(value))
+      .then((value) => { if (!controller.signal.aborted) setBudgets(value); })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
           setBudgets([]);
@@ -26,7 +26,7 @@ export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: st
   useEffect(() => {
     const changed = (event: Event) => {
       const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (['/api/cost-centers/', '/api/requisitions/', '/api/budget-allocations/'].some((prefix) => path.startsWith(prefix))) {
+      if (['/api/cost-centers/', '/api/requisitions/', '/api/budget-items/', '/api/budget-submissions/'].some((prefix) => path.startsWith(prefix))) {
         setRevision((value) => value + 1);
       }
     };

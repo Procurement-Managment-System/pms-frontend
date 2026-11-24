@@ -20,7 +20,9 @@ describe('supplier document previews', () => {
     expect(await screen.findByText('GreenHill')).toBeInTheDocument();
     expect(screen.getByText('1250')).toBeInTheDocument();
     expect(screen.getByText('East, Campus')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Download original' })).toHaveAttribute('href', 'blob:local-csv');
+    const download = screen.getByRole('link', { name: 'Download original' });
+    expect(download).toHaveAttribute('href', 'blob:local-csv');
+    expect(download).toHaveAttribute('download', 'suppliers.csv');
   });
 
   it('uses the browser PDF viewer with the actual selected file URL', () => {

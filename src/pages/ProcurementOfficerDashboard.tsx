@@ -20,7 +20,6 @@ import {
   requisitionsApi,
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
-import { procurementBudgetSummaryApi, type ProcurementBudgetSummary } from '../api/procurement/budgetSummary.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { evaluationsApi, type BidEvaluationRecord, type ProcurementSolicitationRecord } from '../api/procurement/evaluations.ts';
@@ -31,13 +30,15 @@ import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney, kampalaDate } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
-import { Button, Select } from '../design-system/ui/index.ts';
+import { Select } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { requisitionAmount } from '../lib/requisitions/index.ts';
 import { nextProcurementStep, type ProcurementNextStep } from '../lib/procurement/nextStep.ts';
+import { orderedValueSummary, type OrderedValueSummary } from '../lib/procurement/orderedValue.ts';
 
 const statusColors: Record<string, string> = {
   'Pending review': CHART_COLOURS.amber,
@@ -50,18 +51,18 @@ const countStatuses = (records: RequisitionRecord[], statuses: string[]) =>
   records.filter((record) => statuses.includes(record.status)).length;
 
 function periodStart(days: number) {
-  const date = new Date();
-  date.setDate(date.getDate() - days + 1);
-  date.setHours(0, 0, 0, 0);
-  return date;
+  const firstDay = kampalaDate(Date.now() - (days - 1) * 86_400_000);
+  return new Date(`${firstDay}T00:00:00+03:00`);
 }
 
-function BudgetUtilizationGauge({ summary }: { summary: ProcurementBudgetSummary }) {
-  const utilization = summary.utilization_percent == null ? null : Number(summary.utilization_percent);
-  return <OverviewGauge percent={utilization} caption="Utilized" description={summary.calculation_basis}
-    left={{ value: formatMoney(summary.used), label: 'Used', description: `Available: ${formatMoney(summary.available)}` }}
-    right={{ value: formatMoney(summary.allocated), label: 'Total' }} />;
+function OrderedValueGauge({ summary }: { summary: OrderedValueSummary }) {
+  return <OverviewGauge percent={summary.percent} caption="Ordered"
+    description="Purchase order totals compared with the approved value Procurement holds: ordered value plus the estimates of approved requisitions without an order."
+    left={{ value: formatMoney(summary.ordered), label: 'Ordered', description: `${summary.orderCount} purchase ${summary.orderCount === 1 ? 'order' : 'orders'}` }}
+    right={{ value: formatMoney(summary.approved), label: 'Approved', description: `${formatMoney(summary.awaiting)} awaiting an order` }} />;
 }
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const stepOrder: Record<ProcurementNextStep['tone'], number> = { action: 0, waiting: 1, done: 2 };
 const stepTone: Record<ProcurementNextStep['tone'], string> = {
@@ -82,9 +83,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
   const [workflowDataLoading, setWorkflowDataLoading] = useState(true);
   const [error, setError] = useState('');
   const [supplierUnavailable, setSupplierUnavailable] = useState(false);
-  const [budgetSummary, setBudgetSummary] = useState<ProcurementBudgetSummary | null>(null);
-  const [budgetLoading, setBudgetLoading] = useState(true);
-  const [budgetError, setBudgetError] = useState('');
+  const [ordersUnavailable, setOrdersUnavailable] = useState(false);
   const [revision, setRevision] = useState(0);
   const [periodDays, setPeriodDays] = useState(30);
 
@@ -92,20 +91,18 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     const controller = new AbortController();
     setLoading(true);
     setWorkflowDataLoading(true);
-    setBudgetLoading(true);
     setError('');
-    setBudgetError('');
     setSupplierUnavailable(false);
+    setOrdersUnavailable(false);
     Promise.allSettled([
       requisitionsApi.listApproved(controller.signal),
       suppliersApi.listActive(controller.signal),
-      procurementBudgetSummaryApi.get(controller.signal),
       purchaseOrdersApi.list(controller.signal),
       evaluationsApi.listSolicitations(controller.signal),
       evaluationsApi.listEvaluations(controller.signal),
       notificationsApi.list(controller.signal),
       externalApprovalsApi.list(controller.signal),
-    ]).then(([requisitionResult, supplierResult, budgetResult, ordersResult, solicitationsResult, evaluationsResult, notificationsResult, externalLinksResult]) => {
+    ]).then(([requisitionResult, supplierResult, ordersResult, solicitationsResult, evaluationsResult, notificationsResult, externalLinksResult]) => {
       if (controller.signal.aborted) return;
       if (requisitionResult.status === 'fulfilled') {
         setRecords(requisitionResult.value.sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
@@ -119,18 +116,13 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
         setSuppliers([]);
         setSupplierUnavailable(true);
       }
-      if (budgetResult.status === 'fulfilled') {
-        setBudgetSummary(budgetResult.value);
-      } else {
-        setBudgetSummary(null);
-        setBudgetError(budgetResult.reason instanceof Error ? budgetResult.reason.message : 'Budget summary could not be loaded.');
-      }
       setOrders(ordersResult.status === 'fulfilled' ? ordersResult.value : []);
+      setOrdersUnavailable(ordersResult.status === 'rejected');
       setSolicitations(solicitationsResult.status === 'fulfilled' ? solicitationsResult.value : []);
       setEvaluations(evaluationsResult.status === 'fulfilled' ? evaluationsResult.value : []);
       setNotifications(notificationsResult.status === 'fulfilled' ? notificationsResult.value : []);
       setExternalLinks(externalLinksResult.status === 'fulfilled' ? externalLinksResult.value : []);
-    }).finally(() => { if (!controller.signal.aborted) { setLoading(false); setBudgetLoading(false); setWorkflowDataLoading(false); } });
+    }).finally(() => { if (!controller.signal.aborted) { setLoading(false); setWorkflowDataLoading(false); } });
     return () => controller.abort();
   }, [revision]);
 
@@ -180,6 +172,8 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     return [...groups].map(([department, requests]) => ({ department, requests })).sort((a, b) => b.requests - a.requests);
   }, [periodDays, records]);
 
+  const orderedValue = useMemo(() => orderedValueSummary(records, orders), [records, orders]);
+
   const retry = () => setRevision((value) => value + 1);
   return (
     <RoleDashboardLayout
@@ -187,7 +181,6 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
-      actions={<Button onClick={() => navigate('Create Requisition')}>New Request</Button>}
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
         { label: 'Purchase Orders', value: workflowDataLoading ? '…' : orders.length, detail: workflowDataLoading ? 'Loading order status' : `${pendingDispatch} awaiting supplier dispatch`, icon: LuShoppingCart, tone: 'violet' },
@@ -212,15 +205,20 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
           )}
         </DashboardPanel>
 
-        <DashboardPanel title="Budget Utilization">
-          {budgetLoading ? <p className="text-xs text-muted">Loading budget utilization…</p> : budgetError ? <p role="alert" className="text-xs text-rose-700">{budgetError}</p> : budgetSummary ? (
-            budgetSummary.utilization_percent == null ? <p className="py-8 text-center text-xs text-muted">No budget allocation is configured{budgetSummary.financial_year ? ` for ${budgetSummary.financial_year}` : ' for a financial year'}.</p> : (
+        <DashboardPanel title="Approved Value Ordered">
+          <p className="mb-1 mt-0 text-center text-xs text-muted">Purchase orders raised against approved requisitions</p>
+          {loading || workflowDataLoading ? <p className="text-xs text-muted">Loading ordered value…</p>
+            : error || ordersUnavailable ? <p className="py-8 text-center text-xs text-muted">Ordered value is unavailable because {error ? 'requisitions' : 'purchase orders'} could not be loaded.</p>
+            : orderedValue.percent === null ? <p className="py-8 text-center text-xs text-muted">{orderedValue.unpricedCount ? `${plural(orderedValue.unpricedCount, 'approved requisition has', 'approved requisitions have')} no estimate yet, so there is no value to measure.` : 'No approved requisitions or purchase orders yet.'}</p>
+            : (
               <>
-                {budgetSummary.financial_year && <p className="mb-1 mt-0 text-center text-[10px] text-muted">{budgetSummary.financial_year}</p>}
-                <BudgetUtilizationGauge summary={budgetSummary} />
+                <OrderedValueGauge summary={orderedValue} />
+                <p className="mb-0 mt-2 text-center text-xs text-muted">
+                  {orderedValue.awaitingCount ? `${plural(orderedValue.awaitingCount, 'approved requisition', 'approved requisitions')} (${formatMoney(orderedValue.awaiting)}) awaiting an order` : 'Every approved requisition has a purchase order'}
+                  {orderedValue.unpricedCount > 0 && ` · ${plural(orderedValue.unpricedCount, 'without an estimate', 'without estimates')} not counted`}
+                </p>
               </>
-            )
-          ) : <p className="text-xs text-muted">Budget utilization is unavailable.</p>}
+            )}
         </DashboardPanel>
       </div>
 
@@ -252,7 +250,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
                 ),
               },
               { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
-              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(row.estimated_total) },
+              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(requisitionAmount(row)) },
               { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
               { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },
               { key: 'updated', header: 'Updated', className: 'text-muted', cell: (row) => formatDate(row.updated_at) },

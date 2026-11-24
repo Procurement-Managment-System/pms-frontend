@@ -5,6 +5,7 @@ import type {
   RequisitionValidationIssue,
 } from '.';
 import { MIN_EMERGENCY_JUSTIFICATION_LENGTH } from '../utils/requisitionFormUtils.ts';
+import { urgencyForDate } from '../utils/requisitionUrgency.ts';
 
 export const KIND_REQUIRED = 'Please select Goods or Services to continue.';
 
@@ -48,7 +49,7 @@ export function validateApiRules(form: RequisitionPayload): RequisitionValidatio
   if (!form.requestKind) {
     issues.push({ field: 'requestKind', message: KIND_REQUIRED });
   }
-  if (form.priority === 'emergency') {
+  if (urgencyForDate(form.requiredDate) === 'emergency') {
     const justificationLength = form.emergencyJustification.trim().length;
     if (justificationLength < MIN_EMERGENCY_JUSTIFICATION_LENGTH) {
       issues.push({
@@ -82,6 +83,6 @@ export const uniqueByField = (issues: RequisitionValidationIssue[]) =>
 export function requisitionStepForField(field: string): number {
   if (field === 'items' || field.startsWith('items.')) return 2;
   if (field === 'justification' || field.startsWith('clarification')) return 3;
-  if (['requiredDate', 'supportingDocuments', 'comments'].includes(field)) return 4;
+  if (['supportingDocuments', 'comments'].includes(field)) return 4;
   return 1;
 }

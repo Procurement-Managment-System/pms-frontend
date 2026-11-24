@@ -89,3 +89,30 @@ export const activityApi = {
     ).then((response) => response.system_activity);
   },
 };
+
+export type FinanceAuditFilters = Omit<AuditLogFilters, 'page_size'> & {
+  requisition_reference?: string;
+};
+
+export type FinanceAuditDetail = AuditActivityRecord & {
+  requisition: { reference: string; title: string; department: string | null; status: string } | null;
+};
+
+export const financeAuditApi = {
+  list(params: FinanceAuditFilters, signal?: AbortSignal) {
+    const query = auditLogQuery(params, false);
+    if (params.page) query.set('page', String(params.page));
+    return request<AuditActivityPage>(`/api/finance/audit-logs/?${query}`, { signal });
+  },
+  async all(filters: FinanceAuditFilters, signal?: AbortSignal) {
+    const results: AuditActivityRecord[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await financeAuditApi.list({ ...filters, page }, signal);
+      results.push(...response.results);
+      if (!response.next) return results;
+    }
+  },
+  detail(id: number, signal?: AbortSignal) {
+    return request<FinanceAuditDetail>(`/api/finance/audit-logs/${id}/`, { signal });
+  },
+};

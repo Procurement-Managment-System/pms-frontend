@@ -18,3 +18,16 @@ export function readableErrorDetail(value: unknown): string {
       : [];
   return [...new Set(values.map(readableErrorDetail).filter(Boolean))].slice(0, 3).join(' ');
 }
+
+export function readFieldErrors(body: unknown): Record<string, string[]> {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return {};
+  return Object.fromEntries(
+    Object.entries(body).flatMap(([field, value]) => {
+      if (field === 'detail' || field === 'non_field_errors') return [];
+      const messages = (Array.isArray(value) ? value : [value])
+        .flatMap((message) => typeof message === 'string' ? [readableErrorDetail(message)] : [])
+        .filter(Boolean);
+      return messages.length ? [[field, messages]] : [];
+    }),
+  );
+}

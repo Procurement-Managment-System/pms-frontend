@@ -4,9 +4,10 @@ import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
 
 type Props = {
   onLogin: (user: CurrentSessionUser) => void;
+  message?: string;
 };
 
-export function PmsLoginPage({ onLogin }: Props) {
+export function PmsLoginPage({ onLogin, message }: Props) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -246,7 +247,7 @@ export function PmsLoginPage({ onLogin }: Props) {
               </div>
             </div>
 
-            {error && (
+            {(error || message) && (
               <div
                 role="alert"
                 className="rounded-lg border p-4 text-sm"
@@ -256,7 +257,7 @@ export function PmsLoginPage({ onLogin }: Props) {
                   backgroundColor: '#FAF5FC',
                 }}
               >
-                {error}
+                {error || message}
               </div>
             )}
 

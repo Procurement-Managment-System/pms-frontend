@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuChartColumn, LuWallet } from 'react-icons/lu';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
@@ -123,7 +124,7 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
     const content = [
       ['Cost Centre Code', 'Cost Centre', 'Department', 'Budget Line Code', 'Budget Line', 'Description', 'Allocated (UGX)', '% of Department Allocation'],
       ...rows.map((row) => [row.costCentreCode, row.costCentreName, row.department, row.budgetLineCode, row.budgetLineName, row.description, row.allocated, row.departmentAllocation ? `${((row.allocated / row.departmentAllocation) * 100).toFixed(1)}%` : '']),
-    ].map((line) => line.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    ].map((line) => line.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;

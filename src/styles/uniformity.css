@@ -416,10 +416,6 @@
 #root .app.app-shell.non-approver-shell.light .nav-item.selected :is(span, svg) {
   color: #ffffff;
 }
-#root .app.app-shell.non-approver-shell.light .header-create-request {
-  background-color: var(--color-brand-500) !important;
-  color: #ffffff;
-}
 #root .app.app-shell.non-approver-shell.light .header-role-preview {
   background-color: var(--workspace-purple-tint);
   border-color: #d8cef9;

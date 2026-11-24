@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { request } from '../../api/client.ts';
+import { request, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE } from '../../api/client.ts';
 import type { CurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 
 /**
@@ -8,12 +8,21 @@ import type { CurrentSessionUser } from '../../access/CurrentSessionContext.ts';
  */
 export function useSession({ skip }: { skip: boolean }) {
   const [checked, setChecked] = useState(false);
+  const [message, setMessage] = useState('');
   const [user, setUser] = useState<CurrentSessionUser | null>(null);
 
   useEffect(() => {
     if (skip) return;
 
     const controller = new AbortController();
+    function sessionExpired() {
+      controller.abort();
+      setUser(null);
+      setMessage(SESSION_EXPIRED_MESSAGE);
+      setChecked(true);
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
 
     void request<{
       authenticated: boolean;
@@ -37,14 +46,18 @@ export function useSession({ skip }: { skip: boolean }) {
         }
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.removeEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
+    };
   }, [skip]);
 
   /** Called by the login page once sign-in succeeds. */
   const signIn = (signedIn: CurrentSessionUser) => {
+    setMessage('');
     setUser(signedIn);
     setChecked(true);
   };
 
-  return { checked, user, signIn };
+  return { checked, user, signIn, message };
 }

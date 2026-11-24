@@ -7,7 +7,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { downloadReportPdf } from '../api/reports/reportPdf.ts';
 import { downloadExcel } from '../api/reports/tabularExport.ts';
 import type { ReportRun } from '../api/reports/reports.ts';
-import { formatDateTime } from '../lib/format/index.ts';
+import { formatDateTime, todayInKampala } from '../lib/format/index.ts';
 import { SearchableSelect } from '../design-system/ui/index.ts';
 
 type View = 'overview' | 'audit';
@@ -15,7 +15,6 @@ type ReportKind = 'requisitions' | 'evaluations' | 'declarations';
 type ExportFormat = 'pdf' | 'excel';
 type Props = { onOpenRequest: (id: number) => void };
 const PAGE_SIZE = 20;
-const today = () => new Date().toISOString().slice(0, 10);
 export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const [view, setView] = useState<View>('overview');
   const [reportKind, setReportKind] = useState<ReportKind>('requisitions');
@@ -30,7 +29,7 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const [status, setStatus] = useState('');
   const [action, setAction] = useState('');
   const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState(today());
+  const [dateTo, setDateTo] = useState(todayInKampala);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
@@ -124,7 +123,7 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const heading = view === 'audit' ? 'Procurement audit history' : 'Procurement report results';
   const statusOptions = reportKind === 'requisitions' ? ['DRAFT', 'SUBMITTED', 'APPROVED', 'RETURNED', 'REJECTED', 'DELIVERED', 'RECEIVED'] : reportKind === 'evaluations' ? ['award', 'reject', 'rebid'] : ['none', 'declared', 'recused'];
 
-  return <DashboardPageLayout eyebrow="Procurement / Reports" title="Reports" description="Review procurement activity, bid evaluations, conflict declarations, and the audit trail." className="procurement-reports-page" controls={<button type="button" onClick={() => { setSearch(''); setStatus(''); setAction(''); setDateFrom(''); setDateTo(today()); setPage(1); setNotice(''); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
+  return <DashboardPageLayout eyebrow="Procurement / Reports" title="Reports" description="Review procurement activity, bid evaluations, conflict declarations, and the audit trail." className="procurement-reports-page" controls={<button type="button" onClick={() => { setSearch(''); setStatus(''); setAction(''); setDateFrom(''); setDateTo(todayInKampala()); setPage(1); setNotice(''); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
     {error && <div role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">{error} <button type="button" className="ml-2 font-semibold underline" onClick={() => view === 'audit' ? void loadAudit() : void load()}>Try again</button></div>}
     {notice && <div role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">{notice}</div>}
 

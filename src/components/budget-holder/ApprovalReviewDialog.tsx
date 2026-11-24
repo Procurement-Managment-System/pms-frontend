@@ -1,9 +1,11 @@
+import { download } from '../../api/client.ts';
 import { useState } from 'react';
 import { LuCheck, LuDownload, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
-import { Textarea } from '../../design-system/ui/index.ts';
+import { FinanceDecisionDialog } from '../finance/FinanceDecisionDialog.tsx';
+import { requestAmount } from '../../utils/approvalQueue.ts';
 
 export function ApprovalReviewDialog({
   record,
@@ -26,15 +28,12 @@ export function ApprovalReviewDialog({
   onApprove: (comment: string) => Promise<boolean>;
   onReject: (reason: string) => Promise<boolean>;
 }) {
+  const [downloadError, setDownloadError] = useState('');
   const [reasonMode, setReasonMode] = useState<'reject' | null>(null);
-  const [reason, setReason] = useState('');
   const [approvalConfirmationOpen, setApprovalConfirmationOpen] = useState(false);
   const departmentReview = record.reviews?.find((review) => /department/i.test(review.level_name || ''));
   const departmentApproval = departmentReview?.decision_display || (/budget[\s-]*holder/i.test(record.current_level_name || '') ? 'Approved' : 'Pending');
-  const requestValue = record.estimated_total ?? record.items.reduce((sum, item) => {
-    const unitPrice = Number(item.unit_price);
-    return sum + (Number.isFinite(unitPrice) ? unitPrice * item.quantity : 0);
-  }, 0);
+  const requestValue = requestAmount(record);
   const budget = record.department_budget;
 
   return (
@@ -62,7 +61,7 @@ export function ApprovalReviewDialog({
             <div className="flex justify-between gap-3"><span className="text-muted">Requested by</span><strong className="text-right">{record.requester_name || '—'}</strong></div>
             <div className="flex justify-between gap-3"><span className="text-muted">Date Submitted</span><strong className="text-right">{formatDate(record.submitted_at || record.created_at)}</strong></div>
             <div className="flex justify-between gap-3"><span className="text-muted">Dept. Approval</span><strong className="text-right">{departmentApproval}</strong></div>
-            <div className="flex justify-between gap-3 sm:col-span-2"><span className="text-muted">Request Value</span><strong className="text-right">{formatMoney(requestValue)}</strong></div>
+            <div className="flex justify-between gap-3 sm:col-span-2"><span className="text-muted">Request Value</span><strong className="text-right">{formatMoney(requestValue, { missing: 'Budget price unavailable' })}</strong></div>
           </section>
 
           <section className="mt-3 rounded-lg border border-line p-3" aria-label="Budget impact">
@@ -78,24 +77,39 @@ export function ApprovalReviewDialog({
             <h3 className="m-0 text-sm font-bold">Supporting Documents ({record.attachments?.length ?? 0})</h3>
             {record.attachments?.length ? <ul className="mb-0 mt-2 divide-y divide-line p-0">
               {record.attachments.map((attachment) => <li key={attachment.id} className="flex items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0">
-                <a className="min-w-0 truncate text-accent underline" href={attachment.file} target="_blank" rel="noreferrer">{attachment.original_name || 'Open document'}</a>
-                <a aria-label={`Download ${attachment.original_name || 'document'}`} href={attachment.file} target="_blank" rel="noreferrer" className="shrink-0 rounded-md border border-line p-1.5 text-muted hover:border-accent hover:text-accent"><LuDownload size={14}/></a>
+                <span className="min-w-0 break-words">{attachment.original_name || 'Document'}</span>
+                {attachment.download_url ? <button
+                  type="button"
+                  aria-label={`Download ${attachment.original_name || 'document'}`}
+                  className="grid size-10 shrink-0 place-items-center rounded-md border border-line text-muted hover:text-content"
+                  onClick={() => {
+                    setDownloadError('');
+                    void download(attachment.download_url!, attachment.original_name).catch((reason: unknown) => {
+                      setDownloadError(reason instanceof Error ? reason.message : 'Could not download the document.');
+                    });
+                  }}
+                ><LuDownload size={14}/></button> : <span className="text-muted">Download unavailable</span>}
               </li>)}
             </ul> : <p className="mb-0 mt-2 text-sm text-muted">No supporting documents attached.</p>}
+            {downloadError && <p role="alert">{downloadError}</p>}
           </section>
         </>}
 
-        {reasonMode === 'reject' && <label className="mt-3 grid gap-1 text-sm font-medium">Reason for rejection
-          <Textarea rows={3} value={reason} disabled={saving} onChange={(event) => setReason(event.target.value)} placeholder="Explain why this request is being rejected" className="w-full" />
-        </label>}
         {error && <p role="alert" className="mb-0 mt-3 text-sm text-rose-600">{error}</p>}
 
         <footer className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-          {canReview && <button type="button" disabled={loading || saving || (reasonMode === 'reject' && !reason.trim())} onClick={() => reasonMode === 'reject' ? void onReject(reason) : (setReason(''), setReasonMode('reject'))} className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">{reasonMode === 'reject' ? 'Confirm rejection' : 'Reject'}</button>}
+          {canReview && record.can_reject !== false && <button type="button" disabled={loading || saving} onClick={() => setReasonMode('reject')} className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Reject request</button>}
           <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-brand-500 px-3 py-2 text-sm font-semibold text-brand-500 hover:bg-violet-50 disabled:opacity-50">Return</button>
           {canReview && <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => setApprovalConfirmationOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>}
         </footer>
       </section>
+      {reasonMode === 'reject' && <FinanceDecisionDialog
+        decision="reject"
+        onClose={() => setReasonMode(null)}
+        onConfirm={async (reason) => {
+          if (!await onReject(reason)) throw new Error('The purchase request could not be rejected.');
+        }}
+      />}
       {approvalConfirmationOpen && <ApprovalConfirmation
         busy={saving}
         error={error}

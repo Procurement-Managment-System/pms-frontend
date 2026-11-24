@@ -3,6 +3,7 @@ import { cx } from '../../lib/cx.ts';
 import './departmentHeadFrame.css';
 import { DepartmentHeadSidebar, type DepartmentHeadNavPage } from './DepartmentHeadSidebar.tsx';
 import { Header } from './Header.tsx';
+import { useAccess } from '../../access/useAccess.ts';
 import {
   useDepartmentHeadNavigation,
   useDepartmentHeadTopBar,
@@ -25,7 +26,7 @@ export type DepartmentHeadFrameLayout = 'page' | 'full-height' | 'app';
 
 /** The shared app shell around every Department Head page, as for the other roles. */
 const SHELL =
-  'app app-shell operations-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)]';
+  'app app-shell operations-shell reference-sidebar-shell reference-topbar-shell grid grid-cols-1 sm:grid-cols-[max-content_minmax(0,1fr)]';
 
 /**
  * The column beside the sidebar carries the Department Head page styles (`outer`), and the
@@ -36,7 +37,7 @@ const CONTENT: Record<DepartmentHeadFrameLayout, { outer: string; inner: string 
   'full-height': {
     outer:
       'department-head-screen h-screen min-h-0 overflow-hidden bg-surface font-sans text-content',
-    inner: 'grid h-full min-h-0 min-w-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden',
+    inner: 'grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden',
   },
   app: { outer: '', inner: 'purchase-content' },
 };
@@ -76,6 +77,7 @@ export function DepartmentHeadFrame({
   children,
 }: DepartmentHeadFrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { profile } = useAccess();
   const workspaceNavigate = useDepartmentHeadNavigation();
   const topBar = useDepartmentHeadTopBar() ?? NO_TOP_BAR_ACTIONS;
   const theme =
@@ -108,6 +110,10 @@ export function DepartmentHeadFrame({
       >
         <div className={cx(CONTENT[layout].inner, contentClassName)}>
           <Header
+            navigationDestinations={profile.pages.map((page) => ({
+              label: page,
+              destination: page,
+            }))}
             data={null}
             navigate={topBar.openPage}
             openSidebar={() => setMenuOpen((open) => !open)}
@@ -117,7 +123,7 @@ export function DepartmentHeadFrame({
             onOpenConfigurationChange={() => topBar.openPage('Notifications')}
             onCheckoutCart={topBar.checkoutCart}
           />
-          <main className={mainClassName}>{children}</main>
+          <main className={cx('workspace-main', mainClassName)}>{children}</main>
         </div>
       </div>
     </div>

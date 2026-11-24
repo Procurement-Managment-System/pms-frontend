@@ -1,0 +1,96 @@
+.list-table-panel {
+  min-width: 0;
+  padding: var(--dashboard-panel-padding);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--content);
+}
+.list-table-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.list-table-heading h2 {
+  margin: 0;
+  font-size: var(--dashboard-panel-heading-size);
+  font-weight: 600;
+}
+.list-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.list-table-search {
+  flex: 1 1 240px;
+  max-width: 560px;
+  min-width: 0;
+}
+.list-table-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.list-table-filters > div {
+  min-width: 170px;
+  flex: 1 1 170px;
+}
+/* Keep this component authoritative over legacy app-wide search/select overrides. */
+#root .app.app-shell .list-table-panel .list-table-toolbar :is(input, select)[data-ds]:enabled {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-control) !important;
+}
+#root .app.app-shell .list-table-panel .list-table-search > div {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-control) !important;
+}
+#root .app.app-shell .list-table-panel .list-table-search > div:focus-within {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.list-table-panel table {
+  border-collapse: collapse;
+}
+.app.app-shell .list-table-panel th {
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+.app.app-shell .list-table-panel td {
+  padding: 14px 12px;
+  vertical-align: middle;
+  color: var(--content);
+}
+.list-table-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+.list-table-panel :is(td, th):last-child {
+  text-align: right;
+}
+@media (max-width: 760px) {
+  .list-table-panel {
+    padding: var(--dashboard-mobile-page-padding);
+  }
+  .list-table-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .list-table-filters {
+    width: 100%;
+  }
+  .list-table-filters > div {
+    min-width: 0;
+    flex-basis: 140px;
+  }
+}

@@ -1,3 +1,4 @@
+import { InvoiceVerificationWorkspace } from '../components/finance/InvoiceVerificationWorkspace.tsx';
 import { useEffect, useState } from 'react';
 import {
   LuArrowRight,
@@ -5,7 +6,6 @@ import {
   LuBookOpen,
   LuBuilding2,
   LuClock3,
-  LuDownload,
   LuFileCheck2,
   LuLandmark,
   LuX,
@@ -18,24 +18,11 @@ import { budgetService } from '../api/budgets/BudgetService.ts';
 import type { BudgetAllocationRecord, FinancialYearRecord } from '../api/budgets/budgetTypes.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
-import { FinanceRequiredIndicator } from '../components/finance/FinanceRequiredIndicator.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
-import { DataTable } from '../components/data/index.ts';
+import { formatDate, formatMoney, todayInKampala } from '../lib/format/index.ts';
 import { Dialog, Input, SearchInput, Select, Textarea, SearchableSelect } from '../design-system/ui/index.ts';
-import { DetailItem, DetailList } from '../components/detail/index.ts';
 
 type CodingTab = 'Cost Centres' | 'Ledger Accounts' | 'Default Mappings' | 'Invoice Verification';
-type InvoiceStatus = 'Pending' | 'Verified' | 'On Hold' | 'Rejected';
-type Invoice = {
-  number: string;
-  supplier: string;
-  purchaseOrder: string;
-  date: string;
-  amount: number;
-  status: InvoiceStatus;
-  deliveryStatus: 'Complete' | 'Partial';
-};
 type MappingStatus = 'Active' | 'Inactive';
 type FinancialMapping = {
   id: number;
@@ -59,13 +46,6 @@ const tabs: { label: CodingTab; icon: typeof LuWorkflow }[] = [
   { label: 'Invoice Verification', icon: LuFileCheck2 },
 ];
 
-const invoices: Invoice[] = [
-  { number: 'INV-2026-101', supplier: 'ABC Suppliers Ltd', purchaseOrder: 'PO-2026-055', date: '25 Oct 2026', amount: 12_500_000, status: 'Pending', deliveryStatus: 'Complete' },
-  { number: 'INV-2026-100', supplier: 'SchoolTech Ltd', purchaseOrder: 'PO-2026-053', date: '24 Oct 2026', amount: 8_750_000, status: 'Verified', deliveryStatus: 'Complete' },
-  { number: 'INV-2026-099', supplier: 'Edu Supplies Ltd', purchaseOrder: 'PO-2026-052', date: '22 Oct 2026', amount: 5_200_000, status: 'On Hold', deliveryStatus: 'Partial' },
-  { number: 'INV-2026-098', supplier: 'CleanPro Services', purchaseOrder: 'PO-2026-051', date: '20 Oct 2026', amount: 3_100_000, status: 'Rejected', deliveryStatus: 'Complete' },
-  { number: 'INV-2026-097', supplier: 'PowerTech Ltd', purchaseOrder: 'PO-2026-050', date: '19 Oct 2026', amount: 18_600_000, status: 'Pending', deliveryStatus: 'Complete' },
-];
 const initialMappings: FinancialMapping[] = [
   { id: 1, category: 'IT Equipment', campus: 'Secondary', department: 'ICT', costCentre: 'CC-SEC-ICT', ledgerAccount: '1500 - IT Equipment', status: 'Active', description: 'Default mapping for IT equipment purchases.', validFor: 'Goods', createdBy: 'System Administrator', createdOn: '12 Oct 2025', updatedOn: '24 Oct 2025' },
   { id: 2, category: 'Educational Materials', campus: 'Primary', department: 'Academics', costCentre: 'CC-PRI-ACD', ledgerAccount: '6200 - Teaching Materials', status: 'Active', description: 'Maps classroom and teaching materials to the primary academics cost centre.', validFor: 'Goods', createdBy: 'Finance Officer', createdOn: '10 Oct 2025', updatedOn: '20 Oct 2025' },
@@ -79,18 +59,17 @@ const initialMappings: FinancialMapping[] = [
 
 export function FinanceFinancialCodingPage() {
   const [activeTab, setActiveTab] = useState<CodingTab>('Invoice Verification');
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
 
   return (
     <DashboardPageLayout
-      eyebrow={selectedInvoice ? `Finance / Financial Coding / Invoice Verification / ${selectedInvoice.number}` : activeTab === 'Invoice Verification' ? 'Finance / Financial Coding / Invoice Verification' : 'Finance / Financial Coding'}
-      title={selectedInvoice ? 'Invoice Details' : activeTab === 'Invoice Verification' ? 'Invoice Verification' : 'Financial Coding'}
-      description={selectedInvoice ? 'Review invoice information, supporting documents and delivery evidence.' : activeTab === 'Invoice Verification' ? 'Review invoices, supporting documents and delivery evidence.' : 'Manage cost centres, account codes and invoice verification for financial processing.'}
+      eyebrow={activeTab === 'Invoice Verification' ? 'Finance / Financial Coding / Invoice Verification' : 'Finance / Financial Coding'}
+      title={activeTab === 'Invoice Verification' ? 'Invoice Verification' : 'Financial Coding'}
+      description={activeTab === 'Invoice Verification' ? 'Review invoices, supporting documents and delivery evidence.' : 'Manage cost centres, account codes and invoice verification for financial processing.'}
       className="finance-dashboard"
-      controls={selectedInvoice || activeTab === 'Invoice Verification' ? undefined : (
+      controls={activeTab === 'Invoice Verification' ? undefined : (
         <button
           type="button"
-          onClick={() => { setSelectedInvoice(null); setActiveTab('Invoice Verification'); }}
+          onClick={() => { setActiveTab('Invoice Verification'); }}
           className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white hover:brightness-95"
         >
           Go to Invoice Verification <LuArrowRight size={14} aria-hidden="true" />
@@ -103,7 +82,7 @@ export function FinanceFinancialCodingPage() {
             <button
               key={label}
               type="button"
-              onClick={() => { setSelectedInvoice(null); setActiveTab(label); }}
+              onClick={() => { setActiveTab(label); }}
               aria-current={activeTab === label ? 'page' : undefined}
               className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border-b-2 px-2.5 text-xs font-semibold transition-colors ${activeTab === label ? 'border-accent bg-accent text-white shadow-sm' : 'border-transparent text-muted hover:bg-surface hover:text-content'}`}
             >
@@ -116,7 +95,7 @@ export function FinanceFinancialCodingPage() {
       {activeTab === 'Cost Centres' ? <CostCentresWorkspace />
         : activeTab === 'Ledger Accounts' ? <LedgerAccountsWorkspace />
           : activeTab === 'Default Mappings' ? <DefaultMappingsWorkspace />
-            : <InvoiceVerificationWorkspace selectedInvoice={selectedInvoice} onSelectInvoice={setSelectedInvoice} onBack={() => setSelectedInvoice(null)} />}
+            : <InvoiceVerificationWorkspace />}
     </DashboardPageLayout>
   );
 }
@@ -310,7 +289,7 @@ function CostCentresWorkspace() {
       .then((records) => {
         if (controller.signal.aborted) return;
         setYears(records);
-        const today = new Date().toLocaleDateString('en-CA');
+        const today = todayInKampala();
         const current = records.find((year) => !year.is_closed && year.start_date <= today && year.end_date >= today);
         setSelectedYearId((previous) => previous || String(current?.id ?? records[0]?.id ?? ''));
       })
@@ -431,201 +410,6 @@ function BudgetSummaryCard({ label, value }: { label: string; value: string }) {
   return <div className="rounded-lg border border-line bg-panel px-3 py-2.5"><span className="block text-[10px] font-medium text-muted">{label}</span><strong className="mt-1 block text-sm font-semibold text-content">{value}</strong></div>;
 }
 
-function InvoiceVerificationWorkspace({ selectedInvoice, onSelectInvoice, onBack }: { selectedInvoice: Invoice | null; onSelectInvoice: (invoice: Invoice) => void; onBack: () => void }) {
-  const [activeFilter, setActiveFilter] = useState<'All' | InvoiceStatus>('All');
-  const [search, setSearch] = useState('');
-  const [supplier, setSupplier] = useState('All Suppliers');
-  const [status, setStatus] = useState('All Statuses');
-  const [dateRange, setDateRange] = useState('Any Date');
-  const [exportNotice, setExportNotice] = useState(false);
-  const suppliers = Array.from(new Set(invoices.map((invoice) => invoice.supplier)));
-  const filtered = invoices.filter((invoice) => {
-    const invoiceDate = new Date(invoice.date);
-    const now = new Date();
-    const age = now.getTime() - invoiceDate.getTime();
-    const inDateRange = dateRange === 'Any Date'
-      || (dateRange === 'Last 7 days' && age >= 0 && age <= 7 * 24 * 60 * 60 * 1000)
-      || (dateRange === 'Last 30 days' && age >= 0 && age <= 30 * 24 * 60 * 60 * 1000)
-      || (dateRange === 'This month' && invoiceDate.getMonth() === now.getMonth() && invoiceDate.getFullYear() === now.getFullYear());
-    return `${invoice.number} ${invoice.supplier} ${invoice.purchaseOrder}`.toLowerCase().includes(search.toLowerCase())
-      && (activeFilter === 'All' || invoice.status === activeFilter)
-      && (supplier === 'All Suppliers' || invoice.supplier === supplier)
-      && (status === 'All Statuses' || invoice.status === status)
-      && inDateRange;
-  });
-  const counts: Record<'All' | InvoiceStatus, number> = { All: 58, Pending: 28, 'On Hold': 6, Verified: 20, Rejected: 4 };
-  const filterTabs: Array<'All' | InvoiceStatus> = ['All', 'Pending', 'On Hold', 'Verified', 'Rejected'];
-  const fieldClass = 'h-9 min-w-0 rounded-lg border-0 bg-surface px-2.5 text-xs text-content';
-
-  if (selectedInvoice) return <InvoiceDetailsWorkspace invoice={selectedInvoice} onBack={onBack} />;
-
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-base font-semibold text-content">Invoices for Verification</h2><p className="mb-0 mt-1 text-xs text-muted">Review invoices, supporting documents and delivery evidence.</p></div><button type="button" onClick={() => setExportNotice(true)} className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3 text-xs font-semibold text-white hover:brightness-95"><LuDownload size={14} />Export</button></div>
-    {exportNotice && <FinanceAlert tone="info">invoices unavailable.</FinanceAlert>}
-    <section className="overflow-x-auto"><div className="flex min-w-[540px] gap-1" aria-label="Filter invoices by verification status">{filterTabs.map((tab) => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} aria-pressed={activeFilter === tab} className={`rounded-lg border-b-2 px-4 py-2.5 text-xs font-semibold ${activeFilter === tab ? 'border-accent bg-accent text-white shadow-sm' : 'border-transparent text-muted hover:bg-surface hover:text-content'}`}>{tab} <span className="ml-1 opacity-75">({counts[tab]})</span></button>)}</div></section>
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_1fr_1fr_1fr_auto]">
-      <div className="min-w-0 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by invoice no., supplier or PO…" aria-label="Search invoices" /></div>
-      <SearchableSelect aria-label="Filter by supplier" className={fieldClass} value={supplier} onChange={(event) => setSupplier(event.target.value)}><option>All Suppliers</option>{suppliers.map((item) => <option key={item}>{item}</option>)}</SearchableSelect>
-      <SearchableSelect aria-label="Filter by status" className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value)}><option>All Statuses</option>{filterTabs.slice(1).map((item) => <option key={item}>{item}</option>)}</SearchableSelect>
-      <SearchableSelect aria-label="Filter by date range" className={fieldClass} value={dateRange} onChange={(event) => setDateRange(event.target.value)}><option>Any Date</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></SearchableSelect>
-      <button type="button" onClick={() => { setSearch(''); setSupplier('All Suppliers'); setStatus('All Statuses'); setDateRange('Any Date'); setActiveFilter('All'); setExportNotice(false); }} className="h-9 rounded-lg border-0 bg-transparent px-3 text-xs font-semibold text-content hover:bg-surface">Reset</button>
-    </div>
-    <DataTable
-      label="Invoice verification list"
-      summary={`Showing ${filtered.length ? `1–${filtered.length}` : '0'} of 58 invoices · preview data`}
-      minWidthClass="min-w-225"
-      rows={filtered}
-      rowKey={(invoice) => invoice.number}
-      empty={{ title: `No invoices match these filters.` }}
-      columns={[
-        {
-          key: 'invoice-no',
-          header: 'Invoice No.',
-          className: 'whitespace-nowrap',
-          cell: (invoice) => (
-            <button
-              type="button"
-              onClick={() => onSelectInvoice(invoice)}
-              className="font-semibold text-accent underline-offset-2 hover:underline"
-            >
-              {invoice.number}
-            </button>
-          ),
-        },
-        {
-          key: 'supplier',
-          header: 'Supplier',
-          className: 'whitespace-nowrap',
-          cell: (invoice) => invoice.supplier,
-        },
-        {
-          key: 'po-reference',
-          header: 'PO Reference',
-          className: 'whitespace-nowrap text-muted',
-          cell: (invoice) => invoice.purchaseOrder,
-        },
-        {
-          key: 'invoice-date',
-          header: 'Invoice Date',
-          className: 'whitespace-nowrap text-muted',
-          cell: (invoice) => invoice.date,
-        },
-        {
-          key: 'amount-ugx',
-          header: 'Amount (UGX)',
-          align: 'end',
-          className: 'whitespace-nowrap',
-          cell: (invoice) => formatMoney(invoice.amount),
-        },
-        {
-          key: 'delivery-status',
-          header: 'Delivery Status',
-          cell: (invoice) => <DeliveryBadge status={invoice.deliveryStatus} />,
-        },
-        {
-          key: 'verification-status',
-          header: 'Verification Status',
-          cell: (invoice) => <StatusBadge status={invoice.status} />,
-        },
-        {
-          key: 'action',
-          header: 'Action',
-          cell: (invoice) => (
-            <button
-              type="button"
-              onClick={() => onSelectInvoice(invoice)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${invoice.status === 'Verified' ? 'border border-line bg-panel text-content hover:bg-surface' : 'bg-accent text-white hover:brightness-95'}`}
-            >
-              {invoice.status === 'Verified' ? 'View' : 'Review'}
-            </button>
-          ),
-        },
-      ]}
-    />
-  
-  </div>;
-}
-
-type InvoiceDetailTab = 'Overview' | 'Supporting Documents' | 'Delivery Evidence' | 'Terms & Conditions' | 'Verification History';
-type VerificationDecision = 'Verify Invoice' | 'Request Clarification' | 'Place on Hold' | 'Reject Invoice';
-
-const invoiceDetailTabs: InvoiceDetailTab[] = ['Overview', 'Supporting Documents', 'Delivery Evidence', 'Terms & Conditions', 'Verification History'];
-const invoiceDocuments = [
-  { name: 'Supplier Invoice', type: 'Supplier Invoice', required: true, uploaded: '25 Oct 2026', status: 'Uploaded' },
-  { name: 'Purchase Order', type: 'Purchase Order', required: true, uploaded: '24 Oct 2026', status: 'Uploaded' },
-  { name: 'Goods Received Note', type: 'GRN', required: true, uploaded: '25 Oct 2026', status: 'Uploaded' },
-  { name: 'Delivery Note', type: 'Delivery Note', required: true, uploaded: '25 Oct 2026', status: 'Uploaded' },
-  { name: 'Supplier Contract', type: 'Contract', required: false, uploaded: '—', status: 'Optional' },
-];
-
-function InvoiceDetailsWorkspace({ invoice, onBack }: { invoice: Invoice; onBack: () => void }) {
-  const [activeTab, setActiveTab] = useState<InvoiceDetailTab>('Overview');
-  const [decisionOpen, setDecisionOpen] = useState(false);
-  const [decision, setDecision] = useState<VerificationDecision>('Verify Invoice');
-  const [comments, setComments] = useState('');
-  const [notice, setNotice] = useState('');
-  const [documentNotice, setDocumentNotice] = useState('');
-  const decisionOptions: Array<{ value: VerificationDecision; description: string }> = [
-    { value: 'Verify Invoice', description: 'Invoice details match the purchase order and supporting evidence.' },
-    { value: 'Request Clarification', description: 'Ask the supplier or requester for additional information.' },
-    { value: 'Place on Hold', description: 'Pause verification while an issue is investigated.' },
-    { value: 'Reject Invoice', description: 'Reject the invoice and record the reason.' },
-  ];
-
-  function submitDecision(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice(`${decision} shown in this preview only. No decision was submitted.`);
-    setDecisionOpen(false);
-    setComments('');
-  }
-
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="m-0 text-xs text-muted">Invoice <span className="font-semibold text-content">{invoice.number}</span> · {invoice.supplier}</p>
-      <div className="flex items-center gap-2"><button type="button" onClick={onBack} className="h-9 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content hover:bg-surface">Back</button><button type="button" onClick={() => setDecisionOpen(true)} className="h-9 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white hover:brightness-95">Actions <span aria-hidden="true">⌄</span></button></div>
-    </div>
-
-    {notice && <FinanceAlert tone="info"><div className="flex flex-wrap items-center justify-between gap-2"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Dismiss message" className="text-current">×</button></div></FinanceAlert>}
-
-    <nav aria-label="Invoice detail sections" className="overflow-x-auto rounded-xl border border-line bg-panel p-1.5"><div className="flex min-w-[650px] gap-1">{invoiceDetailTabs.map((tab) => <button key={tab} type="button" onClick={() => { setActiveTab(tab); setDocumentNotice(''); }} aria-current={activeTab === tab ? 'page' : undefined} className={`flex-1 whitespace-nowrap rounded-lg border-b-2 px-3 py-2.5 text-xs font-semibold ${activeTab === tab ? 'border-accent bg-accent text-white shadow-sm' : 'border-transparent text-muted hover:bg-surface hover:text-content'}`}>{tab}</button>)}</div></nav>
-
-    {activeTab === 'Overview' && <div className="grid gap-3 lg:grid-cols-2">
-      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Invoice Information</h3><DetailList columns={2}><DetailItem label="Invoice No." value={invoice.number} /><DetailItem label="Invoice Date" value={invoice.date} /><DetailItem label="Net Amount" value={formatMoney(invoice.amount)} /><DetailItem label="VAT" value="Included in invoice total" /><DetailItem label="Total Amount" value={formatMoney(invoice.amount)} /><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Verification Status</p><div className="mt-1"><StatusBadge status={invoice.status} /></div></div></DetailList></section>
-      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Supplier Information</h3><DetailList columns={2}><DetailItem label="Supplier" value={invoice.supplier} /><DetailItem label="Supplier Reference" value="Registered supplier" /><DetailItem label="Contact Person" value="Supplier representative" /><DetailItem label="Contact Details" value="Available in supplier profile" /><DetailItem label="Payment Terms" value="As per purchase order" /><DetailItem label="Supplier Status" value="Active" /></DetailList></section>
-      <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Match Summary</h3><div className="grid gap-2 sm:grid-cols-3">{[['Supplier Match', 'Matched'], ['Purchase Order Match', 'Matched'], ['Amount Match', 'Review']].map(([label, value]) => <div key={label} className="rounded-lg border border-line bg-surface/60 p-3"><p className="m-0 text-[10px] font-semibold text-muted">{label}</p><p className="mb-0 mt-2 text-xs font-semibold text-content">{value}</p></div>)}</div><p className="mb-0 mt-3 text-[10px] text-muted">Preview comparison only. Reconciliation checks are not connected.</p></section>
-      <section className="rounded-xl border border-line bg-panel p-4"><div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase Order Summary</h3><button type="button" onClick={() => setActiveTab('Supporting Documents')} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-[10px] font-semibold text-content hover:bg-surface">View Documents</button></div><DetailList columns={2}><DetailItem label="PO Reference" value={invoice.purchaseOrder} /><DetailItem label="PO Date" value="24 Oct 2026" /><DetailItem label="PO Amount" value={formatMoney(invoice.amount)} /><DetailItem label="Delivery Status" value={invoice.deliveryStatus} /></DetailList></section>
-    </div>}
-
-    {activeTab === 'Supporting Documents' && <section className="overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3"><div><h3 className="m-0 text-sm font-bold text-content">Supporting Documents</h3><p className="mb-0 mt-1 text-xs text-muted">View and confirm documents supplied with this invoice.</p></div><button type="button" onClick={() => setDocumentNotice('Document upload is not connected yet. No file was uploaded.')} className="h-9 rounded-lg bg-accent px-3 text-xs font-semibold text-white hover:brightness-95">Upload Document</button></div>
-      {documentNotice && <FinanceAlert tone="info" className="rounded-none border-x-0 border-t-0">{documentNotice}</FinanceAlert>}
-      <div className="overflow-x-auto"><table className="w-full min-w-[720px] border-collapse text-left text-xs"><thead className="bg-surface text-[10px] font-semibold uppercase tracking-wide text-muted"><tr>{['Document Name', 'Type', 'Required', 'Uploaded On', 'Status', 'Action'].map((item) => <th key={item} className="px-3 py-3">{item}</th>)}</tr></thead><tbody className="divide-y divide-line">{invoiceDocuments.map((document) => <tr key={document.name} className="text-content"><td className="px-3 py-3 font-medium">{document.name}</td><td className="px-3 py-3 text-muted">{document.type}</td><td className="px-3 py-3"><FinanceStatusBadge status={document.required ? 'Pending' : 'Draft'}>{document.required ? 'Required' : 'Optional'}</FinanceStatusBadge></td><td className="px-3 py-3 text-muted">{document.uploaded}</td><td className="px-3 py-3"><FinanceStatusBadge status={document.status === 'Uploaded' ? 'Verified' : document.status}/></td><td className="px-3 py-3"><button type="button" onClick={() => { setDocumentNotice(''); setDecisionOpen(true); }} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-content hover:bg-surface">View</button></td></tr>)}</tbody></table></div>
-    </section>}
-
-    {activeTab === 'Delivery Evidence' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Delivery Evidence</h3><DetailList columns={3}><DetailItem label="Purchase Order" value={invoice.purchaseOrder} /><DetailItem label="Delivery Status" value={invoice.deliveryStatus} /><DetailItem label="Received On" value={invoice.deliveryStatus === 'Complete' ? invoice.date : 'Partial delivery'} /></DetailList><div className="mt-4 rounded-lg border border-line bg-surface/60 p-3 text-xs text-muted">Delivery notes and goods-received records will appear here when connected to the procurement service.</div></section>}
-
-    {activeTab === 'Terms & Conditions' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Terms & Conditions</h3><div className="grid gap-3 sm:grid-cols-2">{[['Payment Terms', 'As stated on the purchase order'], ['Currency', 'UGX'], ['Invoice Reference', invoice.number], ['Purchase Order', invoice.purchaseOrder]].map(([label, value]) => <div key={label} className="rounded-lg border border-line bg-surface/50 p-3"><DetailItem label={label} value={value} /></div>)}</div><p className="mb-0 mt-3 text-xs text-muted">Confirm invoice terms against the approved purchase order before submitting a verification decision.</p></section>}
-
-    {activeTab === 'Verification History' && <section className="rounded-xl border border-line bg-panel p-4"><h3 className="mb-3 mt-0 text-sm font-bold text-content">Verification History</h3><ol className="space-y-3">{[{ title: 'Invoice received', detail: `${invoice.number} added for finance review · ${invoice.date}` }, { title: 'Supporting documents recorded', detail: 'Invoice, purchase order and delivery evidence attached · Preview' }, { title: 'Awaiting finance decision', detail: 'No verification decision has been submitted.' }].map((event) => <li key={event.title} className="flex gap-3 rounded-lg border border-line bg-surface/50 p-3"><span className="mt-1 size-2 shrink-0 rounded-full bg-accent" /><div><p className="m-0 text-xs font-semibold text-content">{event.title}</p><p className="mb-0 mt-1 text-[10px] text-muted">{event.detail}</p></div></li>)}</ol></section>}
-
-
-    {decisionOpen && (
-<Dialog open onClose={() => setDecisionOpen(false)} title="Verification Decision" description={<>Record a finance review outcome for {invoice.number}.</>} closeLabel="Close decision">
-<form id="verification-decision-title-form" onSubmit={submitDecision} className="grid gap-3"><div className="space-y-4 p-5"><DetailList columns={2} className="rounded-lg border border-line bg-surface/50 p-3"><DetailItem label="Invoice" value={`${invoice.number} · ${invoice.supplier}`} /><DetailItem label="Total Amount" value={formatMoney(invoice.amount)} /><DetailItem label="PO Reference" value={invoice.purchaseOrder} /><div><p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Current Status</p><div className="mt-1"><StatusBadge status={invoice.status}/></div></div></DetailList><fieldset className="space-y-2"><legend className="mb-2 text-xs font-bold text-content">Decision</legend>{decisionOptions.map((option) => <label key={option.value} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${decision === option.value ? 'border-accent bg-accent/5' : 'border-line bg-panel hover:bg-surface'}`}><input type="radio" name="verification-decision" value={option.value} checked={decision === option.value} onChange={() => setDecision(option.value)} className="mt-0.5 accent-[var(--color-accent)]" /><span><strong className="block text-xs font-semibold text-content">{option.value}</strong><small className="mt-1 block text-[10px] text-muted">{option.description}</small></span></label>)}</fieldset><label className="grid gap-1.5 text-xs font-semibold text-content"><span>Comments <FinanceRequiredIndicator/></span><Textarea required value={comments} onChange={(event) => setComments(event.target.value)} rows={3} placeholder="Enter a review comment or reason…" /></label><div className="flex justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setDecisionOpen(false)} className="rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:brightness-95">Submit Decision</button></div><p className="m-0 text-[10px] text-muted">Preview only. Submitting will not change the invoice status.</p></div></form>
-</Dialog>
-)}
-  </div>;
-}
-
-function DeliveryBadge({ status }: { status: Invoice['deliveryStatus'] }) {
-  return <FinanceStatusBadge status={status === 'Complete' ? 'Verified' : 'Pending'}>{status}</FinanceStatusBadge>;
-}
-
 function ReferenceStatusBadge({ status }: { status: string }) {
-  return <FinanceStatusBadge status={status}/>;
-}
-
-
-function StatusBadge({ status }: { status: InvoiceStatus }) {
   return <FinanceStatusBadge status={status}/>;
 }

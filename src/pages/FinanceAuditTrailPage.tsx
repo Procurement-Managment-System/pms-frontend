@@ -1,18 +1,17 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LuActivity, LuCalendarDays, LuCheck, LuDownload, LuFileText, LuRefreshCw, LuTriangleAlert, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { activityApi, type AuditActivityRecord, type AuditLogFilters } from '../api/activity.ts';
+import { financeAuditApi, type AuditActivityRecord, type FinanceAuditDetail, type FinanceAuditFilters } from '../api/activity.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import '../styles/finance-audit-trail.css';
-import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { formatDateTime, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { Drawer, Input, SearchInput } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList, DetailSection } from '../components/detail/index.ts';
 
-const PAGE_SIZE = 10;
-const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const PAGE_SIZE = 20;
 const toneFor = (value: string) => {
   const status = value.toLowerCase();
   if (['success', 'successful', 'approved', 'completed', 'verified'].some((item) => status.includes(item))) return 'success';
@@ -23,20 +22,16 @@ const toneFor = (value: string) => {
 const printValue = (value: unknown) => value == null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
 export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: string }) {
-  const today = useMemo(() => new Date(), []);
-  const monthAgo = useMemo(() => { const date = new Date(); date.setDate(date.getDate() - 30); return date; }, []);
+  const today = todayInKampala();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [activityType, setActivityType] = useState('');
   const [module, setModule] = useState('');
   const [user, setUser] = useState('');
   const [status, setStatus] = useState('');
-  const [dateFrom, setDateFrom] = useState(dateValue(monthAgo));
-  const [dateTo, setDateTo] = useState(dateValue(today));
-  const [selected, setSelected] = useState<AuditActivityRecord | null>(null);
-  const [selectedRequest, setSelectedRequest] = useState<RequisitionRecord | null>(null);
-  const [requestDetailLoading, setRequestDetailLoading] = useState(false);
-  const [requestDetailError, setRequestDetailError] = useState('');
+  const [dateFrom, setDateFrom] = useState(() => kampalaDate(Date.now() - 30 * 86_400_000));
+  const [dateTo, setDateTo] = useState(todayInKampala);
+  const [selected, setSelected] = useState<FinanceAuditDetail | null>(null);
   const detailSequence = useRef(0);
   const [records, setRecords] = useState<AuditActivityRecord[]>([]);
   const [statusMatches, setStatusMatches] = useState<AuditActivityRecord[] | null>(null);
@@ -45,11 +40,11 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
 
-  const filters = useMemo<AuditLogFilters>(() => ({
+  const filters = useMemo<FinanceAuditFilters>(() => ({
     module: module || undefined,
     action: activityType || undefined,
     actor: user.trim() || undefined,
-    ...(search.trim() && /^\d+$/.test(search.trim()) ? { object_id: search.trim() } : { search: search.trim() || undefined }),
+    ...(/^REQ-\d+$/i.test(search.trim()) ? { requisition_reference: search.trim().toUpperCase() } : { search: search.trim() || undefined }),
     date_from: dateFrom || undefined,
     date_to: dateTo || undefined,
   }), [activityType, dateFrom, dateTo, module, search, user]);
@@ -58,7 +53,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
     const controller = new AbortController();
     setLoading(true); setError(''); setStatusMatches(null);
     const load = status
-      ? activityApi.auditLogsAll(filters, controller.signal).then((all) => {
+      ? financeAuditApi.all(filters, controller.signal).then((all) => {
           const matches = all.filter((record) => record.status === status);
           if (!controller.signal.aborted) {
             setStatusMatches(matches);
@@ -66,7 +61,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
             setRecords(matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
           }
         })
-      : activityApi.auditLogs({ ...filters, page, page_size: PAGE_SIZE }, controller.signal).then((result) => {
+      : financeAuditApi.list({ ...filters, page }, controller.signal).then((result) => {
           if (!controller.signal.aborted) { setRecords(result.results); setCount(result.count); }
         });
     void load.catch((reason: unknown) => {
@@ -77,7 +72,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
 
   const successful = records.filter((record) => toneFor(record.status) === 'success').length;
   const flagged = records.filter((record) => toneFor(record.status) === 'flagged').length;
-  const thisMonth = records.filter((record) => new Date(record.created_at).getMonth() === today.getMonth() && new Date(record.created_at).getFullYear() === today.getFullYear()).length;
+  const thisMonth = records.filter((record) => kampalaDate(record.created_at).slice(0, 7) === today.slice(0, 7)).length;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const firstRow = count ? (page - 1) * PAGE_SIZE + 1 : 0;
   const lastRow = Math.min(page * PAGE_SIZE, count);
@@ -89,40 +84,25 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
 
   async function showRecord(id: number) {
     const sequence = ++detailSequence.current;
-    setSelected(null); setSelectedRequest(null); setRequestDetailLoading(false); setRequestDetailError('');
+    setSelected(null);
+    setError('');
     try {
-      const record = await activityApi.auditLog(id);
-      if (sequence !== detailSequence.current) return;
-      setSelected(record);
-      const requestId = (record.object_type?.toLowerCase().includes('requisition') || /\brequest\b/i.test(record.object_type || '')) && /^\d+$/.test(record.object_id || '')
-        ? Number(record.object_id)
-        : null;
-      if (requestId !== null) {
-        setRequestDetailLoading(true);
-        try {
-          const request = await requisitionsApi.getVisible(requestId);
-          if (sequence === detailSequence.current) setSelectedRequest(request);
-        } catch (reason) {
-          if (sequence === detailSequence.current) setRequestDetailError(reason instanceof Error ? reason.message : 'The linked requisition could not be loaded.');
-        } finally {
-          if (sequence === detailSequence.current) setRequestDetailLoading(false);
-        }
-      }
+      const record = await financeAuditApi.detail(id);
+      if (sequence === detailSequence.current) setSelected(record);
     } catch (reason) {
-      if (sequence === detailSequence.current) setError(reason instanceof Error ? reason.message : 'Audit record details could not be loaded.');
-    } finally {
+      if (sequence === detailSequence.current) setError(reason instanceof Error ? reason.message : 'Could not load the audit record.');
     }
   }
 
   function closeDetails() {
     detailSequence.current += 1;
-    setSelected(null); setSelectedRequest(null); setRequestDetailLoading(false); setRequestDetailError('');
+    setSelected(null);
   }
 
   async function exportCsv() {
     setError('');
     try {
-      const all = await activityApi.auditLogsAll(filters);
+      const all = await financeAuditApi.all(filters);
       const matching = status ? all.filter((record) => record.status === status) : all;
       const rows = [['Date & Time', 'User', 'Role', 'Activity', 'Module', 'Reference ID', 'Status', 'Details', 'Previous values', 'New values', 'IP address'], ...matching.map((record) => {
         const changes = Object.values(record.changes ?? {});
@@ -130,7 +110,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
         const newValues = changes.map((value) => value && typeof value === 'object' && 'to' in value ? (value as { to: unknown }).to : '').join('; ');
         return [record.created_at, record.actor_name || 'System', record.actor_role || '', record.action, record.module, record.object_id || record.object_repr, record.status, record.details, oldValues, newValues, record.ip_address || ''];
       })];
-      const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a'); link.href = url; link.download = 'audit-trail.csv'; link.click(); URL.revokeObjectURL(url);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Audit export could not be loaded.'); }
@@ -151,14 +131,14 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
       loading={loading}
       toolbar={<div className="grid gap-3">
         <div className="grid gap-3 xl:grid-cols-[minmax(220px,1.5fr)_minmax(170px,.8fr)_repeat(4,minmax(120px,.7fr))]">
-        <SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by reference or transaction ID…" aria-label="Search audit records" />
+        <SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by purchase request reference or details…" aria-label="Search audit records" />
         <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2 text-muted"><LuCalendarDays size={13}/><input aria-label="Date from" className="w-full min-w-0 bg-transparent text-[10px] text-content" type="date" value={dateFrom} onChange={(event) => {setDateFrom(event.target.value);setPage(1);}}/><span className="text-muted">–</span><input aria-label="Date to" className="w-full min-w-0 bg-transparent text-[10px] text-content" type="date" value={dateTo} onChange={(event) => {setDateTo(event.target.value);setPage(1);}}/></label>
         <TextFilter label="Activity Type" value={activityType} onChange={(value) => {setActivityType(value);setPage(1);}}/>
         <TextFilter label="Module" value={module} onChange={(value) => {setModule(value);setPage(1);}}/>
         <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>User</span><Input aria-label="User ID" inputMode="numeric" placeholder="Any user" value={user} onChange={(event) => {setUser(event.target.value.replace(/\D/g, ''));setPage(1);}} className="min-w-0" /></label>
         <div className="flex gap-2"><div className="min-w-0 flex-1"><TextFilter label="Status" value={status} onChange={(value) => {setStatus(value);setPage(1);}}/></div><button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 self-end whitespace-nowrap rounded-lg px-2 py-2 text-[10px] font-semibold text-accent hover:bg-surface"><LuX size={12}/>Clear</button></div>
       </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted"><span>{statusMatches ? 'Showing all matching records.' : 'Filters apply to all records.'}</span><button type="button" onClick={() => void exportCsv()} disabled={loading || !count} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2.5 py-1.5 font-semibold text-content disabled:opacity-50"><LuDownload size={12}/>Export all filtered CSV</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted"><span>{statusMatches ? 'Showing all matching records.' : 'Filters apply to all records.'}</span><button type="button" onClick={() => void exportCsv()} disabled={loading || !count} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2.5 py-1.5 font-semibold text-content disabled:opacity-50"><LuDownload size={12}/>Download CSV</button></div>
       </div>}
       rows={records}
       rowKey={(record) => record.id}
@@ -186,34 +166,21 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
         </div>
         <DetailSection title="Activity Information">
           <DetailList>
-          <DetailItem label="Audit record ID" value={`AUD-${selected.id}`}/><DetailItem label="Activity" value={selected.action}/><DetailItem label="Performed by" value={selected.actor_name || 'System'}/><DetailItem label="Role" value={selected.actor_role || 'Not available'}/><DetailItem label="Module" value={selected.module || '—'}/><DetailItem label="Reference ID" value={selected.object_id || selected.object_repr || '—'}/><DetailItem label="Date & Time" value={formatDateTime(selected.created_at)}/><DetailItem label="IP address" value={selected.ip_address || 'Not provided'}/></DetailList>
+          <DetailItem label="Audit record ID" value={`AUD-${selected.id}`}/><DetailItem label="Activity" value={selected.action}/><DetailItem label="Performed by" value={selected.actor_name || 'System'}/><DetailItem label="Role" value={selected.actor_role || 'Not available'}/><DetailItem label="Module" value={selected.module || '—'}/><DetailItem label="Reference ID" value={selected.object_id || selected.object_repr || '—'}/><DetailItem label="Date & Time" value={formatDateTime(selected.created_at)}/></DetailList>
         </DetailSection>
-        {(requestDetailLoading || requestDetailError || selectedRequest) && <DetailSection title="Related Requisition">
-          {requestDetailLoading && <p role="status" className="mb-0 text-[10px] text-muted">Loading linked requisition details…</p>}
-          {requestDetailError && <p role="alert" className="mb-0 text-[10px] text-rose-700">{requestDetailError}</p>}
-          {selectedRequest && <>
-            <DetailList columns={2} className="rounded-lg border border-line bg-surface p-3">
-              <DetailItem label="Request" value={selectedRequest.title || `REQ-${selectedRequest.id}`}/>
-              <DetailItem label="Status" value={selectedRequest.status_display || selectedRequest.status}/>
-              <DetailItem label="Requested by" value={selectedRequest.requester_name || '—'}/>
-              <DetailItem label="Department" value={selectedRequest.department_name || '—'}/>
-              <DetailItem label="Submitted" value={selectedRequest.submitted_at ? formatDateTime(selectedRequest.submitted_at) : formatDateTime(selectedRequest.created_at)}/>
-              <DetailItem label="Required date" value={selectedRequest.required_date || '—'}/>
-            </DetailList>
-            <div className="grid gap-2">
-              {selectedRequest.items.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-surface p-3 text-[10px]">
-                <span className="min-w-0"><strong className="block break-words">{item.custom_name || item.catalogue_item_name || item.item_name || 'Request item'}</strong><small className="text-muted">Quantity: {item.quantity}{item.unit ? ` ${item.unit}` : ''}</small></span>
-                <span className="shrink-0 font-semibold">{item.line_total != null ? formatMoney(Number(item.line_total)) : item.unit_price != null ? formatMoney(Number(item.unit_price) * Number(item.quantity)) : 'Price pending'}</span>
-              </div>)}
-            </div>
-            <div className="rounded-lg border border-line bg-surface p-3"><span className="text-[9px] font-semibold uppercase text-muted">Justification</span><p className="mb-0 mt-2 whitespace-pre-wrap text-[10px] leading-relaxed">{selectedRequest.justification || 'No justification recorded.'}</p></div>
-          </>}
+        {selected.requisition && <DetailSection title="Related purchase request">
+          <DetailList columns={2}>
+            <DetailItem label="Reference" value={selected.requisition.reference}/>
+            <DetailItem label="Purchase request" value={selected.requisition.title}/>
+            <DetailItem label="Department" value={selected.requisition.department || '—'}/>
+            <DetailItem label="Status" value={selected.requisition.status}/>
+          </DetailList>
         </DetailSection>}
         <DetailSection title="Change Details">
           <div className="rounded-lg border border-line bg-surface p-3"><span className="text-[9px] font-semibold uppercase text-muted">Reason or comments</span><p className="mb-0 mt-2 whitespace-pre-wrap text-[10px] leading-relaxed">{selected.details || 'No reason or comments recorded.'}</p></div>
           {Object.entries(selected.changes ?? {}).length ? <div className="mt-2 grid gap-2">{Object.entries(selected.changes ?? {}).map(([field, raw]) => {const change = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};return <div key={field} className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-3"><div><span className="block text-[9px] text-muted">{field.replace(/_/g, ' ')} · previous</span><strong className="mt-1 block break-words text-[10px]">{printValue(change.from)}</strong></div><div><span className="block text-[9px] text-muted">{field.replace(/_/g, ' ')} · new</span><strong className="mt-1 block break-words text-[10px]">{printValue(change.to)}</strong></div></div>;})}</div> : <p className="mb-0 mt-2 text-[10px] text-muted">No changes are recorded for this activity.</p>}
         </DetailSection>
-        <DetailSection title="System Information"><DetailItem label="Object type" value={selected.object_type || '—'}/><DetailItem label="User agent" value={selected.user_agent || 'Not provided'}/></DetailSection>
+        <DetailSection title="System Information"><DetailItem label="Object type" value={selected.object_type || '—'}/></DetailSection>
         <button type="button" onClick={closeDetails} className="mt-4 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Close</button>
 </Drawer>
 )}

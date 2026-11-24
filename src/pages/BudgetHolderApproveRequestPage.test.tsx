@@ -40,9 +40,9 @@ describe('Budget Holder request review', () => {
 
   it('loads review balances when opening an action from a request list', async () => {
     const listed = { ...record, status: 'SUBMITTED', request_type: 'goods', department: 1,
-      requester: 2, current_level_name: 'Budget Holder', department_budget: undefined,
+      requester: 2, current_level_name: 'Budget Holder', can_review: true, department_budget: undefined,
       created_at: '2026-11-18T09:00:00Z', updated_at: '2026-11-18T09:00:00Z' } as RequisitionRecord;
-    vi.spyOn(requisitionsApi, 'listAll').mockResolvedValue([listed]);
+    vi.spyOn(requisitionsApi, 'listReview').mockResolvedValue([listed]);
     vi.spyOn(requisitionsApi, 'getVisible').mockResolvedValue(listed);
     const review = vi.spyOn(requisitionsApi, 'getReview').mockResolvedValue({ ...listed, ...record, available_actions: ['return', 'reject'] });
     vi.spyOn(budgetsApi, 'getDepartmentBudget').mockResolvedValue({ department: { id: 1, name: 'Catering', code: 'CAT' },

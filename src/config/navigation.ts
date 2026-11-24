@@ -24,6 +24,9 @@ import {
   LuUserRound,
   LuActivity,
   LuReceipt,
+  LuGavel,
+  LuShieldAlert,
+  LuScrollText,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -44,13 +47,18 @@ export const navigation: NavigationItem[] = [
 
 export const executiveNavigation: NavigationItem[] = [
   { label: 'Executive Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard },
-  { label: 'Approval queue', icon: LuCircleCheck },
-  { label: 'School approvals', displayLabel: 'School approvals', icon: LuBuilding2 },
+  { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
-  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
+];
+
+export const boardNavigation: NavigationItem[] = [
+  { label: 'Board approvals', displayLabel: 'Approvals', icon: LuGavel },
+  { label: 'Board exceptions', displayLabel: 'Exceptional approvals', icon: LuShieldAlert },
+  { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit trail', icon: LuScrollText },
 ];
 
 export const financeNavigation: NavigationItem[] = [
@@ -62,6 +70,7 @@ export const financeNavigation: NavigationItem[] = [
   { label: 'Financial coding', icon: LuSettings2 },
   { label: 'Payments', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
+  { label: 'Audit trail', icon: LuSettings2 },
 ];
 
 export const budgetHolderNavigation: NavigationItem[] = [
@@ -76,7 +85,6 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Audit Trail', icon: LuActivity },
 ];
 
 // Review decisions remain accessible within the workspace, rather than becoming
@@ -86,7 +94,6 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
-  { label: 'Audit Trail', icon: LuSettings2 },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [
@@ -165,7 +172,9 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Contract Overview')
+  const source = allowedPages.includes('Board approvals')
+    ? boardNavigation
+    : allowedPages.includes('Contract Overview')
     ? contractOfficerNavigation
     : allowedPages.includes('Opportunities / RFQs')
       ? supplierNavigation

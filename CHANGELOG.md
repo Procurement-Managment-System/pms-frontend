@@ -1,0 +1,137 @@
+# Changelog
+
+Project changes are recorded here so dashboard and design-system work stays reviewable.
+
+## 2026-11-24
+
+### Grouped sourcing workspace
+
+- Combined Ready to convert and Sourcing pipeline into one workspace, keeping the existing cards, styling, document registers and RFQ/RFP templates. Approved requests start in category groups, with cost centre as a fallback. Requests covering several categories remain together rather than appearing twice.
+- Added controls to move requests between groups or set them aside under Ungrouped. Create RFQ/RFP opens the existing builder with the whole edited group. Backend draft membership removes requests from availability; discarding a draft releases them. Existing transactional duplicate protection remains authoritative.
+- Read the four summary counts from approved requests and saved sourcing documents, including every request in combined documents. Loading failures show unavailable values. Refresh request ownership after document changes. Use the shared backend estimate in the builder's combined-value policy checks.
+- Verified all 387 component tests, production build, 33 backend sourcing tests (including concurrent duplicate protection and PDF/Word templates), and RFQ/RFP browser journeys with edited groups.
+
+### CI import-boundary failure
+
+- Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.
+- Moved the shared page heading/action context, dashboard primitives, data/list tables, pagination and their styling into the design system. Kept compatibility re-exports at the former component paths, preserving one implementation and existing consumers without changing presentation or behavior. Updated public exports and internal imports; the strict boundary check now passes without exemptions or workflow changes.
+- Documented shared-component ownership and the required boundary check. Frontend only; no backend changes and no dependency changes.
+- Validation: strict import-boundary check passed, all 258 logic tests and all 376 component tests (88 files, two local workers) passed, and production/type-check and Storybook builds passed. Formatting and `git diff --check` passed. Existing lint/UI-metrics warnings remain; the UI-metrics enforcement date is still November 25 and no thresholds were relaxed. Backend repository remains clean.
+
+## 2026-11-23
+
+### Approved requester details and shared confirmation
+
+- Applied the approved approver-style summary and item table to requester details in both app shells. Kept requested-by, requisition date, required-by date, estimated cost, priority, live configured approval progress, justification and documents. Removed requester notes/activity, message inputs, budget panels and approval controls. Preserved returned/rejected reasons, permitted edit/resubmit actions, missing-data states and read-only procurement-method details when present.
+- Extracted shared requisition summary/item cards used by the approver and requester views. Added compact document rows using the existing authenticated preview modal and download handler. Dedicated approver screens retain their budget panels, notes and decision controls.
+- Extracted the existing normal submission screen into `RequisitionSubmissionConfirmation` for both new/catalogue and draft flows. Kept one presentation, fixed View requisition to open the submitted record and made the success return open the request list. Preserved Cancel's draft return and role-appropriate destinations where a Requests page is unavailable.
+- Audited shared create, catalogue, request-list and draft entry points across roles. Finance's instance of `RequestsPage` now also uses the integrated table panel while retaining its data scope and financial columns. Removed the department dropdown from every shared Requests table as requested; retained search, status filtering and the department column. Removed obsolete Finance list filter styling; dedicated sourcing/RFQ drafts and approval workflows remain separate.
+- Moved the permitted Edit request button for draft details to the page heading at the top right, with no duplicate lower action. Fixed the Department Head details back link to return to My requests, including when opened directly.
+- Saved the approved preview and updated the team guide. Frontend only: no backend or database changes.
+- Validation: production type-check/build passed. All 39 focused component/interaction checks passed serially after parallel form tests exceeded the default timeout; 12 detail/filter checks also passed after the final changes. Seventeen distinct browser scenarios passed, including the eight permitted role entry points, requester/Department Head desktop/mobile/light/dark details, document preview/download, draft editing at the heading, shared table controls and submission confirmation. Initial Department Head back-link failures passed after the navigation fix; one startup check passed with a longer wait. Inspected screenshots. Focused lint reported no errors and existing effect/Fast Refresh warnings; `git diff --check` passed. Browser data and submissions were simulated, with no database writes. Backend repository remains clean.
+
+### Approved My Requests and My Drafts table design
+
+- Removed the whole analytics row from My Requests. Retained live Total requests, In progress, Delivered and Returned / rejected metrics using the shared purple, apple-green, gold and red cards. Moved search, department and status filters into the requests table panel and removed the old category/filter card and repeated explanatory copy.
+- Simplified My Drafts to a single saved-drafts panel with table-level search and Normal / Emergency urgency filtering. Removed the KPI cards, calendar, date/status filter panel, duplicate parent headings and unused draft-only components/styles. Preserved refresh, edit, confirmed delete and existing APIs; failed deletion leaves drafts editable.
+- Added reusable `ListTable` and `TableToolbar` through the public design-system entry point, composing existing table, pagination and controls. Both pages use five-row pagination, reset on filter changes, clamp after deletions and scroll tables within the panel on narrow screens. Finance review and emergency-list presentations retain their existing structure.
+- Saved the approved image and documented the table pattern for the team. Shared navbar/sidebar, backend and database remain unchanged.
+- Validation: production type-check/build passed; 22 focused component/interaction checks passed. Six browser scenarios passed across requester and Department Head desktop/mobile/dark layouts and draft review/edit/validation/submission/confirmation journeys (the Department Head return-to-drafts check passed after its fix). Inspected desktop, mobile, dark, review and confirmation screenshots. Browser submissions used simulated responses with no database writes. Focused lint reported no errors and one existing checkout-effect warning; `git diff --check` passed. Backend repository remains clean.
+
+### Draft submission through Review & Submit
+
+- Changed My Drafts Submit to open the saved requisition at its existing Review & Submit step, with no immediate API write. Users can review all saved details and attachments, edit any section, complete missing fields and then submit using the existing form workflow.
+- Retained full validation, save-before-submit, uploads, API errors, retry protection and the Department Head owner-scoped service. Display confirmation only after a successful submission, notify record listeners and return Back to drafts to the correct list. Standard Edit and new-request flows still start at Basic information.
+- Frontend-only: no backend files, API endpoints or database records were changed. Drafts without a persisted required date still need that date entered before final submission.
+
+### Approved catalogue cleanup, shared page gutters and date-based urgency
+
+- Simplified Item Categorization to its catalogue browser. Removed the three analytics cards, campus/department/date filters and inline requisition/draft panels, together with their unused state, API queries and styles. Preserved search, category/type/sort controls, progressive loading, permission-gated administration actions, Other, cart quantities and checkout. The page count now reflects the current basket.
+- Added the shared `workspace-main` spacing contract across both app shells: 24px desktop gutters, 16px on small screens and a 1500px content limit. Removed duplicate outer padding from common dashboard frames. Widened requisition forms to match dashboard content instead of the earlier 960px limit; panel padding and navigation remain intact.
+- Replaced manual priority and emergency controls with the shared required-date field in both form variants. Frontend validation rejects past dates and derives emergency urgency for today through three Kampala calendar days ahead; later dates are normal. Retained emergency explanation, draft/API error handling, attachments, delegation and existing routes.
+- Frontend-only as requested: backend edits were removed and no application database migration was applied. The current backend does not persist the selected date or independently enforce the date rule; a reopened draft may need its date entered again. The existing emergency flag is submitted through the unchanged API.
+- Saved the approved preview and updated the team guide.
+- Validation: production type-check/build and final bundle passed, along with 13 component/interaction checks and 31 form/API/cart logic checks. Browser scenarios passed for all 11 role gutters plus requester/Department Head catalogue/form alignment and urgency boundaries (13 scenarios; two startup checks passed with a longer wait). Inspected desktop and mobile screenshots and rechecked the final compact catalogue styling. Backend repository is clean.
+
+### Approved shared sidebar collapse and create shortcut
+
+- Applied the approved navigation preview across the shared sidebar: an edge-chevron toggle, a 248px labelled menu and 72px icon rail, fixed icon slots, unobscured labels/tooltips and a compact help control. Retained category accordions, account/appearance controls, permissions and every existing destination. Removed conflicting older collapse rules.
+- Kept the desktop preference across pages and reloads. Small-screen navigation opens as a labelled drawer and closes via the edge toggle, backdrop or Escape without changing that preference. The menu scrolls independently from the footer; reduced motion is supported.
+- Moved standalone New request actions into one permission-aware navbar shortcut using the existing `LuFilePlus2` icon and shared hover/focus tooltip. Reused existing create callbacks, including the Department Head route. Preserved supplier quotation actions and contextual request workflows.
+- Saved the approved preview and documented that it authorizes navigation changes only. Page content, metrics, filters, form composition and page padding were preserved; page edits only remove duplicate standalone New request controls.
+- Validation: production build and final CSS bundle passed; 32 component/interaction checks and 26 navigation/dashboard checks passed. Browser checks passed across all 11 roles, plus requester/Department Head create routes and the dark mobile drawer (14 scenarios; two desktop reload checks passed on rerun with a longer timeout). Inspected requester, Department Head and mobile screenshots. Browser data was mocked without backend writes.
+
+### Tailwind editor diagnostics
+
+- Registered Tailwind CSS directives through project CSS custom data, addressing the 611 `@apply` warnings and one `@custom-variant` warning in the supplied diagnostics while keeping CSS validation enabled.
+- Added the official Tailwind CSS IntelliSense recommendation, versioned the shared editor configuration, and documented opening either the frontend repo or the parent workspace. Configured the current parent workspace locally as well.
+- Validation: both workspace paths resolve, all 612 supplied warnings and all Tailwind directives used in source CSS are covered, and the production build passed. An editor reload may be required; the live diagnostics panel was not inspected.
+
+### Enforced transparent editable inputs
+
+- Made editable requisition inputs, selects and textareas explicitly transparent, taking precedence over legacy role fills. Kept grey fill for read-only and disabled controls, as clarified, with focus/error borders and autofill treatment intact.
+- Updated the team guide to keep the editable versus inactive distinction consistent across roles and steps.
+- Validation: production build, formatting and whitespace checks passed. Form behaviour and the shared navigation are unchanged.
+
+### Requisition width and neutral inputs
+
+- Narrowed the shared requisition page and non-catalogue dialog to a 960px maximum. Reused dashboard spacing tokens: 24px outer padding, 20px card padding and 16px mobile padding, consistently across roles and steps.
+- Removed coloured editable-field and selected request-type fills, retained visible focus/validation borders, and masked browser autofill tint. Only read-only or disabled fields receive neutral grey fill, with light/dark tokens.
+- Updated the team guide and reused the mobile padding token in the migrated dashboard styles without changing their spacing.
+- Marked shared form controls so legacy dark-field and document-upload fills no longer override their appearance. Production build, eighteen form/dropdown interaction checks and whitespace checks passed; live visual comparison remains pending.
+
+### Create requisition form reference
+
+- Applied the supplied inner-content reference across the shared create/edit form and the non-catalogue dialog. All five steps now use the same compact progress navigation, content-sized card, typography, two-column fields, request-type radios and action footer. The sidebar and top bar are unchanged.
+- Basic information now groups School/Department and Category/Priority in pairs, with a restrained emergency control and conditional explanation. Removed full-height stretching, duplicate section numbers and redundant confirmation text; shortened labels and kept the current Montserrat font and purple actions.
+- Added reusable step navigation and shared section/field styling, adopted the existing button primitives, and preserved draft saving, returned-request editing, owner-scoped APIs, catalogue/cart selection, emergency validation, technical delegation and Finance routing. Review includes optional dates and supports edits without discarding data.
+- Fixed non-catalogue attachments being skipped outside the Department Head flow, retained uploaded filenames in review, and exposed mapped backend field errors in the standard form's action area.
+- Saved the reference image and documented the form contract for the team.
+- Validation: production build, 13 form interaction checks and 31 requisition/API/cart validation checks passed. Removed obsolete form-stretching rules. Live browser comparison against the supplied image remains pending.
+
+### Shared top navigation across dashboards
+
+- Rolled the requester top-bar presentation out to all roles and pages through `AppShell` and `DepartmentHeadFrame`: shared search sizing, spacing, utility controls, notification/profile placement, colours and mobile wrapping.
+- Removed the operational-role reversed control order and hidden profile. The profile uses the current session identity and preserves settings permissions; cart, messages, notifications, emergency alerts and page actions keep their existing handlers.
+- Kept live request search on the requester Dashboard and enabled the allowed-page finder elsewhere, including Department Head routes. Preserved the separate main-content migration scope and updated the team guide and project instructions.
+- Validation: production build, 31 interaction checks and 22 integration/navigation checks passed, including shared-shell coverage for every permitted page of all eleven roles. Formatting and whitespace checks passed. Live visual comparison remains pending.
+
+### Merge resolution
+
+- Reconciled six frontend conflicts when merging the updated `origin/dev`. Preserved the shared reference sidebar, requester page search and single-source purchase workflow while adopting incoming role restrictions, emergency notifications, owner-scoped requisition APIs and nullable budget summaries.
+- Applied personal-settings permissions to the shared account menu so Supplier and Store Manager accounts retain the incoming restrictions and internal accounts honour their actual page grants; added interaction checks for those cases.
+- Validation: production build and eleven focused interaction checks passed. The full Node test run exposed an obsolete Department Head avatar assertion; updated it to verify signed-in identity in the shared account menu. All ten affected dashboard/sidebar integration checks passed on rerun. No conflict markers or unmerged paths remain.
+
+### Requester dashboard and shared navigation
+
+- Rolled the grouped reference sidebar out to every role and page. Consolidated workspace and operations rendering into one implementation and converted the older Department Head purchase-request sidebar into an adapter.
+- Preserved access-filtered destinations, dashboard/overview links, approval badges, Department Head routes, role previews, account identity, appearance, help and sign-out. Kept the top-bar/main-content rollout separate from sidebar adoption.
+- Kept the account panel usable beyond the collapsed icon rail and retained approval-count badges. Verified all-role destination coverage, sidebar routing/group behavior, account actions and requester search with 33 navigation/dashboard checks and eight interaction checks. Production build passed; live browser visual review remains pending.
+- Grouped the admin reference sidebar into Organisation & users, Procurement, System, Reports & support, and My requests. One category opens at a time, active pages open their category automatically, and Dashboard stays directly accessible.
+- Verified the grouped sidebar with three interaction checks and a successful production build.
+- Admin navigation pilot: reused the requester sidebar and top-bar presentation through a shared reference-navigation stylesheet. Admin Dashboard sections stay visible, with working page search and an account/appearance menu.
+- Aligned admin main content surfaces, headings, primary action and content edges with the shell; moved New request into the page header. Other admin pages retain their existing navigation presentation pending review.
+- Navigation pilot verification: production build, nine dashboard checks and six requester/navigation interaction checks passed. The interaction checks were rerun serially after parallel execution exceeded the default timeout. Live visual review remains pending.
+- Established the shared design-system entry point, tokenized dashboard contract, DashboardFrame and team usage guide. Admin is the first migration pilot; other role pages remain pending review.
+- Admin pilot: one shared page heading, reference-colored metrics, responsive content-sized panels, shorter configuration wording and shared View all links. Removed the decorative calendar and redundant identity explanation.
+- Corrected the duplicate pending metric: draft configurations now use the existing draft count, while pending review uses its own count.
+- Added project instructions to commit critical work under the user's configured identity and never push.
+- Validation for the design-system pilot: production build passed, nine dashboard checks passed, and fifteen requester/button interaction and accessibility checks passed. Live browser visual comparison remains pending.
+- Softened the Action needed request hover to a pale, theme-aware tint with a neutral border, overriding the legacy gray hover background.
+- Added database-backed DEMO requisitions through the backend seed command for the three existing department-assigned accounts, covering pending, approved, returned, rejected, and draft statuses. No hardcoded frontend data was introduced.
+- Reduced desktop main padding to 24px and aligned the top-bar search with the content edge. Corrected small-screen rule priority so its 16px horizontal padding takes effect.
+- Matched the requester reference proportions, Arial typography, pale page background, original bright status-card colors, and the purple line trend chart.
+- Moved live dashboard search into the top bar; kept one main New request button and a compact four-row request preview.
+- Replaced requester sidebar accordions with always-visible Dashboard, My requests, My drafts, and Help & guidance destinations; added a compact account menu for settings, appearance, and sign-out.
+- Applied requester styles after legacy styles so old role typography and sidebar treatments no longer override the reference.
+- Corrected category summaries to count distinct requests in each category, rather than item quantities. Verified top-bar search, request details, returned-request actions, and create navigation with interaction tests.
+- Validation: production build and nine dashboard checks passed; two requester interaction tests passed. Live browser visual comparison remains unavailable in this session.
+
+- Reworked the general requester dashboard around creating a requisition, tracking submitted requests, and following up on drafts or returned requests.
+- Added live request search, status filtering, and date-range filtering while keeping the existing requisition API as the data source.
+- Kept request activity, most requested items, and category summaries below the primary request workflow.
+- Added reusable dashboard action buttons and semantic metric cards, and standardized requester panel styling.
+- Applied a shared spacing, icon, active-state, and footer rhythm to the workspace and operations sidebars.
+- Added the generated requester dashboard concept to `docs/references/requester-dashboard-concept.svg` as the design reference.
+- Refined the requester page against the reference: removed the duplicate create control, date and status filters, and summary clutter; kept live search, request details, and the last-six-month insight period.
+- Simplified the general-user sidebar links and tightened its utility area to match the reference layout.

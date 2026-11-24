@@ -11,7 +11,6 @@ export interface DepartmentHeadHeaderProps {
   showCreateRequest?: boolean;
   showSearchIcon?: boolean;
   alignControlsRight?: boolean;
-  demoMode?: boolean;
   searchPlaceholder?: string;
   searchValue?: string;
   onSearch?: (value: string) => void;
@@ -28,7 +27,6 @@ export function DepartmentHeadHeader({
   showCreateRequest = false,
   showSearchIcon = false,
   alignControlsRight = false,
-  demoMode = false,
   searchValue,
   onSearch,
   onOpenMenu,
@@ -68,7 +66,7 @@ export function DepartmentHeadHeader({
         >
           <div className="relative flex shrink-0 items-center gap-3">
             <CatalogueCartButton onCheckout={() => window.location.assign('/department-head/create-request')} />
-            <PurchaseRequestsNotifications onNotice={onNotice} enabled={!demoMode} />
+            <PurchaseRequestsNotifications onNotice={onNotice} />
             <button
               type="button"
               className="icon-button operations-settings-button"

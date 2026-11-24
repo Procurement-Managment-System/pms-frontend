@@ -1,0 +1,246 @@
+/* One opt-in dashboard contract. Migrate through DashboardFrame; do not copy this per role. */
+#root .app.app-shell main:has(> .gh-dashboard-frame) {
+  padding: var(--dashboard-page-padding);
+}
+#root .app.app-shell .gh-design {
+  --font-body: var(--dashboard-body-size);
+  --font-caption: var(--dashboard-caption-size);
+  --font-label: 13px;
+  --font-page-title: var(--dashboard-heading-size);
+  --font-card-title: var(--dashboard-panel-heading-size);
+  --dashboard-gap: var(--dashboard-section-gap);
+  --dashboard-card-padding: var(--dashboard-panel-padding);
+  width: 100%;
+  max-width: 1500px;
+  min-width: 0;
+  margin: 0 auto;
+  font-family:Montserrat, sans-serif;
+}
+.gh-dashboard-frame {
+  display: grid;
+  gap: var(--dashboard-section-gap);
+}
+#root .app.app-shell .gh-design :is(p, span, strong, div, td, button, label, input, select) {
+  font-size: var(--dashboard-body-size) !important;
+}
+#root
+  .app.app-shell
+  .gh-design
+  :is(
+    small,
+    .text-xs,
+    .dashboard-panel-note,
+    .dashboard-admin-event-meta,
+    .dashboard-chart-period
+  ) {
+  font-size: var(--dashboard-caption-size) !important;
+}
+#root .app.app-shell .gh-design h1 {
+  font-size: var(--dashboard-heading-size) !important;
+  line-height: 1.2;
+}
+#root .app.app-shell .gh-design h2 {
+  font-size: var(--dashboard-panel-heading-size) !important;
+  font-weight: 700;
+}
+#root .app.app-shell .gh-design h3 {
+  font-size: var(--dashboard-body-size) !important;
+  font-weight: 600;
+}
+#root .app.app-shell .gh-design .workspace-dashboard-header {
+  margin: 0;
+  padding: 0;
+}
+#root .app.app-shell .gh-design .workspace-dashboard-header p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+#root .app.app-shell .gh-design .non-approver-dashboard .dashboard-layout {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto;
+  gap: var(--dashboard-section-gap);
+  align-items: stretch;
+}
+#root .app.app-shell .gh-design :is(.dashboard-primary, .dashboard-rail) {
+  display: contents;
+  contain: none;
+}
+#root .app.app-shell .gh-design .dashboard-slot {
+  grid-area: auto;
+  grid-column: span 4;
+  height: auto;
+  min-height: 0;
+}
+#root .app.app-shell .gh-design :is(.dashboard-slot--filters, .dashboard-slot--statistics) {
+  grid-column: 1/-1;
+}
+#root .app.app-shell .gh-design :is(.dashboard-slot--activity, .dashboard-slot--recent) {
+  grid-column: span 8;
+}
+#root .app.app-shell .gh-design .dashboard-slot > .card,
+#root .app.app-shell .gh-design .sa-surface {
+  height: 100%;
+  min-height: 0;
+  padding: var(--dashboard-panel-padding);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+  overflow: visible;
+}
+#root
+  .app.app-shell
+  .gh-design
+  :is(
+    .dashboard-slot--activity,
+    .dashboard-slot--modules,
+    .dashboard-slot--overview,
+    .dashboard-slot--accounts
+  )
+  > .card {
+  min-height: 280px;
+}
+#root .app.app-shell .gh-design :is(.card-heading, .sa-section-heading) {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+#root .app.app-shell .gh-design :is(.card-heading, .sa-section-heading) h2 {
+  margin: 0;
+}
+#root .app.app-shell .gh-design :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 3px;
+}
+#root .app.app-shell .gh-design .dashboard-filters {
+  height: auto;
+  min-height: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+#root .app.app-shell .gh-design .dashboard-filter-heading {
+  margin-bottom: 12px;
+}
+#root .app.app-shell .gh-design .dashboard-filters h2 {
+  margin: 0;
+}
+#root .app.app-shell .gh-design .dashboard-filter-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 40px;
+  gap: 12px;
+  margin: 0;
+}
+#root .app.app-shell .gh-design .dashboard-filter-controls label {
+  min-width: 0;
+}
+#root .app.app-shell .gh-design .dashboard-filter-controls :is(input, .dashboard-select),
+#root .app.app-shell .gh-design .dashboard-reset {
+  height: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-control);
+}
+#root .app.app-shell .gh-design .dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  height: auto;
+}
+#root .app.app-shell .gh-design .dashboard-metric-card {
+  min-width: 0;
+  min-height: 108px;
+  padding: 18px;
+}
+#root .app.app-shell .gh-design .dashboard-metric-card__value strong {
+  font-size: 26px !important;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#root .app.app-shell .gh-design .dashboard-metric-card__body {
+  min-width: 0;
+}
+#root .app.app-shell .gh-design .activity-card .chart {
+  min-height: 190px;
+}
+#root .app.app-shell .gh-design :is(.dashboard-admin-feed, .dashboard-detail-list, .user-list) {
+  display: grid;
+  gap: 12px;
+}
+#root .app.app-shell .gh-design .user-row {
+  min-height: 48px;
+  padding: 8px 0;
+}
+#root .app.app-shell .gh-design .user-info {
+  min-width: 0;
+}
+#root .app.app-shell .gh-design .user-info span {
+  color: var(--muted);
+  font-size: 12px !important;
+}
+#root .app.app-shell .gh-design .dashboard-admin-event {
+  padding: 12px 0;
+}
+#root .app.app-shell .gh-design .dashboard-admin-event p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#root .app.app-shell .gh-design .dashboard-admin-event-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+#root .app.app-shell .gh-design .sa-home-grid {
+  margin: 0;
+  gap: 20px;
+}
+#root .app.app-shell .gh-design .sa-area-card {
+  padding: 16px;
+  gap: 12px;
+  border-radius: var(--radius-control);
+}
+#root .app.app-shell .gh-design .sa-area-card p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+#root .app.app-shell .gh-design .sa-rail {
+  gap: 20px;
+}
+@container dashboard (max-width:1000px) {
+  #root .app.app-shell .gh-design .dashboard-slot {
+    grid-column: span 6;
+  }
+  #root .app.app-shell .gh-design :is(.dashboard-slot--filters, .dashboard-slot--statistics) {
+    grid-column: 1/-1;
+  }
+  #root .app.app-shell .gh-design .dashboard-filter-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container dashboard (max-width:650px) {
+  #root .app.app-shell .gh-design .dashboard-slot {
+    grid-column: 1/-1;
+  }
+  #root .app.app-shell .gh-design .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #root .app.app-shell .gh-design .dashboard-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  #root .app.app-shell main:has(> .gh-dashboard-frame) {
+    padding: var(--dashboard-mobile-page-padding);
+  }
+}
+@media (max-width: 380px) {
+  #root .app.app-shell .gh-design .dashboard-filter-controls {
+    grid-template-columns: 1fr;
+  }
+}

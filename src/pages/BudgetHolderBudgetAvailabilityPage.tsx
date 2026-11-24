@@ -1,3 +1,4 @@
+import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
@@ -104,7 +105,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
         return [center.code, lineNames, center.allocated, singleCostCentre ? budget?.committed ?? '' : '', singleCostCentre ? budget?.spent ?? '' : '', singleCostCentre ? budget?.available ?? '' : '', singleCostCentre && budget?.utilizationPercent != null ? `${budget.utilizationPercent}%` : ''];
       }),
     ];
-    const content = data.map((line) => line.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const content = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;

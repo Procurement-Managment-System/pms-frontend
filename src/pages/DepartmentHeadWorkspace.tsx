@@ -158,7 +158,7 @@ function DepartmentHeadWorkspaceTool({
   toggleTheme: () => void;
   onNavigate: (page: DepartmentHeadNavPage) => void;
   onOtherRequest: () => void;
-  onEditDraft: (draftId: number) => void;
+  onEditDraft: (draftId: number, entry?: 'review') => void;
 }) {
   const draftsWorkspace = view === 'drafts';
   return (
@@ -173,14 +173,6 @@ function DepartmentHeadWorkspaceTool({
     >
           {/* Phase 3c-1: a page that crashes shows a message here; the sidebar keeps working. */}
           <ErrorBoundary resetKeys={[view]} fallback={({ reset }) => <PageErrorFallback reset={reset} />}>
-          {view === 'drafts' && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="text-[12px]">My Drafts</h1>
-                <p className="text-[9px]">Manage your school administration workspace.</p>
-              </div>
-            </div>
-          )}
           {view === 'item-categorization' ? (
             <CatalogueSelectionPage onOtherRequest={onOtherRequest} onEditDraft={onEditDraft} />
           ) : (
@@ -268,22 +260,21 @@ function DepartmentHeadWorkspaceContent() {
   }
 
   function closeRequestDetails() {
-    if (window.history.state?.departmentHeadRequest) {
-      window.history.back();
-      return;
-    }
-    navigateTo('dashboard');
+    navigateTo('my-requests');
   }
 
   function closeCreateRequest() {
+    const returnToDrafts = draftToEditId !== undefined &&
+      new URLSearchParams(window.location.search).get('step') === 'review';
     setCreateRequestOpen(false);
     setDraftToEditId(undefined);
-    if (view === 'create') navigateTo('dashboard');
+    if (view === 'create') navigateTo(returnToDrafts ? 'drafts' : 'dashboard');
   }
 
-  function openCreateRequest(draftId?: number) {
+  function openCreateRequest(draftId?: number, entry?: 'review') {
     const url = new URL(workspaceUrl(viewPath.create), window.location.origin);
     if (draftId) url.searchParams.set('draft', String(draftId));
+    if (draftId && entry === 'review') url.searchParams.set('step', 'review');
     window.history.pushState({ departmentHeadView: 'create' }, '', `${url.pathname}${url.search}`);
     setView('create');
     setDetailId(null);
@@ -348,9 +339,11 @@ function DepartmentHeadWorkspaceContent() {
           key={draftToEditId ?? 'department-head-new-requisition'}
           dark={dark}
           draftId={draftToEditId}
+          startAtReview={new URLSearchParams(window.location.search).get('step') === 'review'}
           departmentHeadLayout
           toggleTheme={toggleTheme}
           onCancel={closeCreateRequest}
+          onBackToRequests={() => { setCreateRequestOpen(false); navigateTo('my-requests'); }}
           onDepartmentNavigate={navigateFromSidebar}
           onSubmitted={(requestId) => {
             closeCreateRequest();

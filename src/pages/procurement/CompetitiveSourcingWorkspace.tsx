@@ -16,6 +16,7 @@ import {
 import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
+import { requisitionAmount } from '../../lib/requisitions/index.ts';
 import { formatMoney } from '../../lib/format/index.ts';
 import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
@@ -40,10 +41,7 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
-const valueOf = (record: RequisitionRecord) =>
-  record.items.length && record.items.every((i) => i.unit_price != null && i.unit_price !== '')
-    ? record.items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0)
-    : null;
+const valueOf = requisitionAmount;
 const eatIso = (value: string) => new Date(`${value}:00+03:00`).toISOString();
 const eatInput = (value?: string | null) => {
   if (!value) return '';
@@ -402,6 +400,8 @@ export function CompetitiveSourcingWorkspace({
   const [revision, setRevision] = useState(0);
   const [baseMinimum, setBaseMinimum] = useState(3);
   const [supplierSearch, setSupplierSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [changingSuppliers, setChangingSuppliers] = useState(false);
   const published = documents.length > 0 && documents.every((d) => d.status === 'PUBLISHED');
   const tender = kind.includes('TENDER');
   useEffect(() => {
@@ -467,10 +467,12 @@ export function CompetitiveSourcingWorkspace({
       r.status === 'APPROVED' &&
       r.procurement_method !== 'single_source' &&
       !occupied.has(r.id) &&
+      (!categoryFilter || (r.category || '').trim() === categoryFilter) &&
       `${requestCode(r.id)} ${r.title} ${r.department_name}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const categories = Array.from(new Set(records.map((r) => (r.category || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   const files = chosen.flatMap((r) => r.attachments || []);
 
   async function save() {
@@ -570,6 +572,42 @@ export function CompetitiveSourcingWorkspace({
       setBusy(false);
     }
   }
+  const supplierPicker = (
+    <div>
+      <label>
+        Search suppliers
+        <input
+          value={supplierSearch}
+          onChange={(e) => setSupplierSearch(e.target.value)}
+          placeholder="Name or email"
+        />
+      </label>
+      <div className="sourcing-supplier-grid">
+        {suppliers
+          .filter((s) =>
+            `${s.name} ${s.email}`.toLowerCase().includes(supplierSearch.toLowerCase()),
+          )
+          .map((s) => (
+            <label key={s.id} className="sourcing-checkbox">
+              <input
+                type="checkbox"
+                checked={supplierIds.includes(s.id)}
+                onChange={(e) =>
+                  setSupplierIds((ids) =>
+                    e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id),
+                  )
+                }
+              />
+              <span>
+                <strong>{s.name}</strong>
+                <small>{s.email}</small>
+              </span>
+            </label>
+          ))}
+      </div>
+    </div>
+  );
+  const chosenSuppliers = supplierIds.map((id) => suppliers.find((s) => s.id === id)?.name).filter(Boolean);
   const composer = (
       <div className="sourcing-workspace sourcing-composer">
         {error && (
@@ -631,6 +669,13 @@ export function CompetitiveSourcingWorkspace({
             </header>
             <div className="sourcing-fields">
               <label>
+                Request category
+                <SearchableSelect value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                  <option value="">All categories</option>
+                  {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                </SearchableSelect>
+              </label>
+              <label>
                 Sourcing route
                 <SearchableSelect
                   value={kind}
@@ -662,6 +707,7 @@ export function CompetitiveSourcingWorkspace({
                     <th>Select</th>
                     <th>Approved request</th>
                     <th>Department</th>
+                    <th>Category</th>
                     <th>Items</th>
                   </tr>
                 </thead>
@@ -685,6 +731,7 @@ export function CompetitiveSourcingWorkspace({
                         <small>{requestCode(r.id)}</small>
                       </td>
                       <td>{r.department_name}</td>
+                      <td>{r.category || 'Not specified'}</td>
                       <td>{r.items.length}</td>
                     </tr>
                   ))}
@@ -817,39 +864,7 @@ export function CompetitiveSourcingWorkspace({
                 with an email address.
               </p>
             ) : (
-              <div>
-                <label>
-                  Search suppliers
-                  <input
-                    value={supplierSearch}
-                    onChange={(e) => setSupplierSearch(e.target.value)}
-                    placeholder="Name or email"
-                  />
-                </label>
-                <div className="sourcing-supplier-grid">
-                  {suppliers
-                    .filter((s) =>
-                      `${s.name} ${s.email}`.toLowerCase().includes(supplierSearch.toLowerCase()),
-                    )
-                    .map((s) => (
-                      <label key={s.id} className="sourcing-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={supplierIds.includes(s.id)}
-                          onChange={(e) =>
-                            setSupplierIds((ids) =>
-                              e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id),
-                            )
-                          }
-                        />
-                        <span>
-                          <strong>{s.name}</strong>
-                          <small>{s.email}</small>
-                        </span>
-                      </label>
-                    ))}
-                </div>
-              </div>
+              supplierPicker
             )}
             <div className="sourcing-footer">
               <button
@@ -943,6 +958,21 @@ export function CompetitiveSourcingWorkspace({
                 )}
               </article>
             ))}
+            {!published && kind !== 'OPEN_TENDER' && documents.length > 0 && (
+              <div>
+                <h3>Suppliers to invite (at least {minimum})</h3>
+                {supplierIds.length >= minimum && !changingSuppliers ? (
+                  <p>
+                    {chosenSuppliers.join(', ')}{' '}
+                    <button type="button" disabled={busy} onClick={() => setChangingSuppliers(true)}>
+                      Change suppliers
+                    </button>
+                  </p>
+                ) : (
+                  supplierPicker
+                )}
+              </div>
+            )}
             {!published && (
               <div className="sourcing-footer">
                 <p>

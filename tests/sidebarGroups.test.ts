@@ -37,7 +37,8 @@ function groupsFor(id: string) {
 }
 
 test('every operations role has a MAIN group and a REQUESTS group', () => {
-  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile))) {
+  // Board members create no requests, so they have no REQUESTS group (see boardMember.test.ts).
+  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && profile.id !== 'board-member')) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
     assert.ok(titles.includes(access.id === 'store-manager' ? 'GOODS RECEIVING' : 'REQUESTS'), access.id);
@@ -49,8 +50,8 @@ test('the Store Manager sidebar groups goods receiving under its own heading', (
   assert.deepEqual(titles, ['MAIN', 'GOODS RECEIVING', 'MANAGE']);
 });
 
-test('CFO and Budget Holder audit trails sit in the finance group', () => {
-  for (const id of ['cfo', 'budget-holder']) {
+test('CFO and Finance audit trails sit in the finance group', () => {
+  for (const id of ['cfo', 'finance']) {
     const finance = groupsFor(id).find(([title]) => title === 'FINANCE');
     assert.ok(finance, id);
     assert.ok(

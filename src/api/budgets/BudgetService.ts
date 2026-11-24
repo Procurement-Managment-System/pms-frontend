@@ -4,7 +4,6 @@ import { getPreviewUserId } from '../../access/previewIdentity.ts';
 import type { CostCenterApiRecord } from '../organisations/costCenters.ts';
 import { requisitionsApi } from '../requisitions/requisitions.ts';
 import type {
-  BudgetAllocationInput,
   BudgetAllocationRecord,
   BudgetCommitment,
   DepartmentBudgetSnapshot,
@@ -191,17 +190,6 @@ export class BudgetService {
     };
   }
 
-  listAllocations(departmentId: number, financialYearId?: number, signal?: AbortSignal) {
-    const query = new URLSearchParams({ department: String(departmentId) });
-    if (financialYearId) query.set('financial_year', String(financialYearId));
-
-    return listRecords<BudgetAllocationRecord>(
-      `/api/budget-allocations/?${query}`,
-      signal,
-      true,
-    );
-  }
-
   listAllocationsForFinancialYear(financialYearId: number, signal?: AbortSignal) {
     const query = new URLSearchParams({ financial_year: String(financialYearId) });
 
@@ -209,16 +197,6 @@ export class BudgetService {
       `/api/budget-allocations/?${query}`,
       signal,
       true,
-    );
-  }
-
-  saveAllocation(input: BudgetAllocationInput, id?: number) {
-    return requestWithoutAuth<BudgetAllocationRecord>(
-      id ? `/api/budget-allocations/${id}/` : '/api/budget-allocations/',
-      {
-        method: id ? 'PATCH' : 'POST',
-        body: JSON.stringify(input),
-      },
     );
   }
 
@@ -230,15 +208,7 @@ export class BudgetService {
     );
   }
 
-  saveFinancialYear(input: Omit<FinancialYearRecord, 'id'>, id?: number) {
-    return requestWithoutAuth<FinancialYearRecord>(
-      id ? `/api/financial-years/${id}/` : '/api/financial-years/',
-      {
-        method: id ? 'PATCH' : 'POST',
-        body: JSON.stringify(input),
-      },
-    );
-  }
+
 }
 
 export const budgetService = new BudgetService();
