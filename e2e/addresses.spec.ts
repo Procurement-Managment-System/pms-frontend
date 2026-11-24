@@ -24,7 +24,7 @@ const pathOf = (page: Page) => new URL(page.url()).pathname;
 
 /** Clicks a sidebar link, first opening the fold-out group it sits in if needed. */
 async function clickSidebar(page: Page, name: string) {
-  const link = sidebar(page).getByRole('button', { name, exact: true });
+  const link = sidebar(page).getByRole('button', { name, exact: true }).and(sidebar(page).locator('.nav-item'));
   const toggles = sidebar(page).locator('button[aria-expanded="false"]');
   for (let i = 0; !(await link.isVisible()) && i < 5 && (await toggles.count()) > 0; i += 1) {
     await toggles.first().click();
