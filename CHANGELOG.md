@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Store Manager purchase orders and receiving
 
+- Removed Notifications from the Store Manager sidebar only. Reports & Analytics and the existing report screen remain unchanged; the Store Manager dashboard redesign remains an approval-only image concept.
 - Consolidated the duplicated Delivery Tracking, Receive Goods and Purchase Orders destinations into one Store Manager Purchase Orders page. The sidebar now groups Purchase Orders, Goods Received Notes and Goods Return Notes under Orders & receiving; dashboard receiving shortcuts open Purchase Orders.
 - Rebuilt the purchase-order list with table-level search and status filtering, shared semantic status badges and outline row actions. Order details now separate supplier/order information from item-level delivery progress and related goods receipts. Receive goods opens the existing receipt-draft form from the order heading, with the same API validation and save behavior plus a clear Cancel action.
 - Used the approved design tokens and shared components for purple actions, status colours, panels, controls and spacing. Goods Received Notes, Goods Return Notes, Reports, Notifications, Inventory and the Store Manager dashboard were not redesigned; approval-only concept images were generated for those screens.

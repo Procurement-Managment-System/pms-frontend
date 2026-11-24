@@ -51,11 +51,11 @@ test('Store Manager navigation keeps stock and the receiving workspace compact',
   ];
   assert.deepEqual(
     navigationForAccess(pages).map(({ label }) => label),
-    pages.filter((page) => page !== 'Personal settings'),
+    pages.filter((page) => !['Notifications', 'Personal settings'].includes(page)),
   );
   assert.deepEqual(
     storeManagerNavigation.map(({ label }) => label),
-    pages.filter((page) => page !== 'Personal settings'),
+    pages.filter((page) => !['Notifications', 'Personal settings'].includes(page)),
   );
   assert.ok(procurementOfficerNavigation.some(({ label }) => label === 'Purchase Orders'));
   assert.ok(storeManagerNavigation.some(({ label }) => label === 'Purchase Orders'));

@@ -121,7 +121,6 @@ export const storeManagerNavigation: NavigationItem[] = [
   { label: 'Goods Received Notes', icon: LuFileText },
   { label: 'Goods Return Notes', icon: LuTriangleAlert },
   { label: 'Reports & Analytics', icon: LuActivity },
-  { label: 'Notifications', icon: LuMessagesSquare },
 ];
 
 export const contractOfficerNavigation: NavigationItem[] = [

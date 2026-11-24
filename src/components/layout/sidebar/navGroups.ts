@@ -101,7 +101,7 @@ export function referenceSidebarMenu({
         },
         {
           title: 'Reports & activity',
-          items: pick(pages, ['Reports & Analytics', 'Notifications']),
+          items: pick(pages, ['Reports & Analytics']),
         },
       ].filter((group) => group.items.length),
     };
@@ -259,7 +259,7 @@ export function operationsGroups({
       },
       {
         title: 'REPORTS & ACTIVITY',
-        items: pick(items, ['Reports & Analytics', 'Notifications']),
+        items: pick(items, ['Reports & Analytics']),
       },
     ];
   }
