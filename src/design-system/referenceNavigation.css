@@ -57,7 +57,7 @@
 }
 #root .app.app-shell.reference-navigation {
   --workspace-sidebar-width: 248px;
-  --font-navigation: 15px;
+  --font-navigation: 13px;
   font-family: Montserrat, sans-serif;
 }
 #root .app.app-shell.light.reference-navigation {
@@ -249,8 +249,10 @@
   .reference-nav-section
   .nav-group-toggle
   span {
-  font-size: 13px !important;
+  min-width: 0;
+  font-size: 12px !important;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -296,7 +298,7 @@
   .reference-nav-items
   .nav-item
   span {
-  font-size: 14px !important;
+  font-size: 13px !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -431,10 +433,10 @@
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item {
-  min-height: 44px;
+  min-height: 40px;
   margin: 3px 0;
-  padding: 10px 20px;
-  gap: 12px;
+  padding: 8px 12px;
+  gap: 10px;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -443,9 +445,9 @@
   .nav-item
   > svg {
   display: block;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
 }
 #root .reference-sidebar .requester-navigation .operational-nav-count {
   margin-left: auto;
@@ -487,9 +489,11 @@
   .requester-navigation
   .nav-item
   span {
-  font-size: 15px !important;
+  flex: 1 1 auto;
+  font-size: 13px !important;
   min-width: 0;
   white-space: normal !important;
+  overflow-wrap: anywhere;
   line-height: 1.35 !important;
 }
 #root

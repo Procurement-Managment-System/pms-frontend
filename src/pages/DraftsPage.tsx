@@ -5,9 +5,10 @@ import { DashboardFrame } from '../design-system/index.ts';
 
 interface DraftsPageProps {
   onEditDraft: (draftId: number, entry?: 'review') => void;
+  canDelete?: boolean;
 }
 
-export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
+export default function DraftsPage({ onEditDraft, canDelete = true }: DraftsPageProps) {
   const [drafts, setDrafts] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -107,7 +108,7 @@ export default function DraftsPage({ onEditDraft }: DraftsPageProps) {
         deletingId={deletingId}
         onRefresh={refreshDrafts}
         onEdit={onEditDraft}
-        onDelete={(draft) => void deleteDraft(draft.id)}
+        onDelete={canDelete ? (draft) => void deleteDraft(draft.id) : undefined}
         onSubmit={(draft) => onEditDraft(draft.id, 'review')}
       />
     </DashboardFrame>

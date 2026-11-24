@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Store Manager requester tools and shared layout polish
+
+- Added a collapsible My requests group to the Store Manager sidebar with Create request, My requests, Item Categorization and My drafts. These destinations reuse the existing requester pages and owner-scoped requisition services; no duplicate screens or backend changes were introduced.
+- Preserved edit, review, submit and request-tracking behaviour for Store Manager-owned requisitions. The unsupported draft-delete action is hidden for this role so the interface does not offer an operation the unchanged backend rejects.
+- Corrected the Store Manager content frame so it uses the requester dashboard's centred 1500px content limit with shared 24px desktop and 16px narrow-screen gutters. Reduced shared sidebar label sizing, tightened row spacing and allowed long labels to wrap without affecting the collapsed icon rail.
+- Redesigned the approved public supplier onboarding screens with GreenHill branding, a compact two-step progress indicator, grouped border-only fields and a clearer pending-review confirmation. Existing email-code verification, resend timing, validation and submission endpoints remain unchanged.
+- Frontend only. Focused supplier, draft, requisition-form, sidebar, navigation and import-boundary checks passed. The exact staged snapshot passed production type-check and build; the shared working tree's full type-check remains blocked by unrelated in-progress Internal Auditor files with missing type definitions.
+
 ### Store Manager workspace alignment
 
 - Matched every Store Manager content page to the requester dashboard's shared 24px desktop and 16px mobile page gutters, while keeping the sidebar, top navigation, reports and all other roles unchanged.

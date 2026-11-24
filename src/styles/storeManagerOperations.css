@@ -1,12 +1,7 @@
-#root .app[data-role='store-manager'] .workspace-dashboard {
+#root .app.app-shell[data-role='store-manager'] main.workspace-main > .workspace-dashboard {
   max-width: var(--dashboard-content-max-width);
-  padding: var(--dashboard-page-padding);
-}
-
-@media (max-width: 600px) {
-  #root .app[data-role='store-manager'] .workspace-dashboard {
-    padding: var(--dashboard-mobile-page-padding);
-  }
+  margin-inline: auto;
+  padding: 0 !important;
 }
 
 .store-operations-workspace { max-width: none !important; padding: 0 !important; color: #172033; font-family:Montserrat, Arial, sans-serif; }

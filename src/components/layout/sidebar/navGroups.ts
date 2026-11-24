@@ -103,6 +103,20 @@ export function referenceSidebarMenu({
           title: 'Reports & activity',
           items: pick(pages, ['Reports & Analytics']),
         },
+        {
+          title: 'My requests',
+          items: requests.map((item) => ({
+            ...item,
+            displayLabel:
+              item.label === CREATE_REQUISITION
+                ? 'Create request'
+                : item.label === 'Requests'
+                  ? 'My requests'
+                  : item.label === 'Drafts'
+                    ? 'My drafts'
+                    : item.displayLabel || item.label,
+          })),
+        },
       ].filter((group) => group.items.length),
     };
   }
@@ -248,6 +262,9 @@ export function operationsGroups({
     items.unshift({ label: 'Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard });
   }
   if (storeManager) {
+    const orderedRequestItems = ['Requests', 'Item Categorization', 'Drafts'].flatMap((label) =>
+      roleRequestItems.filter((item) => item.label === label),
+    );
     return [
       {
         title: 'MAIN',
@@ -260,6 +277,21 @@ export function operationsGroups({
       {
         title: 'REPORTS & ACTIVITY',
         items: pick(items, ['Reports & Analytics']),
+      },
+      {
+        title: 'MY REQUESTS',
+        items: [
+          ...create.map((item) => ({ ...item, displayLabel: 'Create request' })),
+          ...orderedRequestItems.map((item) => ({
+            ...item,
+            displayLabel:
+              item.label === 'Requests'
+                ? 'My requests'
+                : item.label === 'Drafts'
+                  ? 'My drafts'
+                  : item.displayLabel || item.label,
+          })),
+        ],
       },
     ];
   }

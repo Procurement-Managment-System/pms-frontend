@@ -280,6 +280,7 @@ export function AdminApp({
             <NonCatalogueRequestForm
               open={nonCatalogueRequestOpen}
               dark={dark}
+              ownerScoped={access.id === 'store-manager'}
               onClose={() => setNonCatalogueRequestOpen(false)}
               onSubmitted={() => {
                 setNonCatalogueRequestOpen(false);
@@ -470,6 +471,7 @@ export function AdminApp({
               dark={dark}
               draftId={Number(window.location.pathname.match(/^\/requisitions\/(\d+)\/edit$/)?.[1]) || undefined}
               startAtReview={new URLSearchParams(window.location.search).get('step') === 'review'}
+              ownerScoped={access.id === 'store-manager'}
               onCancel={closeRequisitionPage}
               onBackToRequests={() => navigate(access.pages.includes('Requests') ? 'Requests' : 'My Drafts')}
               confirmationBackLabel={access.pages.includes('Requests') ? 'Back to requests' : 'Back to drafts'}
@@ -743,6 +745,7 @@ export function AdminApp({
             ) : (
               <DraftsPage
                 onEditDraft={openDraft}
+                canDelete={access.id !== 'store-manager'}
               />
             )
           ) : page === 'Personal settings' ? (

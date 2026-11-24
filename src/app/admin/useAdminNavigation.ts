@@ -248,10 +248,6 @@ export function useAdminNavigation({
   }
 
   function openRequest(id: number) {
-    if (access.id === 'store-manager') {
-      navigate('Goods Received Notes');
-      return;
-    }
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
     url.searchParams.set('requestId', String(id));

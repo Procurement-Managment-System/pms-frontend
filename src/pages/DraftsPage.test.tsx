@@ -57,6 +57,14 @@ it('opens Submit in review mode without sending or deleting the saved draft', as
   expect(screen.getByRole('button', { name: 'Edit draft 1' })).toBeEnabled();
 });
 
+it('keeps Store Manager drafts editable and submittable without an unsupported delete action', async () => {
+  render(<DraftsPage onEditDraft={vi.fn()} canDelete={false} />);
+  await screen.findByText('Draft 1');
+  expect(screen.getByRole('button', { name: 'Edit draft 1' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Submit draft 1' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'Delete draft 1' })).not.toBeInTheDocument();
+});
+
 it('keeps drafts available when delete fails', async () => {
   vi.mocked(requisitionsApi.deleteDraft).mockRejectedValueOnce(new Error('Unable to delete draft'));
   render(<DraftsPage onEditDraft={vi.fn()} />);

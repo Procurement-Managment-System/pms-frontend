@@ -1,61 +1,444 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  LuArrowLeft,
+  LuBuilding2,
+  LuCheck,
+  LuClock3,
+  LuLogIn,
+  LuMail,
+  LuRefreshCcw,
+  LuSend,
+  LuShieldCheck,
+  LuUserRound,
+} from 'react-icons/lu';
 import { ApiError, requestWithoutAuth } from '../api/client.ts';
+import { BrandLogo } from '../components/brand/BrandLogo.tsx';
+import { Button, FormField, Input, buttonClasses } from '../design-system/index.ts';
+import '../styles/supplierOnboarding.css';
 
-const fields = [
-  { name: 'name', label: 'Company name', required: true },
-  { name: 'email', label: 'Email', type: 'email', required: true },
-  { name: 'contact_person', label: 'Contact person', required: true },
-  { name: 'phone', label: 'Phone', type: 'tel', required: true },
+/** Matches SUPPLIER_ONBOARDING_CODE_TTL in pms-backend/suppliers/services.py. */
+const CODE_LIFETIME_SECONDS = 10 * 60;
+/** How long the supplier waits before asking for another code. */
+const RESEND_WAIT_SECONDS = 45;
+
+type DetailField = {
+  name: string;
+  label: string;
+  type?: string;
+  required?: boolean;
+  autoComplete?: string;
+  className?: string;
+};
+
+const companyFields: DetailField[] = [
+  { name: 'name', label: 'Company name', required: true, autoComplete: 'organization' },
   { name: 'registration_number', label: 'Registration number' },
   { name: 'tax_id', label: 'Tax identification number' },
-  { name: 'address', label: 'Address' },
-  { name: 'password', label: 'Password', type: 'password', required: true },
-  { name: 'password_confirm', label: 'Confirm password', type: 'password', required: true },
 ];
+
+const contactFields: DetailField[] = [
+  { name: 'contact_person', label: 'Contact person', required: true, autoComplete: 'name' },
+  { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
+  {
+    name: 'address',
+    label: 'Address',
+    autoComplete: 'street-address',
+    className: 'supplier-field-wide',
+  },
+];
+
+const securityFields: DetailField[] = [
+  {
+    name: 'password',
+    label: 'Password',
+    type: 'password',
+    required: true,
+    autoComplete: 'new-password',
+  },
+  {
+    name: 'password_confirm',
+    label: 'Confirm password',
+    type: 'password',
+    required: true,
+    autoComplete: 'new-password',
+  },
+];
+
+type Step = 'email' | 'details' | 'done';
+
+function linkParam(name: string) {
+  return new URLSearchParams(window.location.search).get(name)?.trim() ?? '';
+}
+
+function clock(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function RegistrationSteps({ step }: { step: Step }) {
+  const emailComplete = step !== 'email';
+  const detailsComplete = step === 'done';
+  return (
+    <ol aria-label="Registration steps" className="supplier-registration-steps">
+      <li aria-current={step === 'email' ? 'step' : undefined} data-complete={emailComplete}>
+        <span>{emailComplete ? <LuCheck aria-hidden="true" /> : '1'}</span>
+        Verify email
+      </li>
+      <li aria-hidden="true" className="supplier-step-line" />
+      <li aria-current={step === 'details' ? 'step' : undefined} data-complete={detailsComplete}>
+        <span>{detailsComplete ? <LuCheck aria-hidden="true" /> : '2'}</span>
+        Company details
+      </li>
+    </ol>
+  );
+}
+
+function FieldGrid({
+  fields,
+  busy,
+  invitedName,
+  fieldErrors,
+}: {
+  fields: DetailField[];
+  busy: boolean;
+  invitedName: string;
+  fieldErrors: Record<string, string[]>;
+}) {
+  return (
+    <div className="supplier-field-grid">
+      {fields.map(({ name, label, type, required, autoComplete, className }) => (
+        <FormField
+          key={name}
+          className={className}
+          label={required ? `${label} ` : label}
+          required={required}
+          disabled={busy}
+          error={fieldErrors[name]?.join(' ')}
+          hint={name === 'password' ? 'Use at least 8 characters.' : undefined}
+        >
+          <Input
+            name={name}
+            type={type ?? 'text'}
+            autoComplete={autoComplete}
+            defaultValue={name === 'name' ? invitedName : undefined}
+          />
+        </FormField>
+      ))}
+    </div>
+  );
+}
 
 export function SupplierOnboarding() {
   const submitting = useRef(false);
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState(() => linkParam('email'));
+  const [invitedName] = useState(() => linkParam('name'));
+  const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
 
-  async function register(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  useEffect(() => {
+    if (step !== 'details') return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [step]);
+
+  const elapsed = codeSentAt === null ? 0 : Math.floor((now - codeSentAt) / 1000);
+  const expiresIn = Math.max(0, CODE_LIFETIME_SECONDS - elapsed);
+  const resendIn = Math.max(0, RESEND_WAIT_SECONDS - elapsed);
+
+  async function run(action: () => Promise<void>) {
     if (submitting.current) return;
-    const body = Object.fromEntries(new FormData(event.currentTarget));
     submitting.current = true;
     setBusy(true);
     setError('');
+    setNotice('');
     setFieldErrors({});
     try {
-      await requestWithoutAuth('/api/suppliers/register/', { method: 'POST', body: JSON.stringify(body) });
-      setSaved(true);
+      await action();
     } catch (reason) {
-      if (reason instanceof ApiError) setFieldErrors(reason.fieldErrors);
-      setError(reason instanceof Error ? reason.message : 'Unable to submit your profile.');
+      if (reason instanceof ApiError) {
+        setFieldErrors(reason.fieldErrors);
+        if (Object.keys(reason.fieldErrors).length === 0) setError(reason.message);
+      } else {
+        setError(reason instanceof Error ? reason.message : 'Something went wrong. Try again.');
+      }
     } finally {
       submitting.current = false;
       setBusy(false);
     }
   }
 
-  return <main className="auth-page dark uniform-page">
-    <section className="card auth-card">
-      <h1>Register as a supplier</h1>
-      {error && <p role="alert" className="api-error">{error}</p>}
-      {saved ? <p role="status">We will review your details. You can take part in requests once you are approved.</p> : (
-        <form onSubmit={register}>
-          {fields.map(({ name, label, type, required }) => <label className="min-w-0" key={name}>
-            {label}
-            <input name={name} type={type ?? 'text'} required={required} disabled={busy}
-              autoComplete={type === 'password' ? 'new-password' : undefined}
-              aria-invalid={Boolean(fieldErrors[name]?.length)} aria-describedby={fieldErrors[name]?.length ? `${name}-error` : undefined} />
-            {fieldErrors[name]?.length ? <small id={`${name}-error`} className="api-error">{fieldErrors[name].join(' ')}</small> : null}
-          </label>)}
-          <button className="primary-button min-h-10" disabled={busy}>{busy ? 'Submitting…' : 'Submit registration'}</button>
-        </form>
-      )}
-    </section>
-  </main>;
+  function sendCode(resend: boolean) {
+    return run(async () => {
+      await requestWithoutAuth('/api/suppliers/register/request-code/', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const sentAt = Date.now();
+      setCodeSentAt(sentAt);
+      setNow(sentAt);
+      setStep('details');
+      if (resend) setNotice('We sent you a new code. Use the latest one.');
+    });
+  }
+
+  function requestCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendCode(false);
+  }
+
+  function verify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = { ...Object.fromEntries(new FormData(event.currentTarget)), email: email.trim() };
+    void run(async () => {
+      await requestWithoutAuth('/api/suppliers/register/verify/', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      setStep('done');
+    });
+  }
+
+  function changeEmail() {
+    setStep('email');
+    setCodeSentAt(null);
+    setError('');
+    setNotice('');
+    setFieldErrors({});
+  }
+
+  return (
+    <main className="supplier-onboarding-page">
+      <header className="supplier-onboarding-header">
+        <a href="/" className="supplier-onboarding-brand" aria-label="GreenHill Procurement home">
+          <BrandLogo decorative />
+          <span>
+            <strong>GreenHill</strong>
+            <small>PROCUREMENT</small>
+          </span>
+        </a>
+        <div className="supplier-sign-in">
+          <span>Already registered?</span>
+          <a href="/" className={buttonClasses({ variant: 'outline' })}>
+            Sign in
+          </a>
+        </div>
+      </header>
+
+      <div className="supplier-onboarding-content">
+        <section
+          className="supplier-onboarding-card"
+          data-step={step}
+          aria-labelledby="supplier-onboarding-title"
+        >
+          <RegistrationSteps step={step} />
+
+          {step === 'done' ? (
+            <div role="status" className="supplier-submission">
+              <span className="supplier-success-icon">
+                <LuCheck aria-hidden="true" />
+              </span>
+              <h1 id="supplier-onboarding-title">Registration submitted</h1>
+              <span className="supplier-pending-badge">Pending review</span>
+              <p>Your supplier profile has been sent to GreenHill Procurement for review.</p>
+
+              <section className="supplier-next-steps" aria-labelledby="supplier-next-title">
+                <h2 id="supplier-next-title">What happens next?</h2>
+                <ul>
+                  <li>
+                    <LuBuilding2 aria-hidden="true" />
+                    <span>Our procurement team reviews your company information.</span>
+                  </li>
+                  <li>
+                    <LuMail aria-hidden="true" />
+                    <span>You’ll receive an email when your account is approved.</span>
+                  </li>
+                  <li>
+                    <LuLogIn aria-hidden="true" />
+                    <span>
+                      After approval, sign in to view procurement opportunities. You can take part
+                      in requests once you are approved.
+                    </span>
+                  </li>
+                </ul>
+              </section>
+
+              <a href="/" className={buttonClasses({ variant: 'primary', fullWidth: true })}>
+                Go to sign in
+              </a>
+              <p className="supplier-support-copy">Questions? Contact procurement support.</p>
+            </div>
+          ) : step === 'email' ? (
+            <>
+              <div className="supplier-onboarding-intro">
+                <h1 id="supplier-onboarding-title">Register as a supplier</h1>
+                <p>Enter your business email to receive a 6-digit verification code.</p>
+              </div>
+              {error && (
+                <p role="alert" className="supplier-form-alert">
+                  {error}
+                </p>
+              )}
+              <form className="supplier-email-form" onSubmit={requestCode}>
+                <FormField label="Business email" error={fieldErrors.email?.join(' ')}>
+                  <Input
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    disabled={busy}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    iconStart={<LuMail aria-hidden="true" />}
+                    placeholder="supplier@company.com"
+                  />
+                </FormField>
+                <Button
+                  type="submit"
+                  fullWidth
+                  loading={busy}
+                  iconStart={<LuSend aria-hidden="true" />}
+                >
+                  {busy ? 'Sending code…' : 'Send verification code'}
+                </Button>
+                <p className="supplier-form-hint">
+                  <LuClock3 aria-hidden="true" />
+                  The code is valid for 10 minutes.
+                </p>
+              </form>
+            </>
+          ) : (
+            <>
+              <div className="supplier-onboarding-intro">
+                <h1 id="supplier-onboarding-title">Complete your company profile</h1>
+                <p>Enter your company, contact and account details.</p>
+              </div>
+              {error && (
+                <p role="alert" className="supplier-form-alert">
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p role="status" className="supplier-form-notice">
+                  {notice}
+                </p>
+              )}
+
+              <form className="supplier-details-form" onSubmit={verify}>
+                <section className="supplier-code-panel" aria-labelledby="supplier-code-title">
+                  <div>
+                    <h2 id="supplier-code-title">Verification code</h2>
+                    <p>
+                      Sent to <strong>{email.trim()}</strong>
+                    </p>
+                  </div>
+                  <FormField label="6-digit code " required error={fieldErrors.code?.join(' ')}>
+                    <Input
+                      name="code"
+                      required
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="\d{6}"
+                      maxLength={6}
+                      disabled={busy}
+                      placeholder="••••••"
+                      className="supplier-code-input"
+                    />
+                  </FormField>
+                  <div className="supplier-code-meta">
+                    <span aria-live="polite">
+                      <LuClock3 aria-hidden="true" />
+                      {expiresIn > 0
+                        ? `Code expires in ${clock(expiresIn)}`
+                        : 'This code has expired.'}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconStart={<LuRefreshCcw aria-hidden="true" />}
+                      onClick={() => void sendCode(true)}
+                      disabled={busy || resendIn > 0}
+                    >
+                      {resendIn > 0 ? `Resend in ${clock(resendIn)}` : 'Resend code'}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={changeEmail} disabled={busy}>
+                      Change email
+                    </Button>
+                  </div>
+                </section>
+
+                <section
+                  className="supplier-form-section"
+                  aria-labelledby="company-information-title"
+                >
+                  <div className="supplier-form-section-heading">
+                    <LuBuilding2 aria-hidden="true" />
+                    <div>
+                      <h2 id="company-information-title">Company information</h2>
+                      <p>Official registration details for your business.</p>
+                    </div>
+                  </div>
+                  <FieldGrid
+                    fields={companyFields}
+                    busy={busy}
+                    invitedName={invitedName}
+                    fieldErrors={fieldErrors}
+                  />
+                </section>
+
+                <section className="supplier-form-section" aria-labelledby="primary-contact-title">
+                  <div className="supplier-form-section-heading">
+                    <LuUserRound aria-hidden="true" />
+                    <div>
+                      <h2 id="primary-contact-title">Primary contact</h2>
+                      <p>Who GreenHill should contact about procurement opportunities.</p>
+                    </div>
+                  </div>
+                  <FieldGrid
+                    fields={contactFields}
+                    busy={busy}
+                    invitedName={invitedName}
+                    fieldErrors={fieldErrors}
+                  />
+                </section>
+
+                <section className="supplier-form-section" aria-labelledby="account-security-title">
+                  <div className="supplier-form-section-heading">
+                    <LuShieldCheck aria-hidden="true" />
+                    <div>
+                      <h2 id="account-security-title">Account security</h2>
+                      <p>Create the password you’ll use after approval.</p>
+                    </div>
+                  </div>
+                  <FieldGrid
+                    fields={securityFields}
+                    busy={busy}
+                    invitedName={invitedName}
+                    fieldErrors={fieldErrors}
+                  />
+                </section>
+
+                <div className="supplier-form-actions">
+                  <Button
+                    variant="outline"
+                    iconStart={<LuArrowLeft aria-hidden="true" />}
+                    onClick={changeEmail}
+                    disabled={busy}
+                  >
+                    Back
+                  </Button>
+                  <Button type="submit" loading={busy} iconStart={<LuSend aria-hidden="true" />}>
+                    {busy ? 'Submitting…' : 'Verify and submit'}
+                  </Button>
+                </div>
+              </form>
+            </>
+          )}
+        </section>
+      </div>
+    </main>
+  );
 }
