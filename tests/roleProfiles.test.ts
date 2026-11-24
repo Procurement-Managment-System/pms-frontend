@@ -38,9 +38,9 @@ test('Finance and CFO have the audit destination, and Budget Holder has no audit
 });
 
 test('internal requester roles can open the shared create-request flow', () => {
-  // Board members only review Board items and Internal Auditors are read-only. The backend
-  // excludes suppliers and Store Managers from requisitions.
-  const excluded = ['supplier', 'store-manager', 'board-member', 'internal-auditor'];
+  // Board members only review Board items, Internal Auditors are read-only, and suppliers use
+  // supplier-specific workflows. Store Managers use the same owner-only request flow as staff.
+  const excluded = ['supplier', 'board-member', 'internal-auditor'];
   for (const profile of Object.values(roleProfiles)) {
     assert.equal(profile.capabilities.includes('createRequisition'), !excluded.includes(profile.id), profile.label);
   }
@@ -106,13 +106,13 @@ test('contract officers resolve to one shared operational workspace with all con
     assert.ok(profile.pages.includes(page), page);
 });
 
-test('Store Manager has a dedicated operational profile without Procurement Officer access', () => {
+test('Store Manager has requester tools without Procurement Officer access', () => {
   const profile = accessProfileForRoles(['Store Manager']);
   assert.ok(profile);
   assert.equal(profile.id, 'store-manager');
   assert.equal(profile.screenStatus, 'ready');
   assert.equal(profile.landingPage, 'Dashboard');
-  assert.equal(profile.capabilities.length, 0);
+  assert.ok(profile.capabilities.includes('createRequisition'));
   for (const page of [
     'Dashboard',
     'Inventory & Stock',
@@ -120,7 +120,10 @@ test('Store Manager has a dedicated operational profile without Procurement Offi
     'Goods Received Notes',
     'Goods Return Notes',
     'Reports & Analytics',
-    'Notifications',
+    'Create Requisition',
+    'Requests',
+    'Item Categorization',
+    'My Drafts',
   ])
     assert.ok(profile.pages.includes(page), `${page} is available to Store Manager`);
   for (const page of [
@@ -161,7 +164,7 @@ test('restrictive backend groups take priority and unknown groups grant no acces
 
 test('workspaces omit destinations whose backend denies every data call', () => {
   assert.ok(!roleProfiles.cfo.pages.includes('Purchase orders'));
-  for (const profile of [roleProfiles.supplier, roleProfiles['store-manager']]) {
+  for (const profile of [roleProfiles.supplier]) {
     assert.ok(!profile.pages.includes('Personal settings'));
     assert.ok(profile.pages.includes('Notifications'));
   }

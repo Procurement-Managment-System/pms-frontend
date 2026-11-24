@@ -43,13 +43,20 @@ test('every operations role has a MAIN group and a REQUESTS group', () => {
   for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && !readOnly.includes(profile.id))) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
-    assert.ok(titles.includes(access.id === 'store-manager' ? 'ORDERS & RECEIVING' : 'REQUESTS'), access.id);
+    assert.ok(titles.includes(access.id === 'store-manager' ? 'MY REQUESTS' : 'REQUESTS'), access.id);
   }
 });
 
 test('the Store Manager sidebar consolidates purchase orders and receiving', () => {
   const titles = groupsFor('store-manager').map(([title]) => title);
-  assert.deepEqual(titles, ['MAIN', 'ORDERS & RECEIVING', 'REPORTS & ACTIVITY']);
+  assert.deepEqual(titles, ['MAIN', 'ORDERS & RECEIVING', 'REPORTS & ACTIVITY', 'MY REQUESTS']);
+  const requests = groupsFor('store-manager').find(([title]) => title === 'MY REQUESTS');
+  assert.deepEqual(requests?.[1], [
+    'Create request',
+    'My requests',
+    'Item Categorization',
+    'My drafts',
+  ]);
   const receiving = groupsFor('store-manager').find(([title]) => title === 'ORDERS & RECEIVING');
   assert.deepEqual(receiving?.[1], ['Purchase Orders', 'Goods Received Notes', 'Goods Return Notes']);
 });
