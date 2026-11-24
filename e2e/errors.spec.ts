@@ -27,6 +27,7 @@ test('System Admin: a broken workspace answer shows a message, and the sidebar k
   await expect(page.locator('aside').first()).toBeVisible();
 
   // Another page from the sidebar still opens.
+  await page.locator('aside').first().getByRole('button', { name: 'Reports & support', exact: true }).click();
   await page.locator('aside').first().getByRole('button', { name: 'Reports', exact: true }).click();
   await expect(page).toHaveURL(/\/reports$/);
 });
@@ -82,6 +83,7 @@ test('Supplier Company Profile: an unexpected profile response shows an error st
 }) => {
   const errors = await open(page, ['Supplier'], { '/api/suppliers/me/': [] });
   const supplierNav = page.locator('aside').first();
+  await supplierNav.getByRole('button', { name: 'Company & orders', exact: true }).click();
   await supplierNav.getByRole('button', { name: 'Company Profile', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'unexpected format' })).toBeVisible();
   await expect(page.locator('aside').first()).toBeVisible();

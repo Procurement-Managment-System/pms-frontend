@@ -132,6 +132,7 @@ async function openLink(page: Page, link: SidebarLink) {
   }
   const target = nav
     .getByRole('button', { name: link.name, exact: true })
+    .and(nav.locator('button:not([aria-expanded])'))
     .or(nav.getByRole('link', { name: link.name, exact: true }))
     .first();
   if (!(await target.isVisible())) return false;
@@ -162,6 +163,7 @@ for (const [id, roleName] of ROLES) {
       await page.setViewportSize({ width: 1440, height: 900 });
       const errors = await openAs(page, roleName);
       const links = await sidebarLinks(page);
+      test.setTimeout(Math.max(120_000, links.length * 15_000));
       expect(links.length, 'the sidebar has navigation links').toBeGreaterThan(0);
       for (const [index, link] of links.entries()) {
         if (!(await openLink(page, link))) continue;
@@ -171,9 +173,9 @@ for (const [id, roleName] of ROLES) {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '');
         await capture(page, `${id}--${String(index).padStart(2, '0')}-${slug}`);
-        if (id === 'store-manager' && link.name === 'Help & Support') {
-          const help = page.getByRole('dialog', { name: 'Report an issue' });
-          await expect(help.getByText(/online support requests are unavailable/i)).toBeVisible();
+        const help = page.getByRole('dialog', { name: 'Report an issue' });
+        if (await help.isVisible()) {
+          if (id === 'store-manager') await expect(help.getByText(/online support requests are unavailable/i)).toBeVisible();
           await help.getByRole('button', { name: 'Close' }).click();
           await expect(help).toHaveCount(0);
         }

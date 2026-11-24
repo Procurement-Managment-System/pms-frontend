@@ -75,12 +75,20 @@ test.describe('department head menu on a phone', () => {
 test.describe('department head My requests link', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   const current = (page: Page) => page.locator('#workspace-sidebar [aria-current="page"]');
+  const clickRequesterLink = async (page: Page, name: string) => {
+    const sidebar = page.locator('#workspace-sidebar');
+    const link = sidebar.getByRole('button', { name, exact: true }).and(sidebar.locator('.nav-item'));
+    if (!(await link.isVisible())) {
+      await sidebar.getByRole('button', { name: 'My requests', exact: true }).and(sidebar.locator('.nav-group-toggle')).click();
+    }
+    await link.click();
+  };
 
   for (const [name, path] of [['create requisition', '/department-head?view=create'], ['approvals', '/department-head/approvals'], ['drafts', '/department-head/drafts']] as const) {
     test(`opens the requester list from ${name}`, async ({ page }) => {
       const errors = await open(page, path, 'light');
       await expect(current(page)).not.toHaveText('My requests');
-      await page.locator('#workspace-sidebar').getByRole('button', { name: 'My requests', exact: true }).and(page.locator('.nav-item')).click();
+      await clickRequesterLink(page, 'My requests');
       await expect(page).toHaveURL(/\/department-head\/my-requests$/);
       await expect(page.getByRole('heading', { name: 'My Requests', level: 1 })).toBeVisible();
       await expect(current(page)).toHaveText('My requests');
@@ -90,7 +98,7 @@ test.describe('department head My requests link', () => {
 
   test('the create requisition form highlights New request', async ({ page }) => {
     await open(page, '/department-head/my-requests', 'light');
-    await page.locator('#workspace-sidebar').getByRole('button', { name: 'New request' }).click();
+    await clickRequesterLink(page, 'New request');
     await expect(current(page)).toHaveText('New request');
   });
 });
