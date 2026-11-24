@@ -100,6 +100,8 @@ import { ProcurementDeliveriesPage } from '../../pages/ProcurementDeliveriesPage
 import { ProcurementContractsPage } from '../../pages/ProcurementContractsPage.tsx';
 import { StoreManagerDashboard } from '../../pages/StoreManagerDashboard.tsx';
 import { StoreManagerModulePage } from '../../pages/StoreManagerModulePage.tsx';
+import { AuditorWorkspace } from '../../pages/auditor/AuditorWorkspace.tsx';
+import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
 
 
@@ -194,6 +196,13 @@ export function AdminApp({
     mainRef.current?.scrollTo({ top: 0 });
   }, [page, selectedRequestId, selectedDeliveryRequisitionId]);
 
+  // Sidebar and page-finder navigation. Announced so a workspace can close an open detail view
+  // even when the destination is the page already shown.
+  const shellNavigate = (destination: string) => {
+    window.dispatchEvent(new CustomEvent(SHELL_NAVIGATE_EVENT, { detail: destination }));
+    navigate(destination);
+  };
+
   const navigationItems = navigationForAccess(access.pages);
   const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
     ...item,
@@ -231,7 +240,7 @@ export function AdminApp({
           page: access.id === 'budget-holder' && page === 'Department approvals' ? 'Approval queue' : page,
           dark,
           sidebar,
-          navigate,
+          navigate: shellNavigate,
           setSidebar,
           toggleTheme,
           items: navigationItems,
@@ -248,7 +257,7 @@ export function AdminApp({
           onCheckoutCart: openNewRequisition,
           onCreateRequest: openNewRequisition,
           data,
-          navigate,
+          navigate: shellNavigate,
           onOpenRequest: openRequest,
           onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
@@ -331,6 +340,8 @@ export function AdminApp({
           {access.id !== 'contract-officer' && !selectedRequestId &&
             // Board pages draw their own headers; only Reports uses this shared one.
             !(access.id === 'board-member' && page !== 'Reports') &&
+            // The Internal Auditor workspace draws its own headers.
+            access.id !== 'internal-auditor' &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
@@ -465,7 +476,9 @@ export function AdminApp({
                 )}
               </div>
             )}
-          {page === 'Create Requisition' ? (
+          {access.id === 'internal-auditor' && AUDITOR_PAGES.includes(page) ? (
+            <AuditorWorkspace page={page} navigate={navigate} notify={notify} />
+          ) : page === 'Create Requisition' ? (
             <CreateRequisitionPage
               key={window.location.pathname + window.location.search}
               dark={dark}

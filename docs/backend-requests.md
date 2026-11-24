@@ -26,6 +26,8 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Supplier | Invoices and payments | WAITING FOR BACKEND | `GET /api/suppliers/me/invoices/` | `IsActiveSupplier`, own records |
 | Supplier | Contracts | WAITING FOR BACKEND | `GET /api/suppliers/me/contracts/` and detail | `IsActiveSupplier`, own records |
 | Supplier | Delivery documents | WAITING FOR BACKEND | `POST /api/suppliers/me/purchase-orders/{id}/delivery-documents/` and download | `IsActiveSupplier`, own orders |
+| Internal Auditor | Auditor role and read-only audit API | WAITING FOR BACKEND | `/api/audit/` overview, records, documents, financial records, compliance reviews, exceptions, findings, form options and reports ([contract](auditor-api-contract.md)) | New `IsInternalAuditor`; read-only for procurement records |
+| Internal Auditor | Audit trail access | WAITING FOR BACKEND | Existing `GET /api/audit-logs/` and detail, all modules; optional `actor_role` field | Add `IsInternalAuditor` |
 | Supplier | Document details and replacement | WAITING FOR BACKEND | `PATCH /api/suppliers/me/documents/{id}/` | `IsSupplier`, own documents |
 
 Outside this job: the System Administrator Users and Permissions screen still calls `frontend/staff/` and `frontend/roles/`, and the administrator Support and activity screen calls `frontend/support-tickets/`. None of these routes exist in the backend.

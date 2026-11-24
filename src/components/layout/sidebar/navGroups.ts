@@ -90,6 +90,22 @@ export function referenceSidebarMenu({
       ].filter((group) => group.items.length),
     };
   }
+  if (role === 'internal-auditor') {
+    return {
+      overview,
+      groups: [
+        {
+          title: 'Records',
+          items: pick(pages, ['Procurement records', 'Financial records', 'Audit trail']),
+        },
+        {
+          title: 'Audit review',
+          items: pick(pages, ['Compliance review', 'Audit exceptions', 'Audit findings']),
+        },
+        { title: 'Reporting', items: pick(pages, ['Audit reports']) },
+      ].filter((group) => group.items.length),
+    };
+  }
   if (role === 'store-manager') {
     return {
       overview,

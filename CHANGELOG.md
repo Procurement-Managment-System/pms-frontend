@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Internal Auditor workspace
+
+- Added the Internal Auditor role (groups `Internal Auditor`, `Auditor`, `Internal Audit`; read-only roles are matched last so an account with an operational role keeps that workspace). The role has no create, review or approve capability, so the shared top bar shows no request shortcut or cart.
+- Built the approved screens with the shared sidebar, top bar, `DashboardFrame`, metric cards, tables, dialogs and form controls: Audit overview, Procurement records with record details (summary, approval history and checks, financial three-way match and payment, supporting documents with preview, compliance, record audit trail), Financial records, Audit trail with field-level changes, Compliance review, Exceptions with a Flag exception dialog, Findings with a Record finding form, and Audit reports. Every page shows "Records are read-only"; the only writes are the auditor's own compliance results, exceptions, findings and reports.
+- An open record is kept in the address (`?record=requisition-1048&tab=approvals`) so Back, refresh and shared links return to it. Sidebar and page-finder clicks now announce `greenhill:shell-navigate` so the workspace returns to the list even when the destination is the current page; other roles are unaffected.
+- Frontend only. The backend has no auditor role or `/api/audit/` routes yet, and `audit-logs/` admits only Procurement. Screens therefore say audit access is not available yet instead of showing sample data. The proposed contract is in `docs/auditor-api-contract.md`, with rows added to `docs/backend-requests.md` and `docs/access-matrix.md`.
+- Validation: type-check, lint (no warnings in the new files), strict import boundaries and the production build passed; all unit and component tests passed, including the new `tests/internalAuditor.test.ts`. The new `e2e/auditor.spec.ts` (11 browser tests with illustrative fixtures that follow the contract) passed in Edge, and the rendered desktop, phone and dark-theme screens were inspected.
+
 ### Compact supplier onboarding forms
 
 - Compacted the approved supplier onboarding flow so the full company-details card fits within a typical 1920×900 laptop viewport without page scrolling. Reduced only the public onboarding header, card, progress, section and action spacing; the email-code workflow and submitted data are unchanged.

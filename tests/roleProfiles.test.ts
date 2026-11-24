@@ -38,8 +38,9 @@ test('Finance and CFO have the audit destination, and Budget Holder has no audit
 });
 
 test('internal requester roles can open the shared create-request flow', () => {
-  // Board members only review Board items. The backend excludes suppliers and Store Managers from requisitions.
-  const excluded = ['supplier', 'store-manager', 'board-member'];
+  // Board members only review Board items and Internal Auditors are read-only. The backend
+  // excludes suppliers and Store Managers from requisitions.
+  const excluded = ['supplier', 'store-manager', 'board-member', 'internal-auditor'];
   for (const profile of Object.values(roleProfiles)) {
     assert.equal(profile.capabilities.includes('createRequisition'), !excluded.includes(profile.id), profile.label);
   }

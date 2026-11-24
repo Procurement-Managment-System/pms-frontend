@@ -37,8 +37,10 @@ function groupsFor(id: string) {
 }
 
 test('every operations role has a MAIN group and a REQUESTS group', () => {
-  // Board members create no requests, so they have no REQUESTS group (see boardMember.test.ts).
-  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && profile.id !== 'board-member')) {
+  // Board members and Internal Auditors create no requests, so they have no REQUESTS group
+  // (see boardMember.test.ts and internalAuditor.test.ts).
+  const readOnly = ['board-member', 'internal-auditor'];
+  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && !readOnly.includes(profile.id))) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
     assert.ok(titles.includes(access.id === 'store-manager' ? 'ORDERS & RECEIVING' : 'REQUESTS'), access.id);
