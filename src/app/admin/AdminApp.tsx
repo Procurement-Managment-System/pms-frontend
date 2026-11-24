@@ -150,10 +150,6 @@ export function AdminApp({
     loading,
     error,
     days,
-    setDays,
-    setWorkspaceId,
-    setRange,
-    setActivityFilters,
     assignRole,
     reload,
   } = useDashboard(access.id === 'system-admin');
@@ -700,11 +696,7 @@ export function AdminApp({
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}
                 data={data}
                 days={days}
-                onPeriodChange={setDays}
-                onRangeChange={setRange}
-                onActivityFiltersChange={setActivityFilters}
                 navigate={navigate}
-                onWorkspaceChange={setWorkspaceId}
               />
             ) : null
           ) : page === 'Coming soon' ? (

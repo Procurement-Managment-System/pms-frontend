@@ -244,3 +244,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The admin greeting follows the requester workspace type scale and heading treatment. */
+#root .app.app-shell .gh-design.admin-dashboard-pilot {
+  --dashboard-heading-size: 29px;
+  --dashboard-body-size: 13px;
+  --dashboard-panel-heading-size: 17px;
+  --dashboard-caption-size: 12px;
+  font-family: Montserrat, Arial, sans-serif;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header {
+  min-height: 77px;
+  align-items: center;
+  gap: 24px;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header > div > p:first-child {
+  margin: 0;
+  color: var(--color-brand-500);
+  font-size: 12px !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header h1 {
+  margin: 8px 0;
+  font-size: 29px !important;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header h1 + p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px !important;
+}

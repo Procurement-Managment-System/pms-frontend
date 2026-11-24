@@ -4,6 +4,18 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Admin workspace greeting and panel order
+
+- Matched the requester dashboard's MY WORKSPACE eyebrow, time-aware greeting, Montserrat type scale and title styling for the admin dashboard. Used the signed-in user's first name.
+- Placed Account overview after User directory and System configuration after Account overview in the admin panel order. Other dashboard roles keep their existing order.
+- Validation not run in this step.
+
+### Admin dashboard filters
+
+- Removed the activity filter panel and its date, workspace, module and status query controls from the admin dashboard. Kept its default 30-day activity view and visible live-data status/retry notice.
+- Kept shared dashboard components imported through the public design-system entry point.
+- Validation not run in this step.
+
 ### CI import-boundary failure
 
 - Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.

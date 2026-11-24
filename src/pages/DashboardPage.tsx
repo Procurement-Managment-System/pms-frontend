@@ -2,45 +2,32 @@ import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetai
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
-import { LuFilter } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
-import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
+import { DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
-import { activityPointDate } from '../utils/activityTimeline.ts';
 import { LuClipboardList, LuLayers, LuUsers, LuTruck } from 'react-icons/lu';
 import { ConfigurationStats } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
-import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
-import type { DashboardActivityFilters } from '../api/admin-dashboard/dashboard.ts';
 import { formatDate } from '../lib/format/index.ts';
-import { SearchableSelect } from '../design-system/ui/index.ts';
 
 export interface DashboardPageProps {
   data: DashboardData;
   days: number;
-  onPeriodChange: (days: number) => void;
-  onRangeChange: (range: { from: string; to: string }) => void;
   navigate: Navigate;
-  onWorkspaceChange: (id: string) => void;
-  onActivityFiltersChange?: (filters: DashboardActivityFilters) => void;
   procurementView?: boolean;
   notice?: ReactNode;
 }
 export function DashboardPage({
   data,
   days,
-  onPeriodChange,
-  onRangeChange,
   navigate,
-  onWorkspaceChange,
-  onActivityFiltersChange,
   procurementView = false,
   notice,
 }: DashboardPageProps) {
@@ -114,173 +101,20 @@ export function DashboardPage({
       }).format(date);
     return { from: iso(from), to: iso(to) };
   });
-  const [from, setFrom] = useState(dates.from);
-  const [to, setTo] = useState(dates.to);
-  const [module, setModule] = useState('All');
-  const [status, setStatus] = useState('All');
-  const [dateFilter, setDateFilter] = useState(false);
-  const [filterError, setFilterError] = useState('');
-  const records = data.activity.records.filter((record) => {
-    const recordDate = Date.parse(record.date);
-    return (
-      (module === 'All' || record.module === module) &&
-      (status === 'All' || record.status === status) &&
-      (!dateFilter ||
-        (!Number.isNaN(recordDate) &&
-          recordDate >= Date.parse(from) &&
-          recordDate <= Date.parse(to) + 86400000 - 1))
-    );
-  });
-  const modules = [
-    ...new Set([
-      ...data.activity.records.map((record) => record.module),
-      ...(module === 'All' ? [] : [module]),
-    ]),
-  ];
-  const statuses = [
-    ...new Set([
-      ...data.activity.records.map((record) => record.status),
-      ...(status === 'All' ? [] : [status]),
-    ]),
-  ];
-  const sourcePoints = data.activity.points;
-  const points = sourcePoints.filter((point) => {
-    if (!dateFilter) return true;
-    const timestamp = activityPointDate(point, to);
-    return timestamp >= Date.parse(from) && timestamp <= Date.parse(to) + 86400000 - 1;
-  });
-  const activity =
-    dateFilter || module !== 'All' || status !== 'All'
-      ? {
-          ...data.activity,
-          points,
-          total: points.reduce((sum, point) => sum + point.value, 0),
-          changePercent: null,
-        }
-      : data.activity;
-  function updateDates(key: 'from' | 'to', value: string) {
-    if (key === 'from') setFrom(value);
-    else setTo(value);
-    setDateFilter(true);
-    const next = { from: key === 'from' ? value : from, to: key === 'to' ? value : to };
-    if (
-      next.from &&
-      next.to &&
-      next.from <= next.to &&
-      Date.parse(next.to) - Date.parse(next.from) <= 365 * 86400000
-    ) {
-      setFilterError('');
-      onRangeChange(next);
-    } else setFilterError('Select a valid date range of at most 366 days.');
-  }
+  const { from, to } = dates;
+  const records = data.activity.records;
+  const points = data.activity.points;
+  const activity = data.activity;
   return (
     <div>
+      {notice && <div className="mb-4">{notice}</div>}
       <DashboardLayout
         title="Administrator dashboard"
         showTitle={procurementView}
         showCalendar={procurementView}
+        tailPanelOrder={procurementView ? undefined : ['users', 'accounts', 'configuration', 'recent']}
         panels={{
-          filters: (
-            <DashboardFilters
-              title="Activity filters"
-              fitWithinCard
-              error={filterError}
-              notice={notice}
-              onReset={() => {
-                setFrom(dates.from);
-                setTo(dates.to);
-                setDateFilter(false);
-                setModule('All');
-                setStatus('All');
-                onActivityFiltersChange?.({});
-                setFilterError('');
-                onPeriodChange(30);
-                onRangeChange(dates);
-              }}
-            >
-              <label>
-                <span>From</span>
-                <input
-                  type="date"
-                  aria-label="From date"
-                  value={from}
-                  max={to}
-                  onChange={(event) => updateDates('from', event.target.value)}
-                />
-              </label>
-              <label>
-                <span>To</span>
-                <input
-                  type="date"
-                  aria-label="To date"
-                  value={to}
-                  min={from}
-                  onChange={(event) => updateDates('to', event.target.value)}
-                />
-              </label>
-              <label>
-                <span>{procurementView ? 'Procurement Unit' : 'Workspace'}</span>
-                <div className="dashboard-select">
-                  <SearchableSelect
-                    aria-label="Filter by workspace"
-                    value={data.currentWorkspaceId}
-                    onChange={(event) => onWorkspaceChange(event.target.value)}
-                  >
-                    {data.workspaces.map((workspace) => (
-                      <option key={workspace.id} value={workspace.id}>
-                        {workspace.name}
-                      </option>
-                    ))}
-                  </SearchableSelect>
-                  <LuFilter size={12} aria-hidden="true" />
-                </div>
-              </label>
-              <label>
-                <span>{procurementView ? 'Procurement Activity' : 'Module'}</span>
-                <div className="dashboard-select">
-                  <SearchableSelect
-                    aria-label="Filter by module"
-                    value={module}
-                    onChange={(event) => {
-                      setModule(event.target.value);
-                      onActivityFiltersChange?.({
-                        module: event.target.value === 'All' ? undefined : event.target.value,
-                        status: status === 'All' ? undefined : status,
-                      });
-                    }}
-                  >
-                    <option>All</option>
-                    {modules.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </SearchableSelect>
-                  <LuFilter size={12} aria-hidden="true" />
-                </div>
-              </label>
-              <label>
-                <span>{procurementView ? 'Request Status' : 'Status'}</span>
-                <div className="dashboard-select">
-                  <SearchableSelect
-                    aria-label="Filter by activity status"
-                    value={status}
-                    onChange={(event) => {
-                      setStatus(event.target.value);
-                      onActivityFiltersChange?.({
-                        module: module === 'All' ? undefined : module,
-                        status: event.target.value === 'All' ? undefined : event.target.value,
-                      });
-                    }}
-                  >
-                    <option>All</option>
-                    {statuses.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </SearchableSelect>
-                  <LuFilter size={12} aria-hidden="true" />
-                </div>
-              </label>
-            </DashboardFilters>
-          ),
+          filters: null,
           statistics: procurementView ? (
             <DashboardStats
               cards={[
@@ -324,7 +158,6 @@ export function DashboardPage({
             <ActivityChart
               activity={activity}
               days={days}
-              onPeriodChange={onPeriodChange}
               from={from}
               to={to}
               title={procurementView ? 'Procurement Activity Trend' : undefined}

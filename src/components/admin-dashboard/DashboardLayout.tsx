@@ -22,12 +22,14 @@ export function DashboardLayout({
   className = '',
   showTitle = true,
   showCalendar = true,
+  tailPanelOrder = ['users', 'recent', 'accounts', 'configuration'],
 }: {
   title: string;
   panels: DashboardPanels;
   className?: string;
   showTitle?: boolean;
   showCalendar?: boolean;
+  tailPanelOrder?: readonly ('users' | 'recent' | 'accounts' | 'configuration')[];
 }) {
   const renderPanel = (slot: keyof DashboardPanels) => (
     <div className={`dashboard-slot dashboard-slot--${slot}`} key={slot}>
@@ -39,7 +41,8 @@ export function DashboardLayout({
       {showTitle && <h1 className="sr-only">{title}</h1>}
       <div className="dashboard-layout">
         <div className="dashboard-primary">
-          {(['filters', 'statistics', 'activity', 'modules'] as const).map(renderPanel)}
+          {panels.filters != null && renderPanel('filters')}
+          {(['statistics', 'activity', 'modules'] as const).map(renderPanel)}
         </div>
         <div className="dashboard-rail">
           {showCalendar && (
@@ -49,7 +52,7 @@ export function DashboardLayout({
           )}
           {renderPanel('overview')}
         </div>
-        {(['users', 'recent', 'accounts', 'configuration'] as const).map(renderPanel)}
+        {tailPanelOrder.map(renderPanel)}
       </div>
     </div>
   );
