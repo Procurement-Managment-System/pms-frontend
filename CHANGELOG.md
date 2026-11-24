@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Store Manager workspace alignment
 
+- Matched every Store Manager content page to the requester dashboard's shared 24px desktop and 16px mobile page gutters, while keeping the sidebar, top navigation, reports and all other roles unchanged.
 - Rebuilt the Store Manager overview around the approved reference hierarchy: four live KPI cards, delivery status, recent receipt activity, inventory health, recent purchase orders and an actions-needed panel. All figures reuse the existing purchase-order, receipt, stock and Sage endpoints; no placeholder totals were introduced.
 - Aligned Inventory & Stock and Goods Received Notes with the shared design system using compact table toolbars, semantic status badges, consistent actions and clearer detail panels. Purchase Orders keeps its existing consolidated receiving workflow, while Goods Return Notes now has a polished, honest empty state until a return workflow exists.
 - Kept Reports & Analytics, the sidebar, the top navigation and every non-Store Manager screen unchanged. Frontend only; no backend routes, models or records changed.
