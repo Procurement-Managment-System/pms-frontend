@@ -21,6 +21,8 @@ The **admin dashboard is the first migration pilot** using `DashboardFrame`. The
 
 Do not create a second button, card, modal, input, sidebar, or typography stylesheet for a feature. Extend the existing public component with a documented prop when the requirement is shared. Domain wrappers may compose these primitives; `DashboardButton` is a compatibility adapter around `Button`.
 
+Shared implementations live inside `src/design-system`: page headings and the page-action context in `layout/`, dashboard panels/metrics/tables in `dashboard/`, and list tables/pagination in `data/`. The public entry point must not re-export an implementation from `src/components`, and design-system code must not import a higher layer. Existing `src/components` paths remain compatibility re-exports so older consumers use the same implementation. Keep imports directed from pages/components toward the design system. Run `npm run check:boundaries` after moving or exporting shared UI, alongside the relevant tests and builds; do not relax the boundary check to accommodate an upward import.
+
 ## Typography and spacing
 
 | Element                     | Standard                         |

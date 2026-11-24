@@ -2,6 +2,15 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-24
+
+### CI import-boundary failure
+
+- Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.
+- Moved the shared page heading/action context, dashboard primitives, data/list tables, pagination and their styling into the design system. Kept compatibility re-exports at the former component paths, preserving one implementation and existing consumers without changing presentation or behavior. Updated public exports and internal imports; the strict boundary check now passes without exemptions or workflow changes.
+- Documented shared-component ownership and the required boundary check. Frontend only; no backend changes and no dependency changes.
+- Validation: strict import-boundary check passed, all 258 logic tests and all 376 component tests (88 files, two local workers) passed, and production/type-check and Storybook builds passed. Formatting and `git diff --check` passed. Existing lint/UI-metrics warnings remain; the UI-metrics enforcement date is still November 25 and no thresholds were relaxed. Backend repository remains clean.
+
 ## 2026-11-23
 
 ### Approved requester details and shared confirmation

@@ -1,6 +1,6 @@
 import { useContext, type ReactNode } from 'react';
-import { OperationalPageAction } from '../../components/layout/OperationalPageActionContext.ts';
-import { PageHeader, type PageHeaderProps } from '../../components/page/PageHeader.tsx';
+import { OperationalPageAction } from './OperationalPageActionContext.ts';
+import { PageHeader, type PageHeaderProps } from './PageHeader.tsx';
 import { cx } from '../../lib/cx.ts';
 
 /** Shared dashboard typography, spacing and single page header. Own no business state. */

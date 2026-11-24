@@ -1,4 +1,2 @@
-import { createContext, type ReactNode } from 'react';
-
-/** Places the role's existing request action beside its page heading. */
-export const OperationalPageAction = createContext<ReactNode>(null);
+/** Compatibility export; shared UI lives in the design system. */
+export { OperationalPageAction } from '../../design-system/layout/OperationalPageActionContext.ts';
