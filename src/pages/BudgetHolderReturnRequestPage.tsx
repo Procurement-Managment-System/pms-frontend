@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
-import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { RequestDecisionDialog } from '../components/approvals/RequestDecisionDialog.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import { requestCode } from '../utils/recordCodes.ts';
@@ -59,7 +59,7 @@ export function BudgetHolderReturnRequestPage({
         <button type="button" className="return-correction-save-button" onClick={onBack}>Back to queue</button>
         {canReturn && <button type="button" className="return-correction-continue-button" onClick={() => setDialogOpen(true)}>Send back for changes</button>}
       </footer>
-      {dialogOpen && canReturn && <FinanceDecisionDialog
+      {dialogOpen && canReturn && <RequestDecisionDialog
         decision="return"
         reasonOptions={{ label: 'Reason', minLength: 10, maxLength: 1000, description: 'Explain what the requester needs to correct. Use at least 10 characters.' }}
         onClose={() => setDialogOpen(false)}

@@ -1,9 +1,9 @@
-import { FinanceDecisionDialog, type FinanceDecision } from '../components/finance/FinanceDecisionDialog.tsx';
+import { RequestDecisionDialog, type RequestDecision } from '../components/approvals/RequestDecisionDialog.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import '../styles/finance-request-review.css';
-import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { downloadCsv } from '../api/reports/tabularExport.ts';
 import { formatDate, formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
@@ -44,7 +44,7 @@ export function FinanceRequestReviewPage() {
   const [selected, setSelected] = useState<RequestRow | null>(null);
   const [detail, setDetail] = useState<RequisitionRecord | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [reasonDialog, setReasonDialog] = useState<FinanceDecision | null>(null);
+  const [reasonDialog, setReasonDialog] = useState<RequestDecision | null>(null);
   const [previewDocument, setPreviewDocument] = useState<NonNullable<RequisitionRecord['attachments']>[number] | null>(null);
   const rows = useMemo(() => records.map(reviewRow), [records]);
 
@@ -89,7 +89,7 @@ export function FinanceRequestReviewPage() {
     finally { setDetailLoading(false); }
   }
 
-  async function decide(action: FinanceDecision, reason: string) {
+  async function decide(action: RequestDecision, reason: string) {
     if (!detail) throw new Error('Select a purchase request first.');
     setBusy(true); setError(''); setNotice('');
     try {
@@ -154,15 +154,15 @@ export function FinanceRequestReviewPage() {
             { key: 'description', header: 'Description', className: 'max-w-56', cell: (row) => row.description },
             { key: 'department', header: 'Department', cell: (row) => row.department },
             { key: 'value', header: 'Value (UGX)', align: 'end', cell: (row) => formatMoney(row.value) },
-            { key: 'budget', header: 'Budget Status', cell: (row) => <FinanceStatusBadge status={row.budget}/> },
-            { key: 'status', header: 'Status', cell: (row) => <FinanceStatusBadge status={row.state}/> },
+            { key: 'budget', header: 'Budget Status', cell: (row) => <WorkflowStatusBadge status={row.budget}/> },
+            { key: 'status', header: 'Status', cell: (row) => <WorkflowStatusBadge status={row.state}/> },
             { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: (row) => row.date },
           ]}
         />
       </div>
     </div>
     {selected && <div className="frr-modal-backdrop" onMouseDown={() => { setSelected(null); setDetail(null); setPreviewDocument(null); }}><aside className="frr-detail frr-detail-modal" role="dialog" aria-modal="true" aria-labelledby="frr-detail-title" onMouseDown={(event) => event.stopPropagation()}>
-        <header><div><h2 id="frr-detail-title">Request Details</h2><FinanceStatusBadge status="In Review">{detailLoading ? 'Loading…' : 'For Review'}</FinanceStatusBadge></div><button type="button" aria-label="Close request details" onClick={() => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
+        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status="In Review">{detailLoading ? 'Loading…' : 'For Review'}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={() => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
         <strong className="frr-selected-id">{selected.id}</strong><p className="frr-selected-description">{detail?.title ?? selected.description}</p>
         {detailLoading ? <p className="frr-detail-loading">Loading request information…</p> : detail && <>
           <dl className="frr-request-facts"><div><dt><LuLandmark/>Department</dt><dd>{detail.department_name || '—'}</dd></div><div><dt><LuUserRound/>Requested by</dt><dd>{detail.requester_name || '—'}</dd></div><div><dt><LuCalendarDays/>Date Submitted</dt><dd>{formatDate(detail.submitted_at)}</dd></div><div><dt><LuCheck/>Finance budget check</dt><dd>{detail.finance_budget_validation ? (detail.finance_budget_validation.is_sufficient ? 'Passed' : 'Insufficient funds') : 'Not checked'}</dd></div><div><dt><LuWallet/>Request Value</dt><dd>{formatMoney(detail.estimated_total ?? selected.value)}</dd></div></dl>
@@ -173,7 +173,7 @@ export function FinanceRequestReviewPage() {
           <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || !detail.can_validate_budget && !detail.can_approve} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => setReasonDialog('reject')}>Reject</button></div>
         </>}
       </aside></div>}
-    {reasonDialog && <FinanceDecisionDialog decision={reasonDialog}
+    {reasonDialog && <RequestDecisionDialog decision={reasonDialog}
       onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
   </DashboardPageLayout>;
 }

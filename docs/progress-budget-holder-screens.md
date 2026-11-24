@@ -1,0 +1,44 @@
+# Budget Holder screens progress
+
+- [x] F0 Baseline checks
+- [x] F1 Route, Finance parity, endpoint, and story audit
+- [x] F2 Share Finance components and verify Finance output
+- [ ] F3 Budget dashboard and alerts
+- [ ] F4 Review queue and request detail
+- [ ] F5 Decision dialogs and segregation of duties
+- [ ] F6 Approval history and scoped purchase orders
+- [ ] F7 Reports and server export
+- [ ] F8 Notifications, justification, and remaining screens
+- [ ] F9 Final checks, access matrix, backend requests, and report
+
+## F0 baseline at `f2f2e44`
+
+| Check | Result |
+| --- | --- |
+| Lint | 0 errors, 163 warnings |
+| TypeScript | All 5 configs passed |
+| Node | 62 passed, 1 failed, 0 skipped |
+| Vitest | 394 passed, 1 failed across 93 files. Focused rerun passed both cases. |
+| Playwright | 178 passed, 15 failed, 24 existing opt-in cases skipped. System Chrome, 2 workers, 25.2 minutes. |
+
+Node detected a mismatch between the Caddy policy hash and the inline script. The Vitest failure occurred before clicking Back, in a test with local requisition mocks that never requests approval history. Playwright reported the collapsed rail icon size in 13 cases and outdated Store Manager route expectations in 2 cases.
+
+Baseline fixes are authorized before the standalone audit commit. F1 audit is committed as `beb91e3`.
+
+## Baseline repair verification
+
+- Recomputed the inline script SHA-256 and changed only the Caddy policy hash. The edge-header test passed. Caddy is unavailable on the execution host.
+- Restored 20 px icons for the collapsed shared sidebar, matching the design system.
+- Updated the two Store Manager browser cases to exercise a restricted Finance route and an available secondary page. The Store Manager profile now permits requester creation and omits notifications.
+- The Budget Holder navigation test passed in the focused run and in the complete two-worker Vitest rerun. Its expected behavior remains correct and the backend history change is outside the mocked test path. Neither the implementation nor the test was changed for this baseline finding.
+- Lint remains at 0 errors and 163 warnings. All five TypeScript configs passed. Node passed 63 of 63. Vitest passed 395 of 395 across 93 files. Playwright passed 193 tests with 24 existing opt-in cases skipped.
+
+Baseline fix commits are `2ed24ad` (Caddy hash), `2b4e019` (collapsed rail), `7ede1a9` (Store Manager route guard), and `891fe81` (Store Manager spacing).
+
+## F2 verification
+
+The existing decision dialog and status badge implementations now live in shared approval and status components. Finance imports remain compatible, and both Finance and Budget Holder callers use the same decision component. Added a Finance badge DOM test for the existing label, tone and class behavior.
+
+- Lint ran with 0 errors and 163 warnings.
+- All five TypeScript configs passed. Node passed 63 of 63. Vitest passed 396 of 396 across 94 files.
+- Playwright passed 193 tests with 24 existing opt-in cases skipped.
