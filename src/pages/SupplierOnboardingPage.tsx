@@ -6,6 +6,7 @@ import {
   LuClock3,
   LuLogIn,
   LuMail,
+  LuMapPin,
   LuRefreshCcw,
   LuSend,
   LuShieldCheck,
@@ -39,12 +40,10 @@ const companyFields: DetailField[] = [
 const contactFields: DetailField[] = [
   { name: 'contact_person', label: 'Contact person', required: true, autoComplete: 'name' },
   { name: 'phone', label: 'Phone', type: 'tel', required: true, autoComplete: 'tel' },
-  {
-    name: 'address',
-    label: 'Address',
-    autoComplete: 'street-address',
-    className: 'supplier-field-wide',
-  },
+];
+
+const addressFields: DetailField[] = [
+  { name: 'address', label: 'Address', autoComplete: 'street-address' },
 ];
 
 const securityFields: DetailField[] = [
@@ -118,6 +117,7 @@ function FieldGrid({
           <Input
             name={name}
             type={type ?? 'text'}
+            size="sm"
             autoComplete={autoComplete}
             defaultValue={name === 'name' ? invitedName : undefined}
           />
@@ -344,6 +344,7 @@ export function SupplierOnboarding() {
                       pattern="\d{6}"
                       maxLength={6}
                       disabled={busy}
+                      size="sm"
                       placeholder="••••••"
                       className="supplier-code-input"
                     />
@@ -370,67 +371,85 @@ export function SupplierOnboarding() {
                   </div>
                 </section>
 
-                <section
-                  className="supplier-form-section"
-                  aria-labelledby="company-information-title"
-                >
-                  <div className="supplier-form-section-heading">
-                    <LuBuilding2 aria-hidden="true" />
-                    <div>
+                <div className="supplier-onboarding-profile-grid">
+                  <section
+                    className="supplier-form-section"
+                    aria-labelledby="company-information-title"
+                  >
+                    <div className="supplier-form-section-heading">
+                      <LuBuilding2 aria-hidden="true" />
                       <h2 id="company-information-title">Company information</h2>
-                      <p>Official registration details for your business.</p>
                     </div>
-                  </div>
-                  <FieldGrid
-                    fields={companyFields}
-                    busy={busy}
-                    invitedName={invitedName}
-                    fieldErrors={fieldErrors}
-                  />
-                </section>
+                    <FieldGrid
+                      fields={companyFields}
+                      busy={busy}
+                      invitedName={invitedName}
+                      fieldErrors={fieldErrors}
+                    />
+                  </section>
 
-                <section className="supplier-form-section" aria-labelledby="primary-contact-title">
-                  <div className="supplier-form-section-heading">
-                    <LuUserRound aria-hidden="true" />
-                    <div>
+                  <section
+                    className="supplier-form-section"
+                    aria-labelledby="primary-contact-title"
+                  >
+                    <div className="supplier-form-section-heading">
+                      <LuUserRound aria-hidden="true" />
                       <h2 id="primary-contact-title">Primary contact</h2>
-                      <p>Who GreenHill should contact about procurement opportunities.</p>
                     </div>
-                  </div>
-                  <FieldGrid
-                    fields={contactFields}
-                    busy={busy}
-                    invitedName={invitedName}
-                    fieldErrors={fieldErrors}
-                  />
-                </section>
+                    <FieldGrid
+                      fields={contactFields}
+                      busy={busy}
+                      invitedName={invitedName}
+                      fieldErrors={fieldErrors}
+                    />
+                  </section>
 
-                <section className="supplier-form-section" aria-labelledby="account-security-title">
-                  <div className="supplier-form-section-heading">
-                    <LuShieldCheck aria-hidden="true" />
-                    <div>
-                      <h2 id="account-security-title">Account security</h2>
-                      <p>Create the password you’ll use after approval.</p>
+                  <section className="supplier-form-section" aria-labelledby="address-title">
+                    <div className="supplier-form-section-heading">
+                      <LuMapPin aria-hidden="true" />
+                      <h2 id="address-title">Address</h2>
                     </div>
-                  </div>
-                  <FieldGrid
-                    fields={securityFields}
-                    busy={busy}
-                    invitedName={invitedName}
-                    fieldErrors={fieldErrors}
-                  />
-                </section>
+                    <FieldGrid
+                      fields={addressFields}
+                      busy={busy}
+                      invitedName={invitedName}
+                      fieldErrors={fieldErrors}
+                    />
+                  </section>
+
+                  <section
+                    className="supplier-form-section supplier-account-section"
+                    aria-labelledby="account-security-title"
+                  >
+                    <div className="supplier-form-section-heading">
+                      <LuShieldCheck aria-hidden="true" />
+                      <h2 id="account-security-title">Account security</h2>
+                    </div>
+                    <FieldGrid
+                      fields={securityFields}
+                      busy={busy}
+                      invitedName={invitedName}
+                      fieldErrors={fieldErrors}
+                    />
+                  </section>
+                </div>
 
                 <div className="supplier-form-actions">
                   <Button
                     variant="outline"
+                    size="sm"
                     iconStart={<LuArrowLeft aria-hidden="true" />}
                     onClick={changeEmail}
                     disabled={busy}
                   >
                     Back
                   </Button>
-                  <Button type="submit" loading={busy} iconStart={<LuSend aria-hidden="true" />}>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    loading={busy}
+                    iconStart={<LuSend aria-hidden="true" />}
+                  >
                     {busy ? 'Submitting…' : 'Verify and submit'}
                   </Button>
                 </div>

@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Compact supplier onboarding forms
+
+- Compacted the approved supplier onboarding flow so the full company-details card fits within a typical 1920×900 laptop viewport without page scrolling. Reduced only the public onboarding header, card, progress, section and action spacing; the email-code workflow and submitted data are unchanged.
+- Reorganised the desktop details form into three concise Company information, Primary contact and Address columns with a full-width two-column Account security row. Narrow screens retain a readable single-column form with no horizontal overflow.
+- Renamed the onboarding profile grid to prevent a global supplier-profile style from overriding its column layout. Frontend only; focused onboarding tests and the production Vite build passed, and rendered desktop/mobile screenshots were inspected.
+
 ### Store Manager requester tools and shared layout polish
 
 - Added a collapsible My requests group to the Store Manager sidebar with Create request, My requests, Item Categorization and My drafts. These destinations reuse the existing requester pages and owner-scoped requisition services; no duplicate screens or backend changes were introduced.
