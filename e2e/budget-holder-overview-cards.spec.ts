@@ -128,5 +128,25 @@ for (const width of widths) {
       await expect(page).toHaveURL(/\/approval-queue/);
       await expect(page.getByRole('dialog', { name: 'Request Details' }).getByText('Microscope servicing').first()).toBeVisible();
     });
+
+    test('my tasks lists pending reviews and unread budget alerts', async ({ page }) => {
+      await openOverview(page, width);
+      const tasks = page.getByRole('list', { name: 'My tasks' });
+      await expect(tasks.getByText('High budget usage')).toBeVisible();
+      await expect(tasks.getByText('Out of budget')).toHaveCount(0);
+      await expectNoSidewaysScroll(page, width);
+      await tasks.getByRole('button', { name: /Review 1 pending request/ }).click();
+      await expect(page).toHaveURL(/\/review-requests\?status=awaiting$/);
+      await page.goBack();
+      await page.getByRole('region', { name: 'My Tasks' }).getByRole('button', { name: /View all/ }).click();
+      await expect(page).toHaveURL(/\/notifications$/);
+    });
+
+    test("my tasks says you're all caught up when nothing is waiting", async ({ page }) => {
+      const { reviewRequests } = await import('./support/budgetHolderOverviewFixture.ts');
+      const done = reviewRequests.filter((item) => !item.can_review);
+      await openOverview(page, width, { ...overviewOverrides, '/api/requisitions/review/': { count: done.length, next: null, previous: null, results: done }, '/api/notifications/': [] });
+      await expect(page.getByText("You're all caught up")).toBeVisible();
+    });
   });
 }

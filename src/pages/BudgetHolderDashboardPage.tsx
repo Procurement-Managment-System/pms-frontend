@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LuClock3, LuCoins, LuWallet } from 'react-icons/lu';
+import { LuChevronRight, LuCircleCheck, LuClock3, LuCoins, LuTriangleAlert, LuWallet } from 'react-icons/lu';
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
 import { getBudgetHolderOverview, type BudgetHolderOverview } from '../api/budgets/budgetHolderOverview.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -72,6 +72,52 @@ const loadAlerts = async (signal: AbortSignal) =>
 const budgetChanged = (path: string) => ['/api/requisitions/', '/api/budget-allocations/', '/api/cost-centers/'].some((prefix) => path.startsWith(prefix));
 const requestsChanged = (path: string) => path.startsWith('/api/requisitions/');
 const alertsChanged = (path: string) => path.startsWith('/api/notifications/');
+
+/** This Budget Holder's real to-dos: requests waiting for them, then unread budget alerts. */
+function MyTasks({ requests, pending, alerts, onReview }: {
+  requests: Source<RequisitionRecord[]>;
+  pending: number;
+  alerts: Source<NotificationRecord[]>;
+  onReview: () => void;
+}) {
+  if (requests.loading || alerts.loading) return <p className="text-xs text-muted" role="status">Loading your tasks…</p>;
+  const unread = alerts.data ?? [];
+  if (!requests.error && !alerts.error && pending === 0 && unread.length === 0) {
+    return (
+      <div className="bh-tasks-empty grid place-items-center gap-2 p-5 text-center">
+        <LuCircleCheck size={28} className="text-success-text" aria-hidden="true" />
+        <strong className="text-sm">You're all caught up</strong>
+        <p className="m-0 text-xs text-muted">No requests are waiting for your review and you have no unread budget alerts.</p>
+      </div>
+    );
+  }
+  return (
+    <ul className="bh-tasks m-0 list-none divide-y divide-line p-0" aria-label="My tasks">
+      {requests.error ? <li className="py-3"><Unavailable what="Your pending requests" onRetry={requests.retry} /></li> : pending > 0 && (
+        <li className="py-3">
+          <button type="button" className="bh-task flex w-full items-center gap-3 text-left" onClick={onReview}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg role-dashboard-icon role-dashboard-icon--amber"><LuClock3 size={18} aria-hidden="true" /></span>
+            <span className="grid min-w-0 flex-1">
+              <strong className="text-sm">Review {pending} pending request{pending === 1 ? '' : 's'}</strong>
+              <small className="text-muted">Waiting for your budget decision</small>
+            </span>
+            <LuChevronRight size={16} className="text-muted" aria-hidden="true" />
+          </button>
+        </li>
+      )}
+      {alerts.error ? <li className="py-3"><Unavailable what="Budget alerts" onRetry={alerts.retry} /></li> : unread.map((alert) => (
+        <li key={alert.id} className="flex gap-3 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg role-dashboard-icon role-dashboard-icon--violet"><LuTriangleAlert size={18} aria-hidden="true" /></span>
+          <span className="grid min-w-0 flex-1">
+            <strong className="text-sm">{alert.title}</strong>
+            <span className="text-xs text-muted">{alert.message}</span>
+            <small className="text-muted">{formatDate(alert.created_at)}</small>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
   return <div className="p-5 text-center text-xs text-muted" role="alert">{what} could not be loaded. <button type="button" className="font-semibold text-accent underline" onClick={onRetry}>Retry</button></div>;
@@ -172,13 +218,8 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
                   ) },
                 ]} />}
           </DashboardPanel>
-          <DashboardPanel title="Budget Alerts" action={<PanelLink onClick={onOpenNotifications} />}>
-            {alerts.loading ? <p className="text-xs text-muted" role="status">Loading budget alerts…</p> :
-              alerts.error ? <Unavailable what="Budget alerts" onRetry={alerts.retry} /> :
-              !alerts.data?.length ? <p className="text-xs text-muted">No unread budget alerts.</p> :
-              <ul className="m-0 list-none divide-y divide-line p-0">
-                {alerts.data.map((alert) => <li key={alert.id} className="py-3"><strong>{alert.title}</strong><p className="my-1 text-sm">{alert.message}</p><small>{formatDate(alert.created_at)}</small></li>)}
-              </ul>}
+          <DashboardPanel title="My Tasks" action={<PanelLink onClick={onOpenNotifications} />}>
+            <MyTasks requests={requests} pending={pending.length} alerts={alerts} onReview={() => onOpenRequests('awaiting')} />
           </DashboardPanel>
         </div>
       </div>

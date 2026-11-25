@@ -208,3 +208,34 @@ it('says when there are no recent requests', async () => {
   render(<BudgetHolderDashboardPage {...props()} />);
   expect(await screen.findByText('No recent requests.')).toBeVisible();
 });
+
+it('turns the pending queue into a task that opens your pending requests', async () => {
+  const handlers = props();
+  render(<BudgetHolderDashboardPage {...handlers} />);
+  const tasks = await screen.findByRole('list', { name: 'My tasks' });
+  await userEvent.click(within(tasks).getByRole('button', { name: /Review 2 pending requests/ }));
+  expect(handlers.onOpenRequests).toHaveBeenCalledWith('awaiting');
+  expect(within(tasks).getByText('Alert 1')).toBeVisible();
+});
+
+it("says you're all caught up when nothing is waiting", async () => {
+  vi.mocked(requisitionsApi.listReview).mockResolvedValue([request(4, 'DELIVERED', false, '2026-11-19T09:00:00Z')]);
+  vi.mocked(notificationsApi.list).mockResolvedValue([alert(2, true)]);
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText("You're all caught up")).toBeVisible();
+});
+
+it('keeps the pending task when budget alerts fail, and retries only the alerts', async () => {
+  vi.mocked(notificationsApi.list).mockRejectedValueOnce(new Error('offline'));
+  render(<BudgetHolderDashboardPage {...props()} />);
+  const tasks = await screen.findByRole('list', { name: 'My tasks' });
+  expect(within(tasks).getByRole('button', { name: /Review 2 pending requests/ })).toBeVisible();
+  await userEvent.click(within(tasks).getByRole('button', { name: 'Retry' }));
+  expect(await within(screen.getByRole('list', { name: 'My tasks' })).findByText('Alert 1')).toBeVisible();
+});
+
+it('shows a loading message for my tasks', () => {
+  vi.mocked(notificationsApi.list).mockReturnValue(new Promise(() => undefined));
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(screen.getByText('Loading your tasks…')).toBeVisible();
+});
