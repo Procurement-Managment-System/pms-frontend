@@ -202,6 +202,61 @@ test('audit reports use the shared reports module', async ({ page }) => {
   await checkScreen(page, errors, '13-audit-reports');
 });
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`audit report selections stay readable in ${theme} mode`, async ({ page }) => {
+    await openAuditor(page, '/audit-reports', theme);
+
+    const selected = page.getByRole('button', { name: /^Finance payments/ });
+    await selected.click();
+    await expect(selected).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Finance payments' })).toBeVisible();
+
+    const colors = await selected.evaluate((card) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d', { willReadFrequently: true })!;
+      const luminance = (color: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data)
+          .slice(0, 3)
+          .map((channel) => {
+            const value = channel / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const cardFill = luminance(getComputedStyle(card).backgroundColor);
+      const sidebar = document.querySelector('.reference-sidebar [aria-current="page"]')!;
+      const sidebarFill = luminance(getComputedStyle(sidebar).backgroundColor);
+      const contrast = (element: Element, fill: number) => {
+        const ink = luminance(getComputedStyle(element).color);
+        return (Math.max(fill, ink) + 0.05) / (Math.min(fill, ink) + 0.05);
+      };
+
+      return {
+        cardFill,
+        sidebarFill,
+        heading: contrast(card.querySelector('strong')!, cardFill),
+        description: contrast(card.querySelector('small')!, cardFill),
+        sidebar: contrast(sidebar, sidebarFill),
+      };
+    });
+
+    for (const fill of [colors.cardFill, colors.sidebarFill]) {
+      if (theme === 'dark') {
+        expect(fill).toBeLessThan(0.15);
+      } else {
+        expect(fill).toBeGreaterThan(0.75);
+      }
+    }
+    for (const ratio of [colors.heading, colors.description, colors.sidebar]) {
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
+
 test('without auditor routes the screens say audit access is not available yet', async ({
   page,
 }) => {

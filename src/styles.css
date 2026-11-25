@@ -2249,26 +2249,26 @@
   outline-offset:2px;
 }
 
-/* Primary button color for selected filters and option tabs in finance and department-head workspaces. */
+/* Selected filters and option tabs use the theme's quiet accent. */
 #root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle),
 #root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
-  border-color:var(--color-brand-500) !important;
-  background:var(--color-brand-500) !important;
-  color:#fff !important;
+  border-color:var(--accent-soft-border) !important;
+  background:var(--accent-soft-bg) !important;
+  color:var(--accent-ink) !important;
 }
 
 /* Procurement PO queue uses an underline to mark the selected view. */
 #root .app.app-shell .procurement-purchase-orders [role="tab"][aria-selected="true"] {
   border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
-  color:#a78bfa !important;
+  color:var(--accent-ink) !important;
 }
 
 /* Sourcing pipeline views also mark the selected tab with an underline only. */
 #root .app.app-shell [role="tablist"][aria-label="Sourcing record views"] [role="tab"][aria-selected="true"] {
   border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
-  color:#a78bfa !important;
+  color:var(--accent-ink) !important;
 }
 
 /* Bid Evaluation keeps its own selected styles: underlined section tabs and
@@ -2276,7 +2276,7 @@
 #root .app.app-shell .bid-evaluation-page [role="tab"][aria-selected="true"] {
   border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
-  color:#a78bfa !important;
+  color:var(--accent-ink) !important;
 }
 #root .app.app-shell .bid-evaluation-page [aria-pressed="true"] {
   border-color:var(--color-brand-500) !important;
@@ -2312,15 +2312,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  border-bottom: 1px solid #dfe3ed;
+  border-bottom: 1px solid var(--line);
   padding-bottom: 0.75rem;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab {
-  border: 1px solid #dfe3ed !important;
+  border: 1px solid var(--line) !important;
   border-radius: 0.5rem;
-  background-color: #f4f5f8 !important;
-  color: #28324a !important;
+  background-color: var(--surface) !important;
+  color: var(--content) !important;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 600;
@@ -2329,14 +2329,14 @@
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:hover {
-  border-color: var(--color-brand-500) !important;
-  background-color: #ece9ff !important;
+  border-color: var(--accent-soft-border) !important;
+  background-color: var(--accent-soft-hover) !important;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab[aria-current='page'] {
-  border-color: var(--color-brand-500) !important;
-  background-color: var(--color-brand-500) !important;
-  color: #fff !important;
+  border-color: var(--accent-indicator) !important;
+  background-color: var(--accent-soft-bg) !important;
+  color: var(--accent-ink) !important;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:focus-visible {
@@ -2373,7 +2373,7 @@
 }
 
 #root .app.app-shell .cfo-approvals-page .cfo-review-action--reject:not(.is-clicked) {
-  color: #b42318;
+  color: var(--color-danger-text);
 }
 
 #root .app.app-shell .cfo-approvals-page .cfo-review-action:hover:not(:disabled) {
@@ -2403,10 +2403,6 @@
   border-color: var(--color-brand-500) !important;
   background: var(--surface) !important;
 }
-.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
-.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
-.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: var(--color-brand-500); }
-.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
 /* The School approvals refresh action follows its active approval tab. */
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
@@ -2436,16 +2432,29 @@
   border-color: #5d3be0 !important;
   background: #5d3be0 !important;
 }
-.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
-.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
-.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: #704cf3; }
-.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
-
-.cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
-.cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }
-.cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: var(--color-brand-500); }
-.cfo-purchase-orders .cfo-po-icon--green { background: #e6f6ec; color: #28784c; }
-
-.cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: var(--color-brand-500); }
-.cfo-verification-reviews .cfo-vr-icon--amber { background: #fff2da; color: #9a6712; }
-.cfo-verification-reviews .cfo-vr-icon--red { background: #fff0f0; color: #c53a48; }
+.cfo-budget-oversight .cfo-budget-icon,
+.cfo-purchase-orders .cfo-po-icon--blue {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+.cfo-purchase-orders .cfo-po-icon:where(:not(.cfo-po-icon--blue, .cfo-po-icon--violet, .cfo-po-icon--green)),
+.cfo-budget-oversight .cfo-budget-icon--amber,
+.cfo-verification-reviews .cfo-vr-icon--amber {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+.cfo-budget-oversight .cfo-budget-icon--green,
+.cfo-purchase-orders .cfo-po-icon--green {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+.cfo-budget-oversight .cfo-budget-icon--violet,
+.cfo-purchase-orders .cfo-po-icon--violet,
+.cfo-verification-reviews .cfo-vr-icon:where(:not(.cfo-vr-icon--amber, .cfo-vr-icon--red)) {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.cfo-verification-reviews .cfo-vr-icon--red {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}

@@ -368,8 +368,8 @@
   height: 20px;
   flex: 0 0 20px;
   place-items: center;
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
   border-radius: 50%;
   font-size: 11px !important;
   font-weight: 700;
@@ -436,7 +436,7 @@
 .requester-bar-track {
   height: 5px;
   margin-top: 7px;
-  background: var(--color-brand-50);
+  background: var(--accent-soft-bg);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -461,8 +461,8 @@
   gap: 10px;
   padding: 7px 9px;
   border-radius: 8px;
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
   font-size: 11px !important;
 }
 #root .app[data-role='general-user'] .requester-categories-panel li span {

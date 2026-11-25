@@ -121,12 +121,12 @@
 #root .app.app-shell.reference-topbar-shell .topbar .header-create-request {
   padding: 0;
   min-height: 40px;
-  border: 1px solid var(--color-brand-100);
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  border: 1px solid var(--accent-soft-border);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
 }
 #root .app.app-shell.reference-topbar-shell .topbar .header-create-request:hover {
-  background: var(--color-brand-100);
+  background: var(--accent-soft-hover);
 }
 #root .app.app-shell.reference-topbar-shell .topbar .header-create-request svg {
   width: 22px;
@@ -144,8 +144,8 @@
   display: none;
 }
 #root .app.reference-topbar-shell .topbar .profile {
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
 }
 #requester-header-search {
   flex: 1;
@@ -418,11 +418,11 @@
   transform: translateY(-50%);
 }
 #root .reference-sidebar .sidebar-collapse-control:hover {
-  color: var(--color-brand-700);
-  background: var(--color-brand-50);
+  color: var(--accent-ink);
+  background: var(--accent-soft-bg);
 }
 #root .reference-sidebar :is(button, summary, a):focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 2px solid var(--accent-indicator);
   outline-offset: 2px;
 }
 #root .reference-sidebar .collapsed-help-icon {
@@ -466,8 +466,8 @@
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item.selected {
-  color: var(--color-brand-700) !important;
-  background: var(--color-brand-50) !important;
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft-bg) !important;
   position: relative;
 }
 #root
@@ -488,7 +488,7 @@
   bottom: 0;
   width: 4px;
   border-radius: 3px;
-  background: var(--color-brand-500);
+  background: var(--accent-indicator);
   content: '';
 }
 #root
@@ -603,11 +603,11 @@
   background: var(--table);
 }
 #root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--color-brand-300) 12%, var(--panel));
-  color: var(--color-brand-200);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
 }
 #root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true']:hover {
-  background: color-mix(in srgb, var(--color-brand-300) 18%, var(--panel));
+  background: var(--accent-soft-hover);
 }
 @media (max-width: 1023px) {
   #root .app.app-shell.reference-topbar-shell .topbar {

@@ -169,12 +169,15 @@ for (const [role, searchLabel] of [
 test('sidebar highlights one whole row while the destination loads', async ({ page }) => {
   await setTheme(page, 'dark');
   await mockApi(page, { roles: ['Store Manager'] });
-  const draftsResponse = Promise.withResolvers<void>();
+  let releaseDraftsResponse!: () => void;
+  const draftsResponse = new Promise<void>((resolve) => {
+    releaseDraftsResponse = resolve;
+  });
   await page.route(
     (url) =>
       url.pathname.endsWith('/api/requisitions/my/') && url.searchParams.get('status') === 'DRAFT',
     async (route) => {
-      await draftsResponse.promise;
+      await draftsResponse;
       await route.fulfill({ json: [] });
     },
   );
@@ -198,7 +201,7 @@ test('sidebar highlights one whole row while the destination loads', async ({ pa
       await expect(child).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     }
   } finally {
-    draftsResponse.resolve();
+    releaseDraftsResponse();
   }
   await expect(page.getByText('No saved drafts yet.')).toBeVisible();
   await expect(current).toHaveCount(1);

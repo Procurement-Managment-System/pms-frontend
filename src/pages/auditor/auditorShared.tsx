@@ -117,7 +117,7 @@ export function AuditTabs<T extends string>({
           {item.label}
           {item.count != null && (
             <span
-              className={`rounded-pill px-2 text-xs ${value === item.value ? 'bg-brand-50 text-brand-700' : 'bg-table text-muted'}`}
+              className={`rounded-pill px-2 text-xs ${value === item.value ? 'bg-accent-soft text-accent-ink' : 'bg-table text-muted'}`}
             >
               {formatCount(item.count)}
             </span>

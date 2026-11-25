@@ -30,7 +30,7 @@ export function EmptyState({
       {icon && (
         <span
           aria-hidden="true"
-          className="grid size-12 place-items-center rounded-pill bg-brand-50 text-xl text-brand-500 dark:bg-brand-900 dark:text-brand-300"
+          className="grid size-12 place-items-center rounded-pill bg-accent-soft text-xl text-accent-ink"
         >
           {icon}
         </span>

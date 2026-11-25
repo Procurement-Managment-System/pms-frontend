@@ -9,7 +9,7 @@
   --operations-positive-tint: #e9f7ee;
   --operations-warning-tint: #fff4dc;
   --operations-danger-tint: #fff0f3;
-  --operations-accent-tint: #eee9fc;
+  --operations-accent-tint: var(--accent-soft-bg);
 }
 #root
   :is(.app.operations-shell.light, .department-head-screen:not(.non-catalogue-dialog).theme-light) {
@@ -39,7 +39,6 @@
   --operations-positive-tint: #253e39;
   --operations-warning-tint: #443c2e;
   --operations-danger-tint: #462e3c;
-  --operations-accent-tint: #393058;
 }
 #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
   --workspace-sidebar-width: 260px;
@@ -61,14 +60,14 @@
   :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
   .nav-item.selected {
   background: var(--operations-accent-tint) !important;
-  color: var(--operations-primary) !important;
+  color: var(--accent-ink) !important;
   box-shadow: none;
 }
 #root
   :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
   .nav-item.selected
   :is(span, svg) {
-  color: var(--operations-primary) !important;
+  color: var(--accent-ink) !important;
   background: transparent !important;
 }
 #root
@@ -109,7 +108,7 @@
   border-radius: 12px;
 }
 #root .operations-shell .role-dashboard-icon--violet {
-  color: var(--operations-primary);
+  color: var(--accent-ink);
   background: var(--operations-accent-tint);
 }
 #root .operations-shell .role-dashboard-icon--green {
@@ -121,12 +120,8 @@
   background: var(--operations-warning-tint);
 }
 #root .operations-shell .role-dashboard-icon--blue {
-  color: #3384b1;
-  background: #e9f4fc;
-}
-#root .operations-shell.dark .role-dashboard-icon--blue {
-  color: #8dccf1;
-  background: #2a3b50;
+  color: var(--color-info-text);
+  background: var(--color-info-bg);
 }
 #root
   :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
@@ -685,7 +680,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 }
 #root .department-head-screen:not(.non-catalogue-dialog) .purchase-nav-item.is-current {
   background: var(--operations-accent-tint) !important;
-  color: var(--operations-primary) !important;
+  color: var(--accent-ink) !important;
 }
 #root
   .department-head-screen:not(.non-catalogue-dialog)
@@ -812,7 +807,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--operations-accent-tint);
-  color: var(--operations-primary);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 #root .operational-account-name {
@@ -1174,7 +1169,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 }
 .contract-view-switch button[aria-pressed='true'] {
   background: var(--operations-accent-tint);
-  color: var(--operations-primary);
+  color: var(--accent-ink);
 }
 .contract-card-grid {
   display: grid;
@@ -1213,7 +1208,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   height: 40px;
   border-radius: 10px;
   background: var(--operations-accent-tint);
-  color: var(--operations-primary);
+  color: var(--accent-ink);
 }
 .contract-portfolio-card > small {
   color: var(--muted);

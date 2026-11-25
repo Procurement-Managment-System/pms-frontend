@@ -20,4 +20,4 @@
 .proc-bar-tooltip small{margin-top:2px;color:var(--muted);font-size:9px}
 .proc-bar:hover .proc-bar-tooltip,.proc-bar:focus-visible .proc-bar-tooltip{display:block}
 .proc-bar-wrap small{position:absolute;bottom:-20px;color:var(--muted);font-size:10px;white-space:nowrap}
-.proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:#efebff;color:#4b398b;font-size:9px}
+.proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:var(--accent-soft-bg);color:var(--accent-ink);font-size:9px}

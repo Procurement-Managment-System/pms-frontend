@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Shared light and dark colors
+
+- Replaced pale fills on selected Audit reports, sidebar links and icon tiles with a theme-aware purple tint. Report headings and descriptions keep their text contrast when selected.
+- Reused the palette in shared tabs and table selections, requester pages, finance and budget approvals, procurement and sourcing, and Store Manager and supplier controls. Finance alerts use the shared status palette for their existing meanings.
+- Documented the accent tokens for future page work.
+- Updated the sidebar loading test to use the project's ES2023 target. The production build, strict import boundaries and 50 focused component tests passed.
+- Verified the Audit reports selection and active sidebar link in both themes in Edge. The audited text met a 4.5:1 contrast ratio. The sourcing and delayed-sidebar checks also passed against the production bundle.
+
 ### Sidebar highlight during navigation
 
 - Apply the current-page highlight immediately to the whole sidebar row. Keep the icon and text on the same background while the destination loads.

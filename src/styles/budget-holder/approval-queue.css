@@ -16,9 +16,9 @@
   transition: background-color 150ms ease;
 }
 .budget-approval-page .approval-queue-utility-button:hover:not(:disabled) {
-  border-color: var(--color-brand-500);
-  background: #f2edff;
-  color: var(--color-brand-600);
+  border-color: var(--accent-indicator);
+  background: var(--accent-soft-hover);
+  color: var(--accent-ink);
 }
 .budget-approval-page [role="tab"][aria-selected="true"] {
   border-color: var(--color-brand-500);
@@ -27,9 +27,9 @@
 }
 .budget-approval-page [role="tab"]:hover:not([aria-selected="true"]),
 .budget-approval-page button:hover:not(:disabled):not([aria-selected="true"]) {
-  border-color: var(--color-brand-500);
-  background: #f2edff;
-  color: var(--color-brand-600);
+  border-color: var(--accent-indicator);
+  background: var(--accent-soft-hover);
+  color: var(--accent-ink);
 }
 .budget-approval-page .budget-holder-decision-button {
   border-color: var(--color-brand-500);
@@ -54,9 +54,9 @@
   color: #fff;
 }
 .review-requests-page summary:hover {
-  border-color: var(--color-brand-500);
-  background: #f2edff;
-  color: var(--color-brand-600);
+  border-color: var(--accent-indicator);
+  background: var(--accent-soft-hover);
+  color: var(--accent-ink);
 }
 .budget-approval-page .approval-queue-utility-button:disabled {
   cursor: not-allowed;
