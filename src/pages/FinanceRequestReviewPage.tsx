@@ -1,3 +1,4 @@
+import { requestStatusGroup, requestStatusLabel, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { BudgetHolderApprovalHistory } from '../components/approvals/BudgetHolderApprovalHistory.tsx';
 import { RequestDecisionDialog, type RequestDecision } from '../components/approvals/RequestDecisionDialog.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -40,6 +41,8 @@ export function RequestReviewPage({
   title = 'Request Review',
   initialDecision,
   onBackToQueue,
+  statusFilter = null,
+  onClearStatusFilter,
 }: {
   budgetHolder?: boolean;
   focusRequestId?: number | null;
@@ -47,6 +50,9 @@ export function RequestReviewPage({
   title?: string;
   initialDecision?: RequestDecision;
   onBackToQueue?: () => void;
+  /** Budget Holder only: show one status group, as opened from the overview. */
+  statusFilter?: RequestStatusGroup | null;
+  onClearStatusFilter?: () => void;
 }) {
   const autoOpened = useRef(false);
   const initialDecisionOpened = useRef(false);
@@ -101,8 +107,9 @@ export function RequestReviewPage({
     const submittedDate = request.record.submitted_at?.slice(0, 10) ?? '';
     const matchesFromDate = !fromDate || (submittedDate !== '' && submittedDate >= fromDate);
     const matchesToDate = !toDate || (submittedDate !== '' && submittedDate <= toDate);
-    return matchesTab && matchesSearch && matchesDepartment && matchesBudget && matchesFromDate && matchesToDate;
-  }), [activeTab, budgetStatus, department, fromDate, rows, search, toDate]);
+    const matchesStatus = !statusFilter || requestStatusGroup(request.record) === statusFilter;
+    return matchesTab && matchesSearch && matchesDepartment && matchesBudget && matchesFromDate && matchesToDate && matchesStatus;
+  }), [activeTab, budgetStatus, department, fromDate, rows, search, statusFilter, toDate]);
   const counts: Record<(typeof tabs)[number], number> = {
     'All Requests': rows.length,
     'In Review': rows.filter((row) => row.state === 'In Review').length,
@@ -252,6 +259,7 @@ export function RequestReviewPage({
           <SearchableSelect value={budgetStatus} onChange={(event) => setBudgetStatus(event.target.value)} aria-label="Filter budget status"><option>All statuses</option><option>Within Budget</option><option>Over Budget</option><option>Pending check</option></SearchableSelect>
           <button className="frr-filter-button" type="button" aria-label="More filters" aria-expanded={showAdvancedFilters} aria-controls="frr-advanced-filters" onClick={() => setShowAdvancedFilters((visible) => !visible)}><LuFilter size={14}/></button>
         </div>
+        {statusFilter && <p className="flex flex-wrap items-center gap-2 text-xs text-muted" role="status">Filtered to: {requestStatusLabel(statusFilter)}.{onClearStatusFilter && <button type="button" className="font-semibold text-accent underline" onClick={onClearStatusFilter}>Show all requests</button>}</p>}
         {showAdvancedFilters && <div className="frr-advanced-filters" id="frr-advanced-filters">
           <label>Submitted from<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
           <label>Submitted to<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>

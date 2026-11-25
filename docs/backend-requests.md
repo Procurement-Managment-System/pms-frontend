@@ -20,6 +20,7 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Department Head | Report export | DONE | `GET /api/reports/{id}/export/` | Internal with report rules |
 | Budget Holder | Approval eligibility explanation | WAITING FOR BACKEND | Include the segregation-of-duties reason in `GET /api/requisitions/review/{id}/` when Budget Holder approval is blocked | Same access as the scoped review detail |
 | Budget Holder | Purchase orders | DONE | `GET /api/budget-holder/purchase-orders/` and `{id}/` | `IsBudgetHolder`, dispatched orders in budget line scope |
+| Budget Holder | Budget alert event | WAITING FOR BACKEND | Send budget usage alerts with event `budget_exhaustion` | Recipient's own notifications |
 | Budget Holder | Report export | DONE | `GET /api/reports/{id}/export/?export_format=csv\|json` | Internal with holder report scope |
 | Finance | Cost-centre budget totals | WAITING FOR BACKEND | `GET /api/finance/cost-centre-budgets/?financial_year={id}` | `CanAccessFinance` |
 | Procurement | Contract visibility | WAITING FOR BACKEND | Read-only Procurement contract list and detail | `CanAccessProcurement` plus contract scope |
@@ -112,6 +113,15 @@ The Stores page shows that goods return notes are unavailable.
 ### Budget Holder report export
 
 - Status: DONE. Budget Holder downloads use `GET /api/reports/{id}/export/`, which renders, scopes and audits the saved snapshot. The server exports only `csv` and `json` (`REPORT_EXPORT_FORMATS`), so the Budget Holder screen offers only those. Excel and PDF stay browser-built for Finance. Adding them to the server export is a backend decision and is not requested here.
+
+### Budget Holder budget alert event
+
+- Status: WAITING FOR BACKEND. The overview works around it.
+- Affected screen: Budget Holder Overview, Budget Alerts and My Tasks, and the event alert panel on Notifications.
+- Search done: `configuration/budget_alerts.py` creates "High budget usage" and "Out of budget" notices with `Notification.objects.create(...)` and no `event`, so they are stored with the default `general`. `NotificationEvent.BUDGET_EXHAUSTION` exists but nothing sends it.
+- Workaround: the overview treats a notification as a budget alert when its `related_type` is `configuration.BudgetItem` or its event is `budget_exhaustion`.
+- Proposed change: pass `event=NotificationEvent.BUDGET_EXHAUSTION` when creating these alerts, so every screen can filter them by event.
+- Expected permission: unchanged, the recipient's own notifications.
 
 ### Budget Holder approval eligibility
 

@@ -70,6 +70,10 @@ import { CfoBudgetOversightPage } from '../../pages/CfoBudgetOversightPage.tsx';
 import { CfoPurchaseOrdersPage } from '../../pages/CfoPurchaseOrdersPage.tsx';
 import { FinanceDashboardPage } from '../../pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from '../../pages/BudgetHolderDashboardPage.tsx';
+import { parseRequestStatusGroup } from '../../lib/budgetHolder/overview.ts';
+
+/** The Budget Holder Request Review status filter from the address (`?status=rejected`). */
+const budgetHolderReviewStatus = () => parseRequestStatusGroup(new URLSearchParams(window.location.search).get('status'));
 import { FinanceAllocatedBudgetPage } from '../../pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
@@ -133,6 +137,8 @@ export function AdminApp({
   }));
   const [staffRevision, setStaffRevision] = useState(0);
   const [financeReportsRefresh, setFinanceReportsRefresh] = useState(0);
+  // Re-renders so Request Review re-reads its `?status=` filter after it is cleared.
+  const [, setReviewFilterRevision] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
   const { dark, toggleTheme } = useThemePreference();
   const [sidebar, setSidebar] = useState(false);
@@ -660,7 +666,8 @@ export function AdminApp({
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
             <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
-            <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} />
+            <RequestReviewPage key={`review-${budgetHolderReviewStatus() ?? 'all'}`} budgetHolder focusRequestId={approvalRequestId} statusFilter={budgetHolderReviewStatus()}
+              onClearStatusFilter={() => { window.history.replaceState(window.history.state, '', window.location.pathname); setReviewFilterRevision((value) => value + 1); }} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
             <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} title="Approvals" />
           ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
@@ -696,12 +703,15 @@ export function AdminApp({
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage
-                onOpenApprovals={() => navigate('Approval queue')}
                 onOpenBudgets={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }}
-                onOpenRequests={() => navigate('Review Requests')}
+                onOpenRequests={(status) => {
+                  navigate('Review Requests');
+                  // The filter lives in the address, so the sidebar link always opens every request.
+                  if (status) window.history.replaceState(window.history.state, '', `${window.location.pathname}?status=${status}`);
+                }}
                 onOpenRequest={openBudgetApprovalRequest}
+                onViewRequest={openRequest}
                 onOpenNotifications={() => navigate('Notifications')}
-                onOpenReports={() => navigate('Reports')}
               />
             ) : access.id === 'procurement-officer' ? (
               <ProcurementOfficerDashboard navigate={navigate} onOpenStage={navigateProcurementStage} />
