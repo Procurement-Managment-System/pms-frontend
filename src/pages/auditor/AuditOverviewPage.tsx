@@ -81,6 +81,7 @@ export function AuditOverviewPage({
   return (
     <AuditorFrame
       title="Audit overview"
+      className="auditor-overview"
       description={
         data?.generated_at
           ? `All schools · All dates · Updated ${formatDateTime(data.generated_at)}`

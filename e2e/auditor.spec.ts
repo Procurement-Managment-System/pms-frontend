@@ -25,6 +25,20 @@ async function openAuditor(page: Page, path: string, theme: 'light' | 'dark' = '
   return errors;
 }
 
+async function checkOverviewCardOutlines(page: Page) {
+  const overview = page.getByRole('region', { name: 'Audit overview', exact: true });
+  const rows = overview.locator(':scope > .auditor-grid');
+  const cards = rows.locator(':scope > .card');
+  await expect(cards).toHaveCount(8);
+  for (const card of await cards.all()) {
+    await expect(card).toHaveCSS('border-top-style', 'solid');
+    await expect(card).toHaveCSS('border-top-width', '1px');
+    await expect(card).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(card).toHaveCSS('padding-inline-start', '20px');
+  }
+  await expect(rows.first()).toHaveCSS('gap', '20px');
+}
+
 async function checkScreen(page: Page, errors: string[], name: string) {
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
@@ -72,6 +86,7 @@ test('overview shows procurement, approvals, attention items, payments and the a
   await expect(page.getByText('Audit plan')).toHaveCount(0);
   // Read-only role: no request creation in the shared top bar.
   await expect(page.getByRole('button', { name: 'Create new request' })).toHaveCount(0);
+  await checkOverviewCardOutlines(page);
   await checkScreen(page, errors, '01-overview');
 });
 
@@ -212,5 +227,6 @@ test('without auditor routes the screens say audit access is not available yet',
 test('overview fits a phone and renders in dark theme', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await openAuditor(page, '/', 'dark');
+  await checkOverviewCardOutlines(page);
   await checkScreen(page, errors, '14-overview-phone-dark');
 });

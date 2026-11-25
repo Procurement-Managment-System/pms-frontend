@@ -51,6 +51,16 @@
 .auditor-grid--wide-left {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
+.auditor-overview > .auditor-grid {
+  align-items: stretch;
+}
+#root .auditor-overview > .auditor-grid > .card {
+  padding: var(--dashboard-panel-padding);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
 .auditor-grid--side {
   grid-template-columns: minmax(0, 1fr) 360px;
 }

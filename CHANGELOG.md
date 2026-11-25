@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Audit overview cards
+
+- Restored visible outlines, shared panel padding, and aligned card edges on the Audit overview. Used the existing grid spacing to separate the panels in light and dark mode.
+- Verified the eight card outlines in Edge on desktop in light mode and on mobile in dark mode. All 14 focused auditor tests and the production build passed.
+
 ### Budget Holder overview cards
 
 - Checked every card on the Budget Holder Overview against the backend (`docs/budget-holder-overview-cards.md`). Request Status now adds up, real budget alerts appear, and Pending approvals and Budget remaining open the right pages. Each data source loads, fails and retries on its own.
