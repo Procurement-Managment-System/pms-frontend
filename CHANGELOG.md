@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Shared sidebar dropdown typography
+
+- Set links inside sidebar dropdowns to 13px across roles, with group titles at 12px. The change uses the shared navigation type scale and preserves the existing rows and icons.
+- Validation: verified the rendered sizes in Edge as Store Manager, General User and Department Head. Ten sidebar tests and the production bundle build passed.
+
 ### Dark-mode navigation controls
 
 - Unified the top-bar page finder and requester search backgrounds, with a softer purple keyboard-focus ring and readable clear icons.

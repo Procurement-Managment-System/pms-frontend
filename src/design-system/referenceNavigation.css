@@ -294,6 +294,8 @@
   transform: rotate(180deg);
 }
 .reference-nav-items {
+  /* The global sidebar typography inherits this size for links in an expanded group. */
+  --font-navigation: 13px;
   padding: 0 0 4px 8px;
 }
 .reference-nav-items[hidden] {
@@ -305,13 +307,6 @@
   .nav-item {
   min-height: 38px;
   padding: 8px 12px;
-}
-#root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
-  .reference-nav-items
-  .nav-item
-  span {
-  font-size: 13px !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))

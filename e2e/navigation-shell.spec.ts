@@ -90,6 +90,28 @@ for (const role of ['General User', 'Department Head']) {
   });
 }
 
+for (const [role, theme] of [
+  ['Store Manager', 'dark'],
+  ['General User', 'light'],
+  ['Department Head', 'light'],
+] as const) {
+  test(`${role}: sidebar group links are slightly larger than the titles`, async ({ page }) => {
+    await setTheme(page, theme);
+    await mockApi(page, { roles: [role] });
+    await page.goto('/');
+
+    const group = page.locator('#workspace-sidebar .reference-nav-section').first();
+    const toggle = group.locator('.nav-group-toggle');
+    await expect(toggle.locator('span')).toHaveCSS('font-size', '12px');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const link = group.locator('.nav-item').first();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveCSS('font-size', '13px');
+    await expect(link.locator(':scope > span')).toHaveCSS('font-size', '13px');
+  });
+}
+
 for (const [role, searchLabel] of [
   ['Store Manager', 'Find a page'],
   ['General User', 'Search requests'],
