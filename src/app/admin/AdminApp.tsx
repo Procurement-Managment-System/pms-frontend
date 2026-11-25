@@ -700,7 +700,7 @@ export function AdminApp({
                 onOpenBudgets={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }}
                 onOpenRequests={() => navigate('Review Requests')}
                 onOpenRequest={openBudgetApprovalRequest}
-                onCreateRequest={() => navigate('Create Requisition')}
+                onOpenNotifications={() => navigate('Notifications')}
                 onOpenReports={() => navigate('Reports')}
               />
             ) : access.id === 'procurement-officer' ? (

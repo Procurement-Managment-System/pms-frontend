@@ -3,7 +3,7 @@
 - [x] F0 Baseline checks
 - [x] F1 Route, Finance parity, endpoint, and story audit
 - [x] F2 Share Finance components and verify Finance output
-- [ ] F3 Budget dashboard and alerts
+- [x] F3 Budget dashboard and alerts
 - [ ] F4 Review queue and request detail
 - [ ] F5 Decision dialogs and segregation of duties
 - [ ] F6 Approval history and scoped purchase orders
@@ -42,3 +42,7 @@ The existing decision dialog and status badge implementations now live in shared
 - Lint ran with 0 errors and 163 warnings.
 - All five TypeScript configs passed. Node passed 63 of 63. Vitest passed 396 of 396 across 94 files.
 - Playwright passed 193 tests with 24 existing opt-in cases skipped.
+
+## F3 verification
+
+The dashboard uses scoped server totals and recipient budget alerts with the Finance dashboard layout, charts and table. All five TypeScript configs, 63 Node tests and 396 Vitest tests passed. Playwright passed 196 cases, including the dashboard at 360, 768 and 1280 px, with the same 24 opt-in cases skipped.
