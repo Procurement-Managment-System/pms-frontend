@@ -4,7 +4,7 @@
 - [x] F1 Route, Finance parity, endpoint, and story audit
 - [x] F2 Share Finance components and verify Finance output
 - [x] F3 Budget dashboard and alerts
-- [ ] F4 Review queue and request detail
+- [x] F4 Review queue and request detail
 - [ ] F5 Decision dialogs and segregation of duties
 - [ ] F6 Approval history and scoped purchase orders
 - [ ] F7 Reports and server export
@@ -46,3 +46,7 @@ The existing decision dialog and status badge implementations now live in shared
 ## F3 verification
 
 The dashboard uses scoped server totals and recipient budget alerts with the Finance dashboard layout, charts and table. All five TypeScript configs, 63 Node tests and 396 Vitest tests passed. Playwright passed 196 cases, including the dashboard at 360, 768 and 1280 px, with the same 24 opt-in cases skipped.
+
+## F4 verification
+
+The Budget Holder queue and detail now use the Finance review layout, with the scoped list and review detail endpoints. The detail shows budget line, available balance, commitments, utilisation, justification, and scoped attachment previews. All three new browser cases passed at 360, 768 and 1280 px after correcting the test locator to use the table's named region. Lint passed with 162 warnings and 0 errors. All five TypeScript configurations, 63 Node tests, 396 Vitest tests and 199 browser tests passed. The existing 24 opt-in browser cases were skipped.

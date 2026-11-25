@@ -73,7 +73,7 @@ import { BudgetHolderDashboardPage } from '../../pages/BudgetHolderDashboardPage
 import { FinanceAllocatedBudgetPage } from '../../pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
-import { FinanceRequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
+import { FinanceRequestReviewPage, RequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
 import { FinanceFinancialCodingPage } from '../../pages/FinanceFinancialCodingPage.tsx';
 import { BudgetApprovalPage } from '../../pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx';
@@ -660,13 +660,13 @@ export function AdminApp({
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
             <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
-            <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} hideTitle onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} title="Approvals" />
           ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
-            <BudgetApprovalPage onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage budgetHolder title="Incoming requests" />
           ) : access.id === 'budget-holder' && page === 'Review request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} openFirstPending />
           ) : access.id === 'budget-holder' && page === 'Approve request' ? (
             <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="approve" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
           ) : access.id === 'budget-holder' && page === 'Return request' ? (
