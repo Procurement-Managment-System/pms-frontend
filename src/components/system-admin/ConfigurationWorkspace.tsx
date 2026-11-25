@@ -752,43 +752,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      <div className="sa-scope">
-        <label>
-          <LuBuilding2 />
-          Procurement scope
-          <SearchableSelect
-            value={scope}
-            onChange={(e) => {
-              setScope(e.target.value);
-              setSelectedDepartment('');
-              setSelectedCentre('');
-              if (e.target.value !== 'All schools') setSelected(e.target.value);
-            }}
-          >
-            {['All schools', ...schools.map((school) => school.id)].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </SearchableSelect>
-        </label>
-        <SearchableSelect
-          aria-label="Financial year"
-          value={data.financial_year?.id || ''}
-          onChange={(event) =>
-            setFinancialYear(event.target.value ? Number(event.target.value) : undefined)
-          }
-        >
-          <option value="">No current financial year</option>
-          {records['Financial years'].map((year) => (
-            <option key={year.id} value={year.id.split(':')[1]}>
-              {year.name}
-            </option>
-          ))}
-        </SearchableSelect>
-        <small>
-          <i />
-          Procurement rules · All changes are recorded
-        </small>
-      </div>
       {area === 'access' && <UserOrganisationAssignments />}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs
@@ -3221,10 +3184,15 @@ function DocumentTemplates({
             Purchase order
             <SearchableSelect
               required
+              disabled={!sources.length}
               value={order}
               onChange={(event) => setOrder(event.target.value)}
             >
-              <option value="">Select a saved purchase order</option>
+              <option value="">
+                {sources.length
+                  ? 'Select a saved purchase order'
+                  : 'No saved purchase orders available'}
+              </option>
               {sources.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -3287,10 +3255,9 @@ function ProcurementSteps({
     data: { records },
   } = useConfiguration();
   const step =
-    procurementSteps.find((step) => step.groups.some((group) => group.tab === selectedTab)) ||
+    procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
     procurementSteps[0];
-  const group = step.groups.find((group) => group.tab === selectedTab) || step.groups[0];
-  const [expanded, setExpanded] = useState<string[]>([step.id]);
+  const group = step.groups.find((candidate) => candidate.tab === selectedTab) || step.groups[0];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All statuses');
   const rows = (records[group.tab] || []).filter(
@@ -3299,83 +3266,51 @@ function ProcurementSteps({
       (status === 'All statuses' || row.status === status) &&
       `${row.name} ${row.code || ''} ${row.value}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const countFor = (tab: string) =>
+    (records[tab] || []).filter(
+      (row) => scope === 'All schools' || row.scope === scope || row.scope === 'All schools',
+    ).length;
+  const selectGroup = (tab: string) => {
+    onSelect(tab);
+    setQuery('');
+    setStatus('All statuses');
+  };
   return (
-    <div className="sa-org-grid sa-procurement-steps">
-      <Surface title="Purchase steps" note="Choose a step, then the rules under it.">
-        <nav className="sa-tree sa-step-list" aria-label="Purchase steps">
-          {procurementSteps.map((item, index) => {
-            const StepIcon = {
-              request: LuFileText,
-              approval: LuShield,
-              sourcing: LuSearch,
-              contracts: LuGitBranch,
-              orders: LuTruck,
-            }[item.id];
-            return (
-              <Fragment key={item.id}>
-                <button
-                  aria-label={`${index + 1}. ${item.name}`}
-                  aria-current={step.id === item.id ? 'step' : undefined}
-                  aria-expanded={expanded.includes(item.id)}
-                  onClick={() => {
-                    setExpanded((current) =>
-                      current.includes(item.id)
-                        ? current.filter((id) => id !== item.id)
-                        : [...current, item.id],
-                    );
-                    if (!expanded.includes(item.id)) {
-                      onSelect(item.groups[0].tab);
-                      setQuery('');
-                      setStatus('All statuses');
-                    }
-                  }}
-                >
-                  <i className="sa-step-icon" aria-hidden="true">
-                    <StepIcon />
-                  </i>
-                  <div className="sa-step-title">
-                    <small>Step {String(index + 1).padStart(2, '0')}</small>
-                    <strong>{item.name}</strong>
-                  </div>
-                  {expanded.includes(item.id) ? (
-                    <LuChevronDown aria-hidden="true" />
-                  ) : (
-                    <LuChevronRight aria-hidden="true" />
-                  )}
-                </button>
-                {expanded.includes(item.id) && (
-                  <div className="sa-step-children">
-                    {item.groups.map((child) => (
-                      <button
-                        key={child.tab}
-                        aria-label={child.name}
-                        aria-pressed={group.tab === child.tab}
-                        onClick={() => {
-                          onSelect(child.tab);
-                          setQuery('');
-                          setStatus('All statuses');
-                        }}
-                      >
-                        <strong>{child.name}</strong>
-                        <small>
-                          {
-                            (records[child.tab] || []).filter(
-                              (row) =>
-                                scope === 'All schools' ||
-                                row.scope === scope ||
-                                row.scope === 'All schools',
-                            ).length
-                          }
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Fragment>
-            );
-          })}
-        </nav>
-      </Surface>
+    <div className="sa-workspace sa-procurement-steps">
+      <nav className="sa-purchase-stepper" aria-label="Purchase steps">
+        {procurementSteps.map((item, index) => (
+          <Fragment key={item.id}>
+            <button
+              type="button"
+              className="sa-purchase-step"
+              aria-label={`Step ${index + 1}: ${item.name}`}
+              aria-current={step.id === item.id ? 'step' : undefined}
+              onClick={() => selectGroup(item.groups[0].tab)}
+            >
+              <span className="sa-purchase-step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>{item.name}</span>
+            </button>
+            {index < procurementSteps.length - 1 && (
+              <span className="sa-purchase-step-connector" aria-hidden="true" />
+            )}
+          </Fragment>
+        ))}
+      </nav>
+      <nav className="sa-purchase-step-tabs" aria-label={`${step.name} rules`}>
+        {step.groups.map((child) => (
+          <button
+            type="button"
+            key={child.tab}
+            aria-pressed={group.tab === child.tab}
+            onClick={() => selectGroup(child.tab)}
+          >
+            <span>{child.name}</span>
+            <small>{countFor(child.tab)}</small>
+          </button>
+        ))}
+      </nav>
       <div className="sa-rail">
         <Surface
           title={group.name}
@@ -3432,6 +3367,7 @@ function ProcurementSteps({
     </div>
   );
 }
+
 function EmergencyDeadlineControl() {
   const [id, setId] = useState('');
   const [days, setDays] = useState('');

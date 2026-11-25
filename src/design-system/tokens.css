@@ -119,6 +119,7 @@
   --gh-light-muted: #616b82;
   --gh-light-subtle: #667085;
   --gh-light-border: #dce1ec;
+  --gh-light-control: #f4f5fc;
 
   /* Chart series colours, shared by every dashboard chart (Phase 5). Pass them to recharts as
      var(--chart-…) so they stay in one place. */
@@ -137,6 +138,7 @@
   --gh-dark-secondary: #aab2c5;
   --gh-dark-muted: #7f8aa3;
   --gh-dark-border: #3a4058;
+  --gh-dark-control: var(--gh-dark-sidebar);
 
   /* Quiet accent surfaces for selection, hover and icon tiles. Primary actions keep brand-500. */
   --accent-soft-bg: var(--color-brand-50);

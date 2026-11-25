@@ -51,6 +51,100 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Rewrote `docs/auditor-api-contract.md` for the trimmed scope, marking Overview, Audit trail and Reports as live and listing what the backend still needs. Updated the auditor rows in `docs/backend-requests.md` and `docs/access-matrix.md`.
 - Validation: type-check, lint on the changed files and strict import boundaries passed. All 275 unit tests passed, including a new test that reads the backend overview response. All 10 auditor browser tests passed in Edge with fixtures that match the live overview and reports responses. The overview, record checks and reports screens were inspected.
 
+### Saved purchase order selector
+
+- Disabled the purchase order selector when no saved orders exist and changed its placeholder to explain the empty state, preventing the browser-native empty option popup.
+- Validation not run in this step.
+
+### Report history column alignment
+
+- Centered report row values and action icons beneath their matching column headings.
+- Validation not run in this step.
+
+### Shared search and refresh controls
+
+- Matched module search fields to the bordered white frame and soft inner fill in the reference.
+- Standardized System Admin refresh actions with the neutral bordered button from Archive & retention.
+- Validation not run in this step.
+
+### Report history action icons
+
+- Replaced View, Download, Edit filters and Rerun text in report history rows with accessible eye, download, pencil and refresh icon buttons.
+- Kept action labels available to assistive technology and on hover.
+- Validation not run in this step.
+
+### System Admin module typography
+
+- Matched System Admin module text to the General User Montserrat scale: 13px body and labels, 12px captions, 17px panel headings, and 29px page headings.
+- Kept metric values visually distinct.
+- Validation not run in this step.
+
+### System Admin dashboard cleanup
+
+- Removed System configuration and Configuration review status while restoring Recent activity on the System Admin dashboard.
+- Evenly spaced User directory, Recent activity and Account overview; procurement dashboard panels remain unchanged.
+- Kept the three cards on one row in the shared 12-column dashboard frame, stacking them only on narrow screens.
+- Validation not run in this step.
+
+### System Admin control fills
+
+- Set enabled selects to white and read-only or disabled form controls to grey throughout System Admin modules, with theme-appropriate grey in dark mode.
+- Styled configuration read-only values to match the inactive field treatment.
+- Validation not run in this step.
+
+### Search menus across System Admin modules
+
+- Enabled the reference search menu on every active System Admin dropdown, including short option lists, while retaining the existing threshold for other roles.
+- Validation not run in this step.
+
+### System Admin table header fill
+
+- Applied the shared theme table grey to all table header cells across System Admin modules.
+- Centered header titles within their columns and standardized horizontal padding for consistent spacing.
+- Validation not run in this step.
+
+### Consistent dropdown surfaces
+
+- Standardized single-select dropdown backgrounds across all roles and pages using a shared light control token; dark mode retains its dark control surface.
+- Left text inputs and multi-select list boxes unchanged.
+- Validation not run in this step.
+
+### System Admin white page backgrounds
+
+- Changed the shared light-theme page surface to white for every System Admin route, leaving other roles and the separate navigation treatment unchanged.
+- Validation not run in this step.
+
+### Report panels and requester catalogue cards
+
+- Added tokenized outlines and subtle card shadows to System activity, Recent activity, the report builder and report history panels.
+- Separated the general requester's category navigation and catalogue browser into individual bordered panels, keeping the Department Head presentation unchanged.
+- Preserved report and catalogue data, filters, item actions and navigation.
+- Validation not run in this step.
+
+### Report overview cleanup
+
+- Removed the Report capabilities card and its timestamp from Reports; kept the refresh action in the page heading.
+- Expanded the remaining System activity and Recent activity panels to a balanced two-column layout.
+- Validation not run in this step.
+
+### Uniform report filters and refresh action
+
+- Matched report inputs and dropdowns to white panel surfaces so the tinted table header color is reserved for table headers.
+- Changed the page action label to “Refresh” and styled it as an outlined button with dark text and a purple icon.
+- Validation not run in this step.
+
+### Report dropdown appearance
+
+- Flattened Report type, Date range, Scope and Format into single white, bordered controls matching Activity action; removed the inset boxes and decorative icons.
+- Kept searchable option menus and existing filter behavior.
+- Validation not run in this step.
+
+### Searchable report filters
+
+- Enabled the reference searchable dropdown on every report-page select, including report type, date range, scope, format, status and activity action, across the standard and budget-holder screens.
+- Preserved current filter values, options, permissions and report-generation behavior.
+- Validation not run in this step.
+
 ## 2026-11-24
 
 ### Budget Holder screen groundwork
@@ -111,12 +205,49 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Rebuilt the purchase-order list with table-level search and status filtering, shared semantic status badges and outline row actions. Order details now separate supplier/order information from item-level delivery progress and related goods receipts. Receive goods opens the existing receipt-draft form from the order heading, with the same API validation and save behavior plus a clear Cancel action.
 - Used the approved design tokens and shared components for purple actions, status colours, panels, controls and spacing. Goods Received Notes, Goods Return Notes, Reports, Notifications, Inventory and the Store Manager dashboard were not redesigned; approval-only concept images were generated for those screens.
 - Frontend only: no backend routes, database models or records changed. Validation: focused navigation/profile/sidebar/address checks passed (34 checks), the new purchase-order interaction check passed, production type-check passed and three browser journeys passed for list, delivery details and the unsaved receiving dialog. Browser data was simulated and all Stores writes were blocked.
+
 ### CI import-boundary failure
 
 - Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.
 - Moved the shared page heading/action context, dashboard primitives, data/list tables, pagination and their styling into the design system. Kept compatibility re-exports at the former component paths, preserving one implementation and existing consumers without changing presentation or behavior. Updated public exports and internal imports; the strict boundary check now passes without exemptions or workflow changes.
 - Documented shared-component ownership and the required boundary check. Frontend only; no backend changes and no dependency changes.
 - Validation: strict import-boundary check passed, all 258 logic tests and all 376 component tests (88 files, two local workers) passed, and production/type-check and Storybook builds passed. Formatting and `git diff --check` passed. Existing lint/UI-metrics warnings remain; the UI-metrics enforcement date is still November 25 and no thresholds were relaxed. Backend repository remains clean.
+
+### Reports heading icon
+
+- Removed the chart icon beside “Reports & analytics” while leaving the report page behavior and layout intact.
+
+### System configuration scope strip
+
+- Removed the procurement scope, financial-year selector and procurement-rules status strip from the system configuration workspace.
+
+### Reports heading and filter controls
+
+- Removed the shared system-admin Reports heading so the page begins with its report content.
+- Styled Report type and Scope as inset dropdowns inside the same tinted control as Date range.
+
+### Change control and Reports headers
+
+- Hid the procurement scope and financial-year strip while Change control is selected.
+- Removed the generic workspace subtitle from the system-admin Reports heading.
+
+### Admin typography and Purchase rules stepper
+
+- Applied the requester-aligned Montserrat type scale across the system-admin workspace.
+- Moved the five Purchase rules stages into a horizontal, keyboard-accessible stepper at the top of the rules content. Kept the current child rule tabs, counts, searches, status filter, rule table, route simulator and template actions.
+- Validation not run in this step.
+
+### Admin workspace greeting and panel order
+
+- Matched the requester dashboard's MY WORKSPACE eyebrow, time-aware greeting, Montserrat type scale and title styling for the admin dashboard. Used the signed-in user's first name.
+- Placed Account overview after User directory and System configuration after Account overview in the admin panel order. Other dashboard roles keep their existing order.
+- Validation not run in this step.
+
+### Admin dashboard filters
+
+- Removed the activity filter panel and its date, workspace, module and status query controls from the admin dashboard. Kept its default 30-day activity view and visible live-data status/retry notice.
+- Kept shared dashboard components imported through the public design-system entry point.
+- Validation not run in this step.
 
 ## 2026-11-23
 

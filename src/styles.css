@@ -382,8 +382,44 @@
   .reports-page .report-link {
     @apply inline-flex items-center gap-1 py-1 text-xs font-semibold text-brand-300 hover:underline disabled:cursor-not-allowed disabled:opacity-50;
   }
+  .reports-page .report-refresh-link {
+    display: inline-flex;
+    min-height: var(--control-height-md);
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--panel);
+    color: var(--content);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .reports-page .report-refresh-link:hover:not(:disabled) {
+    border-color: var(--color-brand-200);
+    background: var(--surface);
+    text-decoration: none;
+  }
+  .reports-page .report-refresh-link svg {
+    color: var(--color-brand-500);
+  }
+  .reports-page .report-refresh-link:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  .reports-page .report-refresh-link:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
   .reports-page .report-builder {
     @apply p-5 lg:p-6;
+  }
+  .reports-page:not(.budget-holder-reports-page) .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+    box-shadow: var(--shadow-card);
   }
   .reports-page .report-label {
     @apply flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-muted;
@@ -392,12 +428,21 @@
   .reports-page .report-input {
     @apply flex min-h-10 w-full items-center gap-2 rounded-md border border-line bg-table px-3 text-[12px] font-normal text-content;
   }
+  .reports-page .report-input {
+    @apply bg-panel;
+  }
   .reports-page .report-label select {
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
     background-image: none;
   }
+
+  .reports-page .report-label select.report-input {
+    @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[12px] font-normal text-content;
+    appearance: auto;
+    background-image: none;
+  }
   .reports-page .report-input select {
-    @apply appearance-none;
+    @apply min-h-9 min-w-0 flex-1 appearance-none rounded-md border border-line bg-panel px-3;
     background-image: none;
   }
   .reports-page .report-input:has(input[type='date']) {
@@ -430,6 +475,142 @@
   }
   .reports-page .report-icon-button {
     @apply size-9 p-0;
+  }
+
+  .budget-holder-reports-page {
+    @apply min-w-0 rounded-xl bg-[#f2f4fb] p-4 text-[#203468];
+  }
+  .budget-report-heading {
+    @apply flex flex-wrap items-start justify-between gap-4;
+  }
+  .budget-report-heading h2 {
+    @apply m-0 text-xl font-bold text-[#172c55];
+  }
+  .budget-report-heading p {
+    @apply mt-1 text-xs text-[#687b9d];
+  }
+  .budget-report-clock {
+    @apply flex flex-col items-end text-[11px] text-[#687b9d];
+  }
+  .budget-report-clock button {
+    @apply inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[#203468] hover:underline disabled:opacity-50;
+  }
+  .budget-holder-reports-page .budget-report-builder,
+  .budget-holder-reports-page .budget-report-history {
+    @apply rounded-xl border border-[#e5e9f2] bg-white p-4 shadow-sm;
+  }
+  .budget-report-section-heading {
+    @apply mb-3 flex flex-wrap items-center justify-between gap-3;
+  }
+  .budget-report-section-heading h2 {
+    @apply m-0 text-sm font-bold text-[#172c55];
+  }
+  .budget-report-section-heading p {
+    @apply m-0 text-[11px] text-[#7483a0];
+  }
+  .budget-holder-reports-page .budget-report-section-heading .report-link {
+    @apply text-[#5448ec];
+  }
+  .budget-report-form {
+    @apply grid items-end gap-3;
+    grid-template-columns: minmax(150px, 1.2fr) minmax(150px, 1.1fr) minmax(140px, 1fr) auto;
+  }
+  .budget-holder-reports-page .budget-report-form .report-label {
+    @apply gap-1.5 text-[11px] text-[#24375e];
+  }
+  .budget-report-generate {
+    @apply h-9 rounded-lg bg-[#6254ee] px-4 text-xs font-semibold text-white hover:bg-[#5546df];
+  }
+  .budget-report-advanced {
+    @apply mt-3 text-[11px] text-[#5448ec];
+  }
+  .budget-report-advanced summary {
+    @apply w-fit cursor-pointer font-semibold hover:underline;
+  }
+  .budget-report-advanced-fields {
+    @apply mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+  }
+  .budget-report-description {
+    @apply mt-3 rounded-lg border border-[#d5e5fb] bg-[#eff6ff] px-3 py-2.5 text-[11px] leading-5 text-[#28517f];
+  }
+  .budget-holder-reports-page .budget-report-history .report-table {
+    @apply min-w-[850px] text-[11px];
+  }
+  .budget-holder-reports-page .budget-report-history .report-table th {
+    @apply bg-[#eef0f8] text-[10px] text-[#4e5c7b];
+  }
+  .budget-holder-reports-page .budget-report-history .report-table td {
+    @apply px-2.5 py-2 text-[#24375e];
+  }
+  .budget-holder-reports-page .budget-report-history .report-table td strong {
+    @apply text-[11px] text-[#172c55];
+  }
+  .budget-holder-reports-page .budget-report-history .report-table td small {
+    @apply text-[10px] text-[#7483a0];
+  }
+  .budget-report-ready {
+    @apply font-bold lowercase text-[#0c8a58];
+  }
+  .budget-report-row-actions {
+    @apply flex min-w-[245px] flex-wrap items-center gap-x-3 gap-y-1;
+  }
+  .budget-report-row-actions button {
+    @apply inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[10px] font-semibold text-[#5448ec] hover:underline disabled:opacity-50;
+  }
+  .budget-holder-reports-page .budget-report-row-actions button.report-row-action,
+  .reports-page .report-link.report-row-action {
+    @apply h-8 w-8 justify-center rounded-md p-0 text-brand-500 hover:bg-brand-50 hover:no-underline;
+  }
+  .budget-report-pagination {
+    @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#687b9d];
+  }
+  .budget-report-pagination > div {
+    @apply flex items-center gap-2;
+  }
+  .budget-report-pagination button {
+    @apply border-0 bg-transparent px-1 text-sm text-[#5448ec] disabled:opacity-40;
+  }
+  .budget-report-message {
+    @apply rounded-lg border px-3 py-2 text-xs;
+  }
+  .budget-report-message.is-success {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-800;
+  }
+  .budget-report-message.is-error {
+    @apply border-rose-200 bg-rose-50 text-rose-800;
+  }
+  .dark .budget-holder-reports-page {
+    @apply bg-slate-900 text-slate-100;
+  }
+  .dark .budget-holder-reports-page .budget-report-builder,
+  .dark .budget-holder-reports-page .budget-report-history {
+    @apply border-slate-700 bg-slate-800;
+  }
+  .dark .budget-holder-reports-page .budget-report-section-heading h2,
+  .dark .budget-holder-reports-page .budget-report-heading h2,
+  .dark .budget-holder-reports-page .budget-report-form .report-label {
+    @apply text-slate-100;
+  }
+  .dark .budget-holder-reports-page .budget-report-description {
+    @apply border-slate-700 bg-slate-900 text-slate-200;
+  }
+  .dark .budget-holder-reports-page .budget-report-history .report-table th {
+    @apply bg-slate-700 text-slate-200;
+  }
+  .dark .budget-holder-reports-page .budget-report-history .report-table td,
+  .dark .budget-holder-reports-page .budget-report-history .report-table td strong,
+  .dark .budget-holder-reports-page .budget-report-history .report-table td small {
+    @apply text-slate-200;
+  }
+  @media (max-width: 760px) {
+    .budget-report-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .budget-report-generate { grid-column: 1 / -1; }
+  }
+  @media (max-width: 520px) {
+    .budget-holder-reports-page { @apply p-3; }
+    .budget-report-form { grid-template-columns: 1fr; }
+    .budget-report-generate { grid-column: auto; }
+    .budget-report-pagination { @apply items-start flex-col; }
   }
   .user-row {
     @apply flex min-h-[29px] min-w-0 items-center gap-2 border-0 py-0.5;
@@ -2432,6 +2613,7 @@
   border-color: #5d3be0 !important;
   background: #5d3be0 !important;
 }
+
 .cfo-budget-oversight .cfo-budget-icon,
 .cfo-purchase-orders .cfo-po-icon--blue {
   background: var(--color-info-bg);
@@ -2457,4 +2639,120 @@
 .cfo-verification-reviews .cfo-vr-icon--red {
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
+/* Shared module search field: white frame with a softly filled input surface. */
+#root .app.app-shell .module-search-frame {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) {
+  position: static;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) svg {
+  width: 18px;
+  height: 18px;
+}
+#root .app.app-shell .module-search-frame > input {
+  grid-column: 2;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  outline: 0;
+  background: var(--gh-light-control);
+  color: var(--content);
+  font-size: var(--font-body) !important;
+}
+#root .app.app-shell .module-search-frame > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+#root .app.app-shell .module-search-frame > :is(button, span:last-child:not(:first-child)) {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#root .app.app-shell .module-search-frame > button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame:focus-within {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 2px rgb(112 76 243 / 16%);
+}
+#root .app.app-shell.dark .module-search-frame > input,
+#root .app.app-shell.theme-dark .module-search-frame > input {
+  background: var(--gh-dark-control);
+}
+#root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Refresh actions use the neutral bordered treatment from Archive & retention. */
+#root .app.app-shell main .refresh-action-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--content);
+  font-size: var(--font-body) !important;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+#root .app.app-shell main .refresh-action-button:hover:not(:disabled) {
+  background: var(--surface);
+}
+#root .app.app-shell main .refresh-action-button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+#root .app.app-shell main .refresh-action-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+#root .app.app-shell main .refresh-action-button svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+/* Keep report history values centered beneath their corresponding headings. */
+#root .app.app-shell main .report-history .report-table tbody td {
+  text-align: center;
+  vertical-align: middle;
+}
+#root .app.app-shell main .report-history .report-table tbody td:last-child > div {
+  justify-content: center;
 }

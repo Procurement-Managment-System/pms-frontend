@@ -164,7 +164,7 @@ export function CatalogueBrowser({
           )}
         </header>
         <div className="catalogue-browser-toolbar">
-          <label className="catalogue-browser-search">
+          <label className="catalogue-browser-search module-search-frame">
             <LuSearch size={17} aria-hidden="true" />
             <input
               type="search"

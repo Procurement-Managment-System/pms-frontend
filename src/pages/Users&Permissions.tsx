@@ -17,7 +17,6 @@ import {
   LuKeyRound as KeyRound,
   LuEllipsis as MoreHorizontal,
   LuPlus as Plus,
-  LuSearch as Search,
   LuShieldCheck as ShieldCheck,
   LuUsers as Users,
   LuX as X,
@@ -26,7 +25,7 @@ import UserFormDialog from '../components/users/UserFormDialog.tsx';
 import { UserOrganisationAssignments } from '../components/users/UserOrganisationAssignments.tsx';
 import type { UserFormData } from '../types/user.ts';
 import type { CampusApiRecord } from '../api/organisations/campuses.ts';
-import { Dialog, Input, Select } from '../design-system/ui/index.ts';
+import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 type AccessStatus = 'Active' | 'Pending' | 'Suspended';
 
 interface PMSUser {
@@ -380,16 +379,15 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
           {/* Search and filters */}
           <div className="rounded-xl border border-line bg-panel p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_190px_170px]">
-              <label className="relative block">
-                <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <Input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    resetPage();
-                  }}
-                  placeholder="Search staff name or email..." className="w-full" />
-              </label>
+              <SearchInput
+                value={search}
+                onValueChange={(value) => {
+                  setSearch(value);
+                  resetPage();
+                }}
+                placeholder="Search staff name or email..."
+                aria-label="Search staff name or email"
+              />
 
               <label className="relative block">
                 <Select

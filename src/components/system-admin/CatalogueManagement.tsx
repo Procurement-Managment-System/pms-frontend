@@ -353,7 +353,7 @@ export function CatalogueManagement({
           </div>
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm disabled:opacity-50"
+            className="refresh-action-button"
             disabled={busy || loading}
             onClick={() => setRevision((value) => value + 1)}
           >
@@ -639,7 +639,7 @@ export function CatalogueManagement({
         </div>
         <button
           type="button"
-          className="rounded-lg border border-line px-3 py-2"
+          className="refresh-action-button"
           disabled={loading || busy}
           onClick={() => setRevision((value) => value + 1)}
         >

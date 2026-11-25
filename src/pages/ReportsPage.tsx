@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { budgetSubmissionsApi } from '../api/budgets/submissions.ts';
 import {
   LuActivity,
-  LuArrowDownToLine,
   LuArrowLeft,
   LuArrowRight,
-  LuCalendarDays,
-  LuChartNoAxesCombined,
-  LuChevronDown,
+  LuDownload,
+  LuEye,
   LuFileChartColumn,
+  LuPencil,
   LuRefreshCw,
   LuX,
 } from 'react-icons/lu';
@@ -56,10 +55,10 @@ function reportDateRange(filters: Record<string, string>) {
 }
 
 export function ReportsPage({ audience, budgetHolder = false }: { audience?: ReportType['audience']; budgetHolder?: boolean } = {}) {
+  const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
   const formatSelectRef = useRef<HTMLSelectElement>(null);
-  const [renderedAt] = useState(() => new Date());
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -239,17 +238,113 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
     await generate(filters);
   }
 
+
+  if (budgetHolder) {
+    const budgetDate = new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone,
+    }).format(new Date());
+
+    return (
+      <div className="reports-page budget-holder-reports-page space-y-4">
+        <div className="budget-report-heading">
+          <div>
+            <h2>Reports</h2>
+            <p>Generate and export budget and approval reports for your departments.</p>
+          </div>
+          <div className="budget-report-clock">
+            <span>{budgetDate} EAT</span>
+            <button type="button" className="refresh-action-button" onClick={() => { setError(''); setReportGenerated(''); setRefreshVersion((version) => version + 1); }} disabled={loading}>
+              <LuRefreshCw size={12} /> Refresh
+            </button>
+          </div>
+        </div>
+
+        {error && <div className="budget-report-message is-error" role="alert">{error}</div>}
+        {reportGenerated && <div className="budget-report-message is-success" role="status">{reportGenerated}</div>}
+
+        <section className="card budget-report-builder">
+          <div className="budget-report-section-heading">
+            <h2>Generate a report</h2>
+            <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={13} /></button>
+          </div>
+          <div className="budget-report-form">
+            <label className="report-label">Report type
+              <SearchableSelect searchThreshold={0} className="report-input" aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+                {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
+                {types.map((item) => <option key={item.report_type} value={item.report_type}>{budgetHolderReportLabel(item.report_type)}</option>)}
+              </SearchableSelect>
+            </label>
+            {assignedDepartments.length > 0 && <label className="report-label">Department
+              <SearchableSelect searchThreshold={0} className="report-input" aria-label="Report department" value={scopeIds.department} onChange={(event) => setScopeIds((current) => ({ ...current, department: event.target.value }))}>
+                {assignedDepartments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+              </SearchableSelect>
+            </label>}
+            <label className="report-label">Format
+              <SearchableSelect searchThreshold={0} className="report-input" aria-label="Report format" value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
+                <option value="csv">Excel-compatible CSV</option>
+                <option value="pdf">PDF document</option>
+              </SearchableSelect>
+            </label>
+            <button type="button" className="primary-button budget-report-generate" onClick={() => void generate()} disabled={busy || !selectedType || (selected?.filters.includes('department') && !scopeIds.department)}>
+              {busy ? 'Generating…' : 'Generate report'}
+            </button>
+          </div>
+          <details className="budget-report-advanced" open={showBudgetAdvanced} onToggle={(event) => setShowBudgetAdvanced(event.currentTarget.open)}>
+            <summary>Edit filters</summary>
+            <div className="budget-report-advanced-fields">
+              {selected?.filters.includes('date_from') && <label className="report-label">From<input className="report-input" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>}
+              {selected?.filters.includes('date_to') && <label className="report-label">To<input className="report-input" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>}
+              {selected?.filters.includes('status') && <label className="report-label">Status<SearchableSelect searchThreshold={0} className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All statuses</option>{['DRAFT', 'RETURNED_FOR_REVISION', 'SUBMITTED', 'APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</SearchableSelect></label>}
+            </div>
+          </details>
+          <p className="budget-report-description">{selected?.description ?? 'Choose a report type to see its description.'}{assignedDepartments.length > 0 ? ` For departments assigned to you${scopeIds.department ? `, including ${assignedDepartments.find((department) => String(department.id) === scopeIds.department)?.name ?? ''}` : ''}.` : ''}</p>
+        </section>
+
+        <section className="card budget-report-history report-history">
+          <div className="budget-report-section-heading"><h2>Report history</h2><p>Newest reports appear first.</p></div>
+          <div className="overflow-x-auto">
+            <table className="report-table"><thead><tr><th>Report</th><th>Date range</th><th>Generated</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>{history.map((item) => <tr key={item.id}>
+                <td><strong>{budgetHolderReportLabel(item.report_type)}</strong><small>RPT-{String(item.id).padStart(3, '0')} · {item.record_count.toLocaleString()} records</small></td>
+                <td>{reportDateRange(item.filters)}</td>
+                <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System'}</small></td>
+                <td><span className="budget-report-ready">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
+                <td><div className="budget-report-row-actions"><button type="button" className="report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Download report" title="Download report" disabled={busy} onClick={() => void download(item.id)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void rerunReport(item)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
+              </tr>)}
+              {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports have been generated yet.'}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="budget-report-pagination">
+            <span>Showing {historyCount ? (page - 1) * historyPageSize + 1 : 0}–{Math.min(page * historyPageSize, historyCount)} of {historyCount} · Generated report snapshots are saved in the system.</span>
+            <div><button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>‹</button><span>{page} / {pageCount}</span><button type="button" aria-label="Next page" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>›</button></div>
+          </div>
+        </section>
+
+        {modal && <div className="report-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}>
+          <section className="report-modal" role="dialog" aria-modal="true" aria-label={modal === 'details' ? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}>
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-4"><div><h2 className="text-lg">{modal === 'details' ? report?.title ?? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}</h2><p className="mt-1">{modal === 'details' && report ? `${report.record_count.toLocaleString()} records · ${reportDateRange(report.filters)}` : 'Saved configurations are not available yet.'}</p></div><button type="button" className="report-icon-button" aria-label="Close dialog" onClick={() => setModal(null)}><LuX size={18} /></button></div>
+            {modal === 'details' && report && <>
+              <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format === 'csv' ? 'CSV' : 'PDF'}</button></div>
+              {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
+              <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{reportResults.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!reportResults.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
+            </>}
+          </section>
+        </div>}
+      </div>
+    );
+  }
+
   return (
     <div className={`reports-page ${financeLayout ? 'space-y-3' : 'space-y-5'}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         {!financeLayout && <>
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold"><LuChartNoAxesCombined aria-hidden="true" /> Reports &amp; analytics</h2>
+          <h2 className="text-xl font-bold">Reports &amp; analytics</h2>
           <p className="mt-1">Generate reports, review system activity and monitor report history.</p>
         </div>
         <div className="text-right text-xs text-muted">
-          <div>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(renderedAt)} EAT</div>
-          <button type="button" className="report-link mt-1" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={13} /> Refresh overview</button>
+          <button type="button" className="refresh-action-button" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} aria-hidden="true" /> Refresh</button>
         </div>
         </>}
       </div>
@@ -263,20 +358,21 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
-            <SearchableSelect aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
+            <SearchableSelect searchThreshold={0} className="report-input" ref={reportTypeSelectRef} aria-label="Report type" value={selectedType} disabled={!types.length} onChange={(event) => setSelectedType(event.target.value)}>
               {!types.length && <option value="">{loading ? 'Loading report types…' : 'No report types available'}</option>}
               {types.map((item) => <option key={item.report_type} value={item.report_type}>{budgetHolder ? budgetHolderReportLabel(item.report_type) : item.name}</option>)}
             </SearchableSelect>
           </label>
           {audience !== 'finance' && <label className="report-label">Date range
-            <span className="report-input flex cursor-pointer items-center gap-2" onClick={(event) => { if (event.target !== dateRangeSelectRef.current) dateRangeSelectRef.current?.showPicker(); }}><LuCalendarDays size={16} /><SearchableSelect ref={dateRangeSelectRef} value={range} onChange={(event) => chooseRange(event.target.value)}>
+            <SearchableSelect searchThreshold={0} className="report-input" ref={dateRangeSelectRef} aria-label="Date range" value={range} onChange={(event) => chooseRange(event.target.value)}>
               <option value="all">All available dates</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="custom">Custom dates</option>
-            </SearchableSelect><LuChevronDown size={14} /></span>
+            </SearchableSelect>
           </label>}
           {audience !== 'finance' && <label className="report-label">Scope
-            {budgetHolder ? <span className="report-input"><SearchableSelect aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect></span> : <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== scopeSelectRef.current) scopeSelectRef.current?.showPicker(); }}><SearchableSelect ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect></span>}
+            {budgetHolder ? <SearchableSelect searchThreshold={0} className="report-input" ref={scopeSelectRef} aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect> : <SearchableSelect searchThreshold={0} className="report-input" ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect>}
           </label>}
           <label className="report-label">Format
+
             <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><SearchableSelect ref={formatSelectRef} aria-label="Report format" value={formatValue} onChange={(event) => setFormat(event.target.value as ExportFormat)}>{budgetHolder ? serverFormats.map((value) => <option key={value} value={value}>{serverFormatLabels[value]}</option>) : <><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></>}</SearchableSelect><LuChevronDown size={14} /></span>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType || (audience === 'finance' && selected?.audience !== 'finance') || (budgetHolder && !!selected?.filters.includes('department') && !scopeIds.department)}>{busy ? 'Generating…' : 'Generate report'}</button></div>
@@ -291,12 +387,13 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>}
         {selectedType === 'system_activity' && <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="report-label">Activity module (optional)<input className="report-input" value={activityModule} onChange={(event) => setActivityModule(event.target.value)} placeholder="For example, suppliers" /></label>
-          <label className="report-label">Activity action (optional)<SearchableSelect className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((value) => <option value={value} key={value}>{value}</option>)}</SearchableSelect></label>
+          <label className="report-label">Activity action (optional)<SearchableSelect searchThreshold={0} className="report-input" value={activityAction} onChange={(event) => setActivityAction(event.target.value)}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'login', 'logout', 'configure', 'other'].map((value) => <option value={value} key={value}>{value}</option>)}</SearchableSelect></label>
         </div>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p className={audience === 'finance' ? 'w-full rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800' : undefined} role={audience === 'finance' ? 'status' : undefined}>{selected?.description ?? (audience === 'finance' ? 'Finance reports are not available yet.' : 'Choose a report type to see its description.')}{audience !== 'finance' ? ' Times shown in EAT.' : ''}</p>
         </div>
       </section>
+
 
       {!financeLayout && <div className="grid gap-4 xl:grid-cols-[2fr_.9fr_.9fr]">
         <section className="card min-w-0">
@@ -320,16 +417,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </section>
 
         <section className="card">
-          <h2 className="text-base">Report capabilities</h2>
-          <div className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-3 text-muted"><span>Saved reports</span><strong className="text-content">{historyCount.toLocaleString()}</strong></div>
-            <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">PDF, Excel</strong></div>
-            <div className="flex justify-between gap-3 text-muted"><span>Snapshot limit</span><strong className="text-content">10,000 rows</strong></div>
-          </div>
-          <p className="mt-4 border-t border-line pt-3">Reports are generated from saved system records. Large reports can be narrowed by date.</p>
-        </section>
-
-        <section className="card">
           <div className="flex items-center justify-between gap-2"><h2 className="text-base">Recent activity</h2><button type="button" className="report-link" onClick={() => setModal('activity')}>View recent <LuArrowRight size={13} /></button></div>
           <div className="mt-3 space-y-3">
             {(overview?.recent_activity ?? []).slice(0, 3).map((item) => <div key={item.id} className="border-b border-line pb-2 last:border-0"><strong className="block text-xs capitalize">{item.details || `${item.action} · ${item.module}`}</strong><span className="text-[10px] text-muted">{item.actor} · {new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.created_at))} · {item.module}</span></div>)}
@@ -338,7 +425,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </section>
       </div>}
 
-      <section className="card overflow-hidden">
+      <section className="card report-history overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg">Report history</h2>
           <p className="text-xs text-muted">Newest reports appear first.</p>
@@ -350,7 +437,8 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
               <td>{reportDateRange(item.filters)}</td>
               <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System admin'}</small></td>
               <td><span className="font-semibold text-emerald-400">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
-              <td><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" className="report-link" disabled={busy} onClick={() => void viewReport(item)}>View</button><button type="button" className="report-link" onClick={() => void download(item)}><LuArrowDownToLine size={13} /> Download</button><button type="button" className="report-link" onClick={() => editHistory(item)}>Edit filters</button><button type="button" className="report-link" disabled={busy} onClick={() => void rerunReport(item)}>Rerun <LuRefreshCw size={12} /></button></div></td>
+
+              <td><div className="flex flex-wrap items-center gap-1"><button type="button" className="report-link report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Download report" title="Download report" onClick={() => void download(item.id)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void generate(item.filters)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
             </tr>)}
             {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports match these filters.'}</td></tr>}
             </tbody>
