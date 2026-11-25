@@ -173,15 +173,15 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       </label>
     </section>
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <SummaryCard label="Requested Amount" value={formatMoney(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
       <SummaryCard label="Available Balance" value={formatMoney(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
       <SummaryCard label="Budget Shortfall" value={formatMoney(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
       <SummaryCard label="Request Status" value={selected?.status_display || selected?.status || (loading ? 'Loading' : '—')} note={tracking?.current_level_name || 'Current approval stage unavailable'} icon={<LuCalendarClock size={17}/>} />
     </div>
 
-    <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
-      <div className="grid gap-3">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
+      <div className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-budget-details">
           <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Review the request and its department budget.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -220,7 +220,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
         </section>
       </div>
 
-      <aside className="grid gap-3">
+      <aside className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-[10px] text-muted">Follow the progress of this request.</p>
           {trackingError && <p role="alert" className="text-xs text-amber-800">{trackingError}</p>}
           {trackingLoading && <p className="text-xs text-muted">Loading timeline…</p>}

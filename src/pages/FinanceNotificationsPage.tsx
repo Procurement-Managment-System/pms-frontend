@@ -253,7 +253,7 @@ export function FinanceNotificationsPage({
     : [{ value: 'all', label: 'Any status' }, { value: 'pending', label: 'Pending' }, { value: 'overdue', label: 'Overdue' }];
 
   return (
-    <section className="grid gap-4 text-content" aria-labelledby="finance-notifications-title">
+    <section className="event-notifications-page grid gap-4 text-content" aria-labelledby="finance-notifications-title">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="m-0 text-[11px] text-muted">{label} / Notifications</p>
@@ -266,7 +266,7 @@ export function FinanceNotificationsPage({
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3" aria-label={`${label} notification summary`}>
+      <div className="event-notifications-summary grid gap-3 sm:grid-cols-3" aria-label={`${label} notification summary`}>
         <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Unread alerts</p><strong className="mt-1 block text-lg">{notificationLoading ? '…' : unreadCount}</strong></article>
         <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Pending {label} actions</p><strong className="mt-1 block text-lg">{actionsLoading ? '…' : actions.length}</strong></article>
         <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Overdue according to {label} notifications</p><strong className="mt-1 block text-lg">{actionsLoading || notificationLoading ? '—' : overdueCount}</strong></article>

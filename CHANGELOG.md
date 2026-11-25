@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Budget Holder page spacing
+
+- Budget Holder pages now use the General User page padding and spacing. Outer padding stays 24px, or 16px at 760px and below. The Overview uses 24px between the header, sections and content, like the requester dashboard. Every other Budget Holder page uses 20px (`--dashboard-section-gap`), like the General User `DashboardFrame` pages, and its card grids use 20px. The rules live in `src/styles/budget-holder/page-spacing.css` and apply only inside the Budget Holder workspace.
+- `e2e/budget-holder-spacing.spec.ts` measures both roles at 360, 768 and 1280 px and expects them to match. Before and after: `docs/screenshots/budget-holder-spacing-1280-before.png` and `-after.png`.
+
 ### Shared light and dark colors
 
 - Replaced pale fills on selected Audit reports, sidebar links and icon tiles with a theme-aware purple tint. Report headings and descriptions keep their text contrast when selected.

@@ -96,7 +96,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false }: { hid
         </button>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: 'All proposals', value: '', icon: LuLayers3 },
           { label: 'Awaiting review', value: 'Pending review', icon: LuClock },
