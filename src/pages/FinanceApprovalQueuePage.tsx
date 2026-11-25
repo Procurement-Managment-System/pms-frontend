@@ -1,4 +1,4 @@
-import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { RequestDecisionDialog } from '../components/approvals/RequestDecisionDialog.tsx';
 import { CatalogueManagement } from '../components/system-admin/CatalogueManagement.tsx';
 import { OrganisationApprovalRequests } from './NotificationsPage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +8,7 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
-import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
 import { SearchInput } from '../design-system/ui/index.ts';
@@ -205,7 +205,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     <section className="executive-panel finance-approval-queue overflow-hidden rounded-xl border border-line bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div><h2 className="m-0 text-sm font-bold">Finance Request review</h2><p className="mb-0 mt-1 text-xs text-muted">Queue data is loaded from the approvals.</p></div>
-        <FinanceStatusBadge status="Pending">{pending.length} pending</FinanceStatusBadge>
+        <WorkflowStatusBadge status="Pending">{pending.length} pending</WorkflowStatusBadge>
       </div>
       <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>Showing {statusFilter.toLowerCase()} requests</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setOldestFirst((value) => !value)}><LuSlidersHorizontal size={12}/>{oldestFirst ? 'Oldest first' : 'Newest first'}<LuChevronDown size={12}/></button></div>
       <div className="divide-y divide-line">
@@ -224,13 +224,13 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
               : budget.exceeds_available ? 'Over Budget' : availableAfterRequest == null ? 'Budget price unavailable' : 'Within Budget';
           return <article key={record.id} className="finance-approval-item p-4">
             <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><FinanceStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {formatDateTime(record.submitted_at)}</p></div></div>
+              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><WorkflowStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {formatDateTime(record.submitted_at)}</p></div></div>
               <strong className="text-sm">{total == null ? 'Amount incomplete' : formatMoney(total)}</strong>
             </div>
             <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budget ? 'After-request balance unavailable' : budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatMoney(availableAfterRequest)} available after request`}</span></div>
               {allocated != null && <p className="mb-2 text-[10px] text-muted">Allocated {formatMoney(allocated)}</p>}
-              <div className="flex flex-wrap gap-2"><FinanceStatusBadge status={budgetStatus}>{budgetStatus}</FinanceStatusBadge><FinanceStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <FinanceStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</FinanceStatusBadge></div>
+              <div className="flex flex-wrap gap-2"><WorkflowStatusBadge status={budgetStatus}>{budgetStatus}</WorkflowStatusBadge><WorkflowStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <WorkflowStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</WorkflowStatusBadge></div>
               {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
             </div>
             <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Finance stage decision: {outcome}</span> : votedIds.includes(record.id) ? <span className="text-[10px] text-muted">Your approval was recorded; awaiting the next workflow stage.</span> : !record.can_review ? <span className="text-[10px] text-muted">Awaiting an eligible Finance approver</span> : <div className="flex flex-wrap gap-2"><button type="button" disabled={savingId !== null || total == null} onClick={() => setConfirmation({ record, decision: 'approve' })} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"><LuCheck size={12}/>Approve request</button>
@@ -241,7 +241,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
         {!loading && !error && !displayed.length && <p className="p-8 text-center text-xs text-muted">No Finance approvals match this view.</p>}
       </div>
     </section>
-    {confirmation && <FinanceDecisionDialog decision={confirmation.decision}
+    {confirmation && <RequestDecisionDialog decision={confirmation.decision}
       onClose={() => setConfirmation(null)}
       onConfirm={(reason) => decide(confirmation.record, confirmation.decision, reason)} />}
   </DashboardPageLayout>;

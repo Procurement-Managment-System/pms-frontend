@@ -1,6 +1,16 @@
-import { request, requestWithoutAuth } from '../client.ts';
+import { download, request, requestWithoutAuth } from '../client.ts';
 import { downloadReportPdf } from './reportPdf.ts';
 import { downloadCsv, downloadExcel } from './tabularExport.ts';
+
+/** Formats `GET /api/reports/{id}/export/` accepts (backend `REPORT_EXPORT_FORMATS`). */
+export const SERVER_EXPORT_FORMATS = ['csv', 'json'] as const;
+export type ServerExportFormat = (typeof SERVER_EXPORT_FORMATS)[number];
+
+/** The server formats a report type advertises, falling back to every server format. */
+export function serverExportFormats(type: Pick<ReportType, 'export_formats'> | undefined): ServerExportFormat[] {
+  const advertised = SERVER_EXPORT_FORMATS.filter((format) => type?.export_formats?.includes(format));
+  return advertised.length ? advertised : [...SERVER_EXPORT_FORMATS];
+}
 
 export interface ReportType {
   report_type: string;
@@ -114,6 +124,12 @@ export const reportsApi = {
     }),
   get: (id: number, withoutAuth = false) =>
     (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`),
+  /**
+   * Downloads the saved snapshot through `GET /api/reports/{id}/export/`, so the file is rendered,
+   * scoped and audited by the server. The server exports only the formats in SERVER_EXPORT_FORMATS.
+   */
+  exportFile: (id: number, format: ServerExportFormat, title = 'report') =>
+    download(`/api/reports/${id}/export/?export_format=${format}`, `${title}-${id}.${format}`),
   download: async (id: number, format: 'csv' | 'excel' | 'pdf', withoutAuth = false) => {
     const report = await (withoutAuth ? requestWithoutAuth : request)<ReportRun>(`/api/reports/${id}/`);
     const results = orderedReportResults(report);

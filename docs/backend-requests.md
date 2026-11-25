@@ -1,6 +1,6 @@
 # Backend requests for frontend alignment
 
-Record each request here after checking the backend URL configuration, OpenAPI schema, views, filters and serializers, and the frontend route history. Checked against backend `dev` at `02455ea`.
+Record each request here after checking the backend URL configuration, OpenAPI schema, views, filters and serializers, and the frontend route history. Checked against backend `dev` at `02455ea`. Budget Holder rows were rechecked against backend `dev` at `080742d`.
 
 Status words: **DONE** means the route exists and the screen uses it. **WAITING FOR BACKEND** means the screen shows an availability message until the route exists. **SEPARATE JOB** means the separate Finance and Stores job owns it.
 
@@ -18,7 +18,9 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Stores | Store Manager purchase requests | SEPARATE JOB | Requester permissions for Store Manager | Requester rules |
 | Department Head, Store Manager | Support requests | WAITING FOR BACKEND | `GET`, `POST /api/support-requests/` | Active internal user, own tickets |
 | Department Head | Report export | DONE | `GET /api/reports/{id}/export/` | Internal with report rules |
-| Budget Holder | Purchase orders | WAITING FOR BACKEND | `GET /api/budget-holder/purchase-orders/` | Budget Holder, assigned departments |
+| Budget Holder | Approval eligibility explanation | WAITING FOR BACKEND | Include the segregation-of-duties reason in `GET /api/requisitions/review/{id}/` when Budget Holder approval is blocked | Same access as the scoped review detail |
+| Budget Holder | Purchase orders | DONE | `GET /api/budget-holder/purchase-orders/` and `{id}/` | `IsBudgetHolder`, dispatched orders in budget line scope |
+| Budget Holder | Report export | DONE | `GET /api/reports/{id}/export/?export_format=csv\|json` | Internal with holder report scope |
 | Finance | Cost-centre budget totals | WAITING FOR BACKEND | `GET /api/finance/cost-centre-budgets/?financial_year={id}` | `CanAccessFinance` |
 | Procurement | Contract visibility | WAITING FOR BACKEND | Read-only Procurement contract list and detail | `CanAccessProcurement` plus contract scope |
 | Procurement | Budget summary | DONE (unused caller removed) | None needed | None |
@@ -105,11 +107,19 @@ The Stores page shows that goods return notes are unavailable.
 
 ### Budget Holder purchase orders
 
+- Status: DONE. The Budget Holder Purchase orders page lists `GET /api/budget-holder/purchase-orders/` with `q`, `receiving_status`, `page` and `page_size`, and opens `GET /api/budget-holder/purchase-orders/{id}/` read-only. Both return only dispatched orders for requests in the holder's budget line scope. Detail lines use the saved `name`, `details`, `quantity`, `unit`, `unit_price` and `total` fields.
+
+### Budget Holder report export
+
+- Status: DONE. Budget Holder downloads use `GET /api/reports/{id}/export/`, which renders, scopes and audits the saved snapshot. The server exports only `csv` and `json` (`REPORT_EXPORT_FORMATS`), so the Budget Holder screen offers only those. Excel and PDF stay browser-built for Finance. Adding them to the server export is a backend decision and is not requested here.
+
+### Budget Holder approval eligibility
+
 - Status: WAITING FOR BACKEND.
-- Blocked screen: Budget Holder Purchase orders. Show the unavailable message until a scoped view exists.
-- Search done: Searched all Django URL files and OpenAPI for purchase-order lists, detail, receiving and delivery tracking. The shared list and detail use Procurement or Store Manager permissions, Stores intake is receiving-scoped, and the supplier portal is supplier-scoped. Finance payment readiness by ID cannot list Budget Holder orders. Frontend history shows the former sample table.
-- Proposed route: `GET /api/budget-holder/purchase-orders/` with optional department and page filters. Return paginated order ID, reference, purchase request ID, supplier name, value, receiving status and expected delivery date.
-- Expected permission: An active Budget Holder may read orders for their assigned departments. Enforce the same department scope as the Budget Holder budget endpoint.
+- Affected screen: Budget Holder review detail and the Exceptional Budget decision panel. The Approve button is disabled when `available_actions` omits `approve`, but the screen cannot say why.
+- Search done: `GET /api/requisitions/review/{id}/` returns `can_approve` and `available_actions`. The segregation-of-duties reason (BH-007) is only returned when an approval attempt is rejected by `POST /api/requisitions/{id}/approve/`. The frontend shows that server message in the decision dialog.
+- Proposed change: Include a user-facing approval blocker in the review detail, for example `approval_blocked_reason`, whenever approval is unavailable because of segregation of duties or the configured approval limit. The screen can then explain a disabled Approve button before the user clicks.
+- Expected permission: Same access as the scoped review detail.
 
 ## Finance
 

@@ -21,6 +21,7 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
       ['Approval queue', 'Approval'],
       ['Budget availability', 'Budget'],
       ['Reports', 'Reports'],
+      ['Purchase orders', 'Purchase orders'],
     ],
   );
   // Department approvals is a tab of the Approval page, not a sidebar item.

@@ -72,9 +72,7 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (data.requestKind !== 'goods' && data.requestKind !== 'services') {
     addIssue('requestKind', 'Please select Goods or Services before submitting your requisition.');
   }
-  if (!data.justification.trim()) {
-    addIssue('justification', 'Provide a business justification.');
-  }
+  // Ordinary justification is optional (backend `requisitions.0040_requisition_justification`).
   const dateError = requiredDateError(data.requiredDate);
   if (dateError) addIssue('requiredDate', dateError);
   if (urgencyForDate(data.requiredDate) === 'emergency') {

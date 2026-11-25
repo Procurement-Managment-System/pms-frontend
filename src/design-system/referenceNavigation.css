@@ -705,6 +705,15 @@
   gap: 0;
   border-radius: var(--radius-control);
 }
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-navigation
+  .nav-item > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
 #root .reference-sidebar[data-collapsed='true'] .nav-item > span,
 #root .reference-sidebar[data-collapsed='true'] .shell-help > span {
   position: absolute;

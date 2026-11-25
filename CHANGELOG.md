@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-24
 
+### Budget Holder screen groundwork
+
+- Audited Budget Holder routes and backend contracts against the Finance screens. Repaired the edge policy hash, shared collapsed sidebar icons and stale Store Manager browser expectations. The baseline rerun passed all active tests.
+- Moved the requisition decision dialog and workflow status badge into shared components while preserving Finance markup and styles.
+- Rebuilt the Budget Holder overview on the Finance layout using server budget totals and recipient alerts. Verified the page at 360, 768 and 1280 px.
+- Reused the Finance review layout for the Budget Holder queue and detail. The scoped review shows request justification, budget impact and secured attachments.
+
 ### Grouped sourcing workspace
 
 - Combined Ready to convert and Sourcing pipeline into one workspace, keeping the existing cards, styling, document registers and RFQ/RFP templates. Approved requests start in category groups, with cost centre as a fallback. Requests covering several categories remain together rather than appearing twice.

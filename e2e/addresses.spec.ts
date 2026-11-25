@@ -173,7 +173,7 @@ for (const [role, denied] of [
   ['CFO', '/supplier-management'],
   ['Procurement Manager', '/financial-coding'],
   ['Supplier', '/requisitions/42/edit'],
-  ['Store Manager', '/requisitions/new'],
+  ['Store Manager', '/payments'],
 ]) {
   test(role + ' falls back to home on a restricted deep link', async ({ page }) => {
     await open(page, denied, [role]);

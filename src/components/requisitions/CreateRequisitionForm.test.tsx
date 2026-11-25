@@ -359,3 +359,17 @@ it('shows backend field errors from saving instead of silently losing the reques
   ).toBe(true);
   expect(mocks.submit).not.toHaveBeenCalled();
 });
+
+it('edits and submits a saved draft whose optional justification is blank', async () => {
+  mocks.get.mockResolvedValue({ ...completeDraft(), justification: '' });
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  expect(screen.getByText('No justification provided.')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Edit justification' }));
+  expect(screen.getByLabelText('Business need (optional)')).toHaveValue('');
+  await userEvent.click(screen.getByRole('button', { name: 'Review & Submit' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await screen.findByRole('heading', { name: 'Requisition submitted' });
+  expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ justification: '' }), 42);
+  expect(mocks.submit).toHaveBeenCalledWith(42);
+});
