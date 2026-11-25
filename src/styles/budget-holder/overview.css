@@ -180,3 +180,11 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
+
+/* Recent Requests and My Tasks: one height side by side on desktop, stacked below. */
+.budget-holder-overview .overview-bottom {
+  align-items: stretch;
+}
+.budget-holder-overview .overview-bottom > .card {
+  min-width: 0;
+}

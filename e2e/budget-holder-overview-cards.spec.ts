@@ -115,7 +115,7 @@ for (const width of widths) {
       await expect(table.getByRole('button', { name: /^(Microscope servicing|Exam printing paper|Laptop chargers|Lab reagents|Field trip transport)$/ }))
         .toHaveText(['Microscope servicing', 'Exam printing paper', 'Laptop chargers', 'Lab reagents', 'Field trip transport']);
       await expect(table.getByRole('img', { name: 'Amina Nakato' }).first()).toHaveText('AN');
-      const titleWidth = await table.getByRole('button', { name: 'Microscope servicing' }).evaluate((item) => item.getBoundingClientRect().width);
+      const titleWidth = await table.getByRole('button', { name: 'Microscope servicing', exact: true }).evaluate((item) => item.getBoundingClientRect().width);
       expect(titleWidth).toBeGreaterThan(80);
       await expectNoSidewaysScroll(page, width);
 
@@ -152,6 +152,27 @@ for (const width of widths) {
       const done = reviewRequests.filter((item) => !item.can_review);
       await openOverview(page, width, { ...overviewOverrides, '/api/requisitions/review/': { count: done.length, next: null, previous: null, results: done }, '/api/notifications/': [] });
       await expect(page.getByText("You're all caught up")).toBeVisible();
+    });
+
+    test('recent requests and my tasks line up side by side or stack cleanly', async ({ page }) => {
+      await openOverview(page, width);
+      await expect(page.getByRole('list', { name: 'My tasks' })).toBeVisible();
+      const recent = await page.getByRole('region', { name: 'Recent Requests', exact: true }).boundingBox();
+      const tasks = await page.getByRole('region', { name: 'My Tasks', exact: true }).boundingBox();
+      expect(recent && tasks).toBeTruthy();
+      if (width >= 1280) {
+        expect(Math.round(tasks!.height)).toBe(Math.round(recent!.height));
+        expect(Math.round(tasks!.y)).toBe(Math.round(recent!.y));
+      } else {
+        expect(tasks!.y).toBeGreaterThanOrEqual(recent!.y + recent!.height);
+        expect(Math.round(tasks!.width)).toBe(Math.round(recent!.width));
+      }
+      const overflow = await page.getByRole('region', { name: 'Recent requests', exact: true }).evaluate((table) => {
+        const scroller = table.querySelector('table')?.parentElement;
+        return scroller ? scroller.scrollWidth - scroller.clientWidth : 0;
+      });
+      expect(overflow).toBeLessThanOrEqual(1);
+      await expectNoSidewaysScroll(page, width);
     });
   });
 }

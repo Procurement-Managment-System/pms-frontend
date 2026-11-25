@@ -199,22 +199,27 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
                 empty={{ title: 'No recent requests.' }}
                 columns={[
                   { key: 'request', header: 'Request', className: 'w-full', cell: (record) => (
-                    <span className="flex min-w-40 items-center gap-3">
+                    <span className="flex min-w-32 items-center gap-3">
                       <Avatar name={record.requester_name || 'Requester'} size="sm" />
                       <span className="grid min-w-0">
                         <button type="button" className="text-button truncate text-left" onClick={() => onViewRequest(record.id)}>{record.title || 'Purchase request'}</button>
                         <small className="truncate text-muted">{[record.requester_name, record.department_name].filter(Boolean).join(' · ') || '—'}</small>
+                        {/* Phones: status and date sit under the title instead of in their own column. */}
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
+                          <WorkflowStatusBadge status={record.status_display} />
+                          <small className="text-muted">{formatMoney(requestAmount(record))} · {formatDate(record.updated_at)}</small>
+                        </span>
                       </span>
                     </span>
                   ) },
                   { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap', hideBelow: 'md', cell: (record) => formatMoney(requestAmount(record)) },
-                  { key: 'status', header: 'Status', cell: (record) => (
+                  { key: 'status', header: 'Status', hideBelow: 'md', cell: (record) => (
                     <span className="grid justify-items-start gap-1">
                       <WorkflowStatusBadge status={record.status_display} />
                       <small className="whitespace-nowrap text-muted">Updated {formatDate(record.updated_at)}</small>
                     </span>
                   ) },
-                  { key: 'actions', header: <span className="sr-only">Actions</span>, cell: (record) => (
+                  { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'w-px !px-1', cell: (record) => (
                     <RowActionsMenu label={`Actions for ${record.title || 'purchase request'}`} actions={[
                       { label: 'View', onSelect: () => onViewRequest(record.id) },
                       ...(isAwaitingHolder(record) ? [{ label: 'Review', onSelect: () => onOpenRequest(record.id) }] : []),
