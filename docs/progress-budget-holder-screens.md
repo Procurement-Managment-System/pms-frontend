@@ -9,7 +9,7 @@
 - [x] F6 Approval history and scoped purchase orders
 - [x] F7 Reports and server export
 - [x] F8 Notifications, justification, and remaining screens
-- [ ] F9 Final checks, access matrix, backend requests, and report
+- [x] F9 Final checks, access matrix, backend requests, and report
 
 ## F0 baseline at `f2f2e44`
 
@@ -81,3 +81,17 @@ Lint passed with 161 warnings and 0 errors. All five TypeScript configs passed. 
 - The Node sidebar test now expects Purchase orders (added in F6). The validator test no longer expects a blank justification to fail.
 
 Lint passed with 161 warnings and 0 errors. All five TypeScript configs passed. Node passed 275 of 275. The form Vitest files passed 18 of 18. Browser cases passed for notifications and the exceptional budget tab at 360, 768 and 1280 px, Finance notifications, justification on the Budget Holder and Finance reviews, and workspace spacing for every role.
+
+## F9 final verification
+
+| Check | Result |
+| --- | --- |
+| Lint | 0 errors, 161 warnings (baseline 162) |
+| TypeScript | All 5 configs passed |
+| Node | 275 passed, 0 failed, 0 skipped |
+| Vitest | 401 passed across 95 files |
+| Playwright | 241 passed, 0 failed, 24 existing opt-in cases skipped. System Chrome, 2 workers, 21.3 minutes. |
+
+Added `e2e/budget-holder-flow.spec.ts`. At 360, 768 and 1280 px it opens the queue, opens a request, sends it back with a reason, rejects it with a reason and approves it, checking the request bodies and that the page never scrolls sideways. It also checks that the main Budget Holder pages fit at each width: overview, approval queue, budget availability, purchase orders, reports and notifications.
+
+Updated `docs/access-matrix.md` and `docs/backend-requests.md` against backend `dev` at `080742d`. Purchase orders and report export are DONE. The approval blocker explanation stays WAITING FOR BACKEND: review detail returns eligibility, but the segregation-of-duties reason only comes back when an approval attempt is rejected.
