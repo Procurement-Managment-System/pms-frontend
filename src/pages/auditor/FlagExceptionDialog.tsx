@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuFlag, LuPaperclip, LuUpload, LuX } from 'react-icons/lu';
 import {
   auditorApi,
@@ -10,7 +10,6 @@ import {
 } from '../../api/audit/auditor.ts';
 import {
   Button,
-  DatePicker,
   Dialog,
   FormField,
   RadioGroup,
@@ -18,20 +17,19 @@ import {
   Select,
   Textarea,
 } from '../../design-system/index.ts';
-import { todayInKampala } from '../../lib/format/index.ts';
 import { AuditNotice } from './auditorShared.tsx';
 
 const SEVERITIES: { value: Severity; label: string; description: string }[] = [
   { value: 'low', label: 'Low', description: 'Minor control gap' },
-  { value: 'medium', label: 'Medium', description: 'Needs a response' },
+  { value: 'medium', label: 'Medium', description: 'Needs follow-up' },
   { value: 'high', label: 'High', description: 'Possible loss or fraud' },
 ];
 
-type Errors = Partial<Record<'record' | 'type' | 'responder' | 'description' | 'due', string>>;
+type Errors = Partial<Record<'record' | 'type' | 'description', string>>;
 
 /**
  * Flags a transaction for investigation. Creates an audit exception only; the procurement
- * record itself is never changed.
+ * record itself is never changed. Follow-up with management happens on a finding.
  */
 export function FlagExceptionDialog({
   open,
@@ -53,9 +51,7 @@ export function FlagExceptionDialog({
   const [optionsError, setOptionsError] = useState('');
   const [type, setType] = useState('');
   const [severity, setSeverity] = useState<Severity>('medium');
-  const [responder, setResponder] = useState('');
   const [description, setDescription] = useState('');
-  const [due, setDue] = useState('');
   const [documents, setDocuments] = useState<{
     key: string;
     items: { id: number; name: string }[];
@@ -121,24 +117,12 @@ export function FlagExceptionDialog({
     record && documents.key === `${record.type}-${record.id}` ? documents.items : [];
   const visibleMatches = !record && search.trim() ? matches : [];
 
-  const responders = useMemo(
-    () =>
-      (options?.responders ?? []).map((person) => ({
-        value: String(person.id),
-        label: person.role ? `${person.name} · ${person.role}` : person.name,
-      })),
-    [options],
-  );
-
   const submit = async () => {
     const next: Errors = {};
     if (!record) next.record = 'Choose the procurement record.';
     if (!type) next.type = 'Choose the exception type.';
-    if (!responder) next.responder = 'Choose who should respond.';
     if (description.trim().length < 20)
       next.description = 'Describe what you found (at least 20 characters).';
-    if (!due) next.due = 'Set a response date.';
-    else if (due < todayInKampala()) next.due = 'The response date cannot be in the past.';
     setErrors(next);
     if (Object.keys(next).length || !record) return;
     setSaving(true);
@@ -150,8 +134,6 @@ export function FlagExceptionDialog({
         type,
         severity,
         description: description.trim(),
-        responder_id: Number(responder),
-        response_due: due,
         evidence_document_ids: evidence,
         files,
       });
@@ -170,7 +152,7 @@ export function FlagExceptionDialog({
       size="lg"
       className="auditor-dialog"
       title="Flag exception"
-      description="The procurement record is not changed. The exception is sent for a response."
+      description="The procurement record is not changed. Record a finding to ask management for a response."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -245,17 +227,6 @@ export function FlagExceptionDialog({
               }}
               placeholder="Choose a type"
               options={options?.exception_types ?? []}
-            />
-          </FormField>
-          <FormField label="Response requested from" required error={errors.responder}>
-            <Select
-              value={responder}
-              onChange={(event) => {
-                setResponder(event.target.value);
-                fix('responder');
-              }}
-              placeholder="Choose a person"
-              options={responders}
             />
           </FormField>
         </div>
@@ -337,18 +308,7 @@ export function FlagExceptionDialog({
             Select documents from the record, or upload files up to 10 MB each.
           </p>
         </fieldset>
-        <div className="auditor-form-grid">
-          <FormField label="Response due" required error={errors.due}>
-            <DatePicker
-              value={due}
-              min={todayInKampala()}
-              onChange={(event) => {
-                setDue(event.target.value);
-                fix('due');
-              }}
-            />
-          </FormField>
-        </div>
+
         {submitError && <AuditNotice tone="danger">{submitError}</AuditNotice>}
       </div>
     </Dialog>

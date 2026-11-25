@@ -2,8 +2,8 @@ import {
   LuArrowUpRight,
   LuCheck,
   LuCircleCheck,
-  LuClipboardCheck,
   LuFileText,
+  LuNotebookPen,
   LuTriangleAlert,
 } from 'react-icons/lu';
 import { activityApi, type AuditActivityRecord } from '../../api/activity.ts';
@@ -95,22 +95,63 @@ function LinkedRecords({
   );
 }
 
-function ApprovalChecks({ record }: { record: AuditRecordDetail }) {
+/**
+ * The record's automatic checks against procurement requirements (approval order,
+ * self-approval, limits, quotations, required documents, matching amounts), grouped.
+ */
+export function ChecksTab({
+  record,
+  onRecordFinding,
+}: {
+  record: AuditRecordDetail;
+  onRecordFinding: () => void;
+}) {
+  const groups = record.checks.reduce<Record<string, AuditRecordDetail['checks']>>((all, check) => {
+    const group = check.group || 'Checks';
+    (all[group] ??= []).push(check);
+    return all;
+  }, {});
+  const failed = record.checks.filter((check) => check.result !== 'pass').length;
   return (
-    <DashboardPanel title="Approval checks">
-      {record.approval_checks.length ? (
-        record.approval_checks.map((check) => (
-          <div key={check.key} className={`auditor-check auditor-check--${check.result}`}>
-            {check.result === 'pass' ? (
-              <LuCircleCheck size={18} aria-hidden="true" />
-            ) : (
-              <LuTriangleAlert size={18} aria-hidden="true" />
-            )}
-            <div>
-              <strong>{check.label}</strong>
-              <span className="auditor-sub">{check.detail}</span>
-            </div>
-          </div>
+    <DashboardPanel
+      title="Checks against requirements"
+      description={
+        record.checks.length
+          ? failed
+            ? `${failed} of ${record.checks.length} checks need attention`
+            : `All ${record.checks.length} checks passed`
+          : undefined
+      }
+      action={
+        failed ? (
+          <Button
+            size="sm"
+            iconStart={<LuNotebookPen aria-hidden="true" />}
+            onClick={onRecordFinding}
+          >
+            Record finding
+          </Button>
+        ) : undefined
+      }
+    >
+      {record.checks.length ? (
+        Object.entries(groups).map(([group, checks]) => (
+          <section key={group} className="auditor-check-group" aria-label={group}>
+            <h3>{group}</h3>
+            {checks.map((check) => (
+              <div key={check.key} className={`auditor-check auditor-check--${check.result}`}>
+                {check.result === 'pass' ? (
+                  <LuCircleCheck size={18} aria-hidden="true" />
+                ) : (
+                  <LuTriangleAlert size={18} aria-hidden="true" />
+                )}
+                <div>
+                  <strong>{check.label}</strong>
+                  <span className="auditor-sub">{check.detail}</span>
+                </div>
+              </div>
+            ))}
+          </section>
         ))
       ) : (
         <p className="auditor-empty">No automatic checks apply to this record.</p>
@@ -126,27 +167,22 @@ export function SummaryTab({
   record: AuditRecordDetail;
   onOpenRecord: (ref: Pick<AuditRecordRef, 'type' | 'id'>) => void;
 }) {
+  const failedCount = record.checks.filter((check) => check.result !== 'pass').length;
   return (
     <>
       <Lifecycle record={record} />
       <div className="auditor-grid auditor-grid--halves">
         <DashboardPanel title="Review status">
           <dl className="auditor-kv">
-            <dt>Evidence</dt>
-            <dd
-              className={
-                record.evidence.attached < record.evidence.required
-                  ? 'auditor-text-danger'
-                  : undefined
-              }
-            >
-              {record.evidence.attached} of {record.evidence.required} required documents
-            </dd>
-            <dt>Compliance</dt>
-            <dd>
-              {record.compliance
-                ? `${record.compliance.checked} of ${record.compliance.total} requirements checked`
-                : 'Not reviewed'}
+            <dt>Documents</dt>
+            <dd>{record.documents_attached} attached</dd>
+            <dt>Checks</dt>
+            <dd className={failedCount ? 'auditor-text-danger' : undefined}>
+              {record.checks.length
+                ? failedCount
+                  ? `${failedCount} of ${record.checks.length} need attention`
+                  : `All ${record.checks.length} passed`
+                : 'None apply'}
             </dd>
             <dt>Approvals</dt>
             <dd>{record.approvals.length} recorded</dd>
@@ -230,34 +266,8 @@ export function ApprovalsTab({
           ]}
         />
       </DashboardPanel>
-      <div className="auditor-grid auditor-grid--halves">
-        <ApprovalChecks record={record} />
-        <LinkedRecords record={record} onOpenRecord={onOpenRecord} />
-      </div>
+      <LinkedRecords record={record} onOpenRecord={onOpenRecord} />
     </>
-  );
-}
-
-export function ComplianceTab({
-  record,
-  onOpen,
-}: {
-  record: AuditRecordDetail;
-  onOpen: () => void;
-}) {
-  return (
-    <DashboardPanel title="Compliance review">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="m-0">
-          {record.compliance
-            ? `${record.compliance.checked} of ${record.compliance.total} requirements have been checked for this record.`
-            : 'This record has not been checked against the applicable requirements yet.'}
-        </p>
-        <Button iconStart={<LuClipboardCheck aria-hidden="true" />} onClick={onOpen}>
-          {record.compliance ? 'Continue review' : 'Start review'}
-        </Button>
-      </div>
-    </DashboardPanel>
   );
 }
 

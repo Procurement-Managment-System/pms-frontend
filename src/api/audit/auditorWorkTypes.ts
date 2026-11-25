@@ -1,4 +1,7 @@
-/** Shapes for the auditor's own work: compliance reviews, exceptions, findings and reports. */
+/**
+ * Shapes for the auditor's own work: exceptions and findings. Reports use the shared reports
+ * module (src/api/reports/reports.ts).
+ */
 import type {
   AuditOption,
   AuditPage,
@@ -7,31 +10,8 @@ import type {
   Severity,
 } from './auditorTypes.ts';
 
-// ------------------------------------------------------------------ compliance
-export type ComplianceResult = 'met' | 'not_met' | 'not_applicable';
-
-export interface ComplianceRequirement {
-  id: number;
-  group: string;
-  requirement: string;
-  policy_reference: string | null;
-  evidence: { label: string; record?: AuditRecordRef | null } | null;
-  result: ComplianceResult | null;
-  note: string;
-}
-
-export interface ComplianceReview {
-  id: number | null;
-  record: AuditRecordRef;
-  checklist_name: string | null;
-  sample: { name: string; position: number; size: number } | null;
-  reviewer: string | null;
-  updated_at: string | null;
-  requirements: ComplianceRequirement[];
-  next_record: AuditRecordRef | null;
-}
-
 // ------------------------------------------------------------------ exceptions
+/** A transaction an auditor flagged. Follow-up and management responses happen on findings. */
 export interface AuditException {
   id: number;
   reference: string;
@@ -40,24 +20,19 @@ export interface AuditException {
   type_label: string;
   description: string;
   severity: Severity;
-  source: 'rule' | 'auditor';
   raised_by: string | null;
   raised_at: string | null;
-  status: string;
+  status: 'open' | 'closed';
   status_label: string;
   finding_reference: string | null;
-  response_due: string | null;
-  responder: string | null;
 }
 
 export type AuditExceptionPage = AuditPage<AuditException> & {
   summary: {
     open: number | null;
-    under_investigation: number | null;
-    awaiting_response: number | null;
     high_risk: number | null;
     records_affected: number | null;
-    overdue_responses: number | null;
+    in_findings: number | null;
   };
 };
 
@@ -66,7 +41,6 @@ export interface ExceptionFilters {
   type?: string;
   severity?: string;
   status?: string;
-  source?: string;
   page?: number;
 }
 
@@ -76,8 +50,6 @@ export interface NewException {
   type: string;
   severity: Severity;
   description: string;
-  responder_id: number;
-  response_due: string;
   evidence_document_ids: number[];
   files: File[];
 }
@@ -148,32 +120,10 @@ export interface FindingInput {
   issue: boolean;
 }
 
-// ------------------------------------------------------------------ reports & options
-export interface AuditReport {
-  id: number;
-  name: string;
-  report_type: string;
-  date_from: string | null;
-  date_to: string | null;
-  generated_by: string | null;
-  generated_at: string | null;
-  format: 'pdf' | 'xlsx' | 'csv';
-  size: number | null;
-}
-
-export interface ReportRequest {
-  report_type: string;
-  date_from: string;
-  date_to: string;
-  schools: string[];
-  sections: string[];
-  format: 'pdf' | 'xlsx' | 'csv';
-}
-
+// ------------------------------------------------------------------ options
 export interface AuditFormOptions {
   exception_types: AuditOption[];
   finding_areas: AuditOption[];
-  requirements: AuditOption[];
   responders: { id: number; name: string; role: string | null }[];
   schools: string[];
 }

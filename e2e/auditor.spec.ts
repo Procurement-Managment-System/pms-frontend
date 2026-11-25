@@ -3,9 +3,10 @@ import { auditorOverrides } from './support/auditorFixture.ts';
 import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
 
 /**
- * Internal Auditor workspace. The /api/audit/ routes are waiting for the backend, so these tests
- * answer them with illustrative fixtures (support/auditorFixture.ts) that follow the contract in
- * docs/auditor-api-contract.md. Every screen is checked for script errors and sideways scrolling,
+ * Internal Auditor workspace. These tests answer the API with illustrative fixtures
+ * (support/auditorFixture.ts): `audit/overview/` and `/api/reports/` exactly as the backend returns
+ * them today, and the routes still waiting for the backend as docs/auditor-api-contract.md
+ * describes them. Every screen is checked for script errors and sideways scrolling,
  * and a screenshot is attached to the report.
  */
 
@@ -55,16 +56,20 @@ test.use({ viewport: { width: 1440, height: 900 } });
 // Full-page screenshots of long pages, plus the first dev-server compile, need more than 30s.
 test.describe.configure({ timeout: 120_000 });
 
-test('overview shows activity, financial position, plan, exceptions, trail and findings', async ({
+test('overview shows procurement, approvals, attention items, payments and the audit trail', async ({
   page,
 }) => {
   const errors = await openAuditor(page, '/');
   await expect(page.getByRole('heading', { level: 1, name: 'Audit overview' })).toBeVisible();
   await expect(page.getByText('Records are read-only').first()).toBeVisible();
   await expect(page.getByText('1,684')).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Requisition approvals' })).toBeVisible();
-  await expect(page.getByText('Fewer than three quotations').first()).toBeVisible();
-  await expect(page.getByText('Fewer than three quotations obtained')).toBeVisible();
+  await expect(page.getByText('206 awaiting approval')).toBeVisible();
+  await expect(page.getByText('Returned for revision').first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: /Lab reagents/ }).first()).toBeVisible();
+  await expect(page.getByText('Emergency requests')).toBeVisible();
+  await expect(page.getByRole('cell', { name: /PAY-0548/ })).toBeVisible();
+  // No audit plan: it is not part of the auditor's scope.
+  await expect(page.getByText('Audit plan')).toHaveCount(0);
   // Read-only role: no request creation in the shared top bar.
   await expect(page.getByRole('button', { name: 'Create new request' })).toHaveCount(0);
   await checkScreen(page, errors, '01-overview');
@@ -86,8 +91,14 @@ test('procurement records list opens a record with its approval history', async 
   await expect(page.getByText('23h 28m')).toBeVisible();
   await checkScreen(page, errors, '03-record-approval-history');
 
+  await page.getByRole('button', { name: /^Checks/ }).click();
+  await expect(page.getByText('Three quotations obtained')).toBeVisible();
+  await expect(page.getByText('3 of 6 checks need attention')).toBeVisible();
+  await checkScreen(page, errors, '04-record-checks');
+
   await page.getByRole('button', { name: 'Financial', exact: true }).click();
   await expect(page.getByText('Paid above receipt').first()).toBeVisible();
+  await expect(page.getByText('Financial postings')).toHaveCount(0);
   await checkScreen(page, errors, '04-record-financial');
 
   await page.getByRole('button', { name: /^Documents/ }).click();
@@ -113,19 +124,6 @@ test('a shared record link reopens the record and tab', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('compliance review records results against each requirement', async ({ page }) => {
-  const errors = await openAuditor(page, '/compliance-review');
-  await page.getByRole('button', { name: /REQ-1048 · Medical supplies/ }).click();
-  await expect(page.getByText('Requirements checklist')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: /Note: Three quotations/ })).toHaveValue(
-    'Only two quotations on file.',
-  );
-  await expect(
-    page.getByRole('button', { name: 'Raise finding from 2 failed checks' }),
-  ).toBeEnabled();
-  await checkScreen(page, errors, '06-compliance-review');
-});
-
 test('audit trail shows field changes for the selected event', async ({ page }) => {
   const errors = await openAuditor(page, '/audit-trail');
   await expect(page.getByText('18,402 events')).toBeVisible();
@@ -149,13 +147,13 @@ test('exceptions list and the flag exception dialog', async ({ page }) => {
   await page.getByRole('button', { name: 'Flag exception' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Flag exception' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Response requested from')).toHaveCount(0);
   // Required fields are checked before anything is sent.
   await dialog.getByRole('button', { name: 'Flag exception' }).click();
   await expect(dialog.getByText('Choose the procurement record.')).toBeVisible();
   await dialog.getByRole('searchbox').fill('REQ-1048');
   await dialog.getByRole('option', { name: /REQ-1048/ }).click();
   await dialog.getByLabel('Exception type').selectOption('paid_above_receipt');
-  await dialog.getByLabel('Response requested from').selectOption('4');
   await dialog
     .getByLabel('What did you find?')
     .fill('Invoice INV-7781 bills 10 pairs of medical gloves but GRN-0322 records 9 received.');
@@ -178,11 +176,14 @@ test('findings register and the record finding form', async ({ page }) => {
   await checkScreen(page, errors, '12-record-finding');
 });
 
-test('audit reports lists generated reports and report options', async ({ page }) => {
+test('audit reports use the shared reports module', async ({ page }) => {
   const errors = await openAuditor(page, '/audit-reports');
-  await expect(page.getByRole('cell', { name: /^Exceptions report/ })).toBeVisible();
-  await page.getByRole('button', { name: /Findings and recommendations/ }).click();
-  await expect(page.getByRole('heading', { name: 'Findings and recommendations' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: /Procurement activity/ }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Joan Achieng' })).toBeVisible();
+  // Department reports belong to Department Heads.
+  await expect(page.getByRole('button', { name: /Department spending/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Finance payments/ }).click();
+  await expect(page.getByRole('heading', { name: 'Finance payments' })).toBeVisible();
   await checkScreen(page, errors, '13-audit-reports');
 });
 

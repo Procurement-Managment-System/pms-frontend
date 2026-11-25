@@ -4,7 +4,6 @@ export const AUDITOR_PAGES = [
   'Procurement records',
   'Financial records',
   'Audit trail',
-  'Compliance review',
   'Audit exceptions',
   'Audit findings',
   'Audit reports',

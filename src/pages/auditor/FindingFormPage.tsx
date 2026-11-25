@@ -202,12 +202,14 @@ function FindingForm({
                     options={options.data?.finding_areas ?? []}
                   />
                 </FormField>
-                <FormField label="Requirement">
-                  <Select
+                <FormField
+                  label="Requirement"
+                  hint="The rule or policy that should have been followed"
+                >
+                  <Input
                     value={requirement}
+                    maxLength={200}
                     onChange={(event) => setRequirement(event.target.value)}
-                    placeholder="Choose a requirement"
-                    options={options.data?.requirements ?? []}
                   />
                 </FormField>
                 <RadioGroup

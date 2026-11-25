@@ -129,19 +129,6 @@
 .auditor-bar--danger > i {
   background: var(--requester-red);
 }
-.auditor-progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 140px;
-}
-.auditor-progress .auditor-bar {
-  flex: 1;
-}
-.auditor-progress span {
-  font-size: var(--text-caption);
-  color: var(--muted);
-}
 .auditor-meter {
   margin-bottom: 14px;
 }
@@ -359,6 +346,17 @@ button.auditor-list-row:hover strong {
 }
 
 /* Checks and key-value lists. */
+.auditor-check-group + .auditor-check-group {
+  margin-top: 12px;
+}
+.auditor-check-group h3 {
+  margin: 0 0 2px;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 .auditor-check {
   display: flex;
   gap: 10px;
@@ -483,58 +481,6 @@ button.auditor-list-row:hover strong {
   border: 0;
   object-fit: contain;
   background: var(--panel);
-}
-
-/* Compliance result control. */
-.auditor-segment {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-}
-.auditor-segment button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.auditor-segment button:first-child {
-  border-left: 0;
-}
-.auditor-segment button[aria-pressed='true'].is-met {
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-.auditor-segment button[aria-pressed='true'].is-not-met {
-  background: var(--color-danger-bg);
-  color: var(--color-danger-text);
-}
-.auditor-segment button[aria-pressed='true'].is-na {
-  background: var(--table);
-  color: var(--content);
-}
-.auditor-segment button:focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: -2px;
-}
-.auditor-group-row td {
-  background: var(--table);
-  font-size: var(--text-caption) !important;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.auditor-checklist textarea {
-  min-height: 34px;
 }
 
 .auditor-changes del {
@@ -686,29 +632,6 @@ button.auditor-list-row:hover strong {
   max-width: 760px !important;
 }
 
-/* The app-wide rule paints every [aria-pressed='true'] brand purple with !important; each
-   compliance result keeps its meaning colour instead. */
-#root .app.app-shell .auditor-page .auditor-segment button[aria-pressed='true'].is-met {
-  border-color: transparent !important;
-  background: var(--color-success-bg) !important;
-  color: var(--color-success-text) !important;
-}
-#root .app.app-shell .auditor-page .auditor-segment button[aria-pressed='true'].is-not-met {
-  border-color: transparent !important;
-  background: var(--color-danger-bg) !important;
-  color: var(--color-danger-text) !important;
-}
-#root .app.app-shell .auditor-page .auditor-segment button[aria-pressed='true'].is-na {
-  border-color: transparent !important;
-  background: var(--table) !important;
-  color: var(--content) !important;
-}
-.auditor-checklist {
-  min-width: 720px;
-}
-.auditor-checklist .auditor-note {
-  min-width: 150px;
-}
 #root .app.app-shell .auditor-step--completed .auditor-step__dot svg {
   color: var(--color-white);
 }

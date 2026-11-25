@@ -135,34 +135,6 @@ export function FinancialTab({ record }: { record: AuditRecordDetail }) {
               ]}
             />
           </DashboardPanel>
-          <DashboardPanel title="Financial postings">
-            <DataTable
-              framed={false}
-              label="Financial postings"
-              rows={money.postings}
-              rowKey={(row) => `${row.reference}-${row.entry}`}
-              empty={{ title: 'No postings recorded.' }}
-              minWidthClass="min-w-[560px]"
-              columns={[
-                {
-                  key: 'date',
-                  header: 'Date',
-                  cell: (row) => formatDate(row.date),
-                  className: 'whitespace-nowrap',
-                },
-                { key: 'entry', header: 'Entry', cell: (row) => <strong>{row.entry}</strong> },
-                { key: 'reference', header: 'Reference', cell: (row) => row.reference },
-                {
-                  key: 'amount',
-                  header: 'Amount (UGX)',
-                  align: 'end',
-                  cell: (row) => formatAmount(row.amount),
-                  className: 'tabular-nums',
-                },
-                { key: 'by', header: 'Recorded by', cell: (row) => row.recorded_by ?? '—' },
-              ]}
-            />
-          </DashboardPanel>
         </div>
         <DashboardPanel title="Payment record">
           {money.payment ? (

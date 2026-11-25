@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   parseRecordKey,
   recordKey,
+  type AuditCheck,
   type AuditRecordRef,
-  type ComplianceRequirement,
 } from '../../api/audit/auditor.ts';
 import { AuditOverviewPage } from './AuditOverviewPage.tsx';
 import { AuditRecordDetailPage, type RecordTab } from './AuditRecordDetailPage.tsx';
 import { AuditReportsPage } from './AuditReportsPage.tsx';
 import { AuditTrailPage } from './AuditTrailPage.tsx';
-import { ComplianceReviewPage } from './ComplianceReviewPage.tsx';
+
 import { ExceptionsPage } from './ExceptionsPage.tsx';
 import { FinancialRecordsPage } from './FinancialRecordsPage.tsx';
 import { FindingFormPage, type FindingPrefill } from './FindingFormPage.tsx';
@@ -23,7 +23,7 @@ const PAGE_TITLES: Record<string, string> = {
   'Procurement records': 'Procurement records',
   'Financial records': 'Financial records',
   'Audit trail': 'Audit trail',
-  'Compliance review': 'Compliance review',
+
   'Audit exceptions': 'Exceptions',
   'Audit findings': 'Findings',
   'Audit reports': 'Audit reports',
@@ -34,9 +34,9 @@ type RecordRef = Pick<AuditRecordRef, 'type' | 'id'>;
 const RECORD_TABS: RecordTab[] = [
   'summary',
   'approvals',
+  'checks',
   'financial',
   'documents',
-  'compliance',
   'trail',
 ];
 
@@ -62,7 +62,7 @@ function writeAddress(record: RecordRef | null, tab: RecordTab | null, mode: 'pu
 
 /**
  * Internal Auditor workspace. Procurement data is read-only; the only changes an auditor makes
- * are their own compliance results, exceptions, findings and reports.
+ * are their own exceptions, findings and reports.
  *
  * An open record lives in the address (`?record=requisition-1048&tab=approvals`), so Back,
  * refresh and shared links return to it.
@@ -77,7 +77,7 @@ export function AuditorWorkspace({
   notify: (message: string) => void;
 }) {
   const [opened, setOpened] = useState(recordFromAddress);
-  const [complianceRecord, setComplianceRecord] = useState<RecordRef | null>(null);
+
   const [findingForm, setFindingForm] = useState<{
     id: number | null;
     prefill?: FindingPrefill;
@@ -129,16 +129,12 @@ export function AuditorWorkspace({
     setFindingForm({ id: null, prefill });
     navigate('Audit findings');
   };
-  const raiseFromCompliance = (record: AuditRecordRef, failed: ComplianceRequirement[]) =>
+  /** A finding for the record, describing any automatic checks it failed. */
+  const findingFromChecks = (record: AuditRecordRef, failed: AuditCheck[]) =>
     recordFinding({
       records: [record],
-      title: failed.length === 1 ? `${failed[0].requirement} – not met` : undefined,
-      condition: failed
-        .map(
-          (item) =>
-            `${item.requirement}${item.policy_reference ? ` (${item.policy_reference})` : ''}: ${item.note || 'not met'}`,
-        )
-        .join('\n'),
+      title: failed.length === 1 ? `${failed[0].label} – not met` : undefined,
+      condition: failed.map((check) => `${check.label}: ${check.detail}`).join('\n') || undefined,
     });
 
   let content;
@@ -153,13 +149,7 @@ export function AuditorWorkspace({
         onOpenRecord={(record) => openRecord(record)}
         onTabChange={(tab) => writeAddress(opened.record, tab, 'replace')}
         onFlagException={(record) => flagException(record)}
-        onRecordFinding={(record) => recordFinding({ records: [record] })}
-        onOpenCompliance={(record) => {
-          setComplianceRecord(record);
-          writeAddress(null, null, 'replace');
-          setOpened(null);
-          navigate('Compliance review');
-        }}
+        onRecordFinding={findingFromChecks}
       />
     );
   } else if (page === 'Audit findings' && findingForm) {
@@ -182,17 +172,6 @@ export function AuditorWorkspace({
     content = <FinancialRecordsPage onOpenRecord={(record) => openRecord(record, 'financial')} />;
   } else if (page === 'Audit trail') {
     content = <AuditTrailPage onFlagException={(search) => flagException(null, search)} />;
-  } else if (page === 'Compliance review') {
-    content = (
-      <ComplianceReviewPage
-        record={complianceRecord}
-        onSelectRecord={setComplianceRecord}
-        onClearRecord={() => setComplianceRecord(null)}
-        onOpenRecord={(record) => openRecord(record)}
-        onRaiseFinding={raiseFromCompliance}
-        onSaved={notify}
-      />
-    );
   } else if (page === 'Audit exceptions') {
     content = (
       <ExceptionsPage
@@ -212,7 +191,7 @@ export function AuditorWorkspace({
   } else if (page === 'Audit reports') {
     content = <AuditReportsPage onNotify={notify} />;
   } else {
-    content = <AuditOverviewPage navigate={navigate} />;
+    content = <AuditOverviewPage navigate={navigate} onOpenRecord={openRecord} />;
   }
 
   return (
