@@ -11,7 +11,10 @@ import { DataTable } from '../components/data/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.tsx';
 import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequisitionAttachmentPreviews.ts';
+import { emitToast } from '../hooks/useToast.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
+
+type ReviewDecision = RequestDecision | 'exception';
 
 type ReviewState = 'In Review' | 'Verified' | 'Returned';
 type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number | null; budget: string; state: ReviewState; date: string; requester: string };
@@ -34,13 +37,18 @@ export function RequestReviewPage({
   focusRequestId,
   openFirstPending = false,
   title = 'Request Review',
+  initialDecision,
+  onBackToQueue,
 }: {
   budgetHolder?: boolean;
   focusRequestId?: number | null;
   openFirstPending?: boolean;
   title?: string;
+  initialDecision?: RequestDecision;
+  onBackToQueue?: () => void;
 }) {
   const autoOpened = useRef(false);
+  const initialDecisionOpened = useRef(false);
   const reviewRequest = useRef<AbortController | null>(null);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +67,7 @@ export function RequestReviewPage({
   const [detail, setDetail] = useState<RequisitionRecord | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
-  const [reasonDialog, setReasonDialog] = useState<RequestDecision | null>(null);
+  const [reasonDialog, setReasonDialog] = useState<ReviewDecision | null>(null);
   const [previewDocument, setPreviewDocument] = useState<NonNullable<RequisitionRecord['attachments']>[number] | null>(null);
   const { previews, downloadAttachment } = useRequisitionAttachmentPreviews(budgetHolder ? detail?.attachments : undefined);
   const rows = useMemo(() => records.map(reviewRow), [records]);
@@ -156,16 +164,40 @@ export function RequestReviewPage({
 
   useEffect(() => () => reviewRequest.current?.abort(), []);
 
+  const canApprove = detail?.available_actions
+    ? detail.available_actions.includes('approve')
+    : detail?.can_approve === true;
+  const canReturn = detail?.available_actions
+    ? detail.available_actions.includes('return')
+    : detail?.can_return === true;
+  const canReject = detail?.available_actions
+    ? detail.available_actions.includes('reject')
+    : detail?.can_reject === true;
+  const canRefer = detail?.status === 'SUBMITTED' && detail.can_review === true
+    && detail.department_budget?.requires_exception === true && !detail.budget_exception_requested_at;
+
+  useEffect(() => {
+    if (!budgetHolder || !detail || !initialDecision || initialDecisionOpened.current) return;
+    if (!(initialDecision === 'approve' ? canApprove : initialDecision === 'return' ? canReturn : canReject)) return;
+    const timer = window.setTimeout(() => {
+      initialDecisionOpened.current = true;
+      setReasonDialog(initialDecision);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [budgetHolder, canApprove, canReject, canReturn, detail, initialDecision]);
+
   function closeDetail() {
     reviewRequest.current?.abort();
     setSelected(null);
     setDetail(null);
     setPreviewDocument(null);
+    onBackToQueue?.();
   }
 
-  async function decide(action: RequestDecision, reason: string) {
+  async function decide(action: ReviewDecision, reason: string) {
     if (!detail) throw new Error('Select a purchase request first.');
     setBusy(true); setError(''); setNotice('');
+    let message: string;
     try {
       if (action === 'approve') {
         if (!budgetHolder) {
@@ -175,15 +207,22 @@ export function RequestReviewPage({
             throw new Error(validation.message || 'Available budget is insufficient for this request.');
           }
         }
-        await requisitionsApi.approve(detail.id);
-        setNotice(budgetHolder ? 'Request approved.' : 'Request verified and approved.');
+        if (budgetHolder) await requisitionsApi.approve(detail.id, false, reason);
+        else await requisitionsApi.approve(detail.id);
+        message = budgetHolder ? 'Request approved.' : 'Request verified and approved.';
       } else if (action === 'reject') {
         await (budgetHolder ? requisitionsApi.reject : requisitionsApi.financeReject)(detail.id, reason);
-        setNotice('Request rejected.');
+        message = 'Request rejected.';
+      } else if (action === 'exception') {
+        await requisitionsApi.requestBudgetException(detail.id, reason);
+        message = 'Sent for exception review.';
       } else {
         await (budgetHolder ? requisitionsApi.returnForRevision : requisitionsApi.financeReturn)(detail.id, reason);
-        setNotice('Request sent back for changes.');
+        message = 'Request sent back for changes.';
       }
+      if (budgetHolder) emitToast(message);
+      else setNotice(message);
+      onBackToQueue?.();
       setSelected(null); setDetail(null); setPreviewDocument(null); setReloadKey((value) => value + 1);
     } finally { setBusy(false); }
   }
@@ -253,10 +292,16 @@ export function RequestReviewPage({
           <section className="frr-detail-section"><header><h3>Supporting Documents ({documents.length})</h3></header>{budgetHolder && previews.length > 0 ? <AttachmentPreviewList files={previews} onDownload={downloadAttachment} /> : <ul className="frr-documents">{documents.map((document) => <li key={document.id}><button className="frr-document-open" type="button" onClick={() => setPreviewDocument(document)}><LuFileText size={15}/><span><strong>{document.original_name}</strong><small>{formatDate(document.uploaded_at)} · {document.original_name.split('.').pop()?.toUpperCase() || 'FILE'}</small></span></button><a className="frr-document-download" href={document.file} download={document.original_name} aria-label={`Download ${document.original_name}`}><LuArrowDownToLine size={13}/></a></li>)}{!documents.length && <li>No supporting documents attached.</li>}</ul>}
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
-          <div className="frr-actions"><button type="button" className="return" disabled={busy || !detail.can_return} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || (budgetHolder ? !detail.can_approve : !detail.can_validate_budget && !detail.can_approve)} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !detail.can_reject} onClick={() => setReasonDialog('reject')}>Reject</button></div>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || (budgetHolder ? !canApprove : !detail.can_validate_budget && !detail.can_approve)} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
+            {budgetHolder && canRefer && <button type="button" className="clarify" disabled={busy} onClick={() => setReasonDialog('exception')}>Request exception</button>}
+          </div>
+          {budgetHolder && !canApprove && detail.status === 'SUBMITTED' && (
+            <p className="frr-message" role="status">{detail.budget_exception_requested_at ? 'An exception review has already been requested.' : 'Approval is unavailable for this request.'}</p>
+          )}
         </>}
       </aside></div>}
     {reasonDialog && <RequestDecisionDialog decision={reasonDialog}
+      reasonOptions={reasonDialog === 'exception' ? { label: 'Reason for exception', minLength: 1, maxLength: 1000, description: 'Explain why this request needs an exception review.' } : undefined}
       onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
   </DashboardPageLayout>;
 }

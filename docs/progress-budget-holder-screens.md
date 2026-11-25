@@ -5,7 +5,7 @@
 - [x] F2 Share Finance components and verify Finance output
 - [x] F3 Budget dashboard and alerts
 - [x] F4 Review queue and request detail
-- [ ] F5 Decision dialogs and segregation of duties
+- [x] F5 Decision dialogs and segregation of duties
 - [ ] F6 Approval history and scoped purchase orders
 - [ ] F7 Reports and server export
 - [ ] F8 Notifications, justification, and remaining screens
@@ -50,3 +50,9 @@ The dashboard uses scoped server totals and recipient budget alerts with the Fin
 ## F4 verification
 
 The Budget Holder queue and detail now use the Finance review layout, with the scoped list and review detail endpoints. The detail shows budget line, available balance, commitments, utilisation, justification, and scoped attachment previews. All three new browser cases passed at 360, 768 and 1280 px after correcting the test locator to use the table's named region. Lint passed with 162 warnings and 0 errors. All five TypeScript configurations, 63 Node tests, 396 Vitest tests and 199 browser tests passed. The existing 24 opt-in browser cases were skipped.
+
+## F5 verification
+
+Approve, return, reject and exception referral use the shared decision dialog and scoped action routes. All five focused decision cases passed, including the server explanation on an approval conflict. The review detail has no blocker explanation for an already disabled decision, recorded in backend requests.
+
+Lint passed with 162 warnings and 0 errors. All five TypeScript configs, 63 Node tests, 396 Vitest tests and 204 browser tests passed. The 24 existing opt-in cases were skipped.

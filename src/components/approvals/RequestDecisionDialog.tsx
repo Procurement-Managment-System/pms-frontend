@@ -8,10 +8,11 @@ const labels = {
   approve: 'Approve request',
   reject: 'Reject request',
   return: 'Send back for changes',
+  exception: 'Request exception review',
 };
 
 export function RequestDecisionDialog({ decision, onClose, onConfirm, title, confirmationText, reasonOptions }: {
-  decision: RequestDecision;
+  decision: RequestDecision | 'exception';
   title?: string;
   confirmationText?: string;
   reasonOptions?: { label: string; minLength: number; maxLength: number; description: string; actionLabel?: string };

@@ -75,7 +75,6 @@ import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabi
 import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
 import { FinanceRequestReviewPage, RequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
 import { FinanceFinancialCodingPage } from '../../pages/FinanceFinancialCodingPage.tsx';
-import { BudgetApprovalPage } from '../../pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx';
 import { SingleSourceProcurementPage } from '../../pages/SingleSourceProcurementPage.tsx';
 import { BidEvaluationPage } from '../../pages/BidEvaluationPage.tsx';
@@ -364,7 +363,7 @@ export function AdminApp({
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
             !(access.id === 'cfo' && (page === 'Configuration approvals' || page === 'Budget utilization' || page === 'Audit trail' || page === 'Purchase orders' || page === 'Verification reviews')) &&
-            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Reject request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             !(access.id === 'procurement-officer' && page === 'Requisitions') &&
             page !== 'Return request' &&
@@ -667,10 +666,10 @@ export function AdminApp({
             <RequestReviewPage budgetHolder title="Incoming requests" />
           ) : access.id === 'budget-holder' && page === 'Review request' ? (
             <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} openFirstPending />
-          ) : access.id === 'budget-holder' && page === 'Approve request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="approve" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
-          ) : access.id === 'budget-holder' && page === 'Return request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="return" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
+          ) : access.id === 'budget-holder' && (page === 'Approve request' || page === 'Return request' || page === 'Reject request') ? (
+            <RequestReviewPage key={page} budgetHolder focusRequestId={approvalRequestId} openFirstPending title={page}
+              initialDecision={page === 'Approve request' ? 'approve' : page === 'Return request' ? 'return' : 'reject'}
+              onBackToQueue={() => navigate('Approval queue')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             budgetTab === 'Allocated Budget' ? <BudgetHolderAllocatedBudgetPage onToolbarActionsChange={setBudgetToolbarActions} /> : budgetTab === 'Committed Budget' ? <BudgetHolderCommittedBudgetPage onToolbarActionsChange={setBudgetToolbarActions} /> : budgetTab === 'Exceptional Budget'
               ? <BudgetHolderExceptionalBudgetPage onToolbarActionsChange={setBudgetToolbarActions} />

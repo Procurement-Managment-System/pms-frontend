@@ -18,6 +18,7 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Stores | Store Manager purchase requests | SEPARATE JOB | Requester permissions for Store Manager | Requester rules |
 | Department Head, Store Manager | Support requests | WAITING FOR BACKEND | `GET`, `POST /api/support-requests/` | Active internal user, own tickets |
 | Department Head | Report export | DONE | `GET /api/reports/{id}/export/` | Internal with report rules |
+| Budget Holder | Approval eligibility explanation | WAITING FOR BACKEND | Include a reason in `GET /api/requisitions/review/{id}/` when Budget Holder approval is blocked | Same access as the scoped review detail |
 | Budget Holder | Purchase orders | WAITING FOR BACKEND | `GET /api/budget-holder/purchase-orders/` | Budget Holder, assigned departments |
 | Finance | Cost-centre budget totals | WAITING FOR BACKEND | `GET /api/finance/cost-centre-budgets/?financial_year={id}` | `CanAccessFinance` |
 | Procurement | Contract visibility | WAITING FOR BACKEND | Read-only Procurement contract list and detail | `CanAccessProcurement` plus contract scope |
@@ -177,3 +178,7 @@ The Stores page shows that goods return notes are unavailable.
 - Search done: `suppliers/me/documents/{id}/` supports `GET` and `DELETE` only.
 - Proposed route: `PATCH /api/suppliers/me/documents/{id}/` for expiry date and an optional replacement file while the document is still pending review.
 - Expected permission: `IsSupplier` and ownership of the document.
+
+## Budget Holder approval eligibility
+
+The scoped review detail returns `can_approve` and `available_actions`. It does not identify when segregation of duties caused an unavailable action. The approve response provides an explanation for conflicts that occur between opening the detail and confirming the action. Include a user-facing approval blocker in review detail so the screen can explain a decision that is already disabled.

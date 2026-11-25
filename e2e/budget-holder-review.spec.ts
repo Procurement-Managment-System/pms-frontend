@@ -59,3 +59,63 @@ for (const width of [360, 768, 1280]) {
     await expect(detail).toHaveCount(0);
   });
 }
+
+for (const decision of [
+  { title: 'approve', action: 'Approve', endpoint: 'approve', dialog: 'Approve request', toast: 'Request approved.' },
+  { title: 'return', action: 'Send back for changes', endpoint: 'return', dialog: 'Send back for changes', toast: 'Request sent back for changes.', reason: 'Please attach a more recent quotation.' },
+  { title: 'reject', action: 'Reject', endpoint: 'reject', dialog: 'Reject request', toast: 'Request rejected.', reason: 'The work is already covered.' },
+  { title: 'refer an exception', action: 'Request exception', endpoint: 'budget-exception', dialog: 'Request exception review', toast: 'Sent for exception review.', reason: 'This maintenance cannot wait.' },
+]) {
+  test(`Budget Holder can ${decision.title} a scoped request`, async ({ page }) => {
+    const record = {
+      ...review,
+      available_actions: decision.endpoint === 'budget-exception' ? ['return', 'reject'] : ['approve', 'return', 'reject'],
+      department_budget: { ...review.department_budget, requires_exception: decision.endpoint === 'budget-exception' },
+    };
+    await mockApi(page, {
+      roles: ['Budget Holder'],
+      overrides: {
+        '/api/requisitions/review/31/': record,
+        '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [record] },
+      },
+    });
+    await page.route(`**/api/requisitions/31/${decision.endpoint}/`, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      expect(route.request().postDataJSON()).toEqual(decision.reason ? { reason: decision.reason } : { comment: '' });
+      await route.fulfill({ json: record });
+    });
+    await page.goto('/approval-queue');
+    await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(record.title, { exact: true }).click();
+    const details = page.getByRole('dialog', { name: 'Request Details' });
+    await details.getByRole('button', { name: decision.action, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: decision.dialog, exact: true });
+    const submit = dialog.getByRole('button', { name: decision.dialog, exact: true });
+    if (decision.reason) {
+      await expect(submit).toBeDisabled();
+      await dialog.getByRole('textbox').fill(decision.reason);
+    }
+    await submit.click();
+    await expect(page.getByText(decision.toast, { exact: true })).toBeVisible();
+    await expect(details).toHaveCount(0);
+  });
+}
+
+test('Budget Holder sees the server explanation when approval is blocked', async ({ page }) => {
+  await mockApi(page, {
+    roles: ['Budget Holder'],
+    overrides: {
+      '/api/requisitions/review/31/': { ...review, available_actions: ['approve', 'return', 'reject'] },
+      '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [review] },
+    },
+  });
+  const reason = 'You already acted on this request at another approval stage.';
+  await page.route('**/api/requisitions/31/approve/', (route) =>
+    route.fulfill({ status: 403, json: { detail: reason } }),
+  );
+  await page.goto('/approval-queue');
+  await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(review.title, { exact: true }).click();
+  await page.getByRole('dialog', { name: 'Request Details' }).getByRole('button', { name: 'Approve', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Approve request' });
+  await dialog.getByRole('button', { name: 'Approve request' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(reason);
+});
