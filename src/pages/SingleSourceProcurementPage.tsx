@@ -1,5 +1,5 @@
-import { GroupedSourcingRequests } from './procurement/GroupedSourcingRequests.tsx';
-import { sourcingSummary, availableSourcingRequests } from '../utils/sourcingGroups.ts';
+import { QuotationPreparation } from './procurement/QuotationPreparation.tsx';
+import { sourcingSummary } from '../utils/sourcingGroups.ts';
 import { solicitationsApi } from '../api/procurement/solicitations.ts';
 import { CompetitiveSourcingWorkspace, SourcingDocumentRegister } from './procurement/CompetitiveSourcingWorkspace.tsx';
 import type { SolicitationRecord, SourcingKind } from '../api/procurement/solicitations.ts';
@@ -952,7 +952,7 @@ export function SingleSourceProcurementPage({
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="m-0 text-base font-bold text-content">Sourcing</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Group approved requests and create sourcing documents.</p>
+              <p className="mb-0 mt-1 text-xs text-muted">Prepare quotation files from approved items.</p>
             </div>
             <label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search">
               <span className="sr-only">Search sourcing records</span>
@@ -974,16 +974,15 @@ export function SingleSourceProcurementPage({
                 onClick={() => setOverviewTab(tab)}
                 className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-brand-500 text-brand-500' : 'border-transparent text-muted hover:text-brand-500'}`}
               >
-                {tab === 'Sourcing Pipeline' ? 'Request groups' : tab}
-                {tab === 'Sourcing Pipeline' ? ` (${availableSourcingRequests(overviewRecords, sourcingDocuments).length})` : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
+                {tab === 'Sourcing Pipeline' ? 'RFQ preparation' : tab}
+                {tab === 'Sourcing Pipeline' ? '' : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
               </button>
             ))}
           </div>
           {overviewTab === 'Sourcing Pipeline' ? (
             overviewLoading ? <p role="status" className="m-0 p-6 text-xs text-muted">Loading requests...</p>
             : overviewError ? <p role="alert" className="p-6 text-xs text-danger">{overviewError}</p>
-            : <GroupedSourcingRequests records={overviewRecords} documents={sourcingDocuments} search={overviewSearch}
-                onCreate={(kind, ids) => { setRfqBuilderInitialIds(ids); setSourcingRoute(kind === 'RFP' ? 'rfp' : 'rfq_rfp'); setPageView(kind === 'RFP' ? 'rfp-create' : 'rfq-create'); }} />
+            : <QuotationPreparation search={overviewSearch} />
           ) : overviewTab === 'RFQs / RFPs' ? (
             overviewLoading ? (
               <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>

@@ -2,6 +2,16 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-26
+
+### Downloadable RFQ preparation
+
+- Procurement's sourcing workspace groups approved individual items by catalogue category. Items can move between groups or be set aside before generating an RFQ.
+- Saved RFQs download as Word or Excel, using school details, specifications, units and quantities. Supplier prices and commercial fields stay blank; Excel calculates totals. The backend reserves each requisition line once and audits file creation, download and removal. Supplier invitations and bidding remain separate later steps.
+- Reused shared tables and dialogs; retained the existing overview cards and sourcing registers. Added the public DataTable export used by the preparation screen.
+- Verified generated files, permissions, audit events and concurrent reservations with 14 isolated PostgreSQL tests; verified preparation, both downloads, light/dark themes and mobile layout with browser tests. Production build and targeted component checks pass.
+- Corrected test cleanup in budget navigation and normalised Windows line endings when checking the existing CSP hash. The UI metrics gate fails identically on unchanged `origin/dev` (`f964dcc`); this change adds none of its reported metric increases. Its baseline has not been weakened.
+
 ## 2026-11-25
 
 ### Finance Budget Utilisation percentage
