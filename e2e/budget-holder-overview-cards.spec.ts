@@ -89,5 +89,20 @@ for (const width of widths) {
       });
       await expect(page.getByText('No spending recorded yet')).toBeVisible();
     });
+
+    test('budget utilisation counts committed and spent and keeps each figure on one line', async ({ page }) => {
+      await openOverview(page, width);
+      await expect(page.getByRole('img', { name: '38.7% Used' })).toBeVisible();
+      const values = page.locator('.overview-gauge-values[data-count="3"] > div');
+      await expect(values).toHaveText(['UGX 80MSpent', 'UGX 120MCommitted', 'UGX 516.6MAllocated']);
+      await expect(values.nth(1)).toHaveAttribute('title', 'Committed: UGX 120,000,000');
+      const lines = await values.locator('strong').evaluateAll((items) => items.map((item) => {
+        const style = getComputedStyle(item);
+        return Math.round(item.getBoundingClientRect().height / parseFloat(style.lineHeight));
+      }));
+      expect(lines).toEqual([1, 1, 1]);
+      await expect(page.locator('.overview-gauge-legend')).toHaveText(/Spent.*Committed, not yet spent/);
+      await expectNoSidewaysScroll(page, width);
+    });
   });
 }

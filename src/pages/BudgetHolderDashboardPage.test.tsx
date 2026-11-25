@@ -155,3 +155,27 @@ it('shows a loading message for department spend', () => {
   render(<BudgetHolderDashboardPage {...props()} />);
   expect(screen.getByText('Loading department spend…')).toBeVisible();
 });
+
+it('measures utilisation as committed plus spent, with figures that match the summary cards', async () => {
+  render(<BudgetHolderDashboardPage {...props()} />);
+  // (120,000,000 + 80,000,000) / 516,600,000 = 38.71…%
+  expect(await screen.findByRole('img', { name: '38.7% Used' })).toBeVisible();
+  for (const [label, short, full] of [
+    ['Spent', 'UGX 80M', 'UGX 80,000,000'],
+    ['Committed', 'UGX 120M', 'UGX 120,000,000'],
+    ['Allocated', 'UGX 516.6M', 'UGX 516,600,000'],
+  ]) {
+    const figure = screen.getByTitle(`${label}: ${full}`);
+    expect(figure).toHaveTextContent(`${short}${label}`);
+  }
+  const summary = screen.getByRole('region', { name: 'Dashboard summary' });
+  expect(within(summary).getByText('UGX 516,600,000')).toBeVisible();
+  expect(within(summary).getByText('UGX 120,000,000')).toBeVisible();
+  expect(screen.getByText('Committed, not yet spent')).toBeVisible();
+});
+
+it('explains when no budget is assigned instead of showing an empty gauge', async () => {
+  overviewMock.get.mockResolvedValue({ ...overview, departments: overview.departments.map((row) => ({ ...row, has_budget: false })) });
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findAllByText('No department budget is assigned to you yet.')).toHaveLength(2);
+});

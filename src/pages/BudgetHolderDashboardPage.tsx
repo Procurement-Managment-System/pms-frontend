@@ -9,8 +9,9 @@ import { OverviewGauge, OverviewStatusChart } from '../components/layout/Overvie
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
 import { DashboardPanel, PanelLink } from '../design-system/index.ts';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
-import { isAwaitingHolder, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
+import { CHART_COLOURS } from '../lib/chart/colours.ts';
+import { formatDate, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
+import { isAwaitingHolder, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, usedPercent, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import '../components/layout/procurementDashboardDesign.css';
 import '../styles/budget-holder/overview.css';
@@ -87,9 +88,15 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
   const departmentSpend = departments.map(({ department, spent, committed }) => ({ ...department, spent: Number(spent), committed: Number(committed) }))
     .sort((left, right) => (right.committed + right.spent) - (left.committed + left.spent));
   const topDepartments = departmentSpend.slice(0, 4);
-  const spent = hasBudget ? budget?.spent : null;
-  const allocated = hasBudget ? budget?.allocated : null;
-  const utilization = spent != null && Number(allocated) > 0 ? Math.max(0, Math.min(100, (Number(spent) / Number(allocated)) * 100)) : null;
+  // Used budget is committed plus spent, measured in exact cents against what is allocated.
+  const usage = budget && hasBudget ? {
+    used: usedPercent(budget.spent, budget.committed, budget.allocated),
+    spent: usedPercent(budget.spent, '0', budget.allocated),
+    committed: usedPercent('0', budget.committed, budget.allocated),
+  } : null;
+  const figure = (value: string | undefined, label: string) => ({
+    value: hasBudget ? formatMoneyCompact(value) : '—', label, description: hasBudget ? `${label}: ${formatMoney(value)}` : undefined,
+  });
   const money = (value: string | null | undefined) => overview.loading ? '…' : formatMoney(hasBudget ? value : null);
 
   return (
@@ -125,7 +132,14 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
           <DashboardPanel title="Budget Utilisation" className="min-h-[250px]">
             {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilisation…</p> :
               overview.error ? <Unavailable what="Budget utilisation" onRetry={overview.retry} /> :
-              <OverviewGauge percent={utilization} caption="Utilised" left={{ value: formatMoney(spent), label: 'Spent' }} right={{ value: formatMoney(allocated), label: 'Allocated' }} />}
+              !hasBudget ? <p className="p-5 text-center text-xs text-muted">No department budget is assigned to you yet.</p> :
+              <OverviewGauge percent={usage?.used ?? null} caption="Used" left={figure(budget?.spent, 'Spent')} right={figure(budget?.allocated, 'Allocated')}
+                description="Used budget is committed plus spent, against the allocated budget."
+                segments={[
+                  { label: 'Spent', percent: usage?.spent ?? 0, colour: CHART_COLOURS.purple },
+                  { label: 'Committed, not yet spent', percent: usage?.committed ?? 0, colour: CHART_COLOURS.lilac },
+                ]}
+                figures={[figure(budget?.spent, 'Spent'), figure(budget?.committed, 'Committed'), figure(budget?.allocated, 'Allocated')]} />}
           </DashboardPanel>
         </div>
         <div className="overview-bottom grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">

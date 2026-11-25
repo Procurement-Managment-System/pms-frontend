@@ -98,14 +98,26 @@ export function OverviewGauge({
   left,
   right,
   description,
+  segments,
+  figures,
 }: {
   percent: number | null;
   caption: string;
   left: { value: ReactNode; label: string; description?: string };
   right: { value: ReactNode; label: string; description?: string };
   description?: string;
+  /** Optional: fill the arc in parts (each a percentage of the whole) with a legend, instead of one colour. */
+  segments?: { label: string; percent: number; colour: string }[];
+  /** Optional: replaces the two figures under the arc. */
+  figures?: { value: ReactNode; label: string; description?: string }[];
 }) {
   const bounded = Math.max(0, Math.min(100, percent ?? 0));
+  const segmentEnds = segments?.reduce<number[]>((ends, segment) => [...ends, (ends.at(-1) ?? 0) + Math.max(0, segment.percent)], []);
+  const tickFill = (position: number) => {
+    if (!segments || !segmentEnds) return position <= bounded ? 'var(--overview-gauge-fill)' : 'var(--overview-gauge-track)';
+    const index = segmentEnds.findIndex((end) => position <= Math.min(100, end));
+    return index === -1 ? 'var(--overview-gauge-track)' : segments[index].colour;
+  };
   return (
     <div className="overview-gauge-chart" title={description}>
       <div
@@ -123,11 +135,7 @@ export function OverviewGauge({
               height="21"
               rx="2.5"
               transform={`rotate(${-90 + (index / 23) * 180} 100 100)`}
-              fill={
-                ((index + 0.5) / 24) * 100 <= bounded
-                  ? 'var(--overview-gauge-fill)'
-                  : 'var(--overview-gauge-track)'
-              }
+              fill={tickFill(((index + 0.5) / 24) * 100)}
             />
           ))}
         </svg>
@@ -136,8 +144,15 @@ export function OverviewGauge({
           <small>{caption}</small>
         </div>
       </div>
-      <div className="overview-gauge-values">
-        {[left, right].map((item, index) => (
+      {segments && (
+        <ul className="overview-gauge-legend" aria-label="Gauge key">
+          {segments.map((segment) => (
+            <li key={segment.label}><i style={{ backgroundColor: segment.colour }} aria-hidden="true" />{segment.label}</li>
+          ))}
+        </ul>
+      )}
+      <div className="overview-gauge-values" data-count={figures?.length}>
+        {(figures ?? [left, right]).map((item, index) => (
           <div key={index} title={item.description}>
             <strong>{item.value}</strong>
             <span>{item.label}</span>

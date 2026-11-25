@@ -144,3 +144,39 @@
   .budget-holder-overview .bh-spend-names .bh-spend-name-full { display: none; }
   .budget-holder-overview .bh-spend-names .bh-spend-name-short { display: inline; }
 }
+
+/* Budget Utilisation: legend for spent and committed, and three one-line figures. */
+.budget-holder-overview .overview-gauge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.budget-holder-overview .overview-gauge-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.budget-holder-overview .overview-gauge-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 8px;
+}
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] > div {
+  justify-self: center;
+}
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] > div > strong,
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] > div > span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
