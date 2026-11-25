@@ -77,6 +77,9 @@ for (const width of widths) {
         return { left: box.left, right: box.right };
       }));
       for (let index = 1; index < boxes.length; index++) expect(boxes[index].left).toBeGreaterThanOrEqual(boxes[index - 1].right);
+      const shown = await chart.locator('.bh-spend-names > span').evaluateAll((items) => items.map((item) =>
+        [...item.children].filter((child) => getComputedStyle(child).display !== 'none').length));
+      expect(shown).toEqual([1, 1, 1]);
       await expectNoSidewaysScroll(page, width);
     });
 

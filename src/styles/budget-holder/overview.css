@@ -121,7 +121,7 @@
   min-width: 0;
   padding-top: 6px;
 }
-.budget-holder-overview .bh-spend-names span {
+.budget-holder-overview .bh-spend-names > span {
   display: -webkit-box;
   min-width: 0;
   flex: 1;
@@ -139,7 +139,7 @@
 }
 
 /* Narrow charts show initials (full name on hover), so long names never split mid-word. */
-.budget-holder-overview .bh-spend-name-short { display: none; }
+.budget-holder-overview .bh-spend-names .bh-spend-name-short { display: none; }
 @container (max-width: 480px) {
   .budget-holder-overview .bh-spend-names .bh-spend-name-full { display: none; }
   .budget-holder-overview .bh-spend-names .bh-spend-name-short { display: inline; }
