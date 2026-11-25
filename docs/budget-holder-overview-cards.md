@@ -44,3 +44,23 @@ All three sources share one `loading` flag, so every card waits for the slowest 
 3. Budget remaining opens Budget availability (Available tab). Pending approvals opens Request Review.
 4. Give each source its own loading, error and Retry, so one failing source affects only its cards.
 5. Budget Utilisation uses `(committed + spent) / allocated` with exact decimal maths (part of display step 4).
+
+## Results
+
+| Card | What was wrong | Fixed in |
+| --- | --- | --- |
+| Pending approvals | Opened the Approval queue; uneven card height | `983eabd` (opens Request Review filtered to requests awaiting you), `1116604` |
+| Budget allocated, Committed budget | No helper line; uneven height | `1116604` |
+| Budget remaining | Opened Reports; no helper line | `983eabd` (opens Budget availability, Available tab), `1116604` |
+| Request Status | Segments did not add up to the total; "Pending" mixed in requests waiting for other approvers; no click-through or empty text | `983eabd`, `5e37164` |
+| Spend by Department | Spent only; repeated axis labels; overlapping names; empty bars at zero | `79559ed`, `cb878c7` |
+| Budget Utilisation | Spent only instead of committed plus spent; no error state; two figures | `983eabd` (error state), `d69a5b2` |
+| Recent Requests | No avatar or actions; table wider than its card | `2a74218`, `cf4c9fc`, `363cbe6` |
+| Budget Alerts, now My Tasks | Real alerts never showed (wrong event); no pending task; mostly empty | `983eabd` (alert rule), `189edb2` |
+| Bottom row | Heights and stacking not enforced | `363cbe6` |
+
+Finance and other overviews keep their output. Shared components gained optional props or a Budget Holder variant only. Snapshot tests of their default output and Finance overview screenshots at 360, 768 and 1280 px were committed in `6c9449b` before any change, and still pass.
+
+Seen but not changed (Finance is out of scope): the Finance Budget Utilization gauge prints an unrounded percentage, for example `15.485869144405731%`, because it passes a raw ratio to the shared gauge.
+
+Screenshots of the cards area: `docs/screenshots/budget-holder-overview-cards-360.png`, `-768.png` and `-1280.png`.

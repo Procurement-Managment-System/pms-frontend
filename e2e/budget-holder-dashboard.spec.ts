@@ -27,7 +27,7 @@ for (const width of [360, 768, 1280]) {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByLabel(/^Sciences: UGX/)).toBeVisible();
+    await expect(main.getByLabel(/^Sciences: committed UGX .*, spent UGX /)).toBeVisible();
     await expect(main.getByText('Sciences budget alert', { exact: true })).toBeVisible();
     await expect(main.getByText(/8,200,000/).first()).toBeVisible();
     expect(requests.some((path) => path.endsWith('/api/budget-holder/budget-overview/'))).toBe(true);

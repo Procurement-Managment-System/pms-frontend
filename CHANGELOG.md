@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-25
+
+### Budget Holder overview cards
+
+- Checked every card on the Budget Holder Overview against the backend (`docs/budget-holder-overview-cards.md`). Request Status now adds up, real budget alerts appear, and Pending approvals and Budget remaining open the right pages. Each data source loads, fails and retries on its own.
+- Equal-height summary cards with helper lines; clickable request statuses that open Request Review filtered by status; committed and spent per department with readable axis labels and names; utilisation as committed plus spent in exact cents; recent requests with initials and a View or Review menu; My Tasks with pending reviews and unread budget alerts.
+- Shared charts and cards changed only through optional props or a Budget Holder variant. Finance output is pinned by snapshots and screenshots taken before the work. Verified at 360, 768 and 1280 px.
+
 ## 2026-11-24
 
 ### Budget Holder screen groundwork
