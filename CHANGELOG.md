@@ -7,7 +7,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Shared sidebar dropdown typography
 
 - Set links inside sidebar dropdowns to 13px across roles, with group titles at 12px. The change uses the shared navigation type scale and preserves the existing rows and icons.
-- Validation: verified the rendered sizes in Edge as Store Manager, General User and Department Head. Ten sidebar tests and the production bundle build passed.
+- Applied the same 13px size to the standalone Dashboard or Overview link.
+- Validation: verified the rendered Dashboard or Overview link, dropdown links and group titles in Edge as Store Manager, General User and Department Head. Ten sidebar tests and the production bundle build passed.
 
 ### Dark-mode navigation controls
 

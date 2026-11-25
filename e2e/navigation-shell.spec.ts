@@ -95,12 +95,18 @@ for (const [role, theme] of [
   ['General User', 'light'],
   ['Department Head', 'light'],
 ] as const) {
-  test(`${role}: sidebar group links are slightly larger than the titles`, async ({ page }) => {
+  test(`${role}: sidebar links match and group titles are smaller`, async ({ page }) => {
     await setTheme(page, theme);
     await mockApi(page, { roles: [role] });
     await page.goto('/');
 
-    const group = page.locator('#workspace-sidebar .reference-nav-section').first();
+    const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+    const overview = navigation.locator(':scope > .nav-item');
+    await expect(overview).toBeVisible();
+    await expect(overview).toHaveCSS('font-size', '13px');
+    await expect(overview.locator(':scope > span')).toHaveCSS('font-size', '13px');
+
+    const group = navigation.locator('.reference-nav-section').first();
     const toggle = group.locator('.nav-group-toggle');
     await expect(toggle.locator('span')).toHaveCSS('font-size', '12px');
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
