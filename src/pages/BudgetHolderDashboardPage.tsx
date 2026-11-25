@@ -1,101 +1,93 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { LuClock3, LuCoins, LuWallet } from 'react-icons/lu';
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
 import { getBudgetHolderOverview, type BudgetHolderOverview } from '../api/budgets/budgetHolderOverview.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DataTable } from '../components/data/index.ts';
-import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { DepartmentSpendBars } from '../components/layout/DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
 import { DashboardPanel, PanelLink } from '../design-system/index.ts';
-import { CHART_COLOURS } from '../lib/chart/colours.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
+import { isAwaitingHolder, isBudgetAlert, requestStatusCounts, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import '../components/layout/procurementDashboardDesign.css';
 
+export type BudgetHolderBudgetTab = 'Allocated Budget' | 'Committed Budget' | 'Available Budget';
+
 type DashboardProps = {
-  onOpenApprovals: () => void;
-  onOpenBudgets: (tab: 'Allocated Budget' | 'Committed Budget') => void;
-  onOpenRequests: () => void;
+  onOpenBudgets: (tab: BudgetHolderBudgetTab) => void;
+  /** Request Review, optionally filtered to one status group. */
+  onOpenRequests: (status?: RequestStatusGroup) => void;
   onOpenRequest: (id: number) => void;
-  onOpenReports: () => void;
   onOpenNotifications: () => void;
 };
 
-const statusGroups = [
-  { name: 'Pending', statuses: ['SUBMITTED'], colour: CHART_COLOURS.amber },
-  { name: 'Approved', statuses: ['APPROVED'], colour: CHART_COLOURS.green },
-  { name: 'Returned', statuses: ['RETURNED', 'RETURNED_FOR_REVISION'], colour: CHART_COLOURS.purple },
-  { name: 'Rejected', statuses: ['REJECTED'], colour: CHART_COLOURS.coral },
-];
+type Source<T> = { data: T | null; loading: boolean; error: boolean; retry: () => void };
 
-export function BudgetHolderDashboardPage({
-  onOpenApprovals,
-  onOpenBudgets,
-  onOpenRequests,
-  onOpenRequest,
-  onOpenReports,
-  onOpenNotifications,
-}: DashboardProps) {
-  const [budget, setBudget] = useState<BudgetHolderOverview | null>(null);
-  const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [alerts, setAlerts] = useState<NotificationRecord[]>([]);
+/** One data source with its own loading, error and retry, so one failure affects only its cards. */
+function useSource<T>(load: (signal: AbortSignal) => Promise<T>, reloadOn: (path: string) => boolean): Source<T> {
+  const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const refresh = () => {
-    setLoading(true);
-    setRevision((value) => value + 1);
-  };
+  const retry = useCallback(() => { setLoading(true); setRevision((value) => value + 1); }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    const { signal } = controller;
-    void Promise.allSettled([
-      getBudgetHolderOverview(signal),
-      requisitionsApi.listReview('', 100, signal),
-      notificationsApi.list(signal),
-    ]).then(([overview, requests, notifications]) => {
-      if (signal.aborted) return;
-      setBudget(overview.status === 'fulfilled' ? overview.value : null);
-      setRecords(requests.status === 'fulfilled' ? requests.value : []);
-      setAlerts(notifications.status === 'fulfilled'
-        ? notifications.value.filter((item) => item.event === 'budget_exhaustion' && !item.is_read)
-        : []);
-      setErrors([
-        ...(overview.status === 'rejected' ? ['Budget totals'] : []),
-        ...(requests.status === 'rejected' ? ['Request activity'] : []),
-        ...(notifications.status === 'rejected' ? ['Budget alerts'] : []),
-      ]);
-      setLoading(false);
-    });
+    load(controller.signal).then((value) => {
+      if (controller.signal.aborted) return;
+      setData(value);
+      setError(false);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setData(null);
+      setError(true);
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [revision]);
+  }, [load, revision]);
 
   useEffect(() => {
     const changed = (event: Event) => {
-      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (path.startsWith('/api/requisitions/') || path.startsWith('/api/notifications/') ||
-          path.startsWith('/api/budget-allocations/') || path.startsWith('/api/cost-centers/')) {
-        setLoading(true);
-        setRevision((value) => value + 1);
-      }
+      if (reloadOn((event as CustomEvent<{ path?: string }>).detail?.path ?? '')) retry();
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
-  }, []);
+  }, [reloadOn, retry]);
 
-  const pending = records.filter((record) => record.status === 'SUBMITTED' && record.can_review);
+  return { data, loading, error, retry };
+}
+
+const loadOverview = (signal: AbortSignal) => getBudgetHolderOverview(signal);
+const loadRequests = (signal: AbortSignal) => requisitionsApi.listReview('', 100, signal);
+const loadAlerts = async (signal: AbortSignal) =>
+  (await notificationsApi.list(signal)).filter((item) => isBudgetAlert(item) && !item.is_read);
+const budgetChanged = (path: string) => ['/api/requisitions/', '/api/budget-allocations/', '/api/cost-centers/'].some((prefix) => path.startsWith(prefix));
+const requestsChanged = (path: string) => path.startsWith('/api/requisitions/');
+const alertsChanged = (path: string) => path.startsWith('/api/notifications/');
+
+function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return <div className="p-5 text-center text-xs text-muted" role="alert">{what} could not be loaded. <button type="button" className="font-semibold text-accent underline" onClick={onRetry}>Retry</button></div>;
+}
+
+export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpenRequest, onOpenNotifications }: DashboardProps) {
+  const overview = useSource<BudgetHolderOverview>(loadOverview, budgetChanged);
+  const requests = useSource<RequisitionRecord[]>(loadRequests, requestsChanged);
+  const alerts = useSource<NotificationRecord[]>(loadAlerts, alertsChanged);
+
+  const records = requests.data ?? [];
+  const pending = records.filter(isAwaitingHolder);
   const recent = [...records].sort((left, right) => right.updated_at.localeCompare(left.updated_at)).slice(0, 5);
+  const budget = overview.data;
   const departments = (budget?.departments ?? []).filter((entry) => entry.has_budget);
-  const spent = departments.length ? budget?.spent : null;
+  const hasBudget = departments.length > 0;
   const topDepartments = departments.map(({ department, spent }) => ({ ...department, spent: Number(spent) }))
     .sort((left, right) => right.spent - left.spent).slice(0, 4);
-  const allocated = departments.length ? budget?.allocated : null;
+  const spent = hasBudget ? budget?.spent : null;
+  const allocated = hasBudget ? budget?.allocated : null;
   const utilization = spent != null && Number(allocated) > 0 ? Math.max(0, Math.min(100, (Number(spent) / Number(allocated)) * 100)) : null;
-  const money = (value: string | null | undefined) => loading ? '…' : formatMoney(departments.length ? value : null);
+  const money = (value: string | null | undefined) => overview.loading ? '…' : formatMoney(hasBudget ? value : null);
 
   return (
     <RoleDashboardLayout
@@ -104,50 +96,50 @@ export function BudgetHolderDashboardPage({
       description="Review budgets and purchase requests for your assigned departments."
       className="procurement-role-dashboard"
       metrics={[
-        { label: 'Pending approvals', value: loading ? '…' : errors.includes('Request activity') ? '—' : pending.length, detail: 'Awaiting your review', icon: LuClock3, tone: 'amber', onClick: onOpenApprovals },
+        { label: 'Pending approvals', value: requests.loading ? '…' : requests.error ? '—' : pending.length, detail: 'Awaiting your review', icon: LuClock3, tone: 'amber', onClick: () => onOpenRequests('awaiting') },
         { label: 'Budget allocated', value: money(budget?.allocated), icon: LuWallet, tone: 'blue', onClick: () => onOpenBudgets('Allocated Budget') },
         { label: 'Committed budget', value: money(budget?.committed), icon: LuCoins, tone: 'violet', onClick: () => onOpenBudgets('Committed Budget') },
-        { label: 'Budget remaining', value: money(budget?.available), icon: LuWallet, tone: 'green', onClick: onOpenReports },
+        { label: 'Budget remaining', value: money(budget?.available), icon: LuWallet, tone: 'green', onClick: () => onOpenBudgets('Available Budget') },
       ]}
     >
       <div className="proc-dashboard-content">
-        {errors.length > 0 && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>Could not load {errors.join(', ').toLowerCase()}.</span><button type="button" className="font-semibold underline" disabled={loading} onClick={refresh}>Retry</button></div></FinanceAlert>}
         <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
           <DashboardPanel title="Request Status" className="min-h-[250px]">
-            {loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> :
-              errors.includes('Request activity') ? <p className="p-5 text-center text-xs text-muted">Request status is unavailable.</p> :
-              <OverviewStatusChart label="Request status distribution" value={records.length} items={statusGroups.map(({ name, statuses, colour }) => ({ name, colour, value: records.filter((record) => statuses.includes(record.status)).length }))} />}
+            {requests.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> :
+              requests.error ? <Unavailable what="Request status" onRetry={requests.retry} /> :
+              <OverviewStatusChart label="Request status distribution" value={records.length} items={requestStatusCounts(records).map(({ label, colour, value }) => ({ name: label, colour, value }))} />}
           </DashboardPanel>
           <DashboardPanel title="Spend by Department" className="min-h-[250px]">
-            {loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> :
-              errors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Department spend is unavailable.</p> :
+            {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> :
+              overview.error ? <Unavailable what="Department spend" onRetry={overview.retry} /> :
               topDepartments.length ? <DepartmentSpendBars departments={topDepartments} /> :
               <p className="p-5 text-center text-xs text-muted">No department budget data is available.</p>}
           </DashboardPanel>
           <DashboardPanel title="Budget Utilisation" className="min-h-[250px]">
-            {loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilisation…</p> :
+            {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilisation…</p> :
+              overview.error ? <Unavailable what="Budget utilisation" onRetry={overview.retry} /> :
               <OverviewGauge percent={utilization} caption="Utilised" left={{ value: formatMoney(spent), label: 'Spent' }} right={{ value: formatMoney(allocated), label: 'Allocated' }} />}
           </DashboardPanel>
         </div>
         <div className="overview-bottom grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-          <DashboardPanel title="Recent Requests" action={<PanelLink onClick={onOpenRequests} />}>
-            <DataTable label="Recent requests" framed={false} minWidthClass="min-w-125" rows={recent} rowKey={(record) => record.id} loading={loading}
-              error={errors.includes('Request activity') ? 'Requests are unavailable.' : null}
-              empty={{ title: "No recent requests." }}
-              columns={[
-                { key: 'request', header: 'Request', cell: (record) => <button type="button" className="text-button" onClick={() => onOpenRequest(record.id)}>{record.title || 'Purchase request'}</button> },
-                { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
-                { key: 'amount', header: 'Amount', cell: (record) => formatMoney(requestAmount(record)) },
-                { key: 'status', header: 'Status', cell: (record) => <WorkflowStatusBadge status={record.status_display} /> },
-                { key: 'date', header: 'Updated', cell: (record) => formatDate(record.updated_at) },
-              ]} />
+          <DashboardPanel title="Recent Requests" action={<PanelLink onClick={() => onOpenRequests()} />}>
+            {requests.error ? <Unavailable what="Recent requests" onRetry={requests.retry} /> :
+              <DataTable label="Recent requests" framed={false} minWidthClass="min-w-125" rows={recent} rowKey={(record) => record.id} loading={requests.loading}
+                empty={{ title: 'No recent requests.' }}
+                columns={[
+                  { key: 'request', header: 'Request', cell: (record) => <button type="button" className="text-button" onClick={() => onOpenRequest(record.id)}>{record.title || 'Purchase request'}</button> },
+                  { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
+                  { key: 'amount', header: 'Amount', cell: (record) => formatMoney(requestAmount(record)) },
+                  { key: 'status', header: 'Status', cell: (record) => <WorkflowStatusBadge status={record.status_display} /> },
+                  { key: 'date', header: 'Updated', cell: (record) => formatDate(record.updated_at) },
+                ]} />}
           </DashboardPanel>
           <DashboardPanel title="Budget Alerts" action={<PanelLink onClick={onOpenNotifications} />}>
-            {loading ? <p className="text-xs text-muted" role="status">Loading budget alerts…</p> :
-              errors.includes('Budget alerts') ? <p className="text-xs text-muted">Budget alerts are unavailable.</p> :
-              alerts.length === 0 ? <p className="text-xs text-muted">No unread budget alerts.</p> :
+            {alerts.loading ? <p className="text-xs text-muted" role="status">Loading budget alerts…</p> :
+              alerts.error ? <Unavailable what="Budget alerts" onRetry={alerts.retry} /> :
+              !alerts.data?.length ? <p className="text-xs text-muted">No unread budget alerts.</p> :
               <ul className="m-0 list-none divide-y divide-line p-0">
-                {alerts.map((alert) => <li key={alert.id} className="py-3"><strong>{alert.title}</strong><p className="my-1 text-sm">{alert.message}</p><small>{formatDate(alert.created_at)}</small></li>)}
+                {alerts.data.map((alert) => <li key={alert.id} className="py-3"><strong>{alert.title}</strong><p className="my-1 text-sm">{alert.message}</p><small>{formatDate(alert.created_at)}</small></li>)}
               </ul>}
           </DashboardPanel>
         </div>

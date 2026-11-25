@@ -1,0 +1,100 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
+import type { BudgetHolderOverview } from '../api/budgets/budgetHolderOverview.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { BudgetHolderDashboardPage } from './BudgetHolderDashboardPage.tsx';
+
+const overviewMock = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('../api/budgets/budgetHolderOverview.ts', () => ({ getBudgetHolderOverview: overviewMock.get }));
+
+const totals = { allocated: '516600000.00', pending: '0.00', committed: '120000000.00', spent: '80000000.00', available: '316600000.00' };
+const overview: BudgetHolderOverview = {
+  ...totals, financial_year: null, available_years: [], currency: 'UGX',
+  departments: [
+    { allocated: '400000000.00', pending: '0.00', committed: '100000000.00', spent: '50000000.00', available: '250000000.00', department: { id: 3, name: 'Sciences' }, has_budget: true },
+    { allocated: '116600000.00', pending: '0.00', committed: '20000000.00', spent: '30000000.00', available: '66600000.00', department: { id: 4, name: 'Humanities' }, has_budget: true },
+  ],
+};
+
+function request(id: number, status: string, canReview: boolean, updated: string): RequisitionRecord {
+  return {
+    id, title: `Request ${id}`, status, status_display: status.charAt(0) + status.slice(1).toLowerCase(), can_review: canReview,
+    department_name: 'Sciences', requester_name: 'Amina Nakato', items: [], estimated_total: '1000.00',
+    created_at: updated, updated_at: updated, submitted_at: updated,
+  } as unknown as RequisitionRecord;
+}
+const requests = [
+  request(1, 'SUBMITTED', true, '2026-11-20T09:00:00Z'),
+  request(2, 'SUBMITTED', true, '2026-11-22T09:00:00Z'),
+  request(3, 'SUBMITTED', false, '2026-11-21T09:00:00Z'),
+  request(4, 'DELIVERED', false, '2026-11-19T09:00:00Z'),
+  request(5, 'REJECTED', false, '2026-11-18T09:00:00Z'),
+];
+const alert = (id: number, read: boolean, relatedType = 'configuration.BudgetItem'): NotificationRecord => ({
+  id, event: 'general', title: `Alert ${id}`, message: 'Reagents · Main: 92% used or reserved.', related_type: relatedType,
+  related_id: '7', is_read: read, created_at: '2026-11-23T09:00:00Z',
+});
+
+const props = () => ({ onOpenBudgets: vi.fn(), onOpenRequests: vi.fn(), onOpenRequest: vi.fn(), onOpenNotifications: vi.fn() });
+
+beforeEach(() => {
+  overviewMock.get.mockResolvedValue(overview);
+  vi.spyOn(requisitionsApi, 'listReview').mockResolvedValue(requests);
+  vi.spyOn(notificationsApi, 'list').mockResolvedValue([alert(1, false), alert(2, true), alert(3, false, 'requisitions.requisition')]);
+});
+afterEach(() => vi.restoreAllMocks());
+
+it('counts only requests waiting for this Budget Holder and opens Request Review filtered to them', async () => {
+  const handlers = props();
+  render(<BudgetHolderDashboardPage {...handlers} />);
+  const card = await screen.findByRole('button', { name: /Pending approvals\s*2/ });
+  await userEvent.click(card);
+  expect(handlers.onOpenRequests).toHaveBeenCalledWith('awaiting');
+});
+
+it('shows the scoped budget totals and opens the matching Budget availability tab', async () => {
+  const handlers = props();
+  render(<BudgetHolderDashboardPage {...handlers} />);
+  await userEvent.click(await screen.findByRole('button', { name: /Budget remaining\s*UGX 316,600,000/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Budget allocated\s*UGX 516,600,000/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Committed budget\s*UGX 120,000,000/ }));
+  expect(handlers.onOpenBudgets.mock.calls.map(([tab]) => tab)).toEqual(['Available Budget', 'Allocated Budget', 'Committed Budget']);
+});
+
+it('adds every request status into the total', async () => {
+  render(<BudgetHolderDashboardPage {...props()} />);
+  const legend = await screen.findByText('Awaiting you');
+  const items = within(legend.closest('ul')!).getAllByRole('listitem').map((item) => Number(item.querySelector('strong')?.textContent));
+  expect(items.reduce((sum, value) => sum + value, 0)).toBe(requests.length);
+  expect(screen.getByText(String(requests.length), { selector: '.overview-chart-centre strong' })).toBeVisible();
+});
+
+it('lists the unread budget alerts the backend sends, and no other notices', async () => {
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText('Alert 1')).toBeVisible();
+  expect(screen.queryByText('Alert 2')).not.toBeInTheDocument();
+  expect(screen.queryByText('Alert 3')).not.toBeInTheDocument();
+});
+
+it('keeps the request cards working when budget totals fail, and retries only the totals', async () => {
+  overviewMock.get.mockRejectedValueOnce(new Error('offline'));
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText(/Department spend could not be loaded/)).toBeVisible();
+  expect(screen.getByText(/Budget utilisation could not be loaded/)).toBeVisible();
+  expect(screen.getByRole('button', { name: /Pending approvals\s*2/ })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Request 2' })).toBeVisible();
+  const before = vi.mocked(requisitionsApi.listReview).mock.calls.length;
+  await userEvent.click(within(screen.getByText(/Department spend could not be loaded/)).getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.queryByText(/Department spend could not be loaded/)).not.toBeInTheDocument());
+  expect(vi.mocked(requisitionsApi.listReview).mock.calls.length).toBe(before);
+});
+
+it('keeps the budget cards working when requests fail', async () => {
+  vi.mocked(requisitionsApi.listReview).mockRejectedValueOnce(new Error('offline'));
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText(/Request status could not be loaded/)).toBeVisible();
+  expect(screen.getByText(/Recent requests could not be loaded/)).toBeVisible();
+  expect(screen.getByRole('button', { name: /Budget remaining\s*UGX 316,600,000/ })).toBeVisible();
+});
