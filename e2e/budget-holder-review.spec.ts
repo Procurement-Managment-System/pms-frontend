@@ -143,3 +143,33 @@ test('Budget Holder approval history shows the recorded returning stage and reas
   await expect(history.getByText('Budget Holder', { exact: true })).toBeVisible();
   await expect(history.getByText('Attach a current quotation.')).toBeVisible();
 });
+
+test('Budget Holder review explains a request saved without the optional justification', async ({ page }) => {
+  const blank = { ...review, justification: '' };
+  await mockApi(page, {
+    roles: ['Budget Holder'],
+    overrides: {
+      '/api/requisitions/review/31/': blank,
+      '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [blank] },
+    },
+  });
+  await page.goto('/approval-queue');
+  await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(review.title, { exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Request Details' }).getByText('No justification was provided.')).toBeVisible();
+});
+
+test('Finance review shows the saved justification', async ({ page }) => {
+  const financeReview = { ...review, finance_budget_validation: null, can_validate_budget: true };
+  await mockApi(page, {
+    roles: ['Finance Officer'],
+    overrides: {
+      '/api/finance/review/31/': financeReview,
+      '/api/finance/review/': { count: 1, next: null, previous: null, results: [financeReview] },
+    },
+  });
+  await page.goto('/request-review');
+  await page.getByRole('region', { name: 'Finance requests' }).getByText(review.title, { exact: true }).click();
+  const detail = page.getByRole('dialog', { name: 'Request Details' });
+  await expect(detail.getByRole('heading', { name: 'Justification' })).toBeVisible();
+  await expect(detail.getByText('Annual laboratory maintenance.')).toBeVisible();
+});

@@ -8,7 +8,7 @@
 - [x] F5 Decision dialogs and segregation of duties
 - [x] F6 Approval history and scoped purchase orders
 - [x] F7 Reports and server export
-- [ ] F8 Notifications, justification, and remaining screens
+- [x] F8 Notifications, justification, and remaining screens
 - [ ] F9 Final checks, access matrix, backend requests, and report
 
 ## F0 baseline at `f2f2e44`
@@ -72,3 +72,12 @@ The previous agent's F7 script was never applied; it was read as notes only. The
 Downloads go through `GET /api/reports/{id}/export/`. The backend exports only `csv` and `json` (`REPORT_EXPORT_FORMATS`), so the holder format list shows only those formats from each type's `export_formats`. Excel and PDF are not offered to Budget Holders. Finance still offers PDF, Excel and CSV built in the browser, unchanged.
 
 Lint passed with 161 warnings and 0 errors. All five TypeScript configs passed. Two new Vitest cases cover the format guard and the export URL. The new browser case passed at 360, 768 and 1280 px. The responsive smoke and error cases passed, with the 24 opt-in cases skipped.
+
+## F8 verification
+
+- Notifications: Budget Holders now get the Finance notifications and pending actions page, with its summary, event alerts, filters and tabs. Their feed is the recipient endpoint `/api/notifications/` (same serializer as the Finance feed, including `open/`), and pending actions come from the scoped review queue. Finance keeps `/api/finance/notifications/`, `/api/finance/review/` and its wording.
+- Justification: optional on create and edit in both request forms used by every requester role. The catalogue form labels it "Business need (optional)" and shows "No justification provided." on review. The non-catalogue form still requires the business need for an emergency request, because it doubles as the emergency justification. The Budget Holder and Finance review details show the saved justification. Department Head reviews already show it as Purpose in the shared request details page.
+- Remaining page: the Exceptional Budget tab now uses the shared decision dialog with the review screen's eligibility, calls and messages, including exception referral to Finance (BH-008). It also uses the shared `DataTable` for assigned budget codes. The inline approve, return and reject controls and the unsent "Proposed resolution" preview are removed.
+- The Node sidebar test now expects Purchase orders (added in F6). The validator test no longer expects a blank justification to fail.
+
+Lint passed with 161 warnings and 0 errors. All five TypeScript configs passed. Node passed 275 of 275. The form Vitest files passed 18 of 18. Browser cases passed for notifications and the exceptional budget tab at 360, 768 and 1280 px, Finance notifications, justification on the Budget Holder and Finance reviews, and workspace spacing for every role.

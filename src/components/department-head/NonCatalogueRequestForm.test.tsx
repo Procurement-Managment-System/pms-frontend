@@ -57,7 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(ownerScoped = false, delegated = false) {
+function setup(ownerScoped = false, delegated = false, businessNeed = 'Support the daily school clinic service.') {
   render(
     <NonCatalogueRequestForm
       open
@@ -72,7 +72,7 @@ function setup(ownerScoped = false, delegated = false) {
         details: 'A trolley with lockable wheels',
         quantity: '2',
         unit: 'Each',
-        businessNeed: 'Support the daily school clinic service.',
+        businessNeed,
         delegateTechnicalSpecifications: delegated,
         delegate: delegated ? '9' : '',
         delegateNote: 'Confirm the wheel dimensions.',
@@ -140,4 +140,17 @@ it('blocks incomplete steps and keeps values when navigating back from review', 
   await userEvent.click(screen.getByRole('button', { name: 'Edit basic information' }));
   expect(screen.getByLabelText(/Requisition title/)).toHaveValue('Updated trolley request');
   expect(mocks.submit).not.toHaveBeenCalled();
+});
+
+it('submits a normal request without a business need, which is optional', async () => {
+  setup(false, false, '');
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByLabelText(/Business need/)).not.toBeRequired();
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByRole('heading', { name: 'Additional details' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Submit to Finance' }));
+  await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(42, false, false));
+  expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ justification: '' }), false, false);
 });
