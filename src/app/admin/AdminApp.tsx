@@ -710,6 +710,7 @@ export function AdminApp({
                   if (status) window.history.replaceState(window.history.state, '', `${window.location.pathname}?status=${status}`);
                 }}
                 onOpenRequest={openBudgetApprovalRequest}
+                onViewRequest={openRequest}
                 onOpenNotifications={() => navigate('Notifications')}
               />
             ) : access.id === 'procurement-officer' ? (

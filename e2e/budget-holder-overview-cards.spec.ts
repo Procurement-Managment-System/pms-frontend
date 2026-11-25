@@ -104,5 +104,29 @@ for (const width of widths) {
       await expect(page.locator('.overview-gauge-legend')).toHaveText(/Spent.*Committed, not yet spent/);
       await expectNoSidewaysScroll(page, width);
     });
+
+    test('recent requests show initials, newest first, and the right row actions', async ({ page }) => {
+      const { reviewRequests } = await import('./support/budgetHolderOverviewFixture.ts');
+      await openOverview(page, width, { '/api/requisitions/review/41/': reviewRequests[0], '/api/requisitions/41/': reviewRequests[0], ...overviewOverrides });
+      const table = page.getByRole('region', { name: 'Recent requests' });
+      await expect(table.getByRole('button', { name: /^(Microscope servicing|Exam printing paper|Laptop chargers|Lab reagents|Field trip transport)$/ }))
+        .toHaveText(['Microscope servicing', 'Exam printing paper', 'Laptop chargers', 'Lab reagents', 'Field trip transport']);
+      await expect(table.getByRole('img', { name: 'Amina Nakato' }).first()).toHaveText('AN');
+      await expectNoSidewaysScroll(page, width);
+
+      await table.getByRole('button', { name: 'Actions for Exam printing paper' }).click();
+      await expect(page.getByRole('menuitem')).toHaveText(['View']);
+      await page.keyboard.press('Escape');
+      await table.getByRole('button', { name: 'Actions for Microscope servicing' }).click();
+      await page.getByRole('menuitem', { name: 'View', exact: true }).click();
+      await expect(page).toHaveURL(/requestId=41/);
+      await expect(page.getByRole('heading', { level: 1, name: /^Requisition/ })).toBeVisible();
+      await page.goBack();
+      await table.getByRole('button', { name: 'Actions for Microscope servicing' }).click();
+      await expect(page.getByRole('menuitem')).toHaveText(['View', 'Review']);
+      await page.getByRole('menuitem', { name: 'Review' }).click();
+      await expect(page).toHaveURL(/\/approval-queue/);
+      await expect(page.getByRole('dialog', { name: 'Request Details' }).getByText('Microscope servicing').first()).toBeVisible();
+    });
   });
 }

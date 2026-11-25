@@ -37,7 +37,7 @@ const alert = (id: number, read: boolean, relatedType = 'configuration.BudgetIte
   related_id: '7', is_read: read, created_at: '2026-11-23T09:00:00Z',
 });
 
-const props = () => ({ onOpenBudgets: vi.fn(), onOpenRequests: vi.fn(), onOpenRequest: vi.fn(), onOpenNotifications: vi.fn() });
+const props = () => ({ onOpenBudgets: vi.fn(), onOpenRequests: vi.fn(), onOpenRequest: vi.fn(), onViewRequest: vi.fn(), onOpenNotifications: vi.fn() });
 
 beforeEach(() => {
   overviewMock.get.mockResolvedValue(overview);
@@ -178,4 +178,33 @@ it('explains when no budget is assigned instead of showing an empty gauge', asyn
   overviewMock.get.mockResolvedValue({ ...overview, departments: overview.departments.map((row) => ({ ...row, has_budget: false })) });
   render(<BudgetHolderDashboardPage {...props()} />);
   expect(await screen.findAllByText('No department budget is assigned to you yet.')).toHaveLength(2);
+});
+
+it('lists recent requests newest first with initials and the right actions', async () => {
+  const handlers = props();
+  render(<BudgetHolderDashboardPage {...handlers} />);
+  const table = await screen.findByRole('region', { name: 'Recent requests' });
+  await screen.findByRole('button', { name: 'Request 2' });
+  const titles = within(table).getAllByRole('button', { name: /^Request \d$/ }).map((button) => button.textContent);
+  expect(titles).toEqual(['Request 2', 'Request 3', 'Request 1', 'Request 4', 'Request 5']);
+  expect(within(table).getAllByRole('img', { name: 'Amina Nakato' })[0]).toHaveTextContent('AN');
+
+  await userEvent.click(within(table).getByRole('button', { name: 'Actions for Request 2' }));
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['View', 'Review']);
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Review' }));
+  expect(handlers.onOpenRequest).toHaveBeenCalledWith(2);
+
+  await userEvent.click(within(table).getByRole('button', { name: 'Actions for Request 3' }));
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['View']);
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+  await userEvent.click(within(table).getByRole('button', { name: 'Request 4' }));
+  expect(handlers.onViewRequest).toHaveBeenCalledWith(4);
+});
+
+it('says when there are no recent requests', async () => {
+  vi.mocked(requisitionsApi.listReview).mockResolvedValue([]);
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText('No recent requests.')).toBeVisible();
 });

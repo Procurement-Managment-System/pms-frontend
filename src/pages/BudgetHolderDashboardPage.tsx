@@ -8,7 +8,8 @@ import { DepartmentSpendBars } from '../components/layout/DepartmentSpendBars.ts
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
-import { DashboardPanel, PanelLink } from '../design-system/index.ts';
+import { RowActionsMenu } from '../components/dashboard/RowActionsMenu.tsx';
+import { Avatar, DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { CHART_COLOURS } from '../lib/chart/colours.ts';
 import { formatDate, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
 import { isAwaitingHolder, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, usedPercent, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
@@ -22,7 +23,10 @@ type DashboardProps = {
   onOpenBudgets: (tab: BudgetHolderBudgetTab) => void;
   /** Request Review, optionally filtered to one status group. */
   onOpenRequests: (status?: RequestStatusGroup) => void;
+  /** Opens the request in the review dialog, where the decisions are. */
   onOpenRequest: (id: number) => void;
+  /** Opens the read-only request details. */
+  onViewRequest: (id: number) => void;
   onOpenNotifications: () => void;
 };
 
@@ -73,7 +77,7 @@ function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
   return <div className="p-5 text-center text-xs text-muted" role="alert">{what} could not be loaded. <button type="button" className="font-semibold text-accent underline" onClick={onRetry}>Retry</button></div>;
 }
 
-export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpenRequest, onOpenNotifications }: DashboardProps) {
+export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpenRequest, onViewRequest, onOpenNotifications }: DashboardProps) {
   const overview = useSource<BudgetHolderOverview>(loadOverview, budgetChanged);
   const requests = useSource<RequisitionRecord[]>(loadRequests, requestsChanged);
   const alerts = useSource<NotificationRecord[]>(loadAlerts, alertsChanged);
@@ -145,14 +149,27 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
         <div className="overview-bottom grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
           <DashboardPanel title="Recent Requests" action={<PanelLink onClick={() => onOpenRequests()} />}>
             {requests.error ? <Unavailable what="Recent requests" onRetry={requests.retry} /> :
-              <DataTable label="Recent requests" framed={false} minWidthClass="min-w-125" rows={recent} rowKey={(record) => record.id} loading={requests.loading}
+              <DataTable label="Recent requests" framed={false} minWidthClass="min-w-0" rows={recent} rowKey={(record) => record.id} loading={requests.loading}
                 empty={{ title: 'No recent requests.' }}
                 columns={[
-                  { key: 'request', header: 'Request', cell: (record) => <button type="button" className="text-button" onClick={() => onOpenRequest(record.id)}>{record.title || 'Purchase request'}</button> },
-                  { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
-                  { key: 'amount', header: 'Amount', cell: (record) => formatMoney(requestAmount(record)) },
+                  { key: 'request', header: 'Request', cell: (record) => (
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Avatar name={record.requester_name || 'Requester'} size="sm" />
+                      <span className="grid min-w-0">
+                        <button type="button" className="text-button truncate text-left" onClick={() => onViewRequest(record.id)}>{record.title || 'Purchase request'}</button>
+                        <small className="truncate text-muted">{[record.requester_name, record.department_name].filter(Boolean).join(' · ') || '—'}</small>
+                      </span>
+                    </span>
+                  ) },
+                  { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap', hideBelow: 'md', cell: (record) => formatMoney(requestAmount(record)) },
                   { key: 'status', header: 'Status', cell: (record) => <WorkflowStatusBadge status={record.status_display} /> },
-                  { key: 'date', header: 'Updated', cell: (record) => formatDate(record.updated_at) },
+                  { key: 'date', header: 'Updated', className: 'whitespace-nowrap', hideBelow: 'lg', cell: (record) => formatDate(record.updated_at) },
+                  { key: 'actions', header: <span className="sr-only">Actions</span>, cell: (record) => (
+                    <RowActionsMenu label={`Actions for ${record.title || 'purchase request'}`} actions={[
+                      { label: 'View', onSelect: () => onViewRequest(record.id) },
+                      ...(isAwaitingHolder(record) ? [{ label: 'Review', onSelect: () => onOpenRequest(record.id) }] : []),
+                    ]} />
+                  ) },
                 ]} />}
           </DashboardPanel>
           <DashboardPanel title="Budget Alerts" action={<PanelLink onClick={onOpenNotifications} />}>
