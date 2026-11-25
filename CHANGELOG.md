@@ -4,6 +4,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Saved purchase order selector
+
+- Disabled the purchase order selector when no saved orders exist and changed its placeholder to explain the empty state, preventing the browser-native empty option popup.
+- Validation not run in this step.
+
+### Report history column alignment
+
+- Centered report row values and action icons beneath their matching column headings.
+- Validation not run in this step.
+
 ### Shared search and refresh controls
 
 - Matched module search fields to the bordered white frame and soft inner fill in the reference.

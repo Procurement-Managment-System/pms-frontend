@@ -2737,3 +2737,12 @@
   height: 16px;
   flex: 0 0 auto;
 }
+
+/* Keep report history values centered beneath their corresponding headings. */
+#root .app.app-shell main .report-history .report-table tbody td {
+  text-align: center;
+  vertical-align: middle;
+}
+#root .app.app-shell main .report-history .report-table tbody td:last-child > div {
+  justify-content: center;
+}

@@ -300,7 +300,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <p className="budget-report-description">{selected?.description ?? 'Choose a report type to see its description.'}{assignedDepartments.length > 0 ? ` For departments assigned to you${scopeIds.department ? `, including ${assignedDepartments.find((department) => String(department.id) === scopeIds.department)?.name ?? ''}` : ''}.` : ''}</p>
         </section>
 
-        <section className="card budget-report-history">
+        <section className="card budget-report-history report-history">
           <div className="budget-report-section-heading"><h2>Report history</h2><p>Newest reports appear first.</p></div>
           <div className="overflow-x-auto">
             <table className="report-table"><thead><tr><th>Report</th><th>Date range</th><th>Generated</th><th>Status</th><th>Actions</th></tr></thead>
@@ -420,7 +420,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </section>
       </div>}
 
-      <section className="card overflow-hidden">
+      <section className="card report-history overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg">Report history</h2>
           <p className="text-xs text-muted">Newest reports appear first.</p>

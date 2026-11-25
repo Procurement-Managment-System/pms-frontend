@@ -3184,10 +3184,15 @@ function DocumentTemplates({
             Purchase order
             <SearchableSelect
               required
+              disabled={!sources.length}
               value={order}
               onChange={(event) => setOrder(event.target.value)}
             >
-              <option value="">Select a saved purchase order</option>
+              <option value="">
+                {sources.length
+                  ? 'Select a saved purchase order'
+                  : 'No saved purchase orders available'}
+              </option>
               {sources.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
