@@ -2070,9 +2070,9 @@
   background: var(--gh-dark-card) !important;
 }
 
-/* Dark-theme fields. Design-system controls ([data-ds]) use the same colours from tokens. */
-.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds]),
-.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds]) {
+/* Dark-theme fields. Design-system controls and the shared top-bar search own their colours. */
+.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)),
+.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)) {
   border-color: var(--gh-dark-border) !important;
   background-color: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;

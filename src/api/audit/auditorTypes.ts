@@ -2,6 +2,7 @@
  * Shapes returned by the Internal Auditor API. The backend owns them; see
  * docs/auditor-api-contract.md for the full contract.
  */
+import type { AuditActivityRecord } from '../activity.ts';
 
 export type AuditRecordType =
   | 'requisition'
@@ -35,35 +36,72 @@ export interface AuditRecordRef {
 export type Severity = 'low' | 'medium' | 'high';
 
 // ------------------------------------------------------------------ overview
+/** One count in a breakdown, e.g. requisitions with status "APPROVED". */
+export interface AuditCount {
+  key: string;
+  label: string;
+  count: number;
+}
+
+/** A requisition the backend lists as needing attention (emergency, returned, disputed…). */
+export interface AuditAttentionItem {
+  id: number;
+  title: string;
+  status: string;
+  department: string | null;
+  reasons: string[];
+  updated_at: string | null;
+}
+
+export interface AuditRecentPayment {
+  id: number;
+  requisition_id: number | null;
+  amount: string | null;
+  currency: string | null;
+  transaction_reference: string | null;
+  payment_date: string | null;
+  status: string;
+}
+
+/**
+ * `GET /api/audit/overview/` as the backend returns it today. Monthly activity and money totals
+ * are requested in docs/auditor-api-contract.md; their panels appear once the backend sends them.
+ */
 export interface AuditOverview {
-  period: { date_from: string | null; date_to: string | null };
-  totals: {
-    records: number | null;
-    approvals_completed: number | null;
-    approvals_within_target_percent: number | null;
-    committed_spend: string | null;
+  procurement: {
+    total_requisitions: number | null;
+    by_status: AuditCount[];
     purchase_orders: number | null;
-    open_exceptions: number | null;
-    high_risk_exceptions: number | null;
+    deliveries: number | null;
+    contracts: number | null;
   };
+  approvals: {
+    pending: number | null;
+    approved: number | null;
+    returned: number | null;
+    rejected: number | null;
+    active_delegations: number | null;
+    recent: AuditActivityRecord[];
+  };
+  financial: {
+    by_payment_status: AuditCount[];
+    payments_recorded: number | null;
+    budget_exceptions_requested: number | null;
+    budget_exceptions_authorised: number | null;
+    recent_payments: AuditRecentPayment[];
+  };
+  attention: { counts: AuditCount[]; items: AuditAttentionItem[] };
+  audit_items: { total: number | null; by_module: AuditCount[]; recent: AuditActivityRecord[] };
+  generated_at: string | null;
+  /** Requested: monthly counts for the activity chart. Empty until the backend sends them. */
   activity: { month: string; requisitions: number; purchase_orders: number; payments: number }[];
+  /** Requested: money totals for the financial position panel. Null until sent. */
   financial_position: {
     approved_budget: string | null;
     committed: string | null;
     invoiced: string | null;
     paid: string | null;
-    paid_above_receipts: string | null;
-    orders_paid_above_receipts: number | null;
-  };
-  exceptions_by_type: { type: string; label: string; count: number }[];
-  audit_plan: {
-    id: number;
-    area: string;
-    sample_size: number;
-    reviewed: number;
-    status: 'not_started' | 'in_progress' | 'completed';
-    due_date: string | null;
-  }[];
+  } | null;
 }
 
 // ------------------------------------------------------------------ records
@@ -74,7 +112,8 @@ export interface AuditRecordSummary extends AuditRecordRef {
   last_activity_at: string | null;
   status: string;
   status_label: string;
-  evidence: { attached: number; required: number };
+  /** Supporting documents attached to the record. */
+  documents_attached: number;
   open_exceptions: number;
   flag_label: string | null;
 }
@@ -109,8 +148,14 @@ export interface AuditApproval {
   comment: string;
 }
 
+/**
+ * An automatic check of the record against procurement requirements: approval order,
+ * self-approval, approval limits, quotations, required documents and matching amounts.
+ */
 export interface AuditCheck {
   key: string;
+  /** Groups the checks on screen, e.g. "Approvals", "Documents", "Amounts". */
+  group: string;
   label: string;
   detail: string;
   result: 'pass' | 'warning' | 'fail';
@@ -136,13 +181,6 @@ export interface AuditFinancial {
   invoiced: string | null;
   paid: string | null;
   lines: AuditMatchLine[];
-  postings: {
-    date: string;
-    entry: string;
-    reference: string;
-    amount: string;
-    recorded_by: string | null;
-  }[];
   payment: {
     reference: string;
     paid_at: string | null;
@@ -161,7 +199,9 @@ export interface AuditDocument {
   name: string;
   uploaded_by: string | null;
   uploaded_at: string | null;
+  /** True when the backend knows this document is required for the record. */
   required: boolean;
+  /** A required document that is absent; `id` is then null. */
   missing: boolean;
   requirement: string | null;
   content_type: string | null;
@@ -181,11 +221,11 @@ export interface AuditRecordDetail extends AuditRecordSummary {
     date: string | null;
   }[];
   approvals: AuditApproval[];
-  approval_checks: AuditCheck[];
+  checks: AuditCheck[];
   financial: AuditFinancial | null;
   documents: AuditDocument[];
   linked: (AuditRecordRef & { label: string })[];
-  compliance: { checked: number; total: number } | null;
+
   audit_object: { object_type: string; object_id: string } | null;
 }
 

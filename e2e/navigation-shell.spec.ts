@@ -90,6 +90,82 @@ for (const role of ['General User', 'Department Head']) {
   });
 }
 
+for (const [role, theme] of [
+  ['Store Manager', 'dark'],
+  ['General User', 'light'],
+  ['Department Head', 'light'],
+] as const) {
+  test(`${role}: sidebar links and account actions share the same size`, async ({ page }) => {
+    await setTheme(page, theme);
+    await mockApi(page, { roles: [role] });
+    await page.goto('/');
+
+    const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+    const overview = navigation.locator(':scope > .nav-item');
+    await expect(overview).toBeVisible();
+    await expect(overview).toHaveCSS('font-size', '13px');
+    await expect(overview.locator(':scope > span')).toHaveCSS('font-size', '13px');
+
+    const group = navigation.locator('.reference-nav-section').first();
+    const toggle = group.locator('.nav-group-toggle');
+    await expect(toggle.locator('span')).toHaveCSS('font-size', '12px');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const link = group.locator('.nav-item').first();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveCSS('font-size', '13px');
+    await expect(link.locator(':scope > span')).toHaveCSS('font-size', '13px');
+
+    const account = page.locator('.requester-sidebar-account');
+    await account.locator('summary').click();
+    await expect(account.getByRole('button', { name: /^(Dark|Light) mode$/ })).toHaveCSS(
+      'font-size',
+      '13px',
+    );
+    await expect(account.getByRole('button', { name: 'Log out' })).toHaveCSS('font-size', '13px');
+    if (role === 'General User') {
+      await expect(account.getByRole('button', { name: 'Personal settings' })).toHaveCSS(
+        'font-size',
+        '13px',
+      );
+    }
+  });
+}
+
+for (const [role, searchLabel] of [
+  ['Store Manager', 'Find a page'],
+  ['General User', 'Search requests'],
+] as const) {
+  test(`${role}: dark search and appearance controls use the shared palette`, async ({ page }) => {
+    await setTheme(page, 'dark');
+    await mockApi(page, { roles: [role] });
+    await page.goto('/');
+
+    const topbar = page.locator('.topbar');
+    const search = topbar.getByRole('searchbox', { name: searchLabel });
+    await expect(search).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await search.fill(role === 'Store Manager' ? 'drafts' : 'supplies');
+    await expect(search).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    if (role === 'Store Manager') {
+      await topbar.getByRole('button', { name: /^(My )?Drafts$/i }).click();
+      await expect(page.getByRole('heading', { name: 'My drafts' })).toBeVisible();
+    } else {
+      await topbar.getByRole('button', { name: 'Clear search', exact: true }).click();
+      await expect(search).toHaveValue('');
+    }
+
+    await page.locator('.requester-sidebar-account > summary').click();
+    const toggle = page.getByRole('button', { name: 'Light mode', exact: true });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toHaveCSS('color', 'rgb(203, 194, 255)');
+    await toggle.click();
+    await expect(page.getByRole('button', { name: 'Dark mode', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+}
+
 test('mobile drawer, desktop preference and dark icon rail stay usable', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await setTheme(page, 'dark');

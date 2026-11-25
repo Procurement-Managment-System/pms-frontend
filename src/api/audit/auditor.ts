@@ -4,11 +4,11 @@ import { ApiError, request } from '../client.ts';
  * Internal Auditor API (see docs/auditor-api-contract.md).
  *
  * Every procurement record is read-only here. The only writes are the auditor's own work:
- * compliance review results, exceptions, findings and generated reports. None of these change
- * a requisition, order, receipt, invoice or payment.
+ * exceptions and findings. Reports use the shared reports module (src/api/reports/reports.ts).
  *
- * The backend routes under /api/audit/ are WAITING FOR BACKEND (docs/backend-requests.md).
- * Until they exist, screens show `auditUnavailableMessage` instead of sample data.
+ * Live today: `audit/overview/` and `audit-logs/`. The other /api/audit/ routes are WAITING FOR
+ * BACKEND (docs/backend-requests.md); until they exist, screens show `auditUnavailableMessage`
+ * instead of sample data.
  */
 
 import type {
@@ -16,7 +16,6 @@ import type {
   AuditPage,
   AuditOption,
   AuditRecordRef,
-  AuditOverview,
   AuditRecordSummary,
   AuditRecordFilters,
   AuditRecordPage,
@@ -24,8 +23,6 @@ import type {
   FinancialView,
   AuditFinancialSummary,
   FinancialFilters,
-  ComplianceResult,
-  ComplianceReview,
   AuditException,
   AuditExceptionPage,
   ExceptionFilters,
@@ -35,10 +32,12 @@ import type {
   AuditFindingPage,
   FindingFilters,
   FindingInput,
-  AuditReport,
-  ReportRequest,
   AuditFormOptions,
 } from './auditorTypes.ts';
+import { isObject, list, num, text } from './normalize.ts';
+import { normalizeOverview } from './auditOverview.ts';
+
+export { humanizeCode, normalizeOverview } from './auditOverview.ts';
 
 export type * from './auditorTypes.ts';
 
@@ -59,13 +58,6 @@ export const recordTypeLabel = (type: string) =>
 // ------------------------------------------------------------------ normalizing
 // The backend owns these shapes. Normalizing keeps a missing or partial answer from crashing a
 // page; it never fills in figures that were not sent.
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
-const num = (value: unknown): number | null =>
-  typeof value === 'number' && Number.isFinite(value) ? value : null;
-const text = (value: unknown): string | null =>
-  typeof value === 'string' ? value : typeof value === 'number' ? String(value) : null;
 
 export function normalizePage<T>(value: unknown): AuditPage<T> {
   if (Array.isArray(value))
@@ -77,36 +69,6 @@ export function normalizePage<T>(value: unknown): AuditPage<T> {
     next: text(data.next),
     previous: text(data.previous),
     results,
-  };
-}
-
-export function normalizeOverview(value: unknown): AuditOverview {
-  const data = isObject(value) ? value : {};
-  const period = isObject(data.period) ? data.period : {};
-  const totals = isObject(data.totals) ? data.totals : {};
-  const money = isObject(data.financial_position) ? data.financial_position : {};
-  return {
-    period: { date_from: text(period.date_from), date_to: text(period.date_to) },
-    totals: {
-      records: num(totals.records),
-      approvals_completed: num(totals.approvals_completed),
-      approvals_within_target_percent: num(totals.approvals_within_target_percent),
-      committed_spend: text(totals.committed_spend),
-      purchase_orders: num(totals.purchase_orders),
-      open_exceptions: num(totals.open_exceptions),
-      high_risk_exceptions: num(totals.high_risk_exceptions),
-    },
-    activity: list<AuditOverview['activity'][number]>(data.activity),
-    financial_position: {
-      approved_budget: text(money.approved_budget),
-      committed: text(money.committed),
-      invoiced: text(money.invoiced),
-      paid: text(money.paid),
-      paid_above_receipts: text(money.paid_above_receipts),
-      orders_paid_above_receipts: num(money.orders_paid_above_receipts),
-    },
-    exceptions_by_type: list<AuditOverview['exceptions_by_type'][number]>(data.exceptions_by_type),
-    audit_plan: list<AuditOverview['audit_plan'][number]>(data.audit_plan),
   };
 }
 
@@ -129,22 +91,20 @@ export function normalizeRecordDetail(value: unknown): AuditRecordDetail {
   const data = value as unknown as AuditRecordDetail;
   return {
     ...data,
-    evidence: isObject(data.evidence) ? data.evidence : { attached: 0, required: 0 },
+    documents_attached: num(data.documents_attached) ?? 0,
     lifecycle: list(data.lifecycle),
     approvals: list(data.approvals),
-    approval_checks: list(data.approval_checks),
+    checks: list(data.checks),
     financial: isObject(data.financial)
       ? {
           ...data.financial,
           lines: list(data.financial.lines),
-          postings: list(data.financial.postings),
           alerts: list(data.financial.alerts),
           payment: isObject(data.financial.payment) ? data.financial.payment : null,
         }
       : null,
     documents: list(data.documents),
     linked: list(data.linked),
-    compliance: isObject(data.compliance) ? data.compliance : null,
     audit_object: isObject(data.audit_object) ? data.audit_object : null,
   };
 }
@@ -156,11 +116,9 @@ export function normalizeExceptionPage(value: unknown): AuditExceptionPage {
     ...normalizePage<AuditException>(value),
     summary: {
       open: num(summary.open),
-      under_investigation: num(summary.under_investigation),
-      awaiting_response: num(summary.awaiting_response),
       high_risk: num(summary.high_risk),
       records_affected: num(summary.records_affected),
-      overdue_responses: num(summary.overdue_responses),
+      in_findings: num(summary.in_findings),
     },
   };
 }
@@ -184,7 +142,6 @@ export function normalizeFormOptions(value: unknown): AuditFormOptions {
   return {
     exception_types: list(data.exception_types),
     finding_areas: list(data.finding_areas),
-    requirements: list(data.requirements),
     responders: list(data.responders),
     schools: list(data.schools),
   };
@@ -202,18 +159,6 @@ export function normalizeFinancialSummary(value: unknown): AuditFinancialSummary
     orders_with_variance: num(data.orders_with_variance),
     invoices: num(data.invoices),
     payments: num(data.payments),
-  };
-}
-
-export function normalizeComplianceReview(value: unknown): ComplianceReview {
-  if (!isObject(value) || !isObject(value.record)) {
-    throw new ApiError('The compliance checklist could not be read. Try again later.');
-  }
-  const data = value as unknown as ComplianceReview;
-  return {
-    ...data,
-    requirements: list(data.requirements),
-    next_record: isObject(data.next_record) ? data.next_record : null,
   };
 }
 
@@ -294,22 +239,6 @@ export const auditorApi = {
       signal,
     }).then((value) => normalizePage<Row>(value)),
 
-  compliance: (type: AuditRecordType, id: number, signal?: AbortSignal) =>
-    request<unknown>(
-      `/api/audit/compliance-reviews/${auditQuery({ record_type: type, record_id: id })}`,
-      { signal },
-    ).then(normalizeComplianceReview),
-
-  saveCompliance: (
-    type: AuditRecordType,
-    id: number,
-    results: { requirement_id: number; result: ComplianceResult | null; note: string }[],
-  ) =>
-    request<unknown>('/api/audit/compliance-reviews/', {
-      method: 'PUT',
-      body: JSON.stringify({ record_type: type, record_id: id, results }),
-    }).then(normalizeComplianceReview),
-
   exceptions: (filters: ExceptionFilters, signal?: AbortSignal) =>
     request<unknown>(`/api/audit/exceptions/${auditQuery(filters)}`, { signal }).then(
       normalizeExceptionPage,
@@ -341,23 +270,4 @@ export const auditorApi = {
 
   formOptions: (signal?: AbortSignal) =>
     request<unknown>('/api/audit/form-options/', { signal }).then(normalizeFormOptions),
-
-  reports: (signal?: AbortSignal) =>
-    request<unknown>('/api/audit/reports/', { signal }).then((value) =>
-      normalizePage<AuditReport>(value),
-    ),
-
-  generateReport: (input: ReportRequest) =>
-    request<AuditReport>('/api/audit/reports/', { method: 'POST', body: JSON.stringify(input) }),
-
-  previewReport: (input: ReportRequest) =>
-    request<Blob>(
-      '/api/audit/reports/preview/',
-      { method: 'POST', body: JSON.stringify({ ...input, format: 'pdf' }) },
-      false,
-      'blob',
-    ),
-
-  reportFile: (id: number) =>
-    request<Blob>(`/api/audit/reports/${id}/download/`, {}, false, 'blob'),
 };

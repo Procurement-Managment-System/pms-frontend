@@ -90,7 +90,7 @@ export function ProcurementRecordsPage({
           'Value (UGX)',
           'Last activity',
           'Status',
-          'Evidence',
+          'Documents',
           'Open exceptions',
         ],
         rows.map((row) => [
@@ -102,7 +102,7 @@ export function ProcurementRecordsPage({
           row.value,
           row.last_activity_at,
           row.status_label,
-          `${row.evidence.attached}/${row.evidence.required}`,
+          row.documents_attached,
           row.open_exceptions,
         ]),
       );
@@ -257,19 +257,11 @@ export function ProcurementRecordsPage({
             cell: (row) => <Badge tone={statusTone(row.status)}>{row.status_label}</Badge>,
           },
           {
-            key: 'evidence',
-            header: 'Evidence',
-            cell: (row) => (
-              <span
-                className={
-                  row.evidence.attached < row.evidence.required ? 'auditor-text-danger' : undefined
-                }
-                aria-label={`${row.evidence.attached} of ${row.evidence.required} required documents`}
-              >
-                {row.evidence.attached} / {row.evidence.required}
-              </span>
-            ),
-            className: 'whitespace-nowrap',
+            key: 'documents',
+            header: 'Documents',
+            align: 'end',
+            cell: (row) => row.documents_attached,
+            className: 'tabular-nums',
           },
           {
             key: 'flags',

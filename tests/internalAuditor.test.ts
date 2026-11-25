@@ -94,7 +94,7 @@ test('the auditor sidebar lists the audit pages in order, grouped as designed', 
     ]),
     [
       ['Records', ['Procurement records', 'Financial records', 'Audit trail']],
-      ['Audit review', ['Compliance review', 'Exceptions', 'Findings']],
+      ['Audit review', ['Exceptions', 'Findings']],
       ['Reporting', ['Audit reports']],
     ],
   );
@@ -130,9 +130,10 @@ test('query strings drop empty and false filters', () => {
 
 test('normalizers never invent figures for a missing or partial answer', () => {
   const overview = normalizeOverview([]);
-  assert.equal(overview.totals.records, null);
-  assert.equal(overview.financial_position.paid, null);
-  assert.deepEqual(overview.audit_plan, []);
+  assert.equal(overview.procurement.total_requisitions, null);
+  assert.equal(overview.financial_position, null);
+  assert.deepEqual(overview.activity, []);
+  assert.deepEqual(overview.attention.items, []);
   const page = normalizeRecordPage({ count: 3, results: [{ id: 1 }], type_counts: { all: 3 } });
   assert.equal(page.count, 3);
   assert.deepEqual(page.type_counts, { all: 3 });
@@ -145,8 +146,74 @@ test('normalizers never invent figures for a missing or partial answer', () => {
     financial: { lines: null },
   });
   assert.deepEqual(detail.approvals, []);
+  assert.deepEqual(detail.checks, []);
+  assert.equal(detail.documents_attached, 0);
   assert.deepEqual(detail.financial?.lines, []);
   assert.equal(detail.financial?.payment, null);
+});
+
+test('the overview reads the backend audit/overview response', () => {
+  const overview = normalizeOverview({
+    procurement_activity: {
+      counts: {
+        total_requisitions: 12,
+        by_status: { APPROVED: 4, RETURNED_FOR_REVISION: 1, DRAFT: 7 },
+        purchase_orders: 3,
+        deliveries: 2,
+        contracts: 1,
+      },
+      recent: [],
+    },
+    approvals: {
+      counts: {
+        pending_requisitions: 2,
+        approved_requisitions: 4,
+        returned_requisitions: 1,
+        rejected_requisitions: 0,
+        active_delegations: 1,
+      },
+      recent: [{ id: 9, action: 'approve' }],
+    },
+    financial_records: {
+      counts: {
+        by_payment_status: { UNPAID: 10, PAID: 2 },
+        payments_recorded: 2,
+        budget_exception_requested: 1,
+        budget_exception_authorized: 0,
+      },
+      recent_payments: [
+        { id: 5, requisition_id: 3, amount: '250000.00', currency: 'UGX', status: 'CONFIRMED' },
+      ],
+    },
+    exceptions: {
+      counts: { emergency: 1, returned: 1, rejected: 0, legal_hold: 0 },
+      items: [{ id: 3, title: 'Lab stools', status: 'RETURNED_FOR_REVISION', is_emergency: true }],
+    },
+    audit_items: {
+      counts: { total: 40, by_module: { requisitions: 30, approvals: 10 } },
+      recent: [],
+    },
+    generated_at: '2026-11-25T08:00:00Z',
+  });
+  assert.equal(overview.procurement.total_requisitions, 12);
+  assert.deepEqual(overview.procurement.by_status[0], {
+    key: 'DRAFT',
+    label: 'Draft',
+    count: 7,
+  });
+  assert.equal(overview.procurement.by_status[2].label, 'Returned for revision');
+  assert.equal(overview.approvals.pending, 2);
+  assert.equal(overview.approvals.recent.length, 1);
+  assert.equal(overview.financial.payments_recorded, 2);
+  assert.equal(overview.financial.recent_payments[0].amount, '250000.00');
+  assert.deepEqual(
+    overview.attention.counts.map((item) => item.label),
+    ['Emergency requests', 'Returned for revision'],
+  );
+  assert.deepEqual(overview.attention.items[0].reasons, ['Emergency', 'Returned']);
+  assert.equal(overview.audit_items.total, 40);
+  assert.equal(overview.audit_items.by_module[0].label, 'Requisitions');
+  assert.equal(overview.financial_position, null);
 });
 
 test('a missing route or refused permission reads as audit access not being available', () => {
@@ -192,8 +259,6 @@ test('flagging an exception posts multipart form data with the evidence files', 
     type: 'paid_above_receipt',
     severity: 'medium',
     description: 'Invoice bills ten pairs of gloves but nine were received.',
-    responder_id: 4,
-    response_due: '2026-12-08',
     evidence_document_ids: [31, 32],
     files: [new File(['x'], 'note.pdf', { type: 'application/pdf' })],
   });
@@ -205,6 +270,7 @@ test('flagging an exception posts multipart form data with the evidence files', 
   assert.ok(body instanceof FormData);
   assert.equal(body.get('record_type'), 'purchase_order');
   assert.equal(body.get('evidence_document_ids'), '[31,32]');
+  assert.equal(body.get('responder_id'), null);
   assert.equal((body.get('evidence_files') as File).name, 'note.pdf');
 });
 

@@ -100,7 +100,7 @@ export function referenceSidebarMenu({
         },
         {
           title: 'Audit review',
-          items: pick(pages, ['Compliance review', 'Audit exceptions', 'Audit findings']),
+          items: pick(pages, ['Audit exceptions', 'Audit findings']),
         },
         { title: 'Reporting', items: pick(pages, ['Audit reports']) },
       ].filter((group) => group.items.length),

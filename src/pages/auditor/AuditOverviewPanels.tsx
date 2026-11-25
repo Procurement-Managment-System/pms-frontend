@@ -1,19 +1,34 @@
 import { LuNotebookPen } from 'react-icons/lu';
-import { activityApi, type AuditActivityRecord } from '../../api/activity.ts';
-import { auditorApi, type AuditFinding } from '../../api/audit/auditor.ts';
+import type { AuditActivityRecord } from '../../api/activity.ts';
+import {
+  auditorApi,
+  humanizeCode,
+  type AuditCount,
+  type AuditFinding,
+  type AuditRecentPayment,
+} from '../../api/audit/auditor.ts';
 import { Badge, DashboardPanel, PanelLink } from '../../design-system/index.ts';
 import { DataTable } from '../../components/data/index.ts';
-import { formatDateTime } from '../../lib/format/index.ts';
-import { severityLabel, severityTone, useAuditResource } from './auditorHelpers.ts';
+import { formatAmount, formatDate, formatDateTime } from '../../lib/format/index.ts';
+import {
+  formatCount,
+  severityLabel,
+  severityTone,
+  statusTone,
+  useAuditResource,
+} from './auditorHelpers.ts';
 import { actionTone, actionLabel } from './auditTrailFormat.ts';
 
-/** The latest audit-trail events, from the shared audit log. */
-export function RecentAuditTrail({ navigate }: { navigate: (page: string) => void }) {
-  const trail = useAuditResource(
-    (signal) => activityApi.auditLogs({ page: 1, page_size: 4 }, signal),
-    [],
-    'the audit trail',
-  );
+/** The latest audit-trail events, as sent with the audit overview. */
+export function RecentAuditTrail({
+  rows,
+  loading,
+  navigate,
+}: {
+  rows: AuditActivityRecord[];
+  loading: boolean;
+  navigate: (page: string) => void;
+}) {
   return (
     <DashboardPanel
       title="Recent audit trail"
@@ -22,11 +37,9 @@ export function RecentAuditTrail({ navigate }: { navigate: (page: string) => voi
       <DataTable<AuditActivityRecord>
         framed={false}
         label="Recent audit trail"
-        rows={trail.data?.results ?? []}
+        rows={rows}
         rowKey={(row) => row.id}
-        loading={trail.loading}
-        error={trail.error}
-        onRetry={trail.reload}
+        loading={loading}
         empty={{ title: 'No recorded activity yet.' }}
         minWidthClass="min-w-[560px]"
         columns={[
@@ -94,6 +107,100 @@ export function RecentFindings({ navigate }: { navigate: (page: string) => void 
           {findings.loading ? 'Loading findings…' : 'No findings recorded yet.'}
         </p>
       )}
+    </DashboardPanel>
+  );
+}
+
+export /** Horizontal bars for a breakdown such as requisitions by status. */
+function CountBars({
+  items,
+  tone,
+  empty,
+}: {
+  items: AuditCount[];
+  tone?: 'danger';
+  empty: string;
+}) {
+  if (!items.length) return <p className="auditor-empty">{empty}</p>;
+  const largest = Math.max(1, ...items.map((item) => item.count));
+  return (
+    <ul className="m-0 list-none p-0">
+      {items.map((item) => (
+        <li key={item.key} className="auditor-meter">
+          <div className="auditor-meter__top">
+            <span>{item.label}</span>
+            <strong>{formatCount(item.count)}</strong>
+          </div>
+          <div className={`auditor-bar ${tone ? `auditor-bar--${tone}` : ''}`}>
+            <i style={{ width: `${Math.round((item.count / largest) * 100)}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const money = (payment: AuditRecentPayment) =>
+  payment.amount == null ? '—' : `${payment.currency ?? 'UGX'} ${formatAmount(payment.amount)}`;
+
+/** The latest payments recorded, as sent with the audit overview. */
+export function RecentPayments({
+  rows,
+  loading,
+  navigate,
+}: {
+  rows: AuditRecentPayment[];
+  loading: boolean;
+  navigate: (page: string) => void;
+}) {
+  return (
+    <DashboardPanel
+      title="Recent payments"
+      action={
+        <PanelLink onClick={() => navigate('Financial records')}>Financial records</PanelLink>
+      }
+    >
+      <DataTable<AuditRecentPayment>
+        framed={false}
+        label="Recent payments"
+        rows={rows}
+        rowKey={(row) => row.id}
+        loading={loading}
+        empty={{ title: 'No payments recorded yet.' }}
+        minWidthClass="min-w-[560px]"
+        columns={[
+          {
+            key: 'date',
+            header: 'Paid on',
+            cell: (row) => formatDate(row.payment_date),
+            className: 'whitespace-nowrap',
+          },
+          {
+            key: 'reference',
+            header: 'Reference',
+            cell: (row) => (
+              <>
+                <strong>{row.transaction_reference || `Payment ${row.id}`}</strong>
+                {row.requisition_id != null && (
+                  <span className="auditor-sub">Requisition {row.requisition_id}</span>
+                )}
+              </>
+            ),
+          },
+          {
+            key: 'amount',
+            header: 'Amount',
+            align: 'end',
+            cell: (row) => money(row),
+            className: 'whitespace-nowrap tabular-nums',
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            cell: (row) => <Badge tone={statusTone(row.status)}>{humanizeCode(row.status)}</Badge>,
+          },
+        ]}
+      />
     </DashboardPanel>
   );
 }

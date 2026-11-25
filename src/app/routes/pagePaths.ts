@@ -29,7 +29,6 @@ export const PAGE_PATHS: Record<string, string> = {
   'Budget utilization': '/budget-utilization',
   'Catalogue approvals': '/catalogue-approvals',
   'Company Profile': '/company-profile',
-  'Compliance review': '/compliance-review',
   'Configuration approvals': '/configuration-approvals',
   'Contract Alerts': '/contract-alerts',
   'Contract Documents': '/contract-documents',

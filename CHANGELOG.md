@@ -10,6 +10,29 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Equal-height summary cards with helper lines; clickable request statuses that open Request Review filtered by status; committed and spent per department with readable axis labels and names; utilisation as committed plus spent in exact cents; recent requests with initials and a View or Review menu; My Tasks with pending reviews and unread budget alerts.
 - Shared charts and cards changed only through optional props or a Budget Holder variant. Finance output is pinned by snapshots and screenshots taken before the work. Verified at 360, 768 and 1280 px.
 
+### Shared sidebar dropdown typography
+
+- Set links inside sidebar dropdowns to 13px across roles, with group titles at 12px. The change uses the shared navigation type scale and preserves the existing rows and icons.
+- Applied the same 13px size to the standalone Dashboard or Overview link.
+- Matched the Account & appearance menu actions to the shared 13px sidebar link size. The three role checks also cover the rendered account action sizes.
+- Validation: verified the rendered Dashboard or Overview link, dropdown links and group titles in Edge as Store Manager, General User and Department Head. Ten sidebar tests and the production bundle build passed.
+
+### Dark-mode navigation controls
+
+- Unified the top-bar page finder and requester search backgrounds, with a softer purple keyboard-focus ring and readable clear icons.
+- Replaced the solid purple theme toggle in Account & appearance with a muted tint and used the shared dark palette for menu hover states. Search, navigation and account actions keep their existing behavior.
+- Validation: production build, import boundaries, 28 focused component tests and two Edge browser checks passed.
+
+### Internal Auditor scope and live backend
+
+- Trimmed the auditor workspace to the agreed scope, which still covers all ten user stories. Removed the separate Compliance review page and its sidebar item, the audit plan, ledger postings on a record, the response workflow on exceptions, and report preview, sections and school pickers.
+- Connected the Overview to the backend's live `GET /api/audit/overview/` exactly as it is returned. It shows requisitions by status, approval counts, requisitions needing attention with their reasons, recent payments, payment status, and recent audit events. It shows "All dates" until the backend accepts a period. Monthly activity and money totals appear once the backend sends them.
+- Audit reports now use the shared `/api/reports/` module, which already admits auditors. They list every report type except department reports, generate a report for a period, list every generated report and export any of them as PDF, Excel or CSV.
+- A record's Compliance tab is now Checks: automatic checks against requirements (approvals, quotations, documents, amounts), grouped by area, with Record finding prefilled from the failed checks. Records show a plain document count instead of "attached of required".
+- Exceptions are flagged without a responder or due date and are open or closed; follow-up happens on findings. A finding's Requirement is free text instead of a configured list.
+- Rewrote `docs/auditor-api-contract.md` for the trimmed scope, marking Overview, Audit trail and Reports as live and listing what the backend still needs. Updated the auditor rows in `docs/backend-requests.md` and `docs/access-matrix.md`.
+- Validation: type-check, lint on the changed files and strict import boundaries passed. All 275 unit tests passed, including a new test that reads the backend overview response. All 10 auditor browser tests passed in Edge with fixtures that match the live overview and reports responses. The overview, record checks and reports screens were inspected.
+
 ## 2026-11-24
 
 ### Budget Holder screen groundwork

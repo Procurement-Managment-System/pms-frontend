@@ -13,6 +13,7 @@ import {
 import {
   auditorApi,
   recordTypeLabel,
+  type AuditCheck,
   type AuditRecordDetail,
   type AuditRecordRef,
 } from '../../api/audit/auditor.ts';
@@ -23,9 +24,8 @@ import { DocumentsTab } from './AuditRecordDocuments.tsx';
 import { FinancialTab } from './AuditRecordFinancial.tsx';
 import { statusTone, useAuditResource, TYPE_ICONS } from './auditorHelpers.ts';
 
-import { SummaryTab, ApprovalsTab, ComplianceTab, RecordTrailTab } from './AuditRecordSections.tsx';
-export type RecordTab =
-  'summary' | 'approvals' | 'financial' | 'documents' | 'compliance' | 'trail';
+import { SummaryTab, ApprovalsTab, ChecksTab, RecordTrailTab } from './AuditRecordSections.tsx';
+export type RecordTab = 'summary' | 'approvals' | 'checks' | 'financial' | 'documents' | 'trail';
 
 export function AuditRecordDetailPage({
   record: target,
@@ -36,7 +36,6 @@ export function AuditRecordDetailPage({
   onTabChange,
   onFlagException,
   onRecordFinding,
-  onOpenCompliance,
 }: {
   record: { type: AuditRecordRef['type']; id: number };
   initialTab?: RecordTab;
@@ -45,8 +44,8 @@ export function AuditRecordDetailPage({
   onOpenRecord: (record: Pick<AuditRecordRef, 'type' | 'id'>) => void;
   onTabChange?: (tab: RecordTab) => void;
   onFlagException: (record: AuditRecordRef) => void;
-  onRecordFinding: (record: AuditRecordRef) => void;
-  onOpenCompliance: (record: AuditRecordRef) => void;
+  /** Opens a new finding for the record; `failed` prefills it with the failed checks. */
+  onRecordFinding: (record: AuditRecordRef, failed: AuditCheck[]) => void;
 }) {
   const [tab, setTab] = useState<RecordTab>(initialTab);
   const detail = useAuditResource(
@@ -55,6 +54,7 @@ export function AuditRecordDetailPage({
     'this record',
   );
   const record = detail.data;
+  const failedChecks = record?.checks.filter((check) => check.result !== 'pass') ?? [];
   const title = record
     ? `${recordTypeLabel(record.type)} – ${record.reference}`
     : `${recordTypeLabel(target.type)} record`;
@@ -80,7 +80,7 @@ export function AuditRecordDetailPage({
             </Button>
             <Button
               iconStart={<LuNotebookPen aria-hidden="true" />}
-              onClick={() => onRecordFinding(record)}
+              onClick={() => onRecordFinding(record, [])}
             >
               Record finding
             </Button>
@@ -111,9 +111,9 @@ export function AuditRecordDetailPage({
             items={[
               { value: 'summary', label: 'Summary' },
               { value: 'approvals', label: 'Approval history', count: record.approvals.length },
+              { value: 'checks', label: 'Checks', count: failedChecks.length || undefined },
               { value: 'financial', label: 'Financial' },
-              { value: 'documents', label: 'Documents', count: record.evidence.attached },
-              { value: 'compliance', label: 'Compliance' },
+              { value: 'documents', label: 'Documents', count: record.documents_attached },
               { value: 'trail', label: 'Audit trail' },
             ]}
           />
@@ -121,8 +121,11 @@ export function AuditRecordDetailPage({
           {tab === 'approvals' && <ApprovalsTab record={record} onOpenRecord={onOpenRecord} />}
           {tab === 'financial' && <FinancialTab record={record} />}
           {tab === 'documents' && <DocumentsTab record={record} />}
-          {tab === 'compliance' && (
-            <ComplianceTab record={record} onOpen={() => onOpenCompliance(record)} />
+          {tab === 'checks' && (
+            <ChecksTab
+              record={record}
+              onRecordFinding={() => onRecordFinding(record, failedChecks)}
+            />
           )}
           {tab === 'trail' && <RecordTrailTab record={record} />}
         </>

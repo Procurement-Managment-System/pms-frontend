@@ -63,7 +63,11 @@ export function DocumentsTab({ record }: { record: AuditRecordDetail }) {
     <div className="auditor-grid auditor-grid--list-preview">
       <DashboardPanel
         title="Supporting documents"
-        description={`${attachedRequired} of ${required} required`}
+        description={
+          required
+            ? `${attachedRequired} of ${required} required attached`
+            : `${record.documents_attached} attached`
+        }
       >
         {documents.length ? (
           groups.map((group) => (

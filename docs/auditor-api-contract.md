@@ -1,25 +1,44 @@
 # Internal Auditor API contract
 
 The Internal Auditor workspace (`src/pages/auditor/`) calls the routes below through
-`src/api/audit/auditor.ts`. Types live in `src/api/audit/auditorTypes.ts` and
-`auditorWorkTypes.ts`. Status: **WAITING FOR BACKEND**. Until a route exists, the screen shows
-"Audit access to … is not available yet" (404) or "Your account does not have audit access …" (403).
-It never substitutes sample data.
+`src/api/audit/auditor.ts` and the shared reports client `src/api/reports/reports.ts`. Types live in
+`src/api/audit/auditorTypes.ts` and `auditorWorkTypes.ts`.
+
+Until a route exists, the screen shows "Audit access to … is not available yet" (404) or "Your
+account does not have audit access …" (403). It never substitutes sample data.
+
+## Status
+
+| Screen                                | Route                                         | Status                                      |
+| ------------------------------------- | --------------------------------------------- | ------------------------------------------- |
+| Overview                              | `GET audit/overview/`                         | **Live.** Two optional additions requested  |
+| Audit trail                           | `GET audit-logs/`, `GET audit-logs/{id}/`     | **Live** for the Auditor group, all modules |
+| Audit reports                         | `reports/types/`, `reports/`, `reports/{id}/` | **Live** (shared reports module)            |
+| Procurement records and record detail | `audit/records/…`, `audit/documents/…`        | WAITING FOR BACKEND                         |
+| Financial records                     | `audit/financial-records/…`                   | WAITING FOR BACKEND                         |
+| Exceptions                            | `audit/exceptions/`                           | WAITING FOR BACKEND (new table)             |
+| Findings                              | `audit/findings/`                             | WAITING FOR BACKEND (new table)             |
+| Exception and finding forms           | `audit/form-options/`                         | WAITING FOR BACKEND                         |
+
+Out of scope (removed from the frontend, nothing to build): compliance checklists and saved
+compliance results, audit plan and sampling, ledger postings, and a response workflow on
+exceptions.
 
 ## Role and permission
 
-- Group names that open the workspace: `Internal Auditor`, `Auditor`, `Internal Audit` (any case,
-  `-` or `_`). Read-only roles are checked last, so an account that also holds an operational
-  role keeps that role's workspace.
-- Proposed permission: `IsInternalAuditor` (authenticated, active, member of an auditor group).
-- **Read-only for procurement data.** No route below may create, change, approve or delete a
-  requisition, RFQ, quotation, contract, purchase order, receipt, invoice, payment or supplier.
-  The only writes are the auditor's own work: compliance review results, exceptions, findings and
-  generated reports. Each of those writes should itself be recorded in the audit log.
-- Scope: all schools, unless the organisation limits an auditor to particular schools.
+- The backend seeds an `Auditor` group and matches it with `AUDITOR_ROLE_PATTERN = ^(auditor)$`.
+  The frontend opens the auditor workspace for `Auditor`, `Internal Auditor` and `Internal Audit`
+  (any case, `-` or `_`). **Request:** widen the backend pattern to also accept `Internal Auditor`,
+  so the group can carry the role's name.
+- Permission: the existing `CanAccessAudit` (authenticated, active, internal, member of the
+  Auditor group or an administrator).
+- **Read-only for procurement data.** No route may create, change, approve or delete a
+  requisition, RFQ, quotation, contract, purchase order, receipt, invoice, payment or supplier
+  (`AuditorReadOnly` already blocks this on the domain routes). The only writes are the auditor's
+  own exceptions, findings and generated reports, and each of those is recorded in the audit log.
 
-Paths are relative to `/api/`. Money is a decimal string in UGX (`"500000.00"`). Dates are
-`YYYY-MM-DD` Kampala business dates; timestamps are ISO 8601. Lists are paginated as
+Paths are relative to `/api/`. Money is a decimal string (`"500000.00"`). Dates are `YYYY-MM-DD`
+Kampala business dates; timestamps are ISO 8601. Lists are paginated as
 `{ count, next, previous, results }` and accept `page` and `page_size`.
 
 A record reference used everywhere:
@@ -31,48 +50,44 @@ A record reference used everywhere:
 `type` is one of `requisition`, `rfq`, `quotation`, `contract`, `purchase_order`,
 `goods_receipt`, `invoice`, `payment`.
 
-## Overview — `GET audit/overview/?date_from&date_to`
+## Overview — `GET audit/overview/` (live)
 
-```json
-{
-  "period": { "date_from": "2026-07-01", "date_to": "2026-11-24" },
-  "totals": {
-    "records": 1684,
-    "approvals_completed": 912,
-    "approvals_within_target_percent": 96,
-    "committed_spend": "2840000000.00",
-    "purchase_orders": 486,
-    "open_exceptions": 14,
-    "high_risk_exceptions": 5
-  },
-  "activity": [{ "month": "Nov", "requisitions": 258, "purchase_orders": 193, "payments": 164 }],
-  "financial_position": {
-    "approved_budget": "…",
-    "committed": "…",
-    "invoiced": "…",
-    "paid": "…",
-    "paid_above_receipts": "790000.00",
-    "orders_paid_above_receipts": 2
-  },
-  "exceptions_by_type": [
-    { "type": "missing_quotation", "label": "Fewer than three quotations", "count": 5 }
-  ],
-  "audit_plan": [
-    {
-      "id": 1,
-      "area": "Requisition approvals",
-      "sample_size": 60,
-      "reviewed": 45,
-      "status": "in_progress",
-      "due_date": "2026-11-30"
-    }
-  ]
-}
-```
+The screen reads the response exactly as `AuditorOverviewView` returns it today:
+`procurement_activity.counts` (`total_requisitions`, `by_status`, `purchase_orders`,
+`deliveries`, `contracts`), `approvals.counts` (`pending_requisitions`, `approved_requisitions`,
+`returned_requisitions`, `rejected_requisitions`, `active_delegations`), `financial_records`
+(`counts.by_payment_status`, `counts.payments_recorded`, `counts.budget_exception_requested`,
+`counts.budget_exception_authorized`, `recent_payments[]`), `exceptions` (`counts` and `items[]`
+with the `is_emergency`, `budget_exception_requested`, `budget_exception_authorized` and
+`is_legal_hold` flags), `audit_items` (`counts.total`, `counts.by_module`, `recent[]`) and
+`generated_at`.
 
-Any figure the backend cannot compute should be `null`; the screen shows `—`.
+Requested additions (optional; each panel appears as soon as its field is sent):
 
-## Procurement records
+1. Accept `date_from` and `date_to` and limit every count to that period. Until then the page says
+   "All dates" and offers no period filter.
+2. `activity`: monthly counts for a chart,
+   `[{ "month": "Nov", "requisitions": 258, "purchase_orders": 193, "payments": 164 }]`.
+3. `financial_position`: `{ approved_budget, committed, invoiced, paid }` money totals.
+
+## Audit trail — `GET audit-logs/` (live)
+
+The screen uses the list and detail with `module`, `action`, `object_type`, `object_id`,
+`search`, `date_from`, `date_to`, `page` and `page_size`. Auditors already see every module.
+Optional: add `actor_role` to `AuditLogSerializer`; the screen shows it when present.
+
+## Reports — shared reports module (live)
+
+- `GET reports/types/` lists the report types. Auditors are offered every type except department
+  reports (`audience: "department_head"`), which belong to Department Heads.
+- `POST reports/` with `{ report_type, date_from, date_to }` generates a report. Auditors are
+  allowed to generate every type today.
+- `GET reports/?page` lists generated reports; auditors see all of them.
+- `GET reports/{id}/` returns the rows, which the screen exports as PDF, Excel or CSV.
+
+Optional later: report types for auditor exceptions and findings once those tables exist.
+
+## Procurement records (waiting)
 
 `GET audit/records/?type&search&school&status&date_from&date_to&flagged&page&page_size`
 
@@ -88,7 +103,7 @@ reference plus:
   "last_activity_at": "2026-11-23T09:00:00Z",
   "status": "PAID",
   "status_label": "Paid",
-  "evidence": { "attached": 9, "required": 10 },
+  "documents_attached": 9,
   "open_exceptions": 2,
   "flag_label": null
 }
@@ -100,31 +115,25 @@ current filters without `type`), `schools` (names for the filter) and `statuses`
 
 `GET audit/records/{type}/{id}/` returns the summary fields plus:
 
-| Field                                                                           | Content                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requester`, `created_at`, `supplier`, `purchase_order_reference`, `cycle_days` | Header facts                                                                                                                                                                                                     |
-| `lifecycle[]`                                                                   | `{ stage, status: completed/current/upcoming/skipped, date }` from requisition to payment                                                                                                                        |
-| `approvals[]`                                                                   | `{ sequence, stage, approver, approver_role, decision, decision_label, decided_at, duration_seconds, comment }`                                                                                                  |
-| `approval_checks[]`                                                             | `{ key, label, detail, result: pass/warning/fail }` — configured order, self-approval, approval limits, missing comments                                                                                         |
-| `financial`                                                                     | `{ budget_line, budget_available_before, committed, received_value, invoiced, paid, lines[], postings[], payment, alerts[] }`; `lines[]` is the three-way match per item; `null` when no financial records exist |
-| `documents[]`                                                                   | `{ id, stage, name, uploaded_by, uploaded_at, required, missing, requirement, content_type, size, version }`; a required document that is absent has `missing: true` and `id: null`                              |
-| `linked[]`                                                                      | Record references with a short `label`                                                                                                                                                                           |
-| `compliance`                                                                    | `{ checked, total }` or `null`                                                                                                                                                                                   |
-| `audit_object`                                                                  | `{ object_type, object_id }` used to filter `audit-logs/` for this record                                                                                                                                        |
+| Field                                                                           | Content                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requester`, `created_at`, `supplier`, `purchase_order_reference`, `cycle_days` | Header facts                                                                                                                                                                                                                       |
+| `lifecycle[]`                                                                   | `{ stage, status: completed/current/upcoming/skipped, date }` from requisition to payment                                                                                                                                          |
+| `approvals[]`                                                                   | `{ sequence, stage, approver, approver_role, decision, decision_label, decided_at, duration_seconds, comment }`                                                                                                                    |
+| `checks[]`                                                                      | Automatic checks against requirements: `{ key, group, label, detail, result: pass/warning/fail }`. Groups: `Approvals` (configured order, no self-approval, within limits, comment recorded), `Quotations`, `Documents`, `Amounts` |
+| `financial`                                                                     | `{ budget_line, budget_available_before, committed, received_value, invoiced, paid, lines[], payment, alerts[] }`; `lines[]` is the three-way match per item; `null` when no financial records exist                               |
+| `documents[]`                                                                   | `{ id, stage, name, uploaded_by, uploaded_at, content_type, size, version }`. Optional `required`, `missing`, `requirement` when the backend knows a document is required; a missing one has `id: null`                            |
+| `linked[]`                                                                      | Record references with a short `label`                                                                                                                                                                                             |
+| `audit_object`                                                                  | `{ object_type, object_id }` used to filter `audit-logs/` for this record                                                                                                                                                          |
+
+The checks use data the backend already holds (approval actions and levels, quotations,
+attachments, goods receipts, invoices and payments); no configured policy list is needed.
 
 `GET audit/documents/{id}/download/` streams the file with its content type, under the same
-access rule as the parent record.
+access rule as the parent record. It covers requisition, quotation, contract and supplier
+documents.
 
-## Audit trail — existing `GET audit-logs/`
-
-The screen uses the existing list and detail (`module`, `action`, `object_type`, `object_id`,
-`search`, `date_from`, `date_to`, `page`, `page_size`). Needed backend changes:
-
-1. Allow `IsInternalAuditor` on `AuditLogListView` and `AuditLogDetailView`, with every module
-   in scope (not only `PROCUREMENT_MODULES`).
-2. Optional: add `actor_role` to `AuditLogSerializer`; the screen already shows it when present.
-
-## Financial records
+## Financial records (waiting)
 
 - `GET audit/financial-records/summary/?date_from&date_to` →
   `{ approved_budget, committed, invoiced, paid, budget_lines, purchase_orders, orders_with_variance, invoices, payments }`
@@ -136,58 +145,36 @@ The screen uses the existing list and detail (`module`, `action`, `object_type`,
 
 `variance` is the largest difference between received, invoiced and paid values.
 
-## Compliance reviews
+## Exceptions (waiting, new table)
 
-- `GET audit/compliance-reviews/?record_type&record_id` returns the applicable checklist for the
-  record, with any saved results:
-  `{ id, record, checklist_name, sample: { name, position, size } | null, reviewer, updated_at, requirements[], next_record }`.
-  Each requirement: `{ id, group, requirement, policy_reference, evidence: { label, record? }, result: met/not_met/not_applicable/null, note }`.
-- `PUT audit/compliance-reviews/` with
-  `{ record_type, record_id, results: [{ requirement_id, result, note }] }` saves the auditor's
-  results and returns the review. Reject `not_met` without a note (the screen checks this too).
+An exception is a transaction an auditor flagged. Follow-up with management happens on findings.
 
-The checklist itself (requirements per record type and value band, with policy references)
-must be configured by the organisation; the frontend does not hard-code any policy.
-
-## Exceptions
-
-- `GET audit/exceptions/?search&type&severity&status&source&page` (`status=open` means open and in
-  progress) → page of
-  `{ id, reference, record, type, type_label, description, severity: low/medium/high, source: rule/auditor, raised_by, raised_at, status, status_label, finding_reference, response_due, responder }`
-  plus `summary: { open, under_investigation, awaiting_response, high_risk, records_affected, overdue_responses }`.
+- `GET audit/exceptions/?search&type&severity&status&page` (`status` is `open` or `closed`) →
+  page of
+  `{ id, reference, record, type, type_label, description, severity: low/medium/high, raised_by, raised_at, status: open/closed, status_label, finding_reference }`
+  plus `summary: { open, high_risk, records_affected, in_findings }`.
 - `POST audit/exceptions/` as `multipart/form-data`: `record_type`, `record_id`, `type`,
-  `severity`, `description` (20+ characters), `responder_id`, `response_due` (today or later),
-  `evidence_document_ids` (JSON array) and any number of `evidence_files` (10 MB each).
-  Returns the created exception. It must not change the record. Notify the responder.
+  `severity`, `description` (20+ characters), `evidence_document_ids` (JSON array) and any number
+  of `evidence_files` (10 MB each). Returns the created exception. It must not change the record.
+- An exception is `closed` when the finding it is linked to is closed; `finding_reference` shows
+  the link while it is open.
 
-System rules (price changed after approval, invoice above order, split purchases, advance
-payments, late receipts) should create exceptions with `source: "rule"`.
-
-## Findings
+## Findings (waiting, new table)
 
 - `GET audit/findings/?search&area&risk&status&page` → page of
   `{ id, reference, title, area, area_label, risk, linked_records, linked_exceptions, responsible, response_due, status, status_label }`
   plus `summary: { total, issued, drafts, high_risk_open }`. Statuses: `draft`, `issued`,
-  `responded`, `closed`.
+  `closed`.
 - `GET audit/findings/{id}/` adds
   `{ requirement, condition, cause, effect, recommendation, responsible_id, records[], exceptions[{ id, reference }], evidence[{ id, name, size }], management_response }`.
+  `requirement` is free text: the rule or policy that should have been followed.
 - `POST audit/findings/` and `PATCH audit/findings/{id}/` as `multipart/form-data`: `title`,
   `area`, `requirement`, `risk`, `condition`, `cause`, `effect`, `recommendation`,
   `responsible_id`, `response_due`, `records` (JSON `[{ type, id }]`), `exception_ids`,
   `kept_evidence_ids` (JSON arrays), `evidence_files`, and `issue` (`true` issues the finding and
-  notifies the responsible manager; `false` saves a draft). Only drafts may be edited.
-  Issuing requires condition, recommendation, responsible manager and response date.
+  notifies the responsible manager; `false` saves a draft). Only drafts may be edited. Issuing
+  requires condition, recommendation, responsible manager and response date.
 
-## Form options — `GET audit/form-options/`
+## Form options (waiting) — `GET audit/form-options/`
 
-`{ exception_types[{value,label}], finding_areas[{value,label}], requirements[{value,label}], responders[{ id, name, role }], schools[] }`
-
-## Reports
-
-- `GET audit/reports/` → page of `{ id, name, report_type, date_from, date_to, generated_by, generated_at, format: pdf/xlsx/csv, size }`.
-- `POST audit/reports/` with `{ report_type, date_from, date_to, schools[], sections[], format }`
-  generates and stores a report and returns it. Report types: `summary`, `exceptions`,
-  `findings`, `compliance`, `approvals`, `audit_trail`. Sections: `activity`, `financial`,
-  `compliance`, `exceptions`, `findings`, `approvals`, `audit_trail`, `documents`.
-- `POST audit/reports/preview/` with the same body returns a PDF without storing it.
-- `GET audit/reports/{id}/download/` streams the file.
+`{ exception_types[{value,label}], finding_areas[{value,label}], responders[{ id, name, role }], schools[] }`

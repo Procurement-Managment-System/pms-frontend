@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  LuArrowUpRight,
-  LuClock,
-  LuFlag,
-  LuSearchCheck,
-  LuShieldAlert,
-  LuTriangleAlert,
-} from 'react-icons/lu';
+import { LuArrowUpRight, LuFiles, LuFlag, LuNotebookPen, LuTriangleAlert } from 'react-icons/lu';
 import { auditorApi, type AuditException, type AuditRecordRef } from '../../api/audit/auditor.ts';
 import { Badge, Button, SearchInput, Select, TableToolbar } from '../../design-system/index.ts';
 import { formatDate } from '../../lib/format/index.ts';
@@ -36,9 +29,8 @@ export function ExceptionsPage({
   const [type, setType] = useState('');
   const [severity, setSeverity] = useState('');
   const [status, setStatus] = useState('open');
-  const [source, setSource] = useState('');
   const [page, setPage] = useState(1);
-  const filters = { search: search.trim(), type, severity, status, source, page };
+  const filters = { search: search.trim(), type, severity, status, page };
   const exceptions = useAuditResource(
     (signal) => auditorApi.exceptions(filters, signal),
     [JSON.stringify(filters), revision],
@@ -62,7 +54,7 @@ export function ExceptionsPage({
   return (
     <AuditorFrame
       title="Exceptions"
-      description="Unusual or non-compliant transactions flagged for investigation."
+      description="Unusual or non-compliant transactions flagged by auditors. Follow-up happens on findings."
       actions={
         <Button iconStart={<LuFlag aria-hidden="true" />} onClick={onFlagException}>
           Flag exception
@@ -75,29 +67,26 @@ export function ExceptionsPage({
           {
             label: 'Open exceptions',
             value: metricValue(loading, summary?.open),
-            detail:
-              summary?.records_affected != null
-                ? `Across ${summary.records_affected} records`
-                : undefined,
+            detail: 'Not yet closed',
             icon: LuFlag,
-          },
-          {
-            label: 'Under investigation',
-            value: metricValue(loading, summary?.under_investigation),
-            detail: 'Responses in progress',
-            icon: LuSearchCheck,
-          },
-          {
-            label: 'Awaiting response',
-            value: metricValue(loading, summary?.awaiting_response),
-            detail: summary?.overdue_responses ? `${summary.overdue_responses} overdue` : undefined,
-            icon: LuClock,
           },
           {
             label: 'High risk',
             value: metricValue(loading, summary?.high_risk),
             detail: 'Review first',
             icon: LuTriangleAlert,
+          },
+          {
+            label: 'Records affected',
+            value: metricValue(loading, summary?.records_affected),
+            detail: 'With an open exception',
+            icon: LuFiles,
+          },
+          {
+            label: 'In findings',
+            value: metricValue(loading, summary?.in_findings),
+            detail: 'Linked to a finding',
+            icon: LuNotebookPen,
           },
         ]}
       />
@@ -153,19 +142,9 @@ export function ExceptionsPage({
                   onChange={(event) => change(setStatus)(event.target.value)}
                   aria-label="Status"
                   options={[
-                    { value: 'open', label: 'Open and in progress' },
+                    { value: 'open', label: 'Open' },
+                    { value: 'closed', label: 'Closed' },
                     { value: '', label: 'All statuses' },
-                    { value: 'resolved', label: 'Resolved' },
-                  ]}
-                />
-                <Select
-                  value={source}
-                  onChange={(event) => change(setSource)(event.target.value)}
-                  aria-label="Raised by"
-                  options={[
-                    { value: '', label: 'Raised by: anyone' },
-                    { value: 'rule', label: 'System rules' },
-                    { value: 'auditor', label: 'Auditors' },
                   ]}
                 />
               </>
@@ -196,15 +175,7 @@ export function ExceptionsPage({
           {
             key: 'raised_by',
             header: 'Raised by',
-            cell: (row) =>
-              row.source === 'rule' ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <LuShieldAlert className="text-muted" aria-hidden="true" />
-                  {row.raised_by ?? 'System rule'}
-                </span>
-              ) : (
-                (row.raised_by ?? '—')
-              ),
+            cell: (row) => row.raised_by ?? '—',
             hideBelow: 'lg',
           },
           {
