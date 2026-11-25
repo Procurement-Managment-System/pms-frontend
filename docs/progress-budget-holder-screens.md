@@ -6,7 +6,7 @@
 - [x] F3 Budget dashboard and alerts
 - [x] F4 Review queue and request detail
 - [x] F5 Decision dialogs and segregation of duties
-- [ ] F6 Approval history and scoped purchase orders
+- [x] F6 Approval history and scoped purchase orders
 - [ ] F7 Reports and server export
 - [ ] F8 Notifications, justification, and remaining screens
 - [ ] F9 Final checks, access matrix, backend requests, and report
@@ -56,3 +56,11 @@ The Budget Holder queue and detail now use the Finance review layout, with the s
 Approve, return, reject and exception referral use the shared decision dialog and scoped action routes. All five focused decision cases passed, including the server explanation on an approval conflict. The review detail has no blocker explanation for an already disabled decision, recorded in backend requests.
 
 Lint passed with 162 warnings and 0 errors. All five TypeScript configs, 63 Node tests, 396 Vitest tests and 204 browser tests passed. The 24 existing opt-in cases were skipped.
+
+## F6 verification
+
+Took over the uncommitted F6 draft. Kept the approval history section and its browser case. Rewrote the purchase order page on the Finance audit trail pattern: `DashboardPageLayout`, the shared `DataTable` with server search, receiving status filter and paging, and a read-only `Drawer` for `GET /api/budget-holder/purchase-orders/{id}/`. Order lines now use the backend line fields (`name`, `details`, `quantity`, `unit`, `unit_price`, `total`). Removed the unused placeholder stylesheet. Purchase orders are in the Budget Holder sidebar.
+
+The review detail loads `GET /api/requisitions/{id}/approval-history/` on request and shows the recorded stage, decision, reviewer and reason in the shared decision history table. Finance review is unchanged.
+
+Lint passed with 162 warnings and 0 errors. All five TypeScript configs passed. Both purchase order Vitest cases passed. The order browser case passed at 360, 768 and 1280 px, together with all nine review cases including approval history.

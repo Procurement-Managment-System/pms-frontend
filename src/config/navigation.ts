@@ -112,6 +112,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
+  { label: 'Purchase orders', icon: LuClipboardList },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [

@@ -119,3 +119,27 @@ test('Budget Holder sees the server explanation when approval is blocked', async
   await dialog.getByRole('button', { name: 'Approve request' }).click();
   await expect(dialog.getByRole('alert')).toHaveText(reason);
 });
+
+test('Budget Holder approval history shows the recorded returning stage and reason', async ({ page }) => {
+  await mockApi(page, {
+    roles: ['Budget Holder'],
+    overrides: {
+      '/api/requisitions/review/31/': review,
+      '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [review] },
+      '/api/requisitions/31/approval-history/': {
+        requisition: 31, title: review.title, current_stage: null, pending_approvers: [], stages: [],
+        history: [{
+          id: 3, action: 'Returned', stage: 'Budget Holder', stage_id: 5, approver: 'Budget reviewer',
+          approver_id: 12, details: 'Attach a current quotation.', timestamp: '2026-11-21T09:00:00Z',
+        }],
+      },
+    },
+  });
+  await page.goto('/approval-queue');
+  await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(review.title, { exact: true }).click();
+  const detail = page.getByRole('dialog', { name: 'Request Details' });
+  await detail.getByRole('button', { name: 'View approval history' }).click();
+  const history = detail.getByRole('region', { name: 'Approval history' });
+  await expect(history.getByText('Budget Holder', { exact: true })).toBeVisible();
+  await expect(history.getByText('Attach a current quotation.')).toBeVisible();
+});
