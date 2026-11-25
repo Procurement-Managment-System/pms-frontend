@@ -346,7 +346,6 @@ export function AdminApp({
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
             !(access.id === 'budget-holder' && page === 'Audit Trail') &&
-            !(access.id === 'budget-holder' && page === 'Reports') &&
             page !== 'Requests' &&
             !(access.id === 'finance' && page === 'Request review') &&
             !(access.id === 'cfo' && page === 'Approval') &&
@@ -394,7 +393,7 @@ export function AdminApp({
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
               page !== 'Supplier Management' && access.id !== 'store-manager' &&
-              <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
+              <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
                   <h1>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
                   <p>
@@ -406,12 +405,14 @@ export function AdminApp({
                         ? 'Manage campuses, departments, cost centre codes and accountable owners.'
                         : page === 'Reports' && (access.id === 'finance' || access.id === 'cfo')
                           ? 'Generate and export financial procurement reports.'
+                        : page === 'Reports' && access.id === 'budget-holder'
+                          ? 'Generate and export budget and approval reports for your departments.'
                         : page === 'Reports' && access.id === 'board-member'
                           ? 'Monitor procurement activity, high-value awards and decisions.'
                         : 'Manage your school administration workspace.'}
                   </p>
                 </div>
-                {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
+                {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
                   <span>{formatDateTime(new Date())} EAT</span>
                   <button type="button" className="report-link inline-flex items-center gap-1" onClick={() => setFinanceReportsRefresh((value) => value + 1)}><LuRefreshCw size={13} /> Refresh</button>
                 </div> : access.id !== 'supplier' &&
@@ -689,7 +690,7 @@ export function AdminApp({
           ].includes(page) ? (
             <StoreManagerModulePage page={page} navigate={navigate} />
           ) : page === 'Reports' ? (
-            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
+            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
             <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (

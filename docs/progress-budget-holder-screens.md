@@ -7,7 +7,7 @@
 - [x] F4 Review queue and request detail
 - [x] F5 Decision dialogs and segregation of duties
 - [x] F6 Approval history and scoped purchase orders
-- [ ] F7 Reports and server export
+- [x] F7 Reports and server export
 - [ ] F8 Notifications, justification, and remaining screens
 - [ ] F9 Final checks, access matrix, backend requests, and report
 
@@ -64,3 +64,11 @@ Took over the uncommitted F6 draft. Kept the approval history section and its br
 The review detail loads `GET /api/requisitions/{id}/approval-history/` on request and shows the recorded stage, decision, reviewer and reason in the shared decision history table. Finance review is unchanged.
 
 Lint passed with 162 warnings and 0 errors. All five TypeScript configs passed. Both purchase order Vitest cases passed. The order browser case passed at 360, 768 and 1280 px, together with all nine review cases including approval history.
+
+## F7 verification
+
+The previous agent's F7 script was never applied; it was read as notes only. The Budget Holder reports page now renders the shared Finance report layout. That covers the shell heading with the timestamp and Refresh, the compact report builder and the report history table. The separate Budget Holder markup and its 141 lines of styles are removed. Holder filters stay as before: date range, assigned department and, where the report type supports it, request status.
+
+Downloads go through `GET /api/reports/{id}/export/`. The backend exports only `csv` and `json` (`REPORT_EXPORT_FORMATS`), so the holder format list shows only those formats from each type's `export_formats`. Excel and PDF are not offered to Budget Holders. Finance still offers PDF, Excel and CSV built in the browser, unchanged.
+
+Lint passed with 161 warnings and 0 errors. All five TypeScript configs passed. Two new Vitest cases cover the format guard and the export URL. The new browser case passed at 360, 768 and 1280 px. The responsive smoke and error cases passed, with the 24 opt-in cases skipped.
