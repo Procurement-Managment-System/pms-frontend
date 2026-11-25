@@ -173,3 +173,62 @@ test('Finance review shows the saved justification', async ({ page }) => {
   await expect(detail.getByRole('heading', { name: 'Justification' })).toBeVisible();
   await expect(detail.getByText('Annual laboratory maintenance.')).toBeVisible();
 });
+
+const blockedReasons = {
+  'Budget Holder': 'You submitted this request, so you cannot approve it (segregation of duties).',
+  Finance: 'You already acted on this request at another approval stage, so you cannot approve it (segregation of duties).',
+} as const;
+
+for (const width of [360, 768, 1280]) {
+  for (const [role, reason] of Object.entries(blockedReasons)) {
+    test(`${role} review detail explains why Approve is disabled at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const finance = role === 'Finance';
+      const record = {
+        ...review,
+        can_approve: false,
+        can_validate_budget: false,
+        finance_budget_validation: null,
+        available_actions: ['return', 'reject'],
+        approval_blocked_reason: reason,
+      };
+      const base = finance ? '/api/finance/review/' : '/api/requisitions/review/';
+      await mockApi(page, {
+        roles: [finance ? 'Finance Officer' : 'Budget Holder'],
+        overrides: {
+          [`${base}31/`]: record,
+          [base]: { count: 1, next: null, previous: null, results: [record] },
+        },
+      });
+      await page.goto(finance ? '/request-review' : '/approval-queue');
+      await page.getByRole('region', { name: finance ? 'Finance requests' : 'Budget Holder requests' })
+        .getByText(review.title, { exact: true }).click();
+      const detail = page.getByRole('dialog', { name: 'Request Details' });
+      const approve = detail.getByRole('button', { name: finance ? 'Verify & Approve' : 'Approve', exact: true });
+      await expect(approve).toBeDisabled();
+      await expect(approve).toHaveAttribute('title', reason);
+      await expect(approve).toHaveAccessibleDescription(reason);
+      await expect(detail.getByText(reason, { exact: true })).toBeVisible();
+      await expect(detail.getByText('Approval is unavailable for this request.')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    });
+  }
+
+  test(`Budget Holder review detail shows no reason when Approve is available at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const record = { ...review, available_actions: ['approve', 'return', 'reject'], approval_blocked_reason: null };
+    await mockApi(page, {
+      roles: ['Budget Holder'],
+      overrides: {
+        '/api/requisitions/review/31/': record,
+        '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [record] },
+      },
+    });
+    await page.goto('/approval-queue');
+    await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(review.title, { exact: true }).click();
+    const approve = page.getByRole('dialog', { name: 'Request Details' }).getByRole('button', { name: 'Approve', exact: true });
+    await expect(approve).toBeEnabled();
+    await expect(approve).not.toHaveAttribute('title');
+    await expect(page.locator('.approval-blocked-reason')).toHaveCount(0);
+  });
+}

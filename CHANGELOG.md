@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Why Approve is disabled
+
+- The Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail now show the backend's `approval_blocked_reason` next to a disabled Approve button and as its tooltip. The reason is the button's accessible description. The Exceptional Budget panel now shows Approve as disabled with the reason instead of hiding it.
+- Tests: `ApprovalBlockedReason.test.tsx` and Playwright cases for all three screens at 360, 768 and 1280 px. The request is marked DONE in `docs/backend-requests.md`.
+
 ### Budget Holder page spacing
 
 - Budget Holder pages now use the General User page padding and spacing. Outer padding stays 24px, or 16px at 760px and below. The Overview uses 24px between the header, sections and content, like the requester dashboard. Every other Budget Holder page uses 20px (`--dashboard-section-gap`), like the General User `DashboardFrame` pages, and its card grids use 20px. The rules live in `src/styles/budget-holder/page-spacing.css` and apply only inside the Budget Holder workspace.

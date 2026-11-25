@@ -1,3 +1,5 @@
+import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
+import { approvalBlockedReason } from '../lib/approvals/approvalBlockedReason.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
@@ -138,6 +140,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const canApprove = allowed('approve', reviewable?.can_approve);
   const canReturn = allowed('return', reviewable?.can_return);
   const canReject = allowed('reject', reviewable?.can_reject);
+  const approveBlocked = approvalBlockedReason(reviewable, !canApprove);
   const canRefer = reviewable?.status === 'SUBMITTED' && reviewable.can_review === true
     && reviewable.department_budget?.requires_exception === true && !reviewable.budget_exception_requested_at;
 
@@ -210,13 +213,14 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           <div className="mb-3"><h2 id="exception-decision" className="m-0 text-sm font-bold">Review Decision</h2><p className="mb-0 mt-1 text-[10px] text-muted">Decisions use the same rules as the review queue. A referred exception goes to independent Finance review.</p></div>
           {!selected ? <p className="m-0 text-xs text-muted">Select a request to see the decisions available to you.</p>
             : !reviewable ? <p role="status" className="m-0 text-xs text-muted">Loading the decisions available to you…</p>
-            : !(canApprove || canReturn || canReject || canRefer) ? <p className="m-0 text-xs text-muted">No Budget Holder decision is currently available for this request.</p>
-            : <div className="flex flex-wrap justify-end gap-2">
+            : !(canApprove || canReturn || canReject || canRefer || approveBlocked) ? <p className="m-0 text-xs text-muted">No Budget Holder decision is currently available for this request.</p>
+            : <div className="grid gap-2"><div className="flex flex-wrap justify-end gap-2">
               {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Send back for changes</button>}
               {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Reject</button>}
               {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Request exception</button>}
-              {canApprove && <button type="button" onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white">Approve</button>}
-            </div>}
+              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
+            </div>
+            <ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-[10px] text-muted" /></div>}
         </section>
       </div>
 
