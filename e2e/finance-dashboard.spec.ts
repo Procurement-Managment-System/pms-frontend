@@ -4,6 +4,7 @@ import { mockApi } from './support/mockApi.ts';
 /*
  * The Finance overview shares its cards, charts and gauge with the Budget Holder overview.
  * The screenshots were taken before the Budget Holder card work, so they prove Finance is unchanged.
+ * They were updated once, only to round the Budget Utilisation percentage to one decimal place.
  */
 const budgetDashboard = {
   calculation_basis: 'Spent against allocated budget.',
@@ -35,6 +36,10 @@ for (const width of [360, 768, 1280]) {
     await expect(summary.getByText('Budget Remaining')).toBeVisible();
     await expect(summary.getByText('UGX 316,600,000')).toBeVisible();
     await expect(page.getByText('Spend by Department')).toBeVisible();
+    // Utilisation is 80,000,000 / 516,600,000 = 15.4858…%, shown to one decimal place.
+    const gauge = page.getByRole('img', { name: '15.5% Utilized' });
+    await expect(gauge).toBeVisible();
+    await expect(gauge).toContainText('15.5%');
     await expect(page.locator('.shared-overview')).toHaveScreenshot(`finance-overview-${width}.png`, { animations: 'disabled' });
   });
 }

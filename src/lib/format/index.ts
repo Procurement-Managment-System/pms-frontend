@@ -9,3 +9,4 @@ export {
   kampalaDate,
   todayInKampala,
 } from './date.ts';
+export { roundPercent } from './percent.ts';

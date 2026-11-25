@@ -12,7 +12,7 @@ import { listConfirmedPayments, type PaymentRecord } from '../../api/finance/pay
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import './procurementDashboardDesign.css';
-import { formatDate, formatMoney } from '../../lib/format/index.ts';
+import { formatDate, formatMoney, roundPercent } from '../../lib/format/index.ts';
 import { requisitionStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { CHART_COLOURS } from '../../lib/chart/colours.ts';
@@ -147,7 +147,7 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
     .slice(0, 4), [financeBudget]);
   const financeAllocated = amountValue(financeBudget?.summary.allocated);
   const financeSpent = amountValue(financeBudget?.summary.spent);
-  const utilizationPercent = financeAllocated > 0 ? Math.min(100, Math.max(0, (financeSpent / financeAllocated) * 100)) : null;
+  const utilizationPercent = financeAllocated > 0 ? roundPercent(Math.min(100, Math.max(0, (financeSpent / financeAllocated) * 100))) : null;
   const departmentStatusItems = Object.entries(requestsByStatus).filter(([, value]) => value > 0).map(([name, value]) => ({
     name: name.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
     value,

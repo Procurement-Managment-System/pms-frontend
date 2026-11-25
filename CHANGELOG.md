@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Finance Budget Utilisation percentage
+
+- The Finance overview's Budget Utilisation gauge now rounds to one decimal place (15.5% instead of 15.485869144405731%) through the new `roundPercent` helper. Other roles' gauges are unchanged.
+- Updated only the 1280 px Finance overview screenshot baseline, for this change alone. At 360 and 768 px the gauge figure is outside the captured area, so those baselines are unchanged.
+
 ### Budget alerts by event
 
 - Budget Holder budget alerts are now recognised by event `budget_exhaustion`, which the backend sends. A `general` notification about `configuration.BudgetItem` is still accepted as a fallback for older alerts. Other events about a budget item are no longer treated as budget alerts. Marked DONE in `docs/backend-requests.md`.

@@ -7,6 +7,7 @@ import {
   formatMoneyCompact,
   formatRelative,
   formatTime,
+  roundPercent,
 } from './index.ts';
 
 describe('formatMoney', () => {
@@ -84,5 +85,20 @@ describe('dates', () => {
     expect(formatRelative(now - 3 * 3600_000, { now })).toBe('3 hours ago');
     expect(formatRelative(now - 24 * 3600_000, { now })).toBe('yesterday');
     expect(formatRelative(now - 10_000, { now })).toBe('just now');
+  });
+});
+
+describe('roundPercent', () => {
+  it('rounds a percentage to one decimal place', () => {
+    expect(roundPercent((80_000_000 / 516_600_000) * 100)).toBe(15.5);
+    expect(roundPercent(15.44)).toBe(15.4);
+    expect(roundPercent(100)).toBe(100);
+    expect(roundPercent(0)).toBe(0);
+  });
+
+  it('keeps an unknown percentage unknown', () => {
+    expect(roundPercent(null)).toBeNull();
+    expect(roundPercent(undefined)).toBeNull();
+    expect(roundPercent(Number.NaN)).toBeNull();
   });
 });
