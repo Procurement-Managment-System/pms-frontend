@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Sidebar highlight during navigation
+
+- Apply the current-page highlight immediately to the whole sidebar row. Keep the icon and text on the same background while the destination loads.
+- Verified the highlight in Edge with a delayed response. Ten sidebar and access tests passed.
+
 ### Audit overview cards
 
 - Restored visible outlines, shared panel padding, and aligned card edges on the Audit overview. Used the existing grid spacing to separate the panels in light and dark mode.

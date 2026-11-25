@@ -444,6 +444,8 @@
   margin: 3px 0;
   padding: 8px 12px;
   gap: 10px;
+  /* A route change swaps the current row immediately, without overlapping fades. */
+  transition: none;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -463,20 +465,18 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
-  .nav-item.selected,
+  .nav-item.selected {
+  color: var(--color-brand-700) !important;
+  background: var(--color-brand-50) !important;
+  position: relative;
+}
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item.selected
   :is(span, svg) {
-  color: var(--color-brand-700) !important;
-  background: var(--color-brand-50) !important;
-}
-#root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
-  .requester-navigation
-  .nav-item.selected {
-  position: relative;
+  color: inherit !important;
+  background: transparent !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))

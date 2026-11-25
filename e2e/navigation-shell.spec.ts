@@ -166,6 +166,45 @@ for (const [role, searchLabel] of [
   });
 }
 
+test('sidebar highlights one whole row while the destination loads', async ({ page }) => {
+  await setTheme(page, 'dark');
+  await mockApi(page, { roles: ['Store Manager'] });
+  const draftsResponse = Promise.withResolvers<void>();
+  await page.route(
+    (url) =>
+      url.pathname.endsWith('/api/requisitions/my/') && url.searchParams.get('status') === 'DRAFT',
+    async (route) => {
+      await draftsResponse.promise;
+      await route.fulfill({ json: [] });
+    },
+  );
+  await page.goto('/');
+  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+  const dashboard = navigation.getByRole('button', { name: 'Dashboard', exact: true });
+  await expect(dashboard).toHaveAttribute('aria-current', 'page');
+  await navigation.getByRole('button', { name: 'My requests', exact: true }).click();
+  const drafts = navigation.getByRole('button', { name: 'My drafts', exact: true });
+  const current = navigation.locator('[aria-current="page"]');
+  try {
+    await drafts.click();
+    await expect(page.locator('.list-table-heading').getByText('Loading…')).toBeVisible();
+    await expect(current).toHaveCount(1);
+    await expect(drafts).toHaveAttribute('aria-current', 'page');
+    await expect(dashboard).not.toHaveAttribute('aria-current', 'page');
+    for (const row of [drafts, dashboard]) {
+      await expect(row).toHaveCSS('transition-property', 'none');
+    }
+    for (const child of await drafts.locator(':scope > :is(span, svg)').all()) {
+      await expect(child).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+  } finally {
+    draftsResponse.resolve();
+  }
+  await expect(page.getByText('No saved drafts yet.')).toBeVisible();
+  await expect(current).toHaveCount(1);
+  await expect(drafts).toHaveAttribute('aria-current', 'page');
+});
+
 test('mobile drawer, desktop preference and dark icon rail stay usable', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await setTheme(page, 'dark');
