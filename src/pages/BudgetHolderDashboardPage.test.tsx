@@ -133,3 +133,25 @@ it('shows a loading message for request status', () => {
   render(<BudgetHolderDashboardPage {...props()} />);
   expect(screen.getByText('Loading request status…')).toBeVisible();
 });
+
+it('draws department use from the same rows that add up to the summary cards', async () => {
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByRole('img', { name: 'Sciences: committed UGX 100,000,000, spent UGX 50,000,000' })).toBeVisible();
+  expect(screen.getByRole('img', { name: 'Humanities: committed UGX 20,000,000, spent UGX 30,000,000' })).toBeVisible();
+  const committed = overview.departments.reduce((sum, row) => sum + Number(row.committed), 0);
+  const spent = overview.departments.reduce((sum, row) => sum + Number(row.spent), 0);
+  expect([committed, spent]).toEqual([Number(overview.committed), Number(overview.spent)]);
+});
+
+it('says no spending is recorded yet when every department is at zero', async () => {
+  const zero = { allocated: '1000.00', pending: '0.00', committed: '0.00', spent: '0.00', available: '1000.00' };
+  overviewMock.get.mockResolvedValue({ ...overview, ...zero, departments: overview.departments.map((row) => ({ ...row, ...zero })) });
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText('No spending recorded yet')).toBeVisible();
+});
+
+it('shows a loading message for department spend', () => {
+  overviewMock.get.mockReturnValue(new Promise(() => undefined));
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(screen.getByText('Loading department spend…')).toBeVisible();
+});

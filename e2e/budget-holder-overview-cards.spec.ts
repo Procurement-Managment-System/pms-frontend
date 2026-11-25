@@ -61,5 +61,33 @@ for (const width of widths) {
       await openOverview(page, width, { ...overviewOverrides, '/api/requisitions/review/': { count: 0, next: null, previous: null, results: [] } });
       await expect(page.getByText('No requests yet')).toBeVisible();
     });
+
+    test('spend by department has distinct axis labels and names that do not overlap', async ({ page }) => {
+      await openOverview(page, width);
+      const chart = page.locator('.bh-spend');
+      await expect(chart.getByRole('img', { name: 'Sciences: committed UGX 80,000,000, spent UGX 50,000,000' })).toBeVisible();
+      const ticks = await chart.locator('.bh-spend-axis span').allTextContents();
+      expect(new Set(ticks).size).toBe(ticks.length);
+      await expect(chart.locator('.bh-spend-names > span')).toHaveText([/Sciences/, /Humanities and Social Studies|HSS/, /Information and Communication Technology|ICT/]);
+      await expect(chart.getByTitle('Information and Communication Technology', { exact: true })).toBeVisible();
+      const boxes = await chart.locator('.bh-spend-names > span').evaluateAll((items) => items.map((item) => {
+        const visible = [...item.children].find((child) => getComputedStyle(child).display !== 'none')!;
+        const range = document.createRange(); range.selectNodeContents(visible);
+        const box = range.getBoundingClientRect();
+        return { left: box.left, right: box.right };
+      }));
+      for (let index = 1; index < boxes.length; index++) expect(boxes[index].left).toBeGreaterThanOrEqual(boxes[index - 1].right);
+      await expectNoSidewaysScroll(page, width);
+    });
+
+    test('spend by department says when nothing is spent yet', async ({ page }) => {
+      const { budgetOverview } = await import('./support/budgetHolderOverviewFixture.ts');
+      const zero = { committed: '0.00', spent: '0.00', pending: '0.00' };
+      await openOverview(page, width, {
+        ...overviewOverrides,
+        '/api/budget-holder/budget-overview/': { ...budgetOverview, ...zero, available: budgetOverview.allocated, departments: budgetOverview.departments.map((row) => ({ ...row, ...zero, available: row.allocated })) },
+      });
+      await expect(page.getByText('No spending recorded yet')).toBeVisible();
+    });
   });
 }

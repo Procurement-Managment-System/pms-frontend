@@ -83,8 +83,10 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
   const budget = overview.data;
   const departments = (budget?.departments ?? []).filter((entry) => entry.has_budget);
   const hasBudget = departments.length > 0;
-  const topDepartments = departments.map(({ department, spent }) => ({ ...department, spent: Number(spent) }))
-    .sort((left, right) => right.spent - left.spent).slice(0, 4);
+  // Largest use first; committed and spent are the same department rows that add up to the summary cards.
+  const departmentSpend = departments.map(({ department, spent, committed }) => ({ ...department, spent: Number(spent), committed: Number(committed) }))
+    .sort((left, right) => (right.committed + right.spent) - (left.committed + left.spent));
+  const topDepartments = departmentSpend.slice(0, 4);
   const spent = hasBudget ? budget?.spent : null;
   const allocated = hasBudget ? budget?.allocated : null;
   const utilization = spent != null && Number(allocated) > 0 ? Math.max(0, Math.min(100, (Number(spent) / Number(allocated)) * 100)) : null;
@@ -115,8 +117,10 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
           <DashboardPanel title="Spend by Department" className="min-h-[250px]">
             {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> :
               overview.error ? <Unavailable what="Department spend" onRetry={overview.retry} /> :
-              topDepartments.length ? <DepartmentSpendBars departments={topDepartments} /> :
-              <p className="p-5 text-center text-xs text-muted">No department budget data is available.</p>}
+              !topDepartments.length ? <p className="p-5 text-center text-xs text-muted">No department budget is assigned to you yet.</p> : <>
+                <DepartmentSpendBars variant="budget-holder" departments={topDepartments} emptyText="No spending recorded yet" />
+                {departmentSpend.length > topDepartments.length && <p className="m-0 mt-2 text-[11px] text-muted">Showing the {topDepartments.length} departments with the most use, of {departmentSpend.length}.</p>}
+              </>}
           </DashboardPanel>
           <DashboardPanel title="Budget Utilisation" className="min-h-[250px]">
             {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilisation…</p> :
