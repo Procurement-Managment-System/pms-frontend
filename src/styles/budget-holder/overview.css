@@ -1,0 +1,10 @@
+/* Budget Holder overview cards only. Finance and other overviews do not use this class. */
+.budget-holder-overview .overview-metrics {
+  grid-auto-rows: 1fr;
+}
+.budget-holder-overview .overview-metrics > article {
+  display: flex;
+}
+.budget-holder-overview .overview-metrics > article > .overview-metric-content {
+  height: 100%;
+}

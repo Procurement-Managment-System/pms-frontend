@@ -98,3 +98,17 @@ it('keeps the budget cards working when requests fail', async () => {
   expect(screen.getByText(/Recent requests could not be loaded/)).toBeVisible();
   expect(screen.getByRole('button', { name: /Budget remaining\s*UGX 316,600,000/ })).toBeVisible();
 });
+
+it('gives every summary card its helper line', async () => {
+  render(<BudgetHolderDashboardPage {...props()} />);
+  const summary = await screen.findByRole('region', { name: 'Dashboard summary' });
+  for (const [label, helper] of [
+    ['Pending approvals', 'Awaiting your review'],
+    ['Budget allocated', 'This financial year'],
+    ['Committed budget', 'Approved, not yet spent'],
+    ['Budget remaining', 'Available to commit'],
+  ]) {
+    const card = within(summary).getByRole('button', { name: new RegExp(label) });
+    expect(within(card).getByText(helper)).toBeVisible();
+  }
+});

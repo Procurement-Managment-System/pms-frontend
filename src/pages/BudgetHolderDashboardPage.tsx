@@ -13,6 +13,7 @@ import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { isAwaitingHolder, isBudgetAlert, requestStatusCounts, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import '../components/layout/procurementDashboardDesign.css';
+import '../styles/budget-holder/overview.css';
 
 export type BudgetHolderBudgetTab = 'Allocated Budget' | 'Committed Budget' | 'Available Budget';
 
@@ -94,12 +95,12 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
       eyebrow="Budget Holder workspace"
       title="Overview"
       description="Review budgets and purchase requests for your assigned departments."
-      className="procurement-role-dashboard"
+      className="procurement-role-dashboard budget-holder-overview"
       metrics={[
         { label: 'Pending approvals', value: requests.loading ? '…' : requests.error ? '—' : pending.length, detail: 'Awaiting your review', icon: LuClock3, tone: 'amber', onClick: () => onOpenRequests('awaiting') },
-        { label: 'Budget allocated', value: money(budget?.allocated), icon: LuWallet, tone: 'blue', onClick: () => onOpenBudgets('Allocated Budget') },
-        { label: 'Committed budget', value: money(budget?.committed), icon: LuCoins, tone: 'violet', onClick: () => onOpenBudgets('Committed Budget') },
-        { label: 'Budget remaining', value: money(budget?.available), icon: LuWallet, tone: 'green', onClick: () => onOpenBudgets('Available Budget') },
+        { label: 'Budget allocated', value: money(budget?.allocated), detail: 'This financial year', icon: LuWallet, tone: 'blue', onClick: () => onOpenBudgets('Allocated Budget') },
+        { label: 'Committed budget', value: money(budget?.committed), detail: 'Approved, not yet spent', icon: LuCoins, tone: 'violet', onClick: () => onOpenBudgets('Committed Budget') },
+        { label: 'Budget remaining', value: money(budget?.available), detail: 'Available to commit', icon: LuWallet, tone: 'green', onClick: () => onOpenBudgets('Available Budget') },
       ]}
     >
       <div className="proc-dashboard-content">
