@@ -9,6 +9,7 @@
   --workspace-sidebar-width: 248px;
 }
 #root .reference-sidebar {
+  --font-navigation: 13px;
   font-family: Montserrat, sans-serif;
   color: var(--content);
   /* Only the menu scrolls; the edge toggle and account popover stay unclipped. */
@@ -17,9 +18,6 @@
     width 180ms ease,
     padding 180ms ease,
     transform 160ms ease;
-}
-#root .reference-sidebar .requester-navigation {
-  --font-navigation: 13px;
 }
 #root .reference-sidebar .requester-sidebar-account {
   z-index: 2;
@@ -590,6 +588,9 @@
   background: transparent;
   color: var(--content);
   cursor: pointer;
+}
+#root .reference-sidebar .requester-account-actions > button {
+  font-size: var(--font-navigation) !important;
 }
 .requester-account-actions button:hover {
   background: var(--surface);

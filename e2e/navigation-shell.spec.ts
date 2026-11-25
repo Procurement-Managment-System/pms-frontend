@@ -95,7 +95,7 @@ for (const [role, theme] of [
   ['General User', 'light'],
   ['Department Head', 'light'],
 ] as const) {
-  test(`${role}: sidebar links match and group titles are smaller`, async ({ page }) => {
+  test(`${role}: sidebar links and account actions share the same size`, async ({ page }) => {
     await setTheme(page, theme);
     await mockApi(page, { roles: [role] });
     await page.goto('/');
@@ -115,6 +115,20 @@ for (const [role, theme] of [
     await expect(link).toBeVisible();
     await expect(link).toHaveCSS('font-size', '13px');
     await expect(link.locator(':scope > span')).toHaveCSS('font-size', '13px');
+
+    const account = page.locator('.requester-sidebar-account');
+    await account.locator('summary').click();
+    await expect(account.getByRole('button', { name: /^(Dark|Light) mode$/ })).toHaveCSS(
+      'font-size',
+      '13px',
+    );
+    await expect(account.getByRole('button', { name: 'Log out' })).toHaveCSS('font-size', '13px');
+    if (role === 'General User') {
+      await expect(account.getByRole('button', { name: 'Personal settings' })).toHaveCSS(
+        'font-size',
+        '13px',
+      );
+    }
   });
 }
 
