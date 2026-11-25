@@ -402,6 +402,13 @@
 ):is([readonly], :disabled) {
   background-color: var(--form-inactive-background-dark) !important;
 }
+#root .app.app-shell[data-role='system-admin'] th {
+  background-color: var(--table) !important;
+}
+#root .app.app-shell[data-role='system-admin'] table thead th {
+  padding-inline: 12px !important;
+  text-align: center !important;
+}
 #root .app[data-role='system-admin'] .sa-readonly-value {
   border: 1px solid var(--line);
   border-radius: var(--radius-control);

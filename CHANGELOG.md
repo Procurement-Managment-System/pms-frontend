@@ -15,6 +15,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Enabled the reference search menu on every active System Admin dropdown, including short option lists, while retaining the existing threshold for other roles.
 - Validation not run in this step.
 
+### System Admin table header fill
+
+- Applied the shared theme table grey to all table header cells across System Admin modules.
+- Centered header titles within their columns and standardized horizontal padding for consistent spacing.
+- Validation not run in this step.
+
 ### Consistent dropdown surfaces
 
 - Standardized single-select dropdown backgrounds across all roles and pages using a shared light control token; dark mode retains its dark control surface.
