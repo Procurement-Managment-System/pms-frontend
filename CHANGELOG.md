@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Dark-mode navigation controls
+
+- Unified the top-bar page finder and requester search backgrounds, with a softer purple keyboard-focus ring and readable clear icons.
+- Replaced the solid purple theme toggle in Account & appearance with a muted tint and used the shared dark palette for menu hover states. Search, navigation and account actions keep their existing behavior.
+- Validation: production build, import boundaries, 28 focused component tests and two Edge browser checks passed.
+
 ### Internal Auditor scope and live backend
 
 - Trimmed the auditor workspace to the agreed scope, which still covers all ten user stories. Removed the separate Compliance review page and its sidebar item, the audit plan, ledger postings on a record, the response workflow on exceptions, and report preview, sections and school pickers.

@@ -163,6 +163,19 @@
   border-color: var(--color-brand-500);
   box-shadow: 0 0 0 2px var(--color-brand-50);
 }
+#root .app.dark.reference-topbar-shell .topbar .requester-search:focus-within {
+  border-color: var(--color-brand-300);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-300) 25%, transparent);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > input:focus-visible {
+  outline: 0; /* The wrapper provides the visible focus ring for the field. */
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > button {
+  color: var(--muted);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > button:hover {
+  color: var(--content);
+}
 #root .app.reference-topbar-shell .reference-page-search input,
 #root .app.reference-topbar-shell .reference-page-search input::placeholder {
   font-size: 13px !important;
@@ -584,6 +597,20 @@
 }
 .requester-account-actions button:hover {
   background: var(--surface);
+}
+#root .app.dark.reference-sidebar-shell .requester-sidebar-account[open] summary,
+#root .app.dark.reference-sidebar-shell .requester-sidebar-account summary:hover {
+  color: var(--content);
+}
+#root .app.dark.reference-sidebar-shell .requester-account-actions button:enabled:hover {
+  background: var(--table);
+}
+#root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--color-brand-300) 12%, var(--panel));
+  color: var(--color-brand-200);
+}
+#root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--color-brand-300) 18%, var(--panel));
 }
 @media (max-width: 1023px) {
   #root .app.app-shell.reference-topbar-shell .topbar {

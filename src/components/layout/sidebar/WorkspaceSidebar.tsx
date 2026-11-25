@@ -227,7 +227,12 @@ function SidebarAccount({
             {profileRole && <small>{profileRole}</small>}
           </div>
           {preview}
-          <button type="button" onClick={toggleTheme} aria-pressed={dark}>
+          <button
+            type="button"
+            className="sidebar-theme-toggle"
+            onClick={toggleTheme}
+            aria-pressed={dark}
+          >
             <LuMoon size={17} aria-hidden="true" />
             {dark ? 'Light mode' : 'Dark mode'}
           </button>
