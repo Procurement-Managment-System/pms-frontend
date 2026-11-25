@@ -382,8 +382,44 @@
   .reports-page .report-link {
     @apply inline-flex items-center gap-1 py-1 text-xs font-semibold text-brand-300 hover:underline disabled:cursor-not-allowed disabled:opacity-50;
   }
+  .reports-page .report-refresh-link {
+    display: inline-flex;
+    min-height: var(--control-height-md);
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--panel);
+    color: var(--content);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .reports-page .report-refresh-link:hover:not(:disabled) {
+    border-color: var(--color-brand-200);
+    background: var(--surface);
+    text-decoration: none;
+  }
+  .reports-page .report-refresh-link svg {
+    color: var(--color-brand-500);
+  }
+  .reports-page .report-refresh-link:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  .reports-page .report-refresh-link:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
   .reports-page .report-builder {
     @apply p-5 lg:p-6;
+  }
+  .reports-page:not(.budget-holder-reports-page) .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+    box-shadow: var(--shadow-card);
   }
   .reports-page .report-label {
     @apply flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-muted;
@@ -391,6 +427,9 @@
   .reports-page .report-label select,
   .reports-page .report-input {
     @apply flex min-h-10 w-full items-center gap-2 rounded-md border border-line bg-table px-3 text-[12px] font-normal text-content;
+  }
+  .reports-page .report-input {
+    @apply bg-panel;
   }
   .reports-page .report-label select {
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
@@ -400,9 +439,6 @@
     @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[12px] font-normal text-content;
     appearance: auto;
     background-image: none;
-  }
-  .budget-holder-reports-page .report-label select[aria-label='Report type'] {
-    @apply min-h-10 rounded-md border border-line bg-table px-3;
   }
   .reports-page .report-input select {
     @apply min-h-9 min-w-0 flex-1 appearance-none rounded-md border border-line bg-panel px-3;

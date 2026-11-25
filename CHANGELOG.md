@@ -4,6 +4,47 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### System Admin control fills
+
+- Set enabled selects to white and read-only or disabled form controls to grey throughout System Admin modules, with theme-appropriate grey in dark mode.
+- Styled configuration read-only values to match the inactive field treatment.
+- Validation not run in this step.
+
+### Search menus across System Admin modules
+
+- Enabled the reference search menu on every active System Admin dropdown, including short option lists, while retaining the existing threshold for other roles.
+- Validation not run in this step.
+
+### Consistent dropdown surfaces
+
+- Standardized single-select dropdown backgrounds across all roles and pages using a shared light control token; dark mode retains its dark control surface.
+- Left text inputs and multi-select list boxes unchanged.
+- Validation not run in this step.
+
+### System Admin white page backgrounds
+
+- Changed the shared light-theme page surface to white for every System Admin route, leaving other roles and the separate navigation treatment unchanged.
+- Validation not run in this step.
+
+### Report panels and requester catalogue cards
+
+- Added tokenized outlines and subtle card shadows to System activity, Recent activity, the report builder and report history panels.
+- Separated the general requester's category navigation and catalogue browser into individual bordered panels, keeping the Department Head presentation unchanged.
+- Preserved report and catalogue data, filters, item actions and navigation.
+- Validation not run in this step.
+
+### Report overview cleanup
+
+- Removed the Report capabilities card and its timestamp from Reports; kept the refresh action in the page heading.
+- Expanded the remaining System activity and Recent activity panels to a balanced two-column layout.
+- Validation not run in this step.
+
+### Uniform report filters and refresh action
+
+- Matched report inputs and dropdowns to white panel surfaces so the tinted table header color is reserved for table headers.
+- Changed the page action label to “Refresh” and styled it as an outlined button with dark text and a purple icon.
+- Validation not run in this step.
+
 ### Report dropdown appearance
 
 - Flattened Report type, Date range, Scope and Format into single white, bordered controls matching Activity action; removed the inset boxes and decorative icons.

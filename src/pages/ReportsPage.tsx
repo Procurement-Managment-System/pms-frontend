@@ -54,7 +54,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
   const formatSelectRef = useRef<HTMLSelectElement>(null);
-  const [renderedAt] = useState(() => new Date());
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -343,8 +342,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <p className="mt-1">Generate reports, review system activity and monitor report history.</p>
         </div>
         <div className="text-right text-xs text-muted">
-          <div>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(renderedAt)} EAT</div>
-          <button type="button" className="report-link mt-1" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={13} /> Refresh overview</button>
+          <button type="button" className="report-link report-refresh-link" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} /> Refresh</button>
         </div>
         </>}
       </div>
@@ -390,7 +388,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         </div>
       </section>
 
-      {audience !== 'finance' && <div className="grid gap-4 xl:grid-cols-[2fr_.9fr_.9fr]">
+      {audience !== 'finance' && <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
         <section className="card min-w-0">
           <div className="flex items-center justify-between gap-2"><h2 className="text-base">System activity</h2><span className="text-xs text-muted">Last 30 days</span></div>
           <div className="mt-3 grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3">
@@ -409,16 +407,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
               </> : <p className="flex h-32 items-center justify-center">{loading ? 'Loading activity…' : 'No activity recorded.'}</p>}
             </div>
           </div>
-        </section>
-
-        <section className="card">
-          <h2 className="text-base">Report capabilities</h2>
-          <div className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-3 text-muted"><span>Saved reports</span><strong className="text-content">{historyCount.toLocaleString()}</strong></div>
-            <div className="flex justify-between gap-3 text-muted"><span>Export formats</span><strong className="text-content">PDF, Excel</strong></div>
-            <div className="flex justify-between gap-3 text-muted"><span>Snapshot limit</span><strong className="text-content">10,000 rows</strong></div>
-          </div>
-          <p className="mt-4 border-t border-line pt-3">Reports are generated from saved system records. Large reports can be narrowed by date.</p>
         </section>
 
         <section className="card">

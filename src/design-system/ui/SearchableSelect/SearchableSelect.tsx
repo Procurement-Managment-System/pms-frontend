@@ -159,7 +159,9 @@ export function SearchableSelect({
   }, []);
 
   function isLong(select: HTMLSelectElement) {
-    return searchable && !select.disabled && countChoices(select) > searchThreshold;
+    const systemAdmin = select.closest('.app.app-shell[data-role="system-admin"]');
+    const threshold = systemAdmin ? 0 : searchThreshold;
+    return searchable && !select.disabled && countChoices(select) > threshold;
   }
 
   function openPanel(select: HTMLSelectElement, initialQuery = '') {
