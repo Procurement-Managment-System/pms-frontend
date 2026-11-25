@@ -198,8 +198,8 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
               <DataTable label="Recent requests" framed={false} minWidthClass="min-w-0" rows={recent} rowKey={(record) => record.id} loading={requests.loading}
                 empty={{ title: 'No recent requests.' }}
                 columns={[
-                  { key: 'request', header: 'Request', cell: (record) => (
-                    <span className="flex min-w-0 items-center gap-3">
+                  { key: 'request', header: 'Request', className: 'w-full', cell: (record) => (
+                    <span className="flex min-w-40 items-center gap-3">
                       <Avatar name={record.requester_name || 'Requester'} size="sm" />
                       <span className="grid min-w-0">
                         <button type="button" className="text-button truncate text-left" onClick={() => onViewRequest(record.id)}>{record.title || 'Purchase request'}</button>
@@ -208,8 +208,12 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
                     </span>
                   ) },
                   { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap', hideBelow: 'md', cell: (record) => formatMoney(requestAmount(record)) },
-                  { key: 'status', header: 'Status', cell: (record) => <WorkflowStatusBadge status={record.status_display} /> },
-                  { key: 'date', header: 'Updated', className: 'whitespace-nowrap', hideBelow: 'lg', cell: (record) => formatDate(record.updated_at) },
+                  { key: 'status', header: 'Status', cell: (record) => (
+                    <span className="grid justify-items-start gap-1">
+                      <WorkflowStatusBadge status={record.status_display} />
+                      <small className="whitespace-nowrap text-muted">Updated {formatDate(record.updated_at)}</small>
+                    </span>
+                  ) },
                   { key: 'actions', header: <span className="sr-only">Actions</span>, cell: (record) => (
                     <RowActionsMenu label={`Actions for ${record.title || 'purchase request'}`} actions={[
                       { label: 'View', onSelect: () => onViewRequest(record.id) },

@@ -115,6 +115,8 @@ for (const width of widths) {
       await expect(table.getByRole('button', { name: /^(Microscope servicing|Exam printing paper|Laptop chargers|Lab reagents|Field trip transport)$/ }))
         .toHaveText(['Microscope servicing', 'Exam printing paper', 'Laptop chargers', 'Lab reagents', 'Field trip transport']);
       await expect(table.getByRole('img', { name: 'Amina Nakato' }).first()).toHaveText('AN');
+      const titleWidth = await table.getByRole('button', { name: 'Microscope servicing' }).evaluate((item) => item.getBoundingClientRect().width);
+      expect(titleWidth).toBeGreaterThan(80);
       await expectNoSidewaysScroll(page, width);
 
       await table.getByRole('button', { name: 'Actions for Exam printing paper' }).click();
