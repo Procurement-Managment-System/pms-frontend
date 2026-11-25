@@ -31,7 +31,7 @@ export const reviewRequests = [
 ];
 
 export const budgetAlerts = [
-  { id: 9, event: 'general', title: 'High budget usage', message: 'Lab reagents · Main campus: 82% used or reserved.', related_type: 'configuration.BudgetItem', related_id: '7', is_read: false, created_at: '2026-11-23T07:00:00Z' },
+  { id: 9, event: 'budget_exhaustion', title: 'High budget usage', message: 'Lab reagents · Main campus: 82% used or reserved.', related_type: 'configuration.BudgetItem', related_id: '7', is_read: false, created_at: '2026-11-23T07:00:00Z' },
   { id: 8, event: 'general', title: 'Out of budget', message: 'Printer toner · Main campus: 100% used or reserved.', related_type: 'configuration.BudgetItem', related_id: '8', is_read: true, created_at: '2026-11-20T07:00:00Z' },
 ];
 

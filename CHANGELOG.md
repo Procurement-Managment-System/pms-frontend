@@ -4,6 +4,25 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Finance Budget Utilisation percentage
+
+- The Finance overview's Budget Utilisation gauge now rounds to one decimal place (15.5% instead of 15.485869144405731%) through the new `roundPercent` helper. Other roles' gauges are unchanged.
+- Updated only the 1280 px Finance overview screenshot baseline, for this change alone. At 360 and 768 px the gauge figure is outside the captured area, so those baselines are unchanged.
+
+### Budget alerts by event
+
+- Budget Holder budget alerts are now recognised by event `budget_exhaustion`, which the backend sends. A `general` notification about `configuration.BudgetItem` is still accepted as a fallback for older alerts. Other events about a budget item are no longer treated as budget alerts. Marked DONE in `docs/backend-requests.md`.
+
+### Why Approve is disabled
+
+- The Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail now show the backend's `approval_blocked_reason` next to a disabled Approve button and as its tooltip. The reason is the button's accessible description. The Exceptional Budget panel now shows Approve as disabled with the reason instead of hiding it.
+- Tests: `ApprovalBlockedReason.test.tsx` and Playwright cases for all three screens at 360, 768 and 1280 px. The request is marked DONE in `docs/backend-requests.md`.
+
+### Budget Holder page spacing
+
+- Budget Holder pages now use the General User page padding and spacing. Outer padding stays 24px, or 16px at 760px and below. The Overview uses 24px between the header, sections and content, like the requester dashboard. Every other Budget Holder page uses 20px (`--dashboard-section-gap`), like the General User `DashboardFrame` pages, and its card grids use 20px. The rules live in `src/styles/budget-holder/page-spacing.css` and apply only inside the Budget Holder workspace.
+- `e2e/budget-holder-spacing.spec.ts` measures both roles at 360, 768 and 1280 px and expects them to match. Before and after: `docs/screenshots/budget-holder-spacing-1280-before.png` and `-after.png`.
+
 ### Shared light and dark colors
 
 - Replaced pale fills on selected Audit reports, sidebar links and icon tiles with a theme-aware purple tint. Report headings and descriptions keep their text contrast when selected.

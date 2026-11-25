@@ -1,3 +1,5 @@
+import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
+import { approvalBlockedReason } from '../lib/approvals/approvalBlockedReason.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
@@ -138,6 +140,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const canApprove = allowed('approve', reviewable?.can_approve);
   const canReturn = allowed('return', reviewable?.can_return);
   const canReject = allowed('reject', reviewable?.can_reject);
+  const approveBlocked = approvalBlockedReason(reviewable, !canApprove);
   const canRefer = reviewable?.status === 'SUBMITTED' && reviewable.can_review === true
     && reviewable.department_budget?.requires_exception === true && !reviewable.budget_exception_requested_at;
 
@@ -173,15 +176,15 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       </label>
     </section>
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <SummaryCard label="Requested Amount" value={formatMoney(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
       <SummaryCard label="Available Balance" value={formatMoney(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
       <SummaryCard label="Budget Shortfall" value={formatMoney(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
       <SummaryCard label="Request Status" value={selected?.status_display || selected?.status || (loading ? 'Loading' : '—')} note={tracking?.current_level_name || 'Current approval stage unavailable'} icon={<LuCalendarClock size={17}/>} />
     </div>
 
-    <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
-      <div className="grid gap-3">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
+      <div className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-budget-details">
           <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Review the request and its department budget.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -210,17 +213,18 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           <div className="mb-3"><h2 id="exception-decision" className="m-0 text-sm font-bold">Review Decision</h2><p className="mb-0 mt-1 text-[10px] text-muted">Decisions use the same rules as the review queue. A referred exception goes to independent Finance review.</p></div>
           {!selected ? <p className="m-0 text-xs text-muted">Select a request to see the decisions available to you.</p>
             : !reviewable ? <p role="status" className="m-0 text-xs text-muted">Loading the decisions available to you…</p>
-            : !(canApprove || canReturn || canReject || canRefer) ? <p className="m-0 text-xs text-muted">No Budget Holder decision is currently available for this request.</p>
-            : <div className="flex flex-wrap justify-end gap-2">
+            : !(canApprove || canReturn || canReject || canRefer || approveBlocked) ? <p className="m-0 text-xs text-muted">No Budget Holder decision is currently available for this request.</p>
+            : <div className="grid gap-2"><div className="flex flex-wrap justify-end gap-2">
               {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Send back for changes</button>}
               {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Reject</button>}
               {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Request exception</button>}
-              {canApprove && <button type="button" onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white">Approve</button>}
-            </div>}
+              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
+            </div>
+            <ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-[10px] text-muted" /></div>}
         </section>
       </div>
 
-      <aside className="grid gap-3">
+      <aside className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-[10px] text-muted">Follow the progress of this request.</p>
           {trackingError && <p role="alert" className="text-xs text-amber-800">{trackingError}</p>}
           {trackingLoading && <p className="text-xs text-muted">Loading timeline…</p>}

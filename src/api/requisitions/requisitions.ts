@@ -190,6 +190,8 @@ export interface RequisitionRecord {
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   available_actions?: string[];
+  /** Plain-English reason the viewer cannot approve now; null when "approve" is in available_actions. */
+  approval_blocked_reason?: string | null;
   approval_stages?: RequisitionApprovalStage[];
   can_reject?: boolean;
   finance_budget_validation?: {

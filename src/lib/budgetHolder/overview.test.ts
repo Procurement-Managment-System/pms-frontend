@@ -33,10 +33,20 @@ describe('request status groups', () => {
 });
 
 describe('budget alerts', () => {
-  it('recognises the alerts the backend sends and ignores other notices', () => {
-    expect(isBudgetAlert({ event: 'general', related_type: 'configuration.BudgetItem' })).toBe(true);
+  it('recognises alerts by the budget_exhaustion event', () => {
+    expect(isBudgetAlert({ event: 'budget_exhaustion', related_type: 'configuration.BudgetItem' })).toBe(true);
     expect(isBudgetAlert({ event: 'budget_exhaustion', related_type: '' })).toBe(true);
+  });
+
+  it('falls back to the budget item for alerts stored with the general event', () => {
+    expect(isBudgetAlert({ event: 'general', related_type: 'configuration.BudgetItem' })).toBe(true);
+    expect(isBudgetAlert({ event: 'general', related_type: ' configuration.budgetitem ' })).toBe(true);
+    expect(isBudgetAlert({ event: 'general', related_type: 'requisitions.requisition' })).toBe(false);
+  });
+
+  it('ignores other events, even about a budget item', () => {
     expect(isBudgetAlert({ event: 'approval_request', related_type: 'requisitions.requisition' })).toBe(false);
+    expect(isBudgetAlert({ event: 'low_stock', related_type: 'configuration.BudgetItem' })).toBe(false);
   });
 });
 
