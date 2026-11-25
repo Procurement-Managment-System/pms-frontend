@@ -752,43 +752,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      {area !== 'changes' && <div className="sa-scope">
-        <label>
-          <LuBuilding2 />
-          Procurement scope
-          <SearchableSelect
-            value={scope}
-            onChange={(e) => {
-              setScope(e.target.value);
-              setSelectedDepartment('');
-              setSelectedCentre('');
-              if (e.target.value !== 'All schools') setSelected(e.target.value);
-            }}
-          >
-            {['All schools', ...schools.map((school) => school.id)].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </SearchableSelect>
-        </label>
-        <SearchableSelect
-          aria-label="Financial year"
-          value={data.financial_year?.id || ''}
-          onChange={(event) =>
-            setFinancialYear(event.target.value ? Number(event.target.value) : undefined)
-          }
-        >
-          <option value="">No current financial year</option>
-          {records['Financial years'].map((year) => (
-            <option key={year.id} value={year.id.split(':')[1]}>
-              {year.name}
-            </option>
-          ))}
-        </SearchableSelect>
-        <small>
-          <i />
-          Procurement rules · All changes are recorded
-        </small>
-      </div>}
       {area === 'access' && <UserOrganisationAssignments />}
       <div role="tablist" aria-label={section.label} className="sa-tabs">
         {section.tabs

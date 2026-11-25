@@ -2,7 +2,31 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-25
+
+### Report dropdown appearance
+
+- Flattened Report type, Date range, Scope and Format into single white, bordered controls matching Activity action; removed the inset boxes and decorative icons.
+- Kept searchable option menus and existing filter behavior.
+- Validation not run in this step.
+
+### Searchable report filters
+
+- Enabled the reference searchable dropdown on every report-page select, including report type, date range, scope, format, status and activity action, across the standard and budget-holder screens.
+- Preserved current filter values, options, permissions and report-generation behavior.
+- Validation not run in this step.
+
 ## 2026-11-24
+
+### Reports heading icon
+
+- Removed the chart icon beside “Reports & analytics” while leaving the report page behavior and layout intact.
+
+
+### System configuration scope strip
+
+- Removed the procurement scope, financial-year selector and procurement-rules status strip from the system configuration workspace.
+
 
 ### Reports heading and filter controls
 

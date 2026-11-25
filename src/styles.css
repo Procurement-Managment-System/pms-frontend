@@ -396,6 +396,11 @@
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
     background-image: none;
   }
+  .reports-page .report-label select.report-input {
+    @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[12px] font-normal text-content;
+    appearance: auto;
+    background-image: none;
+  }
   .budget-holder-reports-page .report-label select[aria-label='Report type'] {
     @apply min-h-10 rounded-md border border-line bg-table px-3;
   }
@@ -475,10 +480,6 @@
   .budget-holder-reports-page .budget-report-form .report-label {
     @apply gap-1.5 text-[11px] text-[#24375e];
   }
-  .budget-holder-reports-page .budget-report-form .report-label select {
-    @apply h-9 min-h-9 w-full rounded-lg border border-[#d9deea] bg-white px-3 text-xs text-[#203468];
-    appearance: auto;
-  }
   .budget-report-generate {
     @apply h-9 rounded-lg bg-[#6254ee] px-4 text-xs font-semibold text-white hover:bg-[#5546df];
   }
@@ -547,9 +548,6 @@
   .dark .budget-holder-reports-page .budget-report-heading h2,
   .dark .budget-holder-reports-page .budget-report-form .report-label {
     @apply text-slate-100;
-  }
-  .dark .budget-holder-reports-page .budget-report-form .report-label select {
-    @apply border-slate-600 bg-slate-800 text-slate-100;
   }
   .dark .budget-holder-reports-page .budget-report-description {
     @apply border-slate-700 bg-slate-900 text-slate-200;
