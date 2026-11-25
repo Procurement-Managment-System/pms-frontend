@@ -110,9 +110,11 @@ export function DashboardPage({
       {notice && <div className="mb-4">{notice}</div>}
       <DashboardLayout
         title="Administrator dashboard"
+        className={procurementView ? '' : 'system-admin-dashboard'}
         showTitle={procurementView}
         showCalendar={procurementView}
-        tailPanelOrder={procurementView ? undefined : ['users', 'accounts', 'configuration', 'recent']}
+        showOverview={procurementView}
+        tailPanelOrder={procurementView ? undefined : ['users', 'recent', 'accounts']}
         panels={{
           filters: null,
           statistics: procurementView ? (

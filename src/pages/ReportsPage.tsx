@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { budgetSubmissionsApi } from '../api/budgets/submissions.ts';
 import {
   LuActivity,
-  LuArrowDownToLine,
   LuArrowLeft,
   LuArrowRight,
+  LuDownload,
+  LuEye,
   LuFileChartColumn,
+  LuPencil,
   LuRefreshCw,
   LuX,
 } from 'react-icons/lu';
@@ -251,7 +253,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           </div>
           <div className="budget-report-clock">
             <span>{budgetDate} EAT</span>
-            <button type="button" onClick={() => { setError(''); setReportGenerated(''); setRefreshVersion((version) => version + 1); }} disabled={loading}>
+            <button type="button" className="refresh-action-button" onClick={() => { setError(''); setReportGenerated(''); setRefreshVersion((version) => version + 1); }} disabled={loading}>
               <LuRefreshCw size={12} /> Refresh
             </button>
           </div>
@@ -307,7 +309,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
                 <td>{reportDateRange(item.filters)}</td>
                 <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System'}</small></td>
                 <td><span className="budget-report-ready">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
-                <td><div className="budget-report-row-actions"><button type="button" disabled={busy} onClick={() => void viewReport(item)}>View</button><button type="button" disabled={busy} onClick={() => void download(item.id)}><LuArrowDownToLine size={12} /> Download</button><button type="button" onClick={() => editHistory(item)}>Edit filters</button><button type="button" disabled={busy} onClick={() => void rerunReport(item)}>Rerun <LuRefreshCw size={11} /></button></div></td>
+                <td><div className="budget-report-row-actions"><button type="button" className="report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Download report" title="Download report" disabled={busy} onClick={() => void download(item.id)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void rerunReport(item)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
               </tr>)}
               {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports have been generated yet.'}</td></tr>}
               </tbody>
@@ -342,7 +344,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <p className="mt-1">Generate reports, review system activity and monitor report history.</p>
         </div>
         <div className="text-right text-xs text-muted">
-          <button type="button" className="report-link report-refresh-link" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} /> Refresh</button>
+          <button type="button" className="refresh-action-button" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} aria-hidden="true" /> Refresh</button>
         </div>
         </>}
       </div>
@@ -430,7 +432,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
               <td>{reportDateRange(item.filters)}</td>
               <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System admin'}</small></td>
               <td><span className="font-semibold text-emerald-400">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
-              <td><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" className="report-link" disabled={busy} onClick={() => void viewReport(item)}>View</button><button type="button" className="report-link" onClick={() => void download(item.id)}><LuArrowDownToLine size={13} /> Download</button><button type="button" className="report-link" onClick={() => editHistory(item)}>Edit filters</button><button type="button" className="report-link" disabled={busy} onClick={() => void generate(item.filters)}>Rerun <LuRefreshCw size={12} /></button></div></td>
+              <td><div className="flex flex-wrap items-center gap-1"><button type="button" className="report-link report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Download report" title="Download report" onClick={() => void download(item.id)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void generate(item.filters)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
             </tr>)}
             {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports match these filters.'}</td></tr>}
             </tbody>

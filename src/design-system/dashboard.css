@@ -78,6 +78,11 @@
 #root .app.app-shell .gh-design :is(.dashboard-slot--activity, .dashboard-slot--recent) {
   grid-column: span 8;
 }
+#root .app.app-shell .gh-design .system-admin-dashboard
+  :is(.dashboard-slot--users, .dashboard-slot--recent, .dashboard-slot--accounts) {
+  grid-column: span 4;
+  grid-row: auto;
+}
 #root .app.app-shell .gh-design .dashboard-slot > .card,
 #root .app.app-shell .gh-design .sa-surface {
   height: 100%;
@@ -225,6 +230,10 @@
 }
 @container dashboard (max-width:650px) {
   #root .app.app-shell .gh-design .dashboard-slot {
+    grid-column: 1/-1;
+  }
+  #root .app.app-shell .gh-design .system-admin-dashboard
+    :is(.dashboard-slot--users, .dashboard-slot--recent, .dashboard-slot--accounts) {
     grid-column: 1/-1;
   }
   #root .app.app-shell .gh-design .dashboard-stats {

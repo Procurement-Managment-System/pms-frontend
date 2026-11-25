@@ -4,6 +4,31 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Shared search and refresh controls
+
+- Matched module search fields to the bordered white frame and soft inner fill in the reference.
+- Standardized System Admin refresh actions with the neutral bordered button from Archive & retention.
+- Validation not run in this step.
+
+### Report history action icons
+
+- Replaced View, Download, Edit filters and Rerun text in report history rows with accessible eye, download, pencil and refresh icon buttons.
+- Kept action labels available to assistive technology and on hover.
+- Validation not run in this step.
+
+### System Admin module typography
+
+- Matched System Admin module text to the General User Montserrat scale: 13px body and labels, 12px captions, 17px panel headings, and 29px page headings.
+- Kept metric values visually distinct.
+- Validation not run in this step.
+
+### System Admin dashboard cleanup
+
+- Removed System configuration and Configuration review status while restoring Recent activity on the System Admin dashboard.
+- Evenly spaced User directory, Recent activity and Account overview; procurement dashboard panels remain unchanged.
+- Kept the three cards on one row in the shared 12-column dashboard frame, stacking them only on narrow screens.
+- Validation not run in this step.
+
 ### System Admin control fills
 
 - Set enabled selects to white and read-only or disabled form controls to grey throughout System Admin modules, with theme-appropriate grey in dark mode.

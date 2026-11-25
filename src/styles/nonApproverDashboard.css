@@ -228,6 +228,18 @@
 .non-approver-dashboard .dashboard-slot--configuration {
   grid-area: 2 / 4 / 3 / 5;
 }
+.non-approver-dashboard.system-admin-dashboard .dashboard-layout {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.non-approver-dashboard.system-admin-dashboard .dashboard-slot--users {
+  grid-area: 2 / 1 / 3 / 2;
+}
+.non-approver-dashboard.system-admin-dashboard .dashboard-slot--recent {
+  grid-area: 2 / 2 / 3 / 3;
+}
+.non-approver-dashboard.system-admin-dashboard .dashboard-slot--accounts {
+  grid-area: 2 / 3 / 3 / 4;
+}
 .non-approver-dashboard :is(.chart, .dashboard-radar, .dashboard-account-chart) svg text {
   font-size: var(--font-caption);
 }
@@ -843,6 +855,15 @@
   .non-approver-dashboard .dashboard-layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto;
+  }
+  .non-approver-dashboard.system-admin-dashboard .dashboard-layout {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .non-approver-dashboard.system-admin-dashboard .dashboard-slot--modules {
+    grid-column: 1 / -1;
+  }
+  .non-approver-dashboard.system-admin-dashboard :is(.dashboard-slot--users, .dashboard-slot--recent, .dashboard-slot--accounts) {
+    grid-area: auto;
   }
   .non-approver-dashboard .dashboard-slot {
     grid-area: auto;

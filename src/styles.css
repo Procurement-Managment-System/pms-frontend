@@ -555,6 +555,10 @@
   .budget-report-row-actions button {
     @apply inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[10px] font-semibold text-[#5448ec] hover:underline disabled:opacity-50;
   }
+  .budget-holder-reports-page .budget-report-row-actions button.report-row-action,
+  .reports-page .report-link.report-row-action {
+    @apply h-8 w-8 justify-center rounded-md p-0 text-brand-500 hover:bg-brand-50 hover:no-underline;
+  }
   .budget-report-pagination {
     @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#687b9d];
   }
@@ -2624,3 +2628,112 @@
 .cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: var(--color-brand-500); }
 .cfo-verification-reviews .cfo-vr-icon--amber { background: #fff2da; color: #9a6712; }
 .cfo-verification-reviews .cfo-vr-icon--red { background: #fff0f0; color: #c53a48; }
+
+/* Shared module search field: white frame with a softly filled input surface. */
+#root .app.app-shell .module-search-frame {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) {
+  position: static;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) svg {
+  width: 18px;
+  height: 18px;
+}
+#root .app.app-shell .module-search-frame > input {
+  grid-column: 2;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  outline: 0;
+  background: var(--gh-light-control);
+  color: var(--content);
+  font-size: var(--font-body) !important;
+}
+#root .app.app-shell .module-search-frame > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+#root .app.app-shell .module-search-frame > :is(button, span:last-child:not(:first-child)) {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#root .app.app-shell .module-search-frame > button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame:focus-within {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 2px rgb(112 76 243 / 16%);
+}
+#root .app.app-shell.dark .module-search-frame > input,
+#root .app.app-shell.theme-dark .module-search-frame > input {
+  background: var(--gh-dark-control);
+}
+#root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Refresh actions use the neutral bordered treatment from Archive & retention. */
+#root .app.app-shell main .refresh-action-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--content);
+  font-size: var(--font-body) !important;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+#root .app.app-shell main .refresh-action-button:hover:not(:disabled) {
+  background: var(--surface);
+}
+#root .app.app-shell main .refresh-action-button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+#root .app.app-shell main .refresh-action-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+#root .app.app-shell main .refresh-action-button svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
