@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
-type StatusItem = { name: string; value: number; colour: string };
+type StatusItem = { name: string; value: number; colour: string; id?: string };
 
 /** Shared reference composition: centred ring beside a compact, centred legend. */
 export function OverviewStatusChart({
@@ -11,6 +11,8 @@ export function OverviewStatusChart({
   label,
   className = '',
   neutral = false,
+  onSelect,
+  emptyText,
 }: {
   items: StatusItem[];
   value: ReactNode;
@@ -18,8 +20,15 @@ export function OverviewStatusChart({
   label: string;
   className?: string;
   neutral?: boolean;
+  /** Optional: makes each status (legend row and ring segment) open its own list. */
+  onSelect?: (item: StatusItem) => void;
+  /** Optional: shown instead of an empty ring when every value is 0. */
+  emptyText?: string;
 }) {
   const populated = items.some((item) => item.value > 0);
+  if (emptyText && !populated && !neutral) {
+    return <p className={`overview-status-empty p-5 text-center text-xs text-muted ${className}`}>{emptyText}</p>;
+  }
   const chartItems = neutral
     ? [{ name: 'Requests', value: 1, colour: 'var(--line)' }]
     : populated ? items : [{ name: 'No records', value: 1, colour: 'var(--line)' }];
@@ -38,6 +47,9 @@ export function OverviewStatusChart({
               endAngle={-270}
               stroke="none"
               isAnimationActive={false}
+              {...(onSelect && populated && !neutral
+                ? { onClick: (_: unknown, index: number) => onSelect(chartItems[index]), cursor: 'pointer' }
+                : {})}
             >
               {chartItems.map((item) => (
                 <Cell key={item.name} fill={item.colour} />
@@ -54,11 +66,24 @@ export function OverviewStatusChart({
       <ul className="overview-status-legend" data-dense={items.length > 4}>
         {items.map((item) => (
           <li key={item.name}>
-            <span>
-              <i style={{ backgroundColor: item.colour }} />
-              {item.name}
-            </span>
-            <strong>{item.value}</strong>
+            {onSelect ? (
+              <button type="button" className="overview-status-select" onClick={() => onSelect(item)}
+                aria-label={`${item.name}: ${item.value}. Open these requests`}>
+                <span>
+                  <i style={{ backgroundColor: item.colour }} />
+                  {item.name}
+                </span>
+                <strong>{item.value}</strong>
+              </button>
+            ) : (
+              <>
+                <span>
+                  <i style={{ backgroundColor: item.colour }} />
+                  {item.name}
+                </span>
+                <strong>{item.value}</strong>
+              </>
+            )}
           </li>
         ))}
       </ul>

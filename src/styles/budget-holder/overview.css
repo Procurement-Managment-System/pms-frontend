@@ -8,3 +8,34 @@
 .budget-holder-overview .overview-metrics > article > .overview-metric-content {
   height: 100%;
 }
+
+/* Request Status: each legend row opens Request Review filtered to that status. */
+.budget-holder-overview .overview-status-select {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 4px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.budget-holder-overview .overview-status-select > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.budget-holder-overview .overview-status-select:hover,
+.budget-holder-overview .overview-status-select:focus-visible {
+  background: var(--surface);
+}
+.budget-holder-overview .overview-status-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

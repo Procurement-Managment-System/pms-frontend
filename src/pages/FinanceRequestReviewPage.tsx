@@ -259,7 +259,7 @@ export function RequestReviewPage({
           <SearchableSelect value={budgetStatus} onChange={(event) => setBudgetStatus(event.target.value)} aria-label="Filter budget status"><option>All statuses</option><option>Within Budget</option><option>Over Budget</option><option>Pending check</option></SearchableSelect>
           <button className="frr-filter-button" type="button" aria-label="More filters" aria-expanded={showAdvancedFilters} aria-controls="frr-advanced-filters" onClick={() => setShowAdvancedFilters((visible) => !visible)}><LuFilter size={14}/></button>
         </div>
-        {statusFilter && <p className="flex flex-wrap items-center gap-2 text-xs text-muted" role="status">Showing {requestStatusLabel(statusFilter).toLowerCase()} requests.{onClearStatusFilter && <button type="button" className="font-semibold text-accent underline" onClick={onClearStatusFilter}>Show all requests</button>}</p>}
+        {statusFilter && <p className="flex flex-wrap items-center gap-2 text-xs text-muted" role="status">Filtered to: {requestStatusLabel(statusFilter)}.{onClearStatusFilter && <button type="button" className="font-semibold text-accent underline" onClick={onClearStatusFilter}>Show all requests</button>}</p>}
         {showAdvancedFilters && <div className="frr-advanced-filters" id="frr-advanced-filters">
           <label>Submitted from<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
           <label>Submitted to<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>

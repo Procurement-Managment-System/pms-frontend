@@ -10,7 +10,7 @@ import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.ts
 import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
 import { DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
-import { isAwaitingHolder, isBudgetAlert, requestStatusCounts, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
+import { isAwaitingHolder, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import '../components/layout/procurementDashboardDesign.css';
 import '../styles/budget-holder/overview.css';
@@ -108,7 +108,9 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
           <DashboardPanel title="Request Status" className="min-h-[250px]">
             {requests.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> :
               requests.error ? <Unavailable what="Request status" onRetry={requests.retry} /> :
-              <OverviewStatusChart label="Request status distribution" value={records.length} items={requestStatusCounts(records).map(({ label, colour, value }) => ({ name: label, colour, value }))} />}
+              <OverviewStatusChart label="Request status distribution" value={records.length} caption="requests" emptyText="No requests yet"
+                items={requestStatusCounts(records).map(({ key, label, colour, value }) => ({ id: key, name: label, colour, value }))}
+                onSelect={(item) => onOpenRequests(parseRequestStatusGroup(item.id) ?? undefined)} />}
           </DashboardPanel>
           <DashboardPanel title="Spend by Department" className="min-h-[250px]">
             {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> :

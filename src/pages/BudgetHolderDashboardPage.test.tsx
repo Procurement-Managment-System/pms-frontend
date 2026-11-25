@@ -112,3 +112,24 @@ it('gives every summary card its helper line', async () => {
     expect(within(card).getByText(helper)).toBeVisible();
   }
 });
+
+it('opens Request Review filtered to the status that is clicked', async () => {
+  const handlers = props();
+  render(<BudgetHolderDashboardPage {...handlers} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Rejected: 1. Open these requests' }));
+  await userEvent.click(screen.getByRole('button', { name: 'With other approvers: 1. Open these requests' }));
+  expect(handlers.onOpenRequests.mock.calls).toEqual([['rejected'], ['other-approvers']]);
+});
+
+it('says there are no requests yet instead of drawing an empty ring', async () => {
+  vi.mocked(requisitionsApi.listReview).mockResolvedValue([]);
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByText('No requests yet')).toBeVisible();
+  expect(screen.queryByRole('img', { name: 'Request status distribution' })).not.toBeInTheDocument();
+});
+
+it('shows a loading message for request status', () => {
+  vi.mocked(requisitionsApi.listReview).mockReturnValue(new Promise(() => undefined));
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(screen.getByText('Loading request status…')).toBeVisible();
+});
