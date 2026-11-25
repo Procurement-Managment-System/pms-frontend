@@ -32,8 +32,8 @@ const requests = [
   request(4, 'DELIVERED', false, '2026-11-19T09:00:00Z'),
   request(5, 'REJECTED', false, '2026-11-18T09:00:00Z'),
 ];
-const alert = (id: number, read: boolean, relatedType = 'configuration.BudgetItem'): NotificationRecord => ({
-  id, event: 'general', title: `Alert ${id}`, message: 'Reagents · Main: 92% used or reserved.', related_type: relatedType,
+const alert = (id: number, read: boolean, relatedType = 'configuration.BudgetItem', event = 'budget_exhaustion'): NotificationRecord => ({
+  id, event, title: `Alert ${id}`, message: 'Reagents · Main: 92% used or reserved.', related_type: relatedType,
   related_id: '7', is_read: read, created_at: '2026-11-23T09:00:00Z',
 });
 
@@ -42,7 +42,7 @@ const props = () => ({ onOpenBudgets: vi.fn(), onOpenRequests: vi.fn(), onOpenRe
 beforeEach(() => {
   overviewMock.get.mockResolvedValue(overview);
   vi.spyOn(requisitionsApi, 'listReview').mockResolvedValue(requests);
-  vi.spyOn(notificationsApi, 'list').mockResolvedValue([alert(1, false), alert(2, true), alert(3, false, 'requisitions.requisition')]);
+  vi.spyOn(notificationsApi, 'list').mockResolvedValue([alert(1, false), alert(2, true), alert(3, false, 'requisitions.requisition', 'approval_request')]);
 });
 afterEach(() => vi.restoreAllMocks());
 

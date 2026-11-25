@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-25
 
+### Budget alerts by event
+
+- Budget Holder budget alerts are now recognised by event `budget_exhaustion`, which the backend sends. A `general` notification about `configuration.BudgetItem` is still accepted as a fallback for older alerts. Other events about a budget item are no longer treated as budget alerts. Marked DONE in `docs/backend-requests.md`.
+
 ### Why Approve is disabled
 
 - The Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail now show the backend's `approval_blocked_reason` next to a disabled Approve button and as its tooltip. The reason is the button's accessible description. The Exceptional Budget panel now shows Approve as disabled with the reason instead of hiding it.

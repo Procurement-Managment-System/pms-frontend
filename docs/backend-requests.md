@@ -20,7 +20,7 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Department Head | Report export | DONE | `GET /api/reports/{id}/export/` | Internal with report rules |
 | Budget Holder | Approval eligibility explanation | DONE | `approval_blocked_reason` in `GET /api/requisitions/review/{id}/` and `GET /api/finance/review/{id}/` | Same access as the scoped review detail |
 | Budget Holder | Purchase orders | DONE | `GET /api/budget-holder/purchase-orders/` and `{id}/` | `IsBudgetHolder`, dispatched orders in budget line scope |
-| Budget Holder | Budget alert event | WAITING FOR BACKEND | Send budget usage alerts with event `budget_exhaustion` | Recipient's own notifications |
+| Budget Holder | Budget alert event | DONE | Budget usage alerts use event `budget_exhaustion` | Recipient's own notifications |
 | Budget Holder | Report export | DONE | `GET /api/reports/{id}/export/?export_format=csv\|json` | Internal with holder report scope |
 | Finance | Cost-centre budget totals | WAITING FOR BACKEND | `GET /api/finance/cost-centre-budgets/?financial_year={id}` | `CanAccessFinance` |
 | Procurement | Contract visibility | WAITING FOR BACKEND | Read-only Procurement contract list and detail | `CanAccessProcurement` plus contract scope |
@@ -116,11 +116,8 @@ The Stores page shows that goods return notes are unavailable.
 
 ### Budget Holder budget alert event
 
-- Status: WAITING FOR BACKEND. The overview works around it.
-- Affected screen: Budget Holder Overview, Budget Alerts and My Tasks, and the event alert panel on Notifications.
-- Search done: `configuration/budget_alerts.py` creates "High budget usage" and "Out of budget" notices with `Notification.objects.create(...)` and no `event`, so they are stored with the default `general`. `NotificationEvent.BUDGET_EXHAUSTION` exists but nothing sends it.
-- Workaround: the overview treats a notification as a budget alert when its `related_type` is `configuration.BudgetItem` or its event is `budget_exhaustion`.
-- Proposed change: pass `event=NotificationEvent.BUDGET_EXHAUSTION` when creating these alerts, so every screen can filter them by event.
+- Status: DONE. The backend creates "High budget usage" and "Out of budget" with event `budget_exhaustion`, and a data migration moved existing budget item alerts from `general` to `budget_exhaustion`.
+- Screens: Budget Holder Overview (Budget Alerts and My Tasks) and the event alert panel on Notifications. `isBudgetAlert` (`src/lib/budgetHolder/overview.ts`) uses the event as its main rule. As a fallback it still accepts event `general` with `related_type` `configuration.BudgetItem`.
 - Expected permission: unchanged, the recipient's own notifications.
 
 ### Budget Holder approval eligibility

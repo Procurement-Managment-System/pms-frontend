@@ -42,12 +42,14 @@ export function requestStatusCounts(records: Status[]) {
 }
 
 /**
- * Budget usage alerts. The backend sends them with `related_type` `configuration.BudgetItem`
- * (event `general`); `budget_exhaustion` is accepted too in case the backend starts sending it.
+ * Budget usage alerts. The backend sends them with event `budget_exhaustion`. Alerts stored
+ * before that change carry event `general` and `related_type` `configuration.BudgetItem`, so
+ * that pair is still accepted as a fallback.
  */
 export function isBudgetAlert(notification: Pick<NotificationRecord, 'event' | 'related_type'>) {
-  return notification.event === 'budget_exhaustion'
-    || notification.related_type.trim().toLowerCase() === 'configuration.budgetitem';
+  if (notification.event === 'budget_exhaustion') return true;
+  const legacyEvent = !notification.event || notification.event === 'general';
+  return legacyEvent && notification.related_type.trim().toLowerCase() === 'configuration.budgetitem';
 }
 
 /** An API decimal string as whole cents, without floating point. */
