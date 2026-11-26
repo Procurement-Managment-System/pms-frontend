@@ -9,6 +9,7 @@
   --workspace-sidebar-width: 248px;
 }
 #root .reference-sidebar {
+  --font-navigation: 13px;
   font-family: Montserrat, sans-serif;
   color: var(--content);
   /* Only the menu scrolls; the edge toggle and account popover stay unclipped. */
@@ -57,7 +58,7 @@
 }
 #root .app.app-shell.reference-navigation {
   --workspace-sidebar-width: 248px;
-  --font-navigation: 15px;
+  --font-navigation: 13px;
   font-family: Montserrat, sans-serif;
 }
 #root .app.app-shell.light.reference-navigation {
@@ -120,12 +121,12 @@
 #root .app.app-shell.reference-topbar-shell .topbar .header-create-request {
   padding: 0;
   min-height: 40px;
-  border: 1px solid var(--color-brand-100);
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  border: 1px solid var(--accent-soft-border);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
 }
 #root .app.app-shell.reference-topbar-shell .topbar .header-create-request:hover {
-  background: var(--color-brand-100);
+  background: var(--accent-soft-hover);
 }
 #root .app.app-shell.reference-topbar-shell .topbar .header-create-request svg {
   width: 22px;
@@ -143,8 +144,8 @@
   display: none;
 }
 #root .app.reference-topbar-shell .topbar .profile {
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
 }
 #requester-header-search {
   flex: 1;
@@ -162,6 +163,19 @@
 #root .app.reference-topbar-shell .requester-search:focus-within {
   border-color: var(--color-brand-500);
   box-shadow: 0 0 0 2px var(--color-brand-50);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search:focus-within {
+  border-color: var(--color-brand-300);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-300) 25%, transparent);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > input:focus-visible {
+  outline: 0; /* The wrapper provides the visible focus ring for the field. */
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > button {
+  color: var(--muted);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > button:hover {
+  color: var(--content);
 }
 #root .app.reference-topbar-shell .reference-page-search input,
 #root .app.reference-topbar-shell .reference-page-search input::placeholder {
@@ -249,8 +263,10 @@
   .reference-nav-section
   .nav-group-toggle
   span {
-  font-size: 13px !important;
+  min-width: 0;
+  font-size: 12px !important;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -290,13 +306,6 @@
   .nav-item {
   min-height: 38px;
   padding: 8px 12px;
-}
-#root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
-  .reference-nav-items
-  .nav-item
-  span {
-  font-size: 14px !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -409,11 +418,11 @@
   transform: translateY(-50%);
 }
 #root .reference-sidebar .sidebar-collapse-control:hover {
-  color: var(--color-brand-700);
-  background: var(--color-brand-50);
+  color: var(--accent-ink);
+  background: var(--accent-soft-bg);
 }
 #root .reference-sidebar :is(button, summary, a):focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 2px solid var(--accent-indicator);
   outline-offset: 2px;
 }
 #root .reference-sidebar .collapsed-help-icon {
@@ -431,10 +440,12 @@
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item {
-  min-height: 44px;
+  min-height: 40px;
   margin: 3px 0;
-  padding: 10px 20px;
-  gap: 12px;
+  padding: 8px 12px;
+  gap: 10px;
+  /* A route change swaps the current row immediately, without overlapping fades. */
+  transition: none;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -443,9 +454,9 @@
   .nav-item
   > svg {
   display: block;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
 }
 #root .reference-sidebar .requester-navigation .operational-nav-count {
   margin-left: auto;
@@ -454,20 +465,18 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
-  .nav-item.selected,
+  .nav-item.selected {
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft-bg) !important;
+  position: relative;
+}
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item.selected
   :is(span, svg) {
-  color: var(--color-brand-700) !important;
-  background: var(--color-brand-50) !important;
-}
-#root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
-  .requester-navigation
-  .nav-item.selected {
-  position: relative;
+  color: inherit !important;
+  background: transparent !important;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -479,7 +488,7 @@
   bottom: 0;
   width: 4px;
   border-radius: 3px;
-  background: var(--color-brand-500);
+  background: var(--accent-indicator);
   content: '';
 }
 #root
@@ -487,9 +496,11 @@
   .requester-navigation
   .nav-item
   span {
-  font-size: 15px !important;
+  flex: 1 1 auto;
+  font-size: inherit !important;
   min-width: 0;
   white-space: normal !important;
+  overflow-wrap: anywhere;
   line-height: 1.35 !important;
 }
 #root
@@ -578,8 +589,25 @@
   color: var(--content);
   cursor: pointer;
 }
+#root .reference-sidebar .requester-account-actions > button {
+  font-size: var(--font-navigation) !important;
+}
 .requester-account-actions button:hover {
   background: var(--surface);
+}
+#root .app.dark.reference-sidebar-shell .requester-sidebar-account[open] summary,
+#root .app.dark.reference-sidebar-shell .requester-sidebar-account summary:hover {
+  color: var(--content);
+}
+#root .app.dark.reference-sidebar-shell .requester-account-actions button:enabled:hover {
+  background: var(--table);
+}
+#root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true'] {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+#root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true']:hover {
+  background: var(--accent-soft-hover);
 }
 @media (max-width: 1023px) {
   #root .app.app-shell.reference-topbar-shell .topbar {
@@ -700,6 +728,15 @@
   padding: 0 !important;
   gap: 0;
   border-radius: var(--radius-control);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-navigation
+  .nav-item > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
 }
 #root .reference-sidebar[data-collapsed='true'] .nav-item > span,
 #root .reference-sidebar[data-collapsed='true'] .shell-help > span {

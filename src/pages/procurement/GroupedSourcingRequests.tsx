@@ -40,7 +40,7 @@ export function GroupedSourcingRequests({ records, documents, search, onCreate }
   return <div className="p-4 sm:p-5">
     <div className="flex flex-wrap gap-2" aria-label="Request categories">
       {[...groups].map(([key, group]) => <button key={key} type="button" aria-pressed={currentKey === key}
-        onClick={() => setActive(key)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${currentKey === key ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-line bg-panel text-muted'}`}>
+        onClick={() => setActive(key)} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${currentKey === key ? 'border-accent-soft-border bg-accent-soft text-accent-ink' : 'border-line bg-panel text-muted'}`}>
         {group.label} ({group.records.length})
       </button>)}
     </div>

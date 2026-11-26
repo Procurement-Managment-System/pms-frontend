@@ -1,5 +1,5 @@
 import type { IconType } from 'react-icons';
-import { DashboardMetricCard } from '../dashboard/DashboardMetricCard.tsx';
+import { DashboardMetricCard } from '../../design-system/index.ts';
 export interface DashboardMetric {
   label: string;
   value: string | number;

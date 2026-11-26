@@ -18,7 +18,7 @@ import {
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { RequestDecisionDialog } from '../components/approvals/RequestDecisionDialog.tsx';
 import { ApprovalReviewDialog } from '../components/budget-holder/ApprovalReviewDialog.tsx';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
@@ -1066,9 +1066,9 @@ export function BudgetApprovalPage({
                     const latest = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
                     const active = selectedReadOnlyId === record.id;
                     const statusLabel = filter === 'All' ? (record.status === 'APPROVED' ? 'Approved' : record.status === 'REJECTED' ? 'Rejected' : record.status === 'RETURNED_FOR_REVISION' ? 'Returned' : record.status === 'SUBMITTED' ? 'Pending' : record.status_display || 'Pending') : filter;
-                    const statusColor = statusLabel === 'Approved' ? 'bg-success-bg text-success-text' : statusLabel === 'Rejected' ? 'bg-danger-bg text-danger-text' : statusLabel === 'Returned' ? 'bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-200' : 'bg-warning-bg text-warning-text';
+                    const statusColor = statusLabel === 'Approved' ? 'bg-success-bg text-success-text' : statusLabel === 'Rejected' ? 'bg-danger-bg text-danger-text' : statusLabel === 'Returned' ? 'bg-accent-soft text-accent-ink' : 'bg-warning-bg text-warning-text';
                     const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : filter === 'Returned' ? setReturnedSelectedId(record.id) : filter === 'Rejected' ? setRejectedSelectedId(record.id) : setAllSelectedId(record.id);
-                    return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-brand-50/80 dark:bg-brand-900/40' : 'hover:bg-surface'}`}>
+                    return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-accent-soft/80' : 'hover:bg-surface'}`}>
                       <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
                       <td className="px-3 py-3">{record.cost_centre || '—'}</td>
@@ -1096,8 +1096,8 @@ export function BudgetApprovalPage({
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
                 <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}>{attachment.download_url ? <button type="button" className="text-sky-800 dark:text-sky-300 underline" onClick={() => downloadAttachment(attachment.download_url, attachment.original_name)}>{attachment.original_name || 'Download attachment'}</button> : <span>{attachment.original_name || 'Attachment'} · Download unavailable</span>}</li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`whitespace-nowrap rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-success-bg text-success-text' : detail.status === 'REJECTED' ? 'bg-danger-bg text-danger-text' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-200' : 'bg-warning-bg text-warning-text'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</span></div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-success-bg' : detail.status === 'REJECTED' ? 'bg-danger-bg' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-brand-50 dark:bg-brand-900/40' : 'bg-warning-bg'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><span className={`whitespace-nowrap rounded-full px-2 py-1 font-semibold ${detail.status === 'APPROVED' ? 'bg-success-bg text-success-text' : detail.status === 'REJECTED' ? 'bg-danger-bg text-danger-text' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-accent-soft text-accent-ink' : 'bg-warning-bg text-warning-text'}`}>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</span></div>
+                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-success-bg' : detail.status === 'REJECTED' ? 'bg-danger-bg' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-accent-soft' : 'bg-warning-bg'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
               </aside>;
             })()}
           </div>
@@ -1242,7 +1242,7 @@ export function BudgetApprovalPage({
                 </div>
 
                 <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-[9px]">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-brand-50 dark:bg-brand-900/40 text-sm font-bold text-violet-500" aria-hidden="true">✣</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent-soft text-sm font-bold text-accent-ink" aria-hidden="true">✣</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">Department budget{requestBudget?.financial_year?.name ? ` · ${requestBudget.financial_year.name}` : ''}</span>
                     <span className="block text-muted">Request cost centre: {record.cost_centre || 'Not specified'}</span>
@@ -1300,7 +1300,7 @@ export function BudgetApprovalPage({
           <p className="mb-0 mt-1 text-xs text-muted">Requests assigned to your budget approval queue will appear here.</p>
         </div>
       )}
-      {reasonTarget && <FinanceDecisionDialog
+      {reasonTarget && <RequestDecisionDialog
         key={reasonTarget.id}
         decision={noteAction}
         onClose={() => setNoteForId(null)}

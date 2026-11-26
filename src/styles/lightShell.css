@@ -1,4 +1,7 @@
 /* Keep navigation distinct from the page in every light workspace. */
+#root .app.app-shell.light[data-role='system-admin'] {
+  --surface: var(--gh-light-panel);
+}
 #root :is(.app.app-shell.light, .department-head-screen.theme-light) .app-sidebar {
   --shell: #f3f5f9;
   background: var(--shell) !important;

@@ -74,13 +74,16 @@ test('reports all required request and goods item details without mutating input
       'campus',
       'department',
       'category',
-      'justification',
       'items.line-1.name',
       'items.line-1.quantity',
       'items.line-1.unit',
     ],
   );
   assert.equal(incomplete.items[0].name, '');
+});
+
+test('accepts a request without an ordinary justification', () => {
+  assert.deepEqual(validateRequisition({ ...requisition, justification: '   ' }), []);
 });
 
 test('validates service specifications and duration while accepting complete goods and services', () => {
@@ -196,7 +199,8 @@ test('wizard separates later required fields from basic-information validation',
   const issues = [...validateRequisition(incomplete), ...validateApiRules(incomplete)];
   assert.equal(issues.filter((issue) => requisitionStepForField(issue.field) === 1).length, 0);
   assert.ok(issues.some((issue) => requisitionStepForField(issue.field) === 2));
-  assert.ok(issues.some((issue) => requisitionStepForField(issue.field) === 3));
+  // The justification step has no required field: ordinary justification is optional.
+  assert.equal(issues.filter((issue) => requisitionStepForField(issue.field) === 3).length, 0);
 });
 
 test('wizard validates the date and derived emergency justification in basic information', () => {

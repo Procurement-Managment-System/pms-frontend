@@ -37,17 +37,28 @@ function groupsFor(id: string) {
 }
 
 test('every operations role has a MAIN group and a REQUESTS group', () => {
-  // Board members create no requests, so they have no REQUESTS group (see boardMember.test.ts).
-  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && profile.id !== 'board-member')) {
+  // Board members and Internal Auditors create no requests, so they have no REQUESTS group
+  // (see boardMember.test.ts and internalAuditor.test.ts).
+  const readOnly = ['board-member', 'internal-auditor'];
+  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && !readOnly.includes(profile.id))) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
-    assert.ok(titles.includes(access.id === 'store-manager' ? 'GOODS RECEIVING' : 'REQUESTS'), access.id);
+    assert.ok(titles.includes(access.id === 'store-manager' ? 'MY REQUESTS' : 'REQUESTS'), access.id);
   }
 });
 
-test('the Store Manager sidebar groups goods receiving under its own heading', () => {
+test('the Store Manager sidebar consolidates purchase orders and receiving', () => {
   const titles = groupsFor('store-manager').map(([title]) => title);
-  assert.deepEqual(titles, ['MAIN', 'GOODS RECEIVING', 'MANAGE']);
+  assert.deepEqual(titles, ['MAIN', 'ORDERS & RECEIVING', 'REPORTS & ACTIVITY', 'MY REQUESTS']);
+  const requests = groupsFor('store-manager').find(([title]) => title === 'MY REQUESTS');
+  assert.deepEqual(requests?.[1], [
+    'Create request',
+    'My requests',
+    'Item Categorization',
+    'My drafts',
+  ]);
+  const receiving = groupsFor('store-manager').find(([title]) => title === 'ORDERS & RECEIVING');
+  assert.deepEqual(receiving?.[1], ['Purchase Orders', 'Goods Received Notes', 'Goods Return Notes']);
 });
 
 test('CFO and Finance audit trails sit in the finance group', () => {

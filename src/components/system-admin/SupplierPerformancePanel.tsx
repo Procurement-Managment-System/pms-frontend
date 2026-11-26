@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LuRefreshCw } from 'react-icons/lu';
 import {
   Bar,
   BarChart,
@@ -109,11 +110,11 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         </div>
         <button
           type="button"
-          className="rounded-lg border border-line px-3 py-2"
+          className="refresh-action-button"
           disabled={loading}
           onClick={() => setRevision((value) => value + 1)}
         >
-          Refresh performance
+          <LuRefreshCw size={16} aria-hidden="true" /> Refresh performance
         </button>
       </header>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -527,7 +527,7 @@ export function CreateRequisitionForm({
                 >
                   <FormField
                     id="justification"
-                    label="Business need *"
+                    label="Business need (optional)"
                     error={getFieldError('justification')}
                   >
                     {(control) => (
@@ -724,7 +724,7 @@ export function CreateRequisitionForm({
                           Edit justification
                         </button>
                       </div>
-                      <p className="whitespace-pre-wrap break-words">{form.justification}</p>
+                      <p className="whitespace-pre-wrap break-words">{form.justification.trim() || 'No justification provided.'}</p>
                       {(form.clarificationRecipient || form.clarificationMessage) && (
                         <dl className="mt-3 grid gap-2">
                           <dt className="text-sm text-muted">Clarification</dt>

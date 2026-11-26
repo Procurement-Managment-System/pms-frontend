@@ -259,6 +259,13 @@
 #root .app.app-shell .gh-design.supplier-dashboard-refined .card-heading h2 { font-size: 16px !important; }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-link { font-size: 12px !important; }
 
+.supplier-dashboard-refined .dashboard-metric-card:nth-child(n) {
+  border-top: 0 !important;
+  background: var(--panel) !important;
+}
+.supplier-dashboard-notice { padding: 0 12px 10px; color: var(--muted); font-size: 12px; }
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-notice { font-size: 12px !important; }
+
 @media (max-width: 680px) {
   .supplier-dashboard-refined .dashboard-metric-card { min-height: 67px; padding: 9px 10px; }
   .supplier-dashboard-refined .dashboard-metric-card__body { font-size: 11px !important; }

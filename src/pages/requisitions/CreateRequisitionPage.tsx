@@ -17,6 +17,7 @@ interface CreateRequisitionPageProps {
     data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,
   ) => void;
   departmentHeadLayout?: boolean;
+  ownerScoped?: boolean;
   onDepartmentNavigate?: (page: DepartmentHeadNavPage) => void;
   toggleTheme?: () => void;
 }
@@ -32,13 +33,14 @@ export function CreateRequisitionPage({
   onDraftSaved,
   onRequestClarification,
   departmentHeadLayout = false,
+  ownerScoped = false,
   onDepartmentNavigate,
   toggleTheme,
 }: CreateRequisitionPageProps) {
   const content = (
     <div className="create-requisition-page">
       <CreateRequisitionForm
-        ownerScoped={departmentHeadLayout}
+        ownerScoped={departmentHeadLayout || ownerScoped}
         dark={dark}
         draftId={draftId}
         startAtReview={startAtReview}

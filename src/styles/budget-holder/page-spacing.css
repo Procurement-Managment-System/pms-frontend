@@ -1,0 +1,58 @@
+/*
+ * Budget Holder pages use the General User page rhythm.
+ *
+ * General User values (measured at 360, 768 and 1280 px):
+ * - outer page padding: --dashboard-page-padding (24px), --dashboard-mobile-page-padding
+ *   (16px) at 760px and below, from design-system/workspaceSpacing.css;
+ * - other pages (DashboardFrame): header to content and between sections and cards
+ *   --dashboard-section-gap (20px);
+ * - landing page (requester dashboard): header to content and between sections 24px.
+ *
+ * Scoped to the Budget Holder main element, so no other role changes.
+ */
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder {
+  --bh-section-gap: var(--dashboard-section-gap);
+}
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder:has(> .budget-holder-overview) {
+  --bh-section-gap: 24px;
+}
+
+/* Blocks the shell places above a page (section tabs, submissions, report header). */
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder > * {
+  margin-block: 0 !important;
+}
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder > * + * {
+  margin-top: var(--bh-section-gap) !important;
+}
+
+/* The page frame: header to content, and between sections. */
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder > :is(.workspace-dashboard, .reports-page) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bh-section-gap) !important;
+}
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder > :is(.workspace-dashboard, .reports-page) > * {
+  margin-block: 0 !important;
+}
+
+/* Notifications sits inside the shared module card, as it does for the General User. */
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder .event-notifications-page {
+  gap: var(--bh-section-gap) !important;
+}
+
+/* Between cards. */
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder
+  :is(
+    .overview-metrics,
+    .overview-charts,
+    .overview-bottom,
+    .bho-metrics,
+    .bho-charts,
+    .frr-summary,
+    .bha-summary,
+    .bhav-summary,
+    .bhav-content-grid,
+    .event-notifications-summary
+  ) {
+  gap: var(--dashboard-section-gap) !important;
+}

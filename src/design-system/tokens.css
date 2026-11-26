@@ -78,6 +78,10 @@
   --color-line: var(--line);
   --color-table: var(--table);
   --color-accent: var(--color-brand-500);
+  --color-accent-soft: var(--accent-soft-bg);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-soft-border: var(--accent-soft-border);
+  --color-accent-ink: var(--accent-ink);
   --color-success: #46c77d;
   --color-warning: #f1c744;
 }
@@ -115,6 +119,7 @@
   --gh-light-muted: #616b82;
   --gh-light-subtle: #667085;
   --gh-light-border: #dce1ec;
+  --gh-light-control: #f4f5fc;
 
   /* Chart series colours, shared by every dashboard chart (Phase 5). Pass them to recharts as
      var(--chart-…) so they stay in one place. */
@@ -133,6 +138,14 @@
   --gh-dark-secondary: #aab2c5;
   --gh-dark-muted: #7f8aa3;
   --gh-dark-border: #3a4058;
+  --gh-dark-control: var(--gh-dark-sidebar);
+
+  /* Quiet accent surfaces for selection, hover and icon tiles. Primary actions keep brand-500. */
+  --accent-soft-bg: var(--color-brand-50);
+  --accent-soft-hover: var(--color-brand-100);
+  --accent-soft-border: var(--color-brand-200);
+  --accent-ink: var(--color-brand-700);
+  --accent-indicator: var(--color-brand-500);
 
   /* Type roles. Values match styles/uniformity.css today; --text-min is the smallest allowed size. */
   --text-min: 12px;
@@ -163,8 +176,13 @@
   --modal-max-height: calc(100dvh - 2rem);
 }
 
-/* Dark values for the status colours. */
+/* Dark values for accents and status colours. */
 :where(.dark, .theme-dark) {
+  --accent-soft-bg: color-mix(in srgb, var(--color-brand-400) 14%, var(--gh-dark-card));
+  --accent-soft-hover: color-mix(in srgb, var(--color-brand-400) 22%, var(--gh-dark-card));
+  --accent-soft-border: color-mix(in srgb, var(--color-brand-300) 50%, var(--gh-dark-border));
+  --accent-ink: var(--color-brand-200);
+  --accent-indicator: var(--color-brand-300);
   --color-success-text: #6fd99a;
   --color-success-bg: #1f3a2c;
   --color-success-border: #2f6b48;

@@ -314,10 +314,12 @@ export function NonCatalogueRequestForm({
         !values.department ||
         !values.campus ||
         !values.itemType ||
-        !values.businessNeed.trim()
+        (values.priority === 'Emergency' && !values.businessNeed.trim())
       ) {
         setNotice(
-          'Complete the title, campus, department, request type, and business need before submitting.',
+          values.priority === 'Emergency'
+            ? 'Complete the title, campus, department, request type, and business need before submitting.'
+            : 'Complete the title, campus, department, and request type before submitting.',
         );
         setNoticeKind('error');
         setSubmissionState('error');
@@ -401,14 +403,12 @@ export function NonCatalogueRequestForm({
     )
       message = 'Enter the item name, specifications, a quantity greater than zero and its unit.';
     if (
+      // Business need is optional, except as the justification for an emergency request.
       candidate === 3 &&
-      (!values.businessNeed.trim() ||
-        (values.priority === 'Emergency' && values.businessNeed.trim().length < 20))
+      values.priority === 'Emergency' &&
+      values.businessNeed.trim().length < 20
     )
-      message =
-        values.priority === 'Emergency'
-          ? 'Explain the urgent business need in at least 20 characters.'
-          : 'Explain the business need.';
+      message = 'Explain the urgent business need in at least 20 characters.';
     if (
       candidate === 3 &&
       values.delegateTechnicalSpecifications &&
@@ -670,11 +670,11 @@ export function NonCatalogueRequestForm({
               >
                 <label className="purchase-field">
                   <span>
-                    Business need <b>*</b>
+                    Business need {values.priority === 'Emergency' ? <b>*</b> : <small>Optional</small>}
                   </span>
                   <textarea
                     data-ds=""
-                    required
+                    required={values.priority === 'Emergency'}
                     rows={3}
                     value={values.businessNeed}
                     onChange={(e) => update('businessNeed', e.target.value)}

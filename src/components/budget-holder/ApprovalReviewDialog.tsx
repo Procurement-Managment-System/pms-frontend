@@ -99,7 +99,7 @@ export function ApprovalReviewDialog({
 
         <footer className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-3">
           {canReview && record.can_reject !== false && <button type="button" disabled={loading || saving} onClick={() => setReasonMode('reject')} className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Reject request</button>}
-          <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-brand-500 px-3 py-2 text-sm font-semibold text-brand-500 hover:bg-violet-50 disabled:opacity-50">Return</button>
+          <button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-brand-500 px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-soft-hover disabled:opacity-50">Return</button>
           {canReview && <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => setApprovalConfirmationOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>}
         </footer>
       </section>

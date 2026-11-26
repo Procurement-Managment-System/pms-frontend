@@ -27,6 +27,7 @@ interface CatalogueApiItem {
 type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 interface CatalogueSelectionPageProps {
   canDelete?: boolean;
+  variant?: 'standard' | 'requester';
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
 }
@@ -34,6 +35,7 @@ const PAGE_SIZE = 24;
 
 export function CatalogueSelectionPage({
   canDelete = false,
+  variant = 'standard',
   onOtherRequest,
 }: CatalogueSelectionPageProps) {
   const catalogue = useApiCollection<CatalogueApiItem>(
@@ -117,7 +119,7 @@ export function CatalogueSelectionPage({
     setNotice(`${item.name} added to the requisition.`);
   }
   return (
-    <section className="catalogue-selection-page" aria-labelledby="catalogue-heading">
+    <section className={`catalogue-selection-page ${variant === 'requester' ? 'catalogue-selection-page--requester' : ''}`} aria-labelledby="catalogue-heading">
       <header className="catalogue-selection-heading">
         <div>
           <h1 id="catalogue-heading">Item Categorization</h1>

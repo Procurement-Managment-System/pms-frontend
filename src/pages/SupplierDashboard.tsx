@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuArrowUpRight, LuAward, LuBell, LuBuilding2, LuCheck, LuClock3, LuFileCheck2, LuFileText, LuLayers, LuPackage, LuSearch, LuShoppingCart, LuTruck } from 'react-icons/lu';
 import { supplierDashboardApi, type SupplierDashboardData, type SupplierDashboardDocument } from '../api/supplierDashboard.ts';
-import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
@@ -67,10 +66,10 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const [from, setFrom] = useState(startDate);
-  const [to, setTo] = useState(todayInKampala);
-  const [quoteFilter, setQuoteFilter] = useState('All statuses');
-  const [rfqFilter, setRfqFilter] = useState('All types');
+  const from = startDate();
+  const to = todayInKampala();
+  const quoteFilter = 'All statuses';
+  const rfqFilter = 'All types';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -120,7 +119,6 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
     return states.map((status) => ({ label: quoteStatusLabel(status), value: quotations.filter((quote) => quote.status.toUpperCase() === status).length, tooltipLabel: `${quoteStatusLabel(status)} quotations` }));
   }, [quotations]);
 
-  const resetFilters = () => { setFrom(startDate()); setTo(todayInKampala()); setQuoteFilter('All statuses'); setRfqFilter('All types'); };
   const dataError = error && !data ? error : '';
   const notice = loading ? <span role="status">Refreshing supplier data…</span> : error ? <span className="supplier-dashboard-retry"><span>{error}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></span> : <span>Live data</span>;
   const documentRows = requiredDocumentTypes.map(([type, label]) => {
@@ -154,16 +152,6 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
       description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
       className="supplier-dashboard supplier-dashboard-refined"
     >
-      <details className="supplier-filter-disclosure">
-        <summary><LuSearch aria-hidden="true" /> Filters <span>{notice}</span></summary>
-        <DashboardFilters notice={notice} onReset={resetFilters} title="Dashboard filters">
-          <label><span>From</span><div className="supplier-filter-field"><input type="date" aria-label="From date" value={from} onChange={(event) => setFrom(event.target.value)} /></div></label>
-          <label><span>To</span><div className="supplier-filter-field"><input type="date" aria-label="To date" value={to} onChange={(event) => setTo(event.target.value)} /></div></label>
-          <label><span>RFQ type</span><div className="supplier-filter-field"><select aria-label="RFQ type" value={rfqFilter} onChange={(event) => setRfqFilter(event.target.value)}><option>All types</option>{[...new Set(rfqs.map((rfq) => rfq.kind))].map((kind) => <option key={kind}>{kind}</option>)}</select></div></label>
-          <label><span>Quote status</span><div className="supplier-filter-field"><select aria-label="Quotation status" value={quoteFilter} onChange={(event) => setQuoteFilter(event.target.value)}><option>All statuses</option>{[...new Set(quotations.map((quote) => quote.status))].map((status) => <option key={status} value={status}>{quoteStatusLabel(status)}</option>)}</select></div></label>
-          <label><span>Supplier</span><div className="supplier-filter-field"><input aria-label="Supplier account" value={data?.profile.name ?? (isLoading ? 'Loading…' : 'Unavailable')} readOnly /></div></label>
-        </DashboardFilters>
-      </details>
       <DashboardStats presentation="reference" cards={[
         { label: 'Open Opportunities', value: statValue(openRFQs), icon: LuSearch },
         { label: 'Quotations Submitted', value: statValue(quotations.length), icon: LuFileText },
@@ -200,6 +188,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
         </div>
       </div>
       <details className="supplier-dashboard-more"><summary><LuLayers aria-hidden="true" /> Supplier account and more analytics</summary>
+        <div className="supplier-dashboard-notice">{notice}</div>
         <div className="supplier-dashboard-grid supplier-dashboard-grid--details">
           <DashboardPanel title="RFQs by type">{data ? <AdminActivityCharts records={[]} points={[]} total={rfqs.length} variant="procurement-module" title="RFQs by type" metricLabel="RFQs" groupsOverride={rfqTypeCounts} /> : <SummaryState message={isLoading ? 'Loading RFQ data…' : dataError} />}</DashboardPanel>
           <DashboardPanel title="Quotation Status">{data ? <AdminActivityCharts records={[]} points={[]} total={quotations.length} variant="procurement-overview" title="Quotation Status" metricLabel="quotes" barsOverride={quoteStateCounts} /> : <SummaryState message={isLoading ? 'Loading quotation data…' : dataError} />}</DashboardPanel>

@@ -41,6 +41,7 @@ export interface AuditLogFilters {
   module?: string;
   action?: string;
   actor?: string;
+  object_type?: string;
   object_id?: string;
   search?: string;
   date_from?: string;

@@ -19,7 +19,7 @@ interface DraftsTableProps {
   deletingId: number | null;
   onRefresh: () => void;
   onEdit: (draftId: number) => void;
-  onDelete: (draft: RequisitionRecord) => void;
+  onDelete?: (draft: RequisitionRecord) => void;
   onSubmit: (draft: RequisitionRecord) => void;
 }
 
@@ -174,16 +174,18 @@ export default function DraftsTable({
                 >
                   Submit
                 </Button>
-                <IconButton
-                  size="sm"
-                  variant="outline"
-                  icon={<LuTrash2 />}
-                  onClick={() => onDelete(draft)}
-                  disabled={busy}
-                  aria-label={`Delete draft ${draft.id}`}
-                  title="Delete draft"
-                  loading={deletingId === draft.id}
-                />
+                {onDelete && (
+                  <IconButton
+                    size="sm"
+                    variant="outline"
+                    icon={<LuTrash2 />}
+                    onClick={() => onDelete(draft)}
+                    disabled={busy}
+                    aria-label={`Delete draft ${draft.id}`}
+                    title="Delete draft"
+                    loading={deletingId === draft.id}
+                  />
+                )}
               </div>
             );
           },

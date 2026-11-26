@@ -42,22 +42,20 @@ test('Store Manager navigation keeps stock and the receiving workspace compact',
   const pages = [
     'Dashboard',
     'Inventory & Stock',
-    'Delivery Tracking',
-    'Receive Goods',
+    'Purchase Orders',
     'Goods Received Notes',
     'Goods Return Notes',
-    'Purchase Orders',
     'Reports & Analytics',
     'Notifications',
     'Personal settings',
   ];
   assert.deepEqual(
     navigationForAccess(pages).map(({ label }) => label),
-    pages.filter((page) => page !== 'Personal settings'),
+    pages.filter((page) => !['Notifications', 'Personal settings'].includes(page)),
   );
   assert.deepEqual(
     storeManagerNavigation.map(({ label }) => label),
-    pages.filter((page) => page !== 'Personal settings'),
+    pages.filter((page) => !['Notifications', 'Personal settings'].includes(page)),
   );
   assert.ok(procurementOfficerNavigation.some(({ label }) => label === 'Purchase Orders'));
   assert.ok(storeManagerNavigation.some(({ label }) => label === 'Purchase Orders'));

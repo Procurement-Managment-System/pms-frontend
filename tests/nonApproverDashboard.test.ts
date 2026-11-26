@@ -54,35 +54,42 @@ async function renderDashboard(role: PreviewRoleId) {
   );
 }
 
-test('admin pilot uses the shared design system while supplier keeps its existing dashboard', async () => {
+test('admin pilot keeps its shared slots and supplier uses the refined dashboard frame', async () => {
   for (const role of ['system-admin', 'supplier'] as const) {
     const html = await renderDashboard(role);
     const panels = [...html.matchAll(/class="dashboard-slot dashboard-slot--([^"]+)"/g)].map(
       (match) => match[1],
     );
-    assert.equal(panels.length, role === 'system-admin' ? 9 : 10, role);
-    const colors = [...html.matchAll(/class="stat metric-card ([^"]+)"/g)].map((match) => match[1]);
-    if (role === 'supplier')
-      assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
-    else {
+    if (role === 'supplier') {
+      assert.match(html, /class="gh-design gh-dashboard-frame supplier-dashboard supplier-dashboard-refined"/);
+      assert.equal(
+        [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
+        4,
+      );
+      assert.match(html, /Open Opportunities/);
+      assert.match(html, /Quotations Trend/);
+      assert.match(html, /Orders by Status/);
+      assert.doesNotMatch(html, /dashboard-slot--/);
+    } else {
+      assert.deepEqual(
+        panels,
+        ['statistics', 'activity', 'modules', 'users', 'recent', 'accounts'],
+        role,
+      );
+      assert.match(html, /class="gh-design gh-dashboard-frame admin-dashboard-pilot"/);
       assert.equal(
         [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
         4,
       );
       assert.equal([...html.matchAll(/<h1\b/g)].length, 1);
-      assert.match(html, /Administration/);
+      assert.match(html, /MY WORKSPACE/);
       assert.doesNotMatch(html, /dashboard-slot--calendar|One owner for identity|See All/);
+      assert.match(html, /non-approver-dashboard/);
     }
-    assert.match(html, /non-approver-dashboard/);
     assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
     if (role === 'system-admin') {
-      assert.equal([...html.matchAll(/aria-label="Reset dashboard filters"/g)].length, 1, role);
-    }
-    if (role === 'system-admin') {
       assert.match(html, /Organisation structure/);
-      assert.match(html, /Configuration review status/);
       assert.match(html, /User directory/);
-      assert.doesNotMatch(html, /Activity by module|Activity overview|User activity/);
       assert.match(html, /Configuration workspace/);
       assert.match(html, /Decisions to resolve/);
     } else {

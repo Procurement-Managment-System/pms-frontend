@@ -1,4 +1,5 @@
 import {
+  auditorNavigation,
   boardNavigation,
   executiveNavigation,
   contractOfficerWorkspaceSections,
@@ -21,7 +22,8 @@ export type PreviewRoleId =
   | 'contract-officer'
   | 'cfo'
   | 'store-manager'
-  | 'board-member';
+  | 'board-member'
+  | 'internal-auditor';
 
 export type AccessCapability =
   | 'manageUsers'
@@ -197,9 +199,13 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'store-manager',
     label: 'Store Manager',
     screenStatus: 'ready',
-    pages: [...storeManagerNavigation.map((item) => item.label)],
+    pages: [
+      ...storeManagerNavigation.map((item) => item.label),
+      'Create Requisition',
+      ...requestPages,
+    ],
     landingPage: 'Dashboard',
-    capabilities: [],
+    capabilities: ['createRequisition'],
   },
   'board-member': {
     id: 'board-member',
@@ -208,6 +214,16 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     // Board-relevant information only: no requisition creation or routine transaction editing.
     pages: [...boardNavigation.map((item) => item.label), ...personalPages],
     landingPage: 'Board approvals',
+    capabilities: ['viewReports'],
+  },
+  'internal-auditor': {
+    id: 'internal-auditor',
+    label: 'Internal Auditor',
+    screenStatus: 'ready',
+    // Read-only access to operational records. Auditors document findings but never edit
+    // transactions or approve procurement actions: no create, review or approve capability.
+    pages: [...auditorNavigation.map((item) => item.label), ...personalPages],
+    landingPage: 'Audit overview',
     capabilities: ['viewReports'],
   },
 };
@@ -224,6 +240,7 @@ export const roleProfileOptions: AccessProfile[] = [
   roleProfiles['store-manager'],
   roleProfiles['contract-officer'],
   roleProfiles['board-member'],
+  roleProfiles['internal-auditor'],
 ];
 
 /** Resolve backend role names through the same registry used by the preview switcher. */
@@ -259,7 +276,14 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
   if (['finance', 'finance officer'].some((name) => names.has(name))) return roleProfiles.finance;
   if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
     return roleProfiles['store-manager'];
-  // Checked last, so an account that also holds another role keeps that role's workspace.
+  // Read-only roles are checked last, so an account that also holds another role keeps that
+  // role's workspace.
+  if (
+    ['internal auditor', 'internal-auditor', 'internal_auditor', 'auditor', 'internal audit'].some(
+      (name) => names.has(name),
+    )
+  )
+    return roleProfiles['internal-auditor'];
   if (
     ['board member', 'board members', 'board-member', 'board_member', 'board'].some((name) =>
       names.has(name),

@@ -90,6 +90,52 @@ export function referenceSidebarMenu({
       ].filter((group) => group.items.length),
     };
   }
+  if (role === 'internal-auditor') {
+    return {
+      overview,
+      groups: [
+        {
+          title: 'Records',
+          items: pick(pages, ['Procurement records', 'Financial records', 'Audit trail']),
+        },
+        {
+          title: 'Audit review',
+          items: pick(pages, ['Audit exceptions', 'Audit findings']),
+        },
+        { title: 'Reporting', items: pick(pages, ['Audit reports']) },
+      ].filter((group) => group.items.length),
+    };
+  }
+  if (role === 'store-manager') {
+    return {
+      overview,
+      groups: [
+        { title: 'Inventory', items: pick(pages, ['Inventory & Stock']) },
+        {
+          title: 'Orders & receiving',
+          items: pick(pages, ['Purchase Orders', 'Goods Received Notes', 'Goods Return Notes']),
+        },
+        {
+          title: 'Reports & activity',
+          items: pick(pages, ['Reports & Analytics']),
+        },
+        {
+          title: 'My requests',
+          items: requests.map((item) => ({
+            ...item,
+            displayLabel:
+              item.label === CREATE_REQUISITION
+                ? 'Create request'
+                : item.label === 'Requests'
+                  ? 'My requests'
+                  : item.label === 'Drafts'
+                    ? 'My drafts'
+                    : item.displayLabel || item.label,
+          })),
+        },
+      ].filter((group) => group.items.length),
+    };
+  }
   const receiving = pages.filter(({ label }) =>
     ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes'].includes(
       label,
@@ -232,23 +278,36 @@ export function operationsGroups({
     items.unshift({ label: 'Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard });
   }
   if (storeManager) {
+    const orderedRequestItems = ['Requests', 'Item Categorization', 'Drafts'].flatMap((label) =>
+      roleRequestItems.filter((item) => item.label === label),
+    );
     return [
       {
         title: 'MAIN',
         items: pick(items, ['Dashboard', 'Inventory & Stock']),
       },
       {
-        title: 'GOODS RECEIVING',
-        items: pick(items, [
-          'Delivery Tracking',
-          'Receive Goods',
-          'Goods Received Notes',
-          'Goods Return Notes',
-        ]),
+        title: 'ORDERS & RECEIVING',
+        items: pick(items, ['Purchase Orders', 'Goods Received Notes', 'Goods Return Notes']),
       },
       {
-        title: 'MANAGE',
-        items: pick(items, ['Purchase Orders', 'Reports & Analytics', 'Notifications']),
+        title: 'REPORTS & ACTIVITY',
+        items: pick(items, ['Reports & Analytics']),
+      },
+      {
+        title: 'MY REQUESTS',
+        items: [
+          ...create.map((item) => ({ ...item, displayLabel: 'Create request' })),
+          ...orderedRequestItems.map((item) => ({
+            ...item,
+            displayLabel:
+              item.label === 'Requests'
+                ? 'My requests'
+                : item.label === 'Drafts'
+                  ? 'My drafts'
+                  : item.displayLabel || item.label,
+          })),
+        ],
       },
     ];
   }

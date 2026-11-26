@@ -83,7 +83,7 @@ export function Tabs({ items, value, onValueChange, label, className }: TabsProp
                   className={cx(
                     'rounded-pill px-2 py-0.5 text-xs',
                     isSelected
-                      ? 'bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-200'
+                      ? 'bg-accent-soft text-accent-ink'
                       : 'bg-table text-muted',
                   )}
                 >

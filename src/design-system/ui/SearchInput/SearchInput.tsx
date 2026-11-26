@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { LuSearch, LuX } from 'react-icons/lu';
 import { FieldContext } from '../FormField/index.ts';
 import { Input, type InputProps } from '../Input/index.ts';
+import { cx } from '../../../lib/cx.ts';
 
 export interface SearchInputProps extends Omit<
   InputProps,
@@ -21,12 +22,14 @@ export function SearchInput({
   onKeyDown,
   ...props
 }: SearchInputProps) {
+  const { className, ...inputProps } = props;
   const insideField = useContext(FieldContext) !== null;
   return (
     <Input
       type="search"
       role="searchbox"
       aria-label={props['aria-label'] ?? (insideField || props.id ? undefined : 'Search')}
+      className={cx('module-search-frame', className)}
       placeholder={placeholder}
       value={value}
       onChange={(event) => onValueChange(event.target.value)}
@@ -50,7 +53,7 @@ export function SearchInput({
           </button>
         ) : undefined
       }
-      {...props}
+      {...inputProps}
     />
   );
 }

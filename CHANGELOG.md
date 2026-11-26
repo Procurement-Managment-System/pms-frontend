@@ -4,14 +4,191 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-26
 
+<<<<<<< HEAD
 ### Supplier dashboard visual refinement
 
 - Reworked the supplier dashboard presentation to match the supplied compact workspace reference: live summary cards, quotation trend, purchase-order status, current opportunities, recent quote/award updates and quick actions.
 - Kept the existing supplier dashboard API, live calculations, loading/error/retry behavior and filter state. Moved secondary supplier account, document and analytics panels into an expandable section. Quick actions use the existing supplier routes.
 - Kept the payment amount out of the summary because the dashboard data source does not provide payment totals; used the existing awards metric in that card instead.
 - Verification: frontend type-check and production build passed; no backend changes.
+=======
+### Purchase rules workspace design
+
+- Added a Purchase rules page heading and moved the existing Add rule action beside it. The generic administration breadcrumb and heading are hidden only while viewing Purchase rules and its rule groups.
+- Kept the existing purchase stepper, rule-group filters, search/status filtering, API-backed rows and edit flows. The rules table and Test a purchase form now read as one shared panel, with the group name kept out of the table heading.
+- The simulation result panel is shown only after a simulation completes; the existing API result, exception reason and approval chain remain unchanged.
+
+## 2026-11-25
+
+### Finance Budget Utilisation percentage
+
+- The Finance overview's Budget Utilisation gauge now rounds to one decimal place (15.5% instead of 15.485869144405731%) through the new `roundPercent` helper. Other roles' gauges are unchanged.
+- Updated only the 1280 px Finance overview screenshot baseline, for this change alone. At 360 and 768 px the gauge figure is outside the captured area, so those baselines are unchanged.
+
+### Budget alerts by event
+
+- Budget Holder budget alerts are now recognised by event `budget_exhaustion`, which the backend sends. A `general` notification about `configuration.BudgetItem` is still accepted as a fallback for older alerts. Other events about a budget item are no longer treated as budget alerts. Marked DONE in `docs/backend-requests.md`.
+
+### Why Approve is disabled
+
+- The Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail now show the backend's `approval_blocked_reason` next to a disabled Approve button and as its tooltip. The reason is the button's accessible description. The Exceptional Budget panel now shows Approve as disabled with the reason instead of hiding it.
+- Tests: `ApprovalBlockedReason.test.tsx` and Playwright cases for all three screens at 360, 768 and 1280 px. The request is marked DONE in `docs/backend-requests.md`.
+
+### Budget Holder page spacing
+
+- Budget Holder pages now use the General User page padding and spacing. Outer padding stays 24px, or 16px at 760px and below. The Overview uses 24px between the header, sections and content, like the requester dashboard. Every other Budget Holder page uses 20px (`--dashboard-section-gap`), like the General User `DashboardFrame` pages, and its card grids use 20px. The rules live in `src/styles/budget-holder/page-spacing.css` and apply only inside the Budget Holder workspace.
+- `e2e/budget-holder-spacing.spec.ts` measures both roles at 360, 768 and 1280 px and expects them to match. Before and after: `docs/screenshots/budget-holder-spacing-1280-before.png` and `-after.png`.
+
+### Shared light and dark colors
+
+- Replaced pale fills on selected Audit reports, sidebar links and icon tiles with a theme-aware purple tint. Report headings and descriptions keep their text contrast when selected.
+- Reused the palette in shared tabs and table selections, requester pages, finance and budget approvals, procurement and sourcing, and Store Manager and supplier controls. Finance alerts use the shared status palette for their existing meanings.
+- Documented the accent tokens for future page work.
+- Updated the sidebar loading test to use the project's ES2023 target. The production build, strict import boundaries and 50 focused component tests passed.
+- Verified the Audit reports selection and active sidebar link in both themes in Edge. The audited text met a 4.5:1 contrast ratio. The sourcing and delayed-sidebar checks also passed against the production bundle.
+
+### Sidebar highlight during navigation
+
+- Apply the current-page highlight immediately to the whole sidebar row. Keep the icon and text on the same background while the destination loads.
+- Verified the highlight in Edge with a delayed response. Ten sidebar and access tests passed.
+
+### Audit overview cards
+
+- Restored visible outlines, shared panel padding, and aligned card edges on the Audit overview. Used the existing grid spacing to separate the panels in light and dark mode.
+- Verified the eight card outlines in Edge on desktop in light mode and on mobile in dark mode. All 14 focused auditor tests and the production build passed.
+
+### Budget Holder overview cards
+
+- Checked every card on the Budget Holder Overview against the backend (`docs/budget-holder-overview-cards.md`). Request Status now adds up, real budget alerts appear, and Pending approvals and Budget remaining open the right pages. Each data source loads, fails and retries on its own.
+- Equal-height summary cards with helper lines; clickable request statuses that open Request Review filtered by status; committed and spent per department with readable axis labels and names; utilisation as committed plus spent in exact cents; recent requests with initials and a View or Review menu; My Tasks with pending reviews and unread budget alerts.
+- Shared charts and cards changed only through optional props or a Budget Holder variant. Finance output is pinned by snapshots and screenshots taken before the work. Verified at 360, 768 and 1280 px.
+
+### Shared sidebar dropdown typography
+
+- Set links inside sidebar dropdowns to 13px across roles, with group titles at 12px. The change uses the shared navigation type scale and preserves the existing rows and icons.
+- Applied the same 13px size to the standalone Dashboard or Overview link.
+- Matched the Account & appearance menu actions to the shared 13px sidebar link size. The three role checks also cover the rendered account action sizes.
+- Validation: verified the rendered Dashboard or Overview link, dropdown links and group titles in Edge as Store Manager, General User and Department Head. Ten sidebar tests and the production bundle build passed.
+
+### Dark-mode navigation controls
+
+- Unified the top-bar page finder and requester search backgrounds, with a softer purple keyboard-focus ring and readable clear icons.
+- Replaced the solid purple theme toggle in Account & appearance with a muted tint and used the shared dark palette for menu hover states. Search, navigation and account actions keep their existing behavior.
+- Validation: production build, import boundaries, 28 focused component tests and two Edge browser checks passed.
+
+### Internal Auditor scope and live backend
+
+- Trimmed the auditor workspace to the agreed scope, which still covers all ten user stories. Removed the separate Compliance review page and its sidebar item, the audit plan, ledger postings on a record, the response workflow on exceptions, and report preview, sections and school pickers.
+- Connected the Overview to the backend's live `GET /api/audit/overview/` exactly as it is returned. It shows requisitions by status, approval counts, requisitions needing attention with their reasons, recent payments, payment status, and recent audit events. It shows "All dates" until the backend accepts a period. Monthly activity and money totals appear once the backend sends them.
+- Audit reports now use the shared `/api/reports/` module, which already admits auditors. They list every report type except department reports, generate a report for a period, list every generated report and export any of them as PDF, Excel or CSV.
+- A record's Compliance tab is now Checks: automatic checks against requirements (approvals, quotations, documents, amounts), grouped by area, with Record finding prefilled from the failed checks. Records show a plain document count instead of "attached of required".
+- Exceptions are flagged without a responder or due date and are open or closed; follow-up happens on findings. A finding's Requirement is free text instead of a configured list.
+- Rewrote `docs/auditor-api-contract.md` for the trimmed scope, marking Overview, Audit trail and Reports as live and listing what the backend still needs. Updated the auditor rows in `docs/backend-requests.md` and `docs/access-matrix.md`.
+- Validation: type-check, lint on the changed files and strict import boundaries passed. All 275 unit tests passed, including a new test that reads the backend overview response. All 10 auditor browser tests passed in Edge with fixtures that match the live overview and reports responses. The overview, record checks and reports screens were inspected.
+
+### Saved purchase order selector
+
+- Disabled the purchase order selector when no saved orders exist and changed its placeholder to explain the empty state, preventing the browser-native empty option popup.
+- Validation not run in this step.
+
+### Report history column alignment
+
+- Centered report row values and action icons beneath their matching column headings.
+- Validation not run in this step.
+
+### Shared search and refresh controls
+
+- Matched module search fields to the bordered white frame and soft inner fill in the reference.
+- Standardized System Admin refresh actions with the neutral bordered button from Archive & retention.
+- Validation not run in this step.
+
+### Report history action icons
+
+- Replaced View, Download, Edit filters and Rerun text in report history rows with accessible eye, download, pencil and refresh icon buttons.
+- Kept action labels available to assistive technology and on hover.
+- Validation not run in this step.
+
+### System Admin module typography
+
+- Matched System Admin module text to the General User Montserrat scale: 13px body and labels, 12px captions, 17px panel headings, and 29px page headings.
+- Kept metric values visually distinct.
+- Validation not run in this step.
+
+### System Admin dashboard cleanup
+
+- Removed System configuration and Configuration review status while restoring Recent activity on the System Admin dashboard.
+- Evenly spaced User directory, Recent activity and Account overview; procurement dashboard panels remain unchanged.
+- Kept the three cards on one row in the shared 12-column dashboard frame, stacking them only on narrow screens.
+- Validation not run in this step.
+
+### System Admin control fills
+
+- Set enabled selects to white and read-only or disabled form controls to grey throughout System Admin modules, with theme-appropriate grey in dark mode.
+- Styled configuration read-only values to match the inactive field treatment.
+- Validation not run in this step.
+
+### Search menus across System Admin modules
+
+- Enabled the reference search menu on every active System Admin dropdown, including short option lists, while retaining the existing threshold for other roles.
+- Validation not run in this step.
+
+### System Admin table header fill
+
+- Applied the shared theme table grey to all table header cells across System Admin modules.
+- Centered header titles within their columns and standardized horizontal padding for consistent spacing.
+- Validation not run in this step.
+
+### Consistent dropdown surfaces
+
+- Standardized single-select dropdown backgrounds across all roles and pages using a shared light control token; dark mode retains its dark control surface.
+- Left text inputs and multi-select list boxes unchanged.
+- Validation not run in this step.
+
+### System Admin white page backgrounds
+
+- Changed the shared light-theme page surface to white for every System Admin route, leaving other roles and the separate navigation treatment unchanged.
+- Validation not run in this step.
+
+### Report panels and requester catalogue cards
+
+- Added tokenized outlines and subtle card shadows to System activity, Recent activity, the report builder and report history panels.
+- Separated the general requester's category navigation and catalogue browser into individual bordered panels, keeping the Department Head presentation unchanged.
+- Preserved report and catalogue data, filters, item actions and navigation.
+- Validation not run in this step.
+
+### Report overview cleanup
+
+- Removed the Report capabilities card and its timestamp from Reports; kept the refresh action in the page heading.
+- Expanded the remaining System activity and Recent activity panels to a balanced two-column layout.
+- Validation not run in this step.
+
+### Uniform report filters and refresh action
+
+- Matched report inputs and dropdowns to white panel surfaces so the tinted table header color is reserved for table headers.
+- Changed the page action label to “Refresh” and styled it as an outlined button with dark text and a purple icon.
+- Validation not run in this step.
+
+### Report dropdown appearance
+
+- Flattened Report type, Date range, Scope and Format into single white, bordered controls matching Activity action; removed the inset boxes and decorative icons.
+- Kept searchable option menus and existing filter behavior.
+- Validation not run in this step.
+
+### Searchable report filters
+
+- Enabled the reference searchable dropdown on every report-page select, including report type, date range, scope, format, status and activity action, across the standard and budget-holder screens.
+- Preserved current filter values, options, permissions and report-generation behavior.
+- Validation not run in this step.
+>>>>>>> 95f518f1a5978deb33b287e623bc13da309ec416
 
 ## 2026-11-24
+
+### Budget Holder screen groundwork
+
+- Audited Budget Holder routes and backend contracts against the Finance screens. Repaired the edge policy hash, shared collapsed sidebar icons and stale Store Manager browser expectations. The baseline rerun passed all active tests.
+- Moved the requisition decision dialog and workflow status badge into shared components while preserving Finance markup and styles.
+- Rebuilt the Budget Holder overview on the Finance layout using server budget totals and recipient alerts. Verified the page at 360, 768 and 1280 px.
+- Reused the Finance review layout for the Budget Holder queue and detail. The scoped review shows request justification, budget impact and secured attachments.
 
 ### Grouped sourcing workspace
 
@@ -20,12 +197,93 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Read the four summary counts from approved requests and saved sourcing documents, including every request in combined documents. Loading failures show unavailable values. Refresh request ownership after document changes. Use the shared backend estimate in the builder's combined-value policy checks.
 - Verified all 387 component tests, production build, 33 backend sourcing tests (including concurrent duplicate protection and PDF/Word templates), and RFQ/RFP browser journeys with edited groups.
 
+### Internal Auditor workspace
+
+- Added the Internal Auditor role (groups `Internal Auditor`, `Auditor`, `Internal Audit`; read-only roles are matched last so an account with an operational role keeps that workspace). The role has no create, review or approve capability, so the shared top bar shows no request shortcut or cart.
+- Built the approved screens with the shared sidebar, top bar, `DashboardFrame`, metric cards, tables, dialogs and form controls: Audit overview, Procurement records with record details (summary, approval history and checks, financial three-way match and payment, supporting documents with preview, compliance, record audit trail), Financial records, Audit trail with field-level changes, Compliance review, Exceptions with a Flag exception dialog, Findings with a Record finding form, and Audit reports. Every page shows "Records are read-only"; the only writes are the auditor's own compliance results, exceptions, findings and reports.
+- An open record is kept in the address (`?record=requisition-1048&tab=approvals`) so Back, refresh and shared links return to it. Sidebar and page-finder clicks now announce `greenhill:shell-navigate` so the workspace returns to the list even when the destination is the current page; other roles are unaffected.
+- Frontend only. The backend has no auditor role or `/api/audit/` routes yet, and `audit-logs/` admits only Procurement. Screens therefore say audit access is not available yet instead of showing sample data. The proposed contract is in `docs/auditor-api-contract.md`, with rows added to `docs/backend-requests.md` and `docs/access-matrix.md`.
+- Validation: type-check, lint (no warnings in the new files), strict import boundaries and the production build passed; all unit and component tests passed, including the new `tests/internalAuditor.test.ts`. The new `e2e/auditor.spec.ts` (11 browser tests with illustrative fixtures that follow the contract) passed in Edge, and the rendered desktop, phone and dark-theme screens were inspected.
+
+### Compact supplier onboarding forms
+
+- Compacted the approved supplier onboarding flow so the full company-details card fits within a typical 1920×900 laptop viewport without page scrolling. Reduced only the public onboarding header, card, progress, section and action spacing; the email-code workflow and submitted data are unchanged.
+- Reorganised the desktop details form into three concise Company information, Primary contact and Address columns with a full-width two-column Account security row. Narrow screens retain a readable single-column form with no horizontal overflow.
+- Renamed the onboarding profile grid to prevent a global supplier-profile style from overriding its column layout. Frontend only; focused onboarding tests and the production Vite build passed, and rendered desktop/mobile screenshots were inspected.
+
+### Store Manager requester tools and shared layout polish
+
+- Added a collapsible My requests group to the Store Manager sidebar with Create request, My requests, Item Categorization and My drafts. These destinations reuse the existing requester pages and owner-scoped requisition services; no duplicate screens or backend changes were introduced.
+- Preserved edit, review, submit and request-tracking behaviour for Store Manager-owned requisitions. The unsupported draft-delete action is hidden for this role so the interface does not offer an operation the unchanged backend rejects.
+- Corrected the Store Manager content frame so it uses the requester dashboard's centred 1500px content limit with shared 24px desktop and 16px narrow-screen gutters. Reduced shared sidebar label sizing, tightened row spacing and allowed long labels to wrap without affecting the collapsed icon rail.
+- Redesigned the approved public supplier onboarding screens with GreenHill branding, a compact two-step progress indicator, grouped border-only fields and a clearer pending-review confirmation. Existing email-code verification, resend timing, validation and submission endpoints remain unchanged.
+- Frontend only. Focused supplier, draft, requisition-form, sidebar, navigation and import-boundary checks passed. The exact staged snapshot passed production type-check and build; the shared working tree's full type-check remains blocked by unrelated in-progress Internal Auditor files with missing type definitions.
+
+### Supplier onboarding with an emailed one-time code
+
+- Procurement Officer → Supplier Registration → Invite Supplier now generates a shareable registration link (`/?supplierOnboarding&email=…`, plus `&name=…` when given) with Copy link and Open in email app actions, instead of the "invitations are not available yet" message. Editing the email or name hides the old link until a new one is generated. Removed the unused Category field and the Recent Invitations panel, which had no backend data behind it.
+- The public supplier onboarding page is now two steps. Step 1 requests a code from `POST /api/suppliers/register/request-code/` (email filled in from the link). Step 2 takes the 6-digit code and company details and submits them to `POST /api/suppliers/register/verify/`, showing the code's 10-minute expiry, a 45-second resend wait, field errors next to their fields and a Change email action. The submitted screen explains the pending review and links to sign-in. The page no longer posts to the unverified `/api/suppliers/register/` endpoint.
+- Added a "Supplier? Register your company" link to the login page. Moved the link builder into `src/lib/supplierOnboardingLink.ts`.
+- Frontend only: no backend routes, models or records changed. Emails are only delivered once the backend has real SMTP settings; the local `.env` uses Django's console email backend. The old `/api/suppliers/register/` endpoint still accepts sign-ups without a code and should be restricted by the backend team.
+- Validation: type-check passed; all 381 component tests across 89 files passed (run on a Linux copy of the project); the strict import-boundary check passed; no new lint warnings in the changed files.
+
+### Store Manager workspace alignment
+
+- Matched every Store Manager content page to the requester dashboard's shared 24px desktop and 16px mobile page gutters, while keeping the sidebar, top navigation, reports and all other roles unchanged.
+- Rebuilt the Store Manager overview around the approved reference hierarchy: four live KPI cards, delivery status, recent receipt activity, inventory health, recent purchase orders and an actions-needed panel. All figures reuse the existing purchase-order, receipt, stock and Sage endpoints; no placeholder totals were introduced.
+- Aligned Inventory & Stock and Goods Received Notes with the shared design system using compact table toolbars, semantic status badges, consistent actions and clearer detail panels. Purchase Orders keeps its existing consolidated receiving workflow, while Goods Return Notes now has a polished, honest empty state until a return workflow exists.
+- Kept Reports & Analytics, the sidebar, the top navigation and every non-Store Manager screen unchanged. Frontend only; no backend routes, models or records changed.
+
+### Store Manager purchase orders and receiving
+
+- Removed Notifications from the Store Manager sidebar only. Reports & Analytics and the existing report screen remain unchanged; the Store Manager dashboard redesign remains an approval-only image concept.
+- Consolidated the duplicated Delivery Tracking, Receive Goods and Purchase Orders destinations into one Store Manager Purchase Orders page. The sidebar now groups Purchase Orders, Goods Received Notes and Goods Return Notes under Orders & receiving; dashboard receiving shortcuts open Purchase Orders.
+- Rebuilt the purchase-order list with table-level search and status filtering, shared semantic status badges and outline row actions. Order details now separate supplier/order information from item-level delivery progress and related goods receipts. Receive goods opens the existing receipt-draft form from the order heading, with the same API validation and save behavior plus a clear Cancel action.
+- Used the approved design tokens and shared components for purple actions, status colours, panels, controls and spacing. Goods Received Notes, Goods Return Notes, Reports, Notifications, Inventory and the Store Manager dashboard were not redesigned; approval-only concept images were generated for those screens.
+- Frontend only: no backend routes, database models or records changed. Validation: focused navigation/profile/sidebar/address checks passed (34 checks), the new purchase-order interaction check passed, production type-check passed and three browser journeys passed for list, delivery details and the unsaved receiving dialog. Browser data was simulated and all Stores writes were blocked.
+
 ### CI import-boundary failure
 
 - Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.
 - Moved the shared page heading/action context, dashboard primitives, data/list tables, pagination and their styling into the design system. Kept compatibility re-exports at the former component paths, preserving one implementation and existing consumers without changing presentation or behavior. Updated public exports and internal imports; the strict boundary check now passes without exemptions or workflow changes.
 - Documented shared-component ownership and the required boundary check. Frontend only; no backend changes and no dependency changes.
 - Validation: strict import-boundary check passed, all 258 logic tests and all 376 component tests (88 files, two local workers) passed, and production/type-check and Storybook builds passed. Formatting and `git diff --check` passed. Existing lint/UI-metrics warnings remain; the UI-metrics enforcement date is still November 25 and no thresholds were relaxed. Backend repository remains clean.
+
+### Reports heading icon
+
+- Removed the chart icon beside “Reports & analytics” while leaving the report page behavior and layout intact.
+
+### System configuration scope strip
+
+- Removed the procurement scope, financial-year selector and procurement-rules status strip from the system configuration workspace.
+
+### Reports heading and filter controls
+
+- Removed the shared system-admin Reports heading so the page begins with its report content.
+- Styled Report type and Scope as inset dropdowns inside the same tinted control as Date range.
+
+### Change control and Reports headers
+
+- Hid the procurement scope and financial-year strip while Change control is selected.
+- Removed the generic workspace subtitle from the system-admin Reports heading.
+
+### Admin typography and Purchase rules stepper
+
+- Applied the requester-aligned Montserrat type scale across the system-admin workspace.
+- Moved the five Purchase rules stages into a horizontal, keyboard-accessible stepper at the top of the rules content. Kept the current child rule tabs, counts, searches, status filter, rule table, route simulator and template actions.
+- Validation not run in this step.
+
+### Admin workspace greeting and panel order
+
+- Matched the requester dashboard's MY WORKSPACE eyebrow, time-aware greeting, Montserrat type scale and title styling for the admin dashboard. Used the signed-in user's first name.
+- Placed Account overview after User directory and System configuration after Account overview in the admin panel order. Other dashboard roles keep their existing order.
+- Validation not run in this step.
+
+### Admin dashboard filters
+
+- Removed the activity filter panel and its date, workspace, module and status query controls from the admin dashboard. Kept its default 30-day activity view and visible live-data status/retry notice.
+- Kept shared dashboard components imported through the public design-system entry point.
+- Validation not run in this step.
 
 ## 2026-11-23
 
