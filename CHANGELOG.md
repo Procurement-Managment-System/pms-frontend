@@ -8,9 +8,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Renamed the organisation panel heading to “Organisation”, matching the sidebar’s British spelling.
 - Kept the existing GreenHill Schools building icon, added a disclosure control for its school tree, and moved Add school beneath the organisation row.
-- The GreenHill Schools disclosure hides and reveals the school and department entries; each school’s existing disclosure continues to work independently.
+- Renamed the Schools & departments tab to “Organisations” and kept every school disclosure visible; schools without departments show an empty state when expanded.
+- Added GreenHill Holdings and GreenHill Services groups with separate icons, expand/collapse controls and Add actions. Backend persistence remains pending OrganizationUnit API support.
 - Connected the Document templates shortcut in purchase rules to the existing System services screen.
-- Validation: production build passed and Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. The project-wide UI metrics check still reports existing baseline regressions outside this change.
+- Validation: production build passed. Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. Backend integration testing could not complete because the local PostgreSQL test database was unavailable.
 
 ### Supplier document preview
 

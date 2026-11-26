@@ -250,6 +250,18 @@
 .sa-tree-organisation-action {
   @apply mb-2 ml-10 mt-2;
 }
+.sa-tree-org-section {
+  @apply mt-3 border-t border-line pt-3;
+}
+.sa-tree-organisation-unit {
+  @apply ml-10 flex w-[calc(100%-40px)] items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+}
+.sa-tree-organisation-unit:hover {
+  @apply bg-accent-soft-hover text-accent;
+}
+.sa-tree-empty {
+  @apply ml-10 px-3 py-2 text-xs text-muted;
+}
 .sa-tree {
   @apply mb-3;
 }

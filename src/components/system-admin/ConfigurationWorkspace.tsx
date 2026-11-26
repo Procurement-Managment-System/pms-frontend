@@ -24,10 +24,12 @@ import {
   LuFileText,
   LuGitBranch,
   LuLayers,
+  LuLandmark,
   LuPlus,
   LuServer,
   LuShield,
   LuSlidersHorizontal,
+  LuWrench,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -225,6 +227,8 @@ function suggestedConfigurationCode(kind: string) {
     procurement: 'PROC',
     category: 'CAT',
     route: 'ROUTE',
+    holding: 'HOLD',
+    service: 'SERV',
   };
   const prefix = prefixes[kind] || kind.slice(0, 4).toUpperCase();
   const suffix = crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
@@ -434,11 +438,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedCentre, setSelectedCentre] = useState('');
   const [collapsedSchools, setCollapsedSchools] = useState<Set<string>>(() => new Set());
   const [schoolsExpanded, setSchoolsExpanded] = useState(true);
+  const [holdingsExpanded, setHoldingsExpanded] = useState(true);
+  const [servicesExpanded, setServicesExpanded] = useState(true);
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
   const school = schools.find((item) => item.id === selected);
   const organisationRows = records['Schools & departments'];
+  const holdingRows = organisationRows.filter((row) => row.kind === 'Holding');
+  const serviceRows = organisationRows.filter((row) => row.kind === 'Service');
   const department = organisationRows.find(
     (row) =>
       row.id === selectedDepartment && school?.departments.some((item) => item.id === row.id),
@@ -549,7 +557,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       targetTab === 'Schools & departments'
         ? next.kind === 'School'
           ? 'school'
-          : 'department'
+          : next.kind === 'Department'
+            ? 'department'
+            : next.kind === 'Holding'
+              ? 'holding'
+              : next.kind === 'Service'
+                ? 'service'
+                : 'department'
         : (
             {
               'Cost centres': 'costcenter',
@@ -574,7 +588,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         ),
     );
   }
-  function addOrganisationRecord(targetTab: string, kind?: 'School' | 'Department') {
+  function addOrganisationRecord(
+    targetTab: string,
+    kind?: 'School' | 'Department' | 'Holding' | 'Service',
+  ) {
     const record: RecordItem = {
       id: crypto.randomUUID(),
       name: '',
@@ -582,7 +599,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       owner: 'Unassigned',
       value: '',
       status: 'Draft',
-      scope: kind === 'School' ? 'All schools' : selected,
+      scope: kind === 'Department' ? selected : 'All schools',
       kind,
       details: {},
     };
@@ -880,29 +897,25 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       return (
                         <div className="sa-tree" key={school}>
                           <div className="sa-tree-school">
-                            {departments.length ? (
-                              <button
-                                type="button"
-                                className="sa-tree-toggle"
-                                aria-label={`${expanded ? 'Collapse' : 'Expand'} departments for ${school}`}
-                                aria-expanded={expanded}
-                                onClick={() =>
-                                  setCollapsedSchools((current) => {
-                                    const next = new Set(current);
-                                    if (next.has(school)) next.delete(school);
-                                    else next.add(school);
-                                    return next;
-                                  })
-                                }
-                              >
-                                <span
-                                  className={`sa-tree-disclosure-indicator ${expanded ? 'is-expanded' : ''}`}
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            ) : (
-                              <span className="sa-tree-toggle-placeholder" aria-hidden="true" />
-                            )}
+                            <button
+                              type="button"
+                              className="sa-tree-toggle"
+                              aria-label={`${expanded ? 'Collapse' : 'Expand'} departments for ${school}`}
+                              aria-expanded={expanded}
+                              onClick={() =>
+                                setCollapsedSchools((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(school)) next.delete(school);
+                                  else next.add(school);
+                                  return next;
+                                })
+                              }
+                            >
+                              <span
+                                className={`sa-tree-disclosure-indicator ${expanded ? 'is-expanded' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
                             <button
                               type="button"
                               className="sa-tree-school-select"
@@ -918,6 +931,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                               {school}
                             </button>
                           </div>
+                          {expanded && departments.length === 0 && (
+                            <p className="sa-tree-empty">No departments added yet.</p>
+                          )}
                           {expanded && departments.map((department) => (
                             <button
                               type="button"
@@ -940,6 +956,86 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     })}
                 </>
               )}
+              <div className="sa-tree-org-section">
+                <button
+                  type="button"
+                  className="sa-tree-root"
+                  aria-expanded={holdingsExpanded}
+                  onClick={() => setHoldingsExpanded((expanded) => !expanded)}
+                >
+                  <span
+                    className={`sa-tree-disclosure-indicator ${holdingsExpanded ? 'is-expanded' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <LuLandmark aria-hidden="true" />
+                  <span>GreenHill Holdings</span>
+                </button>
+                {holdingsExpanded && (
+                  <>
+                    <div className="sa-tree-organisation-action">
+                      <button
+                        type="button"
+                        className="sa-button"
+                        onClick={() => addOrganisationRecord('Schools & departments', 'Holding')}
+                      >
+                        <LuPlus /> Add holding
+                      </button>
+                    </div>
+                    {holdingRows.map((row) => (
+                      <button
+                        key={row.id}
+                        type="button"
+                        className="sa-tree-organisation-unit"
+                        aria-label={`Edit holding ${row.name}`}
+                        onClick={() => edit(row, true, 'Schools & departments')}
+                      >
+                        <LuLandmark aria-hidden="true" />
+                        <span>{row.name}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
+              <div className="sa-tree-org-section">
+                <button
+                  type="button"
+                  className="sa-tree-root"
+                  aria-expanded={servicesExpanded}
+                  onClick={() => setServicesExpanded((expanded) => !expanded)}
+                >
+                  <span
+                    className={`sa-tree-disclosure-indicator ${servicesExpanded ? 'is-expanded' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <LuWrench aria-hidden="true" />
+                  <span>GreenHill Services</span>
+                </button>
+                {servicesExpanded && (
+                  <>
+                    <div className="sa-tree-organisation-action">
+                      <button
+                        type="button"
+                        className="sa-button"
+                        onClick={() => addOrganisationRecord('Schools & departments', 'Service')}
+                      >
+                        <LuPlus /> Add service
+                      </button>
+                    </div>
+                    {serviceRows.map((row) => (
+                      <button
+                        key={row.id}
+                        type="button"
+                        className="sa-tree-organisation-unit"
+                        aria-label={`Edit service ${row.name}`}
+                        onClick={() => edit(row, true, 'Schools & departments')}
+                      >
+                        <LuWrench aria-hidden="true" />
+                        <span>{row.name}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
             </div>
           </Surface>
           <div className="sa-rail">
@@ -1462,12 +1558,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               )}
               <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
               {editing.id.includes(':') &&
-                ![
-                  'Schools & departments',
+                (![
                   'Cost centres',
                   'Financial years',
                   'Budget lines',
-                ].includes(tab) && (
+                ].includes(tab) &&
+                  (tab !== 'Schools & departments' ||
+                    ['Holding', 'Service'].includes(editing.kind || ''))) && (
                   <label className="sa-checkbox">
                     <input
                       type="checkbox"
@@ -1933,6 +2030,13 @@ function WorkspaceFields({
       )}
       {tab === 'Schools & departments' && (
         <>
+          {record.kind === 'School' &&
+            select('Head of school', 'owner_id', data.users, false)}
+          {record.kind === 'Department' && (
+            <>
+              {select('Department head', 'head_id', data.users, false)}
+            </>
+          )}
           {record.kind === 'Department' && (
             <fieldset className="sa-wide">
               <legend>Also assign this department to other schools</legend>
@@ -1965,12 +2069,6 @@ function WorkspaceFields({
                   );
                 })}
             </fieldset>
-          )}
-          {select(
-            record.kind === 'School' ? 'Head of school' : 'Department head',
-            record.kind === 'School' ? 'owner_id' : 'head_id',
-            data.users,
-            false,
           )}
           {record.kind === 'School' && (
             <label>
