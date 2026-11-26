@@ -4,6 +4,22 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-26
 
+### Balanced Admin tables, forms and activity panels
+
+- Applied the design-system equal-height grid treatment to side-by-side System Admin tables, detail forms and guidance panels across configuration, organisation, catalogue and designer workspaces. Stacked layouts remain content-sized on narrow screens.
+- Balanced the System Admin report activity panels and changed the activity row to a two-column layout that uses the available content width.
+- Kept each panel's existing data, controls, actions and responsive overflow behavior.
+- Validation: `npm run build` passed; tests not run.
+
+### System Administrator table headings and filters
+
+- Applied the titled table-panel pattern across System Administrator lists, keeping existing headings in configuration, catalogue, organisation, support, reports, settings and request tables.
+- Added a titled, counted Archive register / Eligibility review table and placed its existing search and filter controls below the heading.
+- Added counts beside the Configuration rules, financial periods, alert templates, system parameters, staff access and report history headings.
+- Moved Users & Permissions search and filters into the Staff Access panel so its title, count, controls, table and pagination read as one list.
+- Reused the shared data-table heading styles and kept the existing rows, filtering, pagination, permissions and actions intact.
+- Validation: `npm run build` passed; tests not run.
+
 ### Procurement submodule header and catalogue label
 
 - Hide the Administration breadcrumb and Procurement configuration heading across all Procurement submodules while keeping each module's content and navigation available.

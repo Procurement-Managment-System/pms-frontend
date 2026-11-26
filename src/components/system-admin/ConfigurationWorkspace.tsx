@@ -3319,7 +3319,7 @@ function ProcurementSteps({
         ))}
       </nav>
       <div className="sa-purchase-layout">
-        <Surface>
+        <Surface title="Configuration rules" note={`${rows.length} ${rows.length === 1 ? 'rule' : 'rules'}`}>
           <div className="sa-toolbar sa-purchase-rule-toolbar">
             <div className="min-w-0">
               <SearchInput

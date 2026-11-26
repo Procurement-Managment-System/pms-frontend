@@ -565,31 +565,34 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
 
       {tab === 'Financial periods' ? (
         <>
-          <div className="system-settings-filters">
-            <SearchInput value={query} onValueChange={(value) => { setQuery(value); setPeriodPage(1); }} placeholder="Search year or period" aria-label="Search year or period" />
-            <SearchableSelect
-              className="system-settings-year-filter"
-              aria-label="Filter by year"
-              value={yearFilter}
-              onChange={(event) => { setYearFilter(event.target.value); setPeriodPage(1); }}
-            >
-              {years.map((year) => (
-                <option key={year}>{year}</option>
-              ))}
-            </SearchableSelect>
-            <SearchableSelect
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={(event) => { setStatusFilter(event.target.value); setPeriodPage(1); }}
-            >
-              <option>All statuses</option>
-              <option>Active</option>
-              <option>Closed</option>
-              <option>Upcoming</option>
-            </SearchableSelect>
-          </div>
           <section className="settings-panel">
-            <h2>Financial years &amp; budget periods</h2>
+            <div className="settings-table-heading">
+              <h2>Financial years &amp; budget periods</h2>
+              <span>{displayedCount} {displayedCount === 1 ? 'record' : 'records'}</span>
+            </div>
+            <div className="system-settings-filters">
+              <SearchInput value={query} onValueChange={(value) => { setQuery(value); setPeriodPage(1); }} placeholder="Search year or period" aria-label="Search year or period" />
+              <SearchableSelect
+                className="system-settings-year-filter"
+                aria-label="Filter by year"
+                value={yearFilter}
+                onChange={(event) => { setYearFilter(event.target.value); setPeriodPage(1); }}
+              >
+                {years.map((year) => (
+                  <option key={year}>{year}</option>
+                ))}
+              </SearchableSelect>
+              <SearchableSelect
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(event) => { setStatusFilter(event.target.value); setPeriodPage(1); }}
+              >
+                <option>All statuses</option>
+                <option>Active</option>
+                <option>Closed</option>
+                <option>Upcoming</option>
+              </SearchableSelect>
+            </div>
             <div className="settings-table-wrap">
               <table className="settings-table">
                 <thead>
@@ -667,7 +670,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
         </>
       ) : tab === 'Alert templates' ? (
         <section className="settings-panel">
-          <h2>Alert templates</h2>
+          <div className="settings-table-heading"><h2>Alert templates</h2><span>{templates.length} {templates.length === 1 ? 'template' : 'templates'}</span></div>
           <div className="settings-table-wrap">
             <table className="settings-table">
               <thead>
@@ -716,7 +719,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
         </section>
       ) : (
         <section className="settings-panel">
-          <h2>System parameters</h2>
+          <div className="settings-table-heading"><h2>System parameters</h2><span>{parameters.length} {parameters.length === 1 ? 'parameter' : 'parameters'}</span></div>
           <div className="settings-table-wrap">
             <table className="settings-table">
               <thead>

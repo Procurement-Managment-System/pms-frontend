@@ -103,18 +103,21 @@ export function ArchiveManagementPage() {
         <button type="button" className={`${button} ${view === 'eligible' ? 'border-primary bg-primary/10 text-primary' : ''}`} onClick={() => { setView('eligible'); setSelected(null); }}>Eligibility review</button>
         <button type="button" className={`${button} ${view === 'archived' ? 'border-primary bg-primary/10 text-primary' : ''}`} onClick={() => { setView('archived'); setSelected(null); }}>Archive register</button>
       </div>
-      <form className="grid gap-3 border-b border-line bg-surface/50 p-4 md:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void load(); }}>
-        <FormField label="Search requisitions"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title" /></FormField>
-        <FormField label="Workflow status"><Select value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: '', label: 'All statuses' }, ...['APPROVED', 'REJECTED', 'RETURNED', 'COMPLETED', 'CLOSED', 'PAID'].map((item) => ({ value: item, label: requisitionStatus(item).label }))]} /></FormField>
-        {view === 'archived' ? <FormField label="Legal hold"><Select value={legalHold} onChange={(event) => setLegalHold(event.target.value)} options={[{ value: '', label: 'All records' }, { value: 'true', label: 'On legal hold' }, { value: 'false', label: 'No legal hold' }]} /></FormField>
-          : <div className="self-end pb-2"><Checkbox label="Show ineligible records and reasons" checked={includeBlocked} onChange={(event) => setIncludeBlocked(event.target.checked)} /></div>}
-        <div className="flex items-end gap-2"><Button type="submit" variant="outline" loading={loading}>Apply filters</Button><Button variant="ghost" onClick={() => { setSearch(''); setStatus(''); setLegalHold(''); }}>Reset</Button></div>
-      </form>
-      {policyError && <p className="m-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-700 dark:text-amber-300">Retention policy could not be loaded.</p>}
       <DataTable
         label={view === 'archived' ? 'Archived requisitions' : 'Requisitions to review for archiving'}
+        title={view === 'archived' ? 'Archive register' : 'Eligibility review'}
+        countLabel={`${records.length} ${records.length === 1 ? 'record' : 'records'}`}
         framed={false}
         minWidthClass="min-w-215"
+        toolbar={(
+          <form className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void load(); }}>
+            <FormField label="Search requisitions"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title" /></FormField>
+            <FormField label="Workflow status"><Select value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: '', label: 'All statuses' }, ...['APPROVED', 'REJECTED', 'RETURNED', 'COMPLETED', 'CLOSED', 'PAID'].map((item) => ({ value: item, label: requisitionStatus(item).label }))]} /></FormField>
+            {view === 'archived' ? <FormField label="Legal hold"><Select value={legalHold} onChange={(event) => setLegalHold(event.target.value)} options={[{ value: '', label: 'All records' }, { value: 'true', label: 'On legal hold' }, { value: 'false', label: 'No legal hold' }]} /></FormField>
+              : <div className="self-end pb-2"><Checkbox label="Show ineligible records and reasons" checked={includeBlocked} onChange={(event) => setIncludeBlocked(event.target.checked)} /></div>}
+            <div className="flex items-end gap-2"><Button type="submit" variant="outline" loading={loading}>Apply filters</Button><Button variant="ghost" onClick={() => { setSearch(''); setStatus(''); setLegalHold(''); }}>Reset</Button></div>
+          </form>
+        )}
         loading={loading}
         rows={error ? [] : records}
         rowKey={(record) => record.id}
@@ -128,6 +131,7 @@ export function ArchiveManagementPage() {
           { key: 'action', header: 'Action', cell: (record) => <div className="flex gap-2"><button className={button} type="button" onClick={() => void inspect(record)}>Details</button>{view === 'eligible' ? <button className={button} type="button" disabled={!record.eligible} onClick={() => { setPending({ type: 'archive', record }); setReason(''); }}><LuArchive size={15}/>Archive</button> : <button className={button} type="button" onClick={() => setPending({ type: 'restore', record })}><LuRotateCcw size={15}/>Restore</button>}</div> },
         ]}
       />
+      {policyError && <p className="m-0 border-t border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-700 dark:text-amber-300">Retention policy could not be loaded.</p>}
     </section>
 
     {selected && (

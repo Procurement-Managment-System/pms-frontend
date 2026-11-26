@@ -443,7 +443,7 @@ export function CatalogueManagement({
             {notice}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <section
             aria-label="Catalogue submissions"
             className="min-w-0 rounded-xl border border-line bg-panel p-4"
@@ -900,7 +900,7 @@ export function CatalogueManagement({
               </div>
             </section>
           )}
-          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
             <nav
               aria-label="Catalogue categories"
               className="min-w-0 rounded-xl border border-line bg-panel p-3"

@@ -400,7 +400,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
       </section>
 
 
-      {!financeLayout && <div className="grid gap-4 xl:grid-cols-[2fr_.9fr_.9fr]">
+      {!financeLayout && <div className="system-admin-activity-grid">
         <section className="card min-w-0">
           <div className="flex items-center justify-between gap-2"><h2 className="text-base">System activity</h2><span className="text-xs text-muted">Last 30 days</span></div>
           <div className="mt-3 grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3">
@@ -432,7 +432,10 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
 
       <section className="card report-history overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg">Report history</h2>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="text-lg">Report history</h2>
+            <span className="text-xs text-muted">{historyCount} {historyCount === 1 ? 'report' : 'reports'}</span>
+          </div>
           <p className="text-xs text-muted">Newest reports appear first.</p>
         </div>
         <div className="mt-4 overflow-x-auto">
