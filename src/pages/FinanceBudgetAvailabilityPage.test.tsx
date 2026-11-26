@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinanceBudgetAvailabilityPage } from './FinanceBudgetAvailabilityPage.tsx';
 
-const api = vi.hoisted(() => ({ listForReview: vi.fn(), getFinanceReview: vi.fn(), validateFinanceBudget: vi.fn(), approve: vi.fn() }));
+const api = vi.hoisted(() => ({ listFinanceBudgetQueue: vi.fn(), getFinanceReview: vi.fn(), validateFinanceBudget: vi.fn(), approve: vi.fn() }));
 const references = vi.hoisted(() => ({ request: vi.fn(), loadFinancialYears: vi.fn(), listFinancialPeriods: vi.fn() }));
 vi.mock('../api/requisitions/requisitions.ts', () => ({ requisitionsApi: api }));
 vi.mock('../api/client.ts', () => ({ request: references.request }));
@@ -21,7 +21,7 @@ const record = (id: number) => ({
 describe('Finance budget availability', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.listForReview.mockResolvedValue([record(1), record(2)]);
+    api.listFinanceBudgetQueue.mockResolvedValue([record(1), record(2)]);
     api.getFinanceReview.mockImplementation(async (id: number) => record(id));
     api.validateFinanceBudget.mockResolvedValue({ is_sufficient: true, message: 'Sufficient funds are available for this request.' });
     references.request.mockImplementation(async (path: string) => path.includes('cost-centers') ? [] : [{ id: 1, name: 'ICT', is_active: true }]);
