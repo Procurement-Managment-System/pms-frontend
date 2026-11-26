@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-26
+
+### Purchase rules workspace design
+
+- Added a Purchase rules page heading and moved the existing Add rule action beside it. The generic administration breadcrumb and heading are hidden only while viewing Purchase rules and its rule groups.
+- Kept the existing purchase stepper, rule-group filters, search/status filtering, API-backed rows and edit flows. The rules table and Test a purchase form now read as one shared panel, with the group name kept out of the table heading.
+- The simulation result panel is shown only after a simulation completes; the existing API result, exception reason and approval chain remain unchanged.
+
 ## 2026-11-25
 
 ### Finance Budget Utilisation percentage

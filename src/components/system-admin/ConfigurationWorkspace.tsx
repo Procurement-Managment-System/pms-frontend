@@ -723,7 +723,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   );
   if (loading) return <ConfigurationStatus />;
   return (
-    <div className="sa-workspace">
+    <div
+      className={`sa-workspace ${area === 'policies' && (tab === 'Purchase rules' || procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? 'sa-purchase-rules-page' : ''}`}
+    >
       <ConfigurationStatus />
       <nav aria-label="Breadcrumb" className="sa-breadcrumb">
         <button onClick={() => navigate('Dashboard')}>Administration</button>
@@ -3276,6 +3278,12 @@ function ProcurementSteps({
   };
   return (
     <div className="sa-workspace sa-procurement-steps">
+      <div className="sa-purchase-page-heading">
+        <h1>Purchase rules</h1>
+        <button className="primary-button" onClick={() => onAdd(group.tab)}>
+          <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
+        </button>
+      </div>
       <nav className="sa-purchase-stepper" aria-label="Purchase steps">
         {procurementSteps.map((item, index) => (
           <Fragment key={item.id}>
@@ -3310,17 +3318,11 @@ function ProcurementSteps({
           </button>
         ))}
       </nav>
-      <div className="sa-rail">
+      <div className="sa-rail sa-purchase-unified">
         <Surface
-          title={group.name}
-          note={`${step.name}: ${step.description}`}
-          action={
-            <button className="primary-button" onClick={() => onAdd(group.tab)}>
-              <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
-            </button>
-          }
+          title="Configured rules"
         >
-          <div className="sa-toolbar">
+          <div className="sa-toolbar sa-purchase-rule-toolbar">
             <div className="min-w-0">
               <SearchInput
                 value={query}
@@ -3557,7 +3559,7 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
   return (
-    <div className="sa-rail">
+    <div className="sa-rail sa-purchase-test">
       <Surface
         title="Test a purchase"
         note="Test active sourcing rules, funding and approval routing. Pending proposals are not included. This does not create or change a purchase request."
@@ -3683,29 +3685,24 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           </button>
         </form>
       </Surface>
+      {result && (
       <Surface title="Simulation result" note="How the route was chosen">
         <div aria-live="polite">
-          {result ? (
-            <>
-              <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
-              <p className="my-4">{result.reason}</p>
-              <div className="sa-trace">
-                {result.steps.map((step, index) => (
-                  <div key={index}>
-                    <span>{index + 1}</span>
-                    <b>{step}</b>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="sa-empty">
-              <LuGitBranch size={30} />
-              <p>Enter a scenario and run the simulation.</p>
+          <>
+            <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
+            <p className="my-4">{result.reason}</p>
+            <div className="sa-trace">
+              {result.steps.map((step, index) => (
+                <div key={index}>
+                  <span>{index + 1}</span>
+                  <b>{step}</b>
+                </div>
+              ))}
             </div>
-          )}
+          </>
         </div>
       </Surface>
+      )}
     </div>
   );
 }

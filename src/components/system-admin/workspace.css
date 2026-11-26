@@ -613,3 +613,94 @@
 .sa-dialog .sa-section-heading > button {
   @apply shrink-0;
 }
+
+/* Keep Purchase rules as one workflow surface while retaining its existing components. */
+.sa-purchase-rules-page > .sa-breadcrumb,
+.sa-purchase-rules-page > .sa-page-heading {
+  display: none;
+}
+.sa-purchase-page-heading {
+  @apply mb-5 flex flex-wrap items-center justify-between gap-4;
+}
+.sa-purchase-page-heading h1 {
+  margin: 0;
+  font-size: var(--dashboard-heading-size);
+  font-weight: 700;
+}
+.sa-purchase-page-heading .primary-button {
+  min-height: var(--control-height-md);
+}
+.sa-purchase-unified {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.sa-purchase-unified > .sa-surface {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: var(--dashboard-panel-padding);
+}
+.sa-purchase-unified > .sa-purchase-test {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+  padding: 0 var(--dashboard-panel-padding) var(--dashboard-panel-padding);
+}
+.sa-purchase-test > .sa-surface {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+.sa-purchase-test > .sa-surface + .sa-surface {
+  margin-top: var(--dashboard-section-gap);
+  border-top: 1px solid var(--line);
+  padding-top: var(--dashboard-section-gap);
+}
+.sa-purchase-rule-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: space-between;
+}
+.sa-purchase-rule-toolbar > .min-w-0 {
+  width: 100%;
+  max-width: 560px;
+}
+.sa-purchase-rule-toolbar > small {
+  display: none;
+}
+.sa-purchase-rule-toolbar select {
+  min-width: 170px;
+  min-height: var(--control-height-md);
+  background: var(--panel);
+}
+.sa-purchase-unified .sa-table-wrap th {
+  background: var(--table);
+  color: var(--content);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+.sa-purchase-test .sa-form-grid {
+  gap: var(--dashboard-section-gap);
+}
+.sa-purchase-test .sa-trace {
+  margin-top: var(--dashboard-section-gap);
+}
+.sa-purchase-test .sa-trace > div {
+  padding-bottom: var(--dashboard-section-gap);
+}
+@media (max-width: 760px) {
+  .sa-purchase-rule-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-purchase-rule-toolbar > .min-w-0,
+  .sa-purchase-rule-toolbar select {
+    width: 100%;
+    max-width: none;
+  }
+}
