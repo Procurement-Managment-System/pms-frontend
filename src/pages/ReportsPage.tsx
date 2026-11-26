@@ -5,7 +5,6 @@ import {
   LuArrowLeft,
   LuArrowRight,
   LuDownload,
-  LuChevronDown,
   LuEye,
   LuFileChartColumn,
   LuPencil,
@@ -59,7 +58,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
-  const formatSelectRef = useRef<HTMLSelectElement>(null);
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -378,7 +376,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           </label>}
           <label className="report-label">Format
 
-            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><SearchableSelect ref={formatSelectRef} aria-label="Report format" value={formatValue} onChange={(event) => setFormat(event.target.value as ExportFormat)}>{budgetHolder ? serverFormats.map((value) => <option key={value} value={value}>{serverFormatLabels[value]}</option>) : <><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></>}</SearchableSelect><LuChevronDown size={14} /></span>
+            <SearchableSelect searchThreshold={0} className="report-input" aria-label="Report format" value={formatValue} onChange={(event) => setFormat(event.target.value as ExportFormat)}>{budgetHolder ? serverFormats.map((value) => <option key={value} value={value}>{serverFormatLabels[value]}</option>) : <><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></>}</SearchableSelect>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType || (audience === 'finance' && selected?.audience !== 'finance') || (budgetHolder && !!selected?.filters.includes('department') && !scopeIds.department)}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>

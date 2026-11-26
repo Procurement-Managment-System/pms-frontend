@@ -135,12 +135,12 @@ export function ArchiveManagementPage() {
         framed={false}
         minWidthClass="min-w-215"
         toolbar={(
-          <form className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void load(); }}>
-            <FormField label="Search requisitions"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title" /></FormField>
-            <FormField label="Workflow status"><Select value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: '', label: 'All statuses' }, ...['DRAFT', 'SUBMITTED', 'RETURNED_FOR_REVISION', 'REJECTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].map((item) => ({ value: item, label: requisitionStatus(item).label }))]} /></FormField>
-            {view === 'archived' ? <FormField label="Legal hold"><Select value={legalHold} onChange={(event) => setLegalHold(event.target.value)} options={[{ value: '', label: 'All records' }, { value: 'true', label: 'On legal hold' }, { value: 'false', label: 'No legal hold' }]} /></FormField>
+          <form className="grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(11rem,1fr)_minmax(15rem,1.5fr)_auto]" onSubmit={(event) => { event.preventDefault(); void load(); }}>
+            <FormField label="Search requisitions" className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title" /></FormField>
+            <FormField label="Workflow status" className="min-w-0"><Select value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: '', label: 'All statuses' }, ...['DRAFT', 'SUBMITTED', 'RETURNED_FOR_REVISION', 'REJECTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].map((item) => ({ value: item, label: requisitionStatus(item).label }))]} /></FormField>
+            {view === 'archived' ? <FormField label="Legal hold" className="min-w-0"><Select value={legalHold} onChange={(event) => setLegalHold(event.target.value)} options={[{ value: '', label: 'All records' }, { value: 'true', label: 'On legal hold' }, { value: 'false', label: 'No legal hold' }]} /></FormField>
               : <div className="self-end pb-2"><Checkbox label="Show ineligible records and reasons" checked={includeBlocked} onChange={(event) => setIncludeBlocked(event.target.checked)} /></div>}
-            <div className="flex items-end gap-2"><Button type="submit" variant="outline" loading={loading}>Apply filters</Button><Button variant="ghost" onClick={() => { setSearch(''); setStatus(''); setLegalHold(''); setIncludeBlocked(true); }}>Reset</Button></div>
+            <div className="flex items-end justify-end"><Button variant="ghost" onClick={() => { setSearch(''); setStatus(''); setLegalHold(''); setIncludeBlocked(true); }}>Reset</Button></div>
           </form>
         )}
         loading={loading}

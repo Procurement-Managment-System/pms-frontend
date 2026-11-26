@@ -3,7 +3,7 @@ import { LuBuilding2, LuCheck } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
-import { SearchableSelect } from '../../design-system/ui/index.ts';
+import { Button, SearchableSelect } from '../../design-system/ui/index.ts';
 
 interface Assignment {
   id: number;
@@ -171,7 +171,7 @@ export function UserOrganisationAssignments() {
                 : 'No school and department saved here yet. Select both to assign this user.'
               : 'Choose a user to view or update their assignment.'}
           </p>
-          <button
+          <Button
             type="submit"
             disabled={
               users.busy ||
@@ -179,11 +179,11 @@ export function UserOrganisationAssignments() {
               !schoolId ||
               !availableDepartments.some((item) => String(item.id) === departmentId)
             }
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            iconStart={<LuCheck size={16} />}
+            className="shrink-0"
           >
-            <LuCheck size={16} aria-hidden="true" />
             {users.busy ? 'Saving…' : 'Save assignment'}
-          </button>
+          </Button>
         </div>
         {notice && (
           <p role="status" className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">

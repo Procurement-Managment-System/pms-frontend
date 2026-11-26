@@ -415,6 +415,14 @@
 }
 #root .app.app-shell[data-role='system-admin'] table thead th {
   padding-inline: 12px !important;
+}
+#root .app.app-shell[data-role='system-admin'] table thead th:not(.text-right):not(.text-center) {
+  text-align: left !important;
+}
+#root .app.app-shell[data-role='system-admin'] table thead th.text-right {
+  text-align: right !important;
+}
+#root .app.app-shell[data-role='system-admin'] table thead th.text-center {
   text-align: center !important;
 }
 #root .app[data-role='system-admin'] .sa-readonly-value {
