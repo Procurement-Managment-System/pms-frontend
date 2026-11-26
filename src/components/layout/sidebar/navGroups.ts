@@ -1,8 +1,29 @@
-import { LuFilePlus, LuLayoutDashboard, LuUsers } from 'react-icons/lu';
+import {
+  LuChartColumn,
+  LuFilePlus,
+  LuLayoutDashboard,
+  LuListFilter,
+  LuSlidersHorizontal,
+  LuUsers,
+  LuWorkflow,
+} from 'react-icons/lu';
 import type { NavigationItem } from '../../../config/navigation.ts';
 import type { SidebarGroup } from './types.ts';
 
 export const CREATE_REQUISITION = 'Create Requisition';
+
+export const PROCUREMENT_CONFIGURATION_PAGE = 'Procurement configuration';
+
+export const procurementConfigurationItems: NavigationItem[] = [
+  { label: 'Purchase rules', icon: LuSlidersHorizontal },
+  { label: 'Catalogue & categories', displayLabel: 'Catalogue & categories', icon: LuListFilter },
+  { label: 'Approval matrix', icon: LuWorkflow },
+  { label: 'Performance', displayLabel: 'Supplier performance', icon: LuChartColumn },
+];
+
+export function procurementConfigurationTab(label: string): string | undefined {
+  return procurementConfigurationItems.some((item) => item.label === label) ? label : undefined;
+}
 
 /** The page a sidebar item opens. "Drafts" opens the "My Drafts" page. */
 export function destinationFor(label: string): string {
@@ -10,7 +31,9 @@ export function destinationFor(label: string): string {
 }
 
 /** Whether the sidebar item for `label` is the current page. */
-export function isCurrentItem(page: string, label: string): boolean {
+export function isCurrentItem(page: string, label: string, procurementTab?: string): boolean {
+  const tab = procurementConfigurationTab(label);
+  if (tab && page === PROCUREMENT_CONFIGURATION_PAGE) return tab === procurementTab;
   if (page === destinationFor(label)) return true;
   // Every contract page except the overview belongs to the register.
   return (
@@ -194,10 +217,11 @@ export function adminGroups({
       ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
       : [];
   const organisation = pick(items, ['Organisations', 'Users & Permissions']);
-  const procurement = pick(items, ['Procurement configuration']);
+  const procurementPage = pick(items, [PROCUREMENT_CONFIGURATION_PAGE]);
+  const procurement = procurementPage.length ? procurementConfigurationItems : [];
   const reports = pick(items, ['Reports', 'Support & activity']);
   const categorized = new Set(
-    [...organisation, ...procurement, ...reports].map(({ label }) => label),
+    [...organisation, ...procurementPage, ...reports].map(({ label }) => label),
   );
   return [
     { title: 'Organisation & users', items: [...organisation, ...directory] },

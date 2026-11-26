@@ -25,11 +25,10 @@ import {
   LuGitBranch,
   LuLayers,
   LuPlus,
-  LuSearch,
+  LuRefreshCw,
   LuServer,
   LuShield,
   LuSlidersHorizontal,
-  LuTruck,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -54,7 +53,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -249,20 +248,22 @@ function Surface({
   children,
   action,
 }: {
-  title: string;
+  title?: string;
   note?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
     <section className="sa-surface">
-      <div className="sa-section-heading">
-        <div>
-          <h2>{title}</h2>
-          {note && <p>{note}</p>}
+      {(title || note || action) && (
+        <div className="sa-section-heading">
+          <div>
+            {title && <h2>{title}</h2>}
+            {note && <p>{note}</p>}
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
+      )}
       {children}
     </section>
   );
@@ -384,7 +385,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate, setFinancialYear, reload } = useConfiguration();
+  const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -413,7 +414,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     }
     return section.tabs[0];
   });
-  const [scope, setScope] = useState('All schools');
+  const scope = 'All schools';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [editing, setEditing] = useState<RecordItem | null>(null);
@@ -662,11 +663,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           )}
           editLabel="Edit cost centre"
           readOnly={false}
-          emptyMessage={
-            department
-              ? 'No cost centres have been added to this department.'
-              : 'Select a department above.'
-          }
         />
       </Surface>
       {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
@@ -713,18 +709,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           renderValue={(row) => balance(row.budget)}
           editLabel="Edit budget line"
           readOnly={false}
-          emptyMessage={
-            centre
-              ? 'No budget lines have been added to this budget.'
-              : 'Select a cost centre above.'
-          }
         />
       </Surface>
     </>
   );
   if (loading) return <ConfigurationStatus />;
   return (
-    <div className="sa-workspace">
+    <div
+      className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}
+    >
       <ConfigurationStatus />
       <nav aria-label="Breadcrumb" className="sa-breadcrumb">
         <button onClick={() => navigate('Dashboard')}>Administration</button>
@@ -752,66 +745,26 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      <div className="sa-scope">
-        <label>
-          <LuBuilding2 />
-          Procurement scope
-          <SearchableSelect
-            value={scope}
-            onChange={(e) => {
-              setScope(e.target.value);
-              setSelectedDepartment('');
-              setSelectedCentre('');
-              if (e.target.value !== 'All schools') setSelected(e.target.value);
-            }}
-          >
-            {['All schools', ...schools.map((school) => school.id)].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </SearchableSelect>
-        </label>
-        <SearchableSelect
-          aria-label="Financial year"
-          value={data.financial_year?.id || ''}
-          onChange={(event) =>
-            setFinancialYear(event.target.value ? Number(event.target.value) : undefined)
-          }
-        >
-          <option value="">No current financial year</option>
-          {records['Financial years'].map((year) => (
-            <option key={year.id} value={year.id.split(':')[1]}>
-              {year.name}
-            </option>
-          ))}
-        </SearchableSelect>
-        <small>
-          <i />
-          Procurement rules · All changes are recorded
-        </small>
-      </div>
       {area === 'access' && <UserOrganisationAssignments />}
-      <div role="tablist" aria-label={section.label} className="sa-tabs">
-        {section.tabs
-          .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
-          .map((t) => (
-            <button
-              role="tab"
-              aria-selected={
-                tab === t ||
-                (area === 'policies' &&
-                  t === 'Purchase rules' &&
-                  procurementSteps.some((step) =>
-                    step.groups.some((group) => group.tab === tab),
-                  )) ||
-                (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
-              }
-              key={t}
-              onClick={() => chooseTab(t)}
-            >
-              {configurationTabLabel(t)}
-            </button>
-          ))}
-      </div>
+      {area !== 'policies' && (
+        <div role="tablist" aria-label={section.label} className="sa-tabs">
+          {section.tabs
+            .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
+            .map((t) => (
+              <button
+                role="tab"
+                aria-selected={
+                  tab === t ||
+                  (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
+                }
+                key={t}
+                onClick={() => chooseTab(t)}
+              >
+                {configurationTabLabel(t)}
+              </button>
+            ))}
+        </div>
+      )}
       {notice && (
         <div role="status" className="sa-callout">
           {notice}
@@ -847,7 +800,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               target,
             )
           }
-          onTemplates={() => go('services', navigate, 'Document templates')}
         />
       ) : tab === 'Document templates' ? (
         <DocumentTemplates
@@ -2583,6 +2535,7 @@ function RecordTable({
   rows,
   onEdit,
   readOnly,
+  emptyMessage,
   onOpen,
   expandedId,
   expandedContent,
@@ -2590,12 +2543,12 @@ function RecordTable({
   nameHeading,
   scopeHeading,
   valueHeading,
-  emptyMessage,
   renderValue,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
   readOnly: boolean;
+  emptyMessage?: string;
   onOpen?: (row: RecordItem) => void;
   expandedId?: string;
   expandedContent?: ReactNode;
@@ -2603,7 +2556,6 @@ function RecordTable({
   nameHeading?: string;
   scopeHeading?: string;
   valueHeading?: string;
-  emptyMessage?: string;
   renderValue?: (row: RecordItem) => ReactNode;
 }) {
   return (
@@ -2624,6 +2576,13 @@ function RecordTable({
           </tr>
         </thead>
         <tbody>
+          {rows.length === 0 && emptyMessage && (
+            <tr className="sa-table-empty-row">
+              <td colSpan={readOnly ? 5 : 6}>
+                <p className="sa-table-empty-message">{emptyMessage}</p>
+              </td>
+            </tr>
+          )}
           {rows.map((row) => (
             <Fragment key={row.id}>
               <tr className={expandedId === row.id ? 'sa-selected-row' : undefined}>
@@ -2686,14 +2645,8 @@ function RecordTable({
           ))}
         </tbody>
       </table>
-      {!rows.length && (
-        <div className="sa-empty">
-          <LuSearch size={26} />
-          <h3>No matching configuration</h3>
-          <p>
-            {emptyMessage || 'Adjust the search or filters, or send a configuration for approval.'}
-          </p>
-        </div>
+      {rows.length === 0 && emptyMessage && (
+        <div className="sa-table-empty-footer">Showing 0–0 of 0</div>
       )}
     </div>
   );
@@ -3221,10 +3174,15 @@ function DocumentTemplates({
             Purchase order
             <SearchableSelect
               required
+              disabled={!sources.length}
               value={order}
               onChange={(event) => setOrder(event.target.value)}
             >
-              <option value="">Select a saved purchase order</option>
+              <option value="">
+                {sources.length
+                  ? 'Select a saved purchase order'
+                  : 'No saved purchase orders available'}
+              </option>
               {sources.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -3274,23 +3232,21 @@ function ProcurementSteps({
   onSelect,
   onEdit,
   onAdd,
-  onTemplates,
 }: {
   selectedTab: string;
   scope: string;
   onSelect: (tab: string) => void;
   onEdit: (row: RecordItem, tab: string) => void;
   onAdd: (tab: string) => void;
-  onTemplates: () => void;
 }) {
   const {
     data: { records },
+    reload,
   } = useConfiguration();
   const step =
-    procurementSteps.find((step) => step.groups.some((group) => group.tab === selectedTab)) ||
+    procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
     procurementSteps[0];
-  const group = step.groups.find((group) => group.tab === selectedTab) || step.groups[0];
-  const [expanded, setExpanded] = useState<string[]>([step.id]);
+  const group = step.groups.find((candidate) => candidate.tab === selectedTab) || step.groups[0];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All statuses');
   const rows = (records[group.tab] || []).filter(
@@ -3299,94 +3255,72 @@ function ProcurementSteps({
       (status === 'All statuses' || row.status === status) &&
       `${row.name} ${row.code || ''} ${row.value}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const countFor = (tab: string) =>
+    (records[tab] || []).filter(
+      (row) => scope === 'All schools' || row.scope === scope || row.scope === 'All schools',
+    ).length;
+  const selectGroup = (tab: string) => {
+    onSelect(tab);
+    setQuery('');
+    setStatus('All statuses');
+  };
   return (
-    <div className="sa-org-grid sa-procurement-steps">
-      <Surface title="Purchase steps" note="Choose a step, then the rules under it.">
-        <nav className="sa-tree sa-step-list" aria-label="Purchase steps">
-          {procurementSteps.map((item, index) => {
-            const StepIcon = {
-              request: LuFileText,
-              approval: LuShield,
-              sourcing: LuSearch,
-              contracts: LuGitBranch,
-              orders: LuTruck,
-            }[item.id];
-            return (
-              <Fragment key={item.id}>
-                <button
-                  aria-label={`${index + 1}. ${item.name}`}
-                  aria-current={step.id === item.id ? 'step' : undefined}
-                  aria-expanded={expanded.includes(item.id)}
-                  onClick={() => {
-                    setExpanded((current) =>
-                      current.includes(item.id)
-                        ? current.filter((id) => id !== item.id)
-                        : [...current, item.id],
-                    );
-                    if (!expanded.includes(item.id)) {
-                      onSelect(item.groups[0].tab);
-                      setQuery('');
-                      setStatus('All statuses');
-                    }
-                  }}
-                >
-                  <i className="sa-step-icon" aria-hidden="true">
-                    <StepIcon />
-                  </i>
-                  <div className="sa-step-title">
-                    <small>Step {String(index + 1).padStart(2, '0')}</small>
-                    <strong>{item.name}</strong>
-                  </div>
-                  {expanded.includes(item.id) ? (
-                    <LuChevronDown aria-hidden="true" />
-                  ) : (
-                    <LuChevronRight aria-hidden="true" />
-                  )}
-                </button>
-                {expanded.includes(item.id) && (
-                  <div className="sa-step-children">
-                    {item.groups.map((child) => (
-                      <button
-                        key={child.tab}
-                        aria-label={child.name}
-                        aria-pressed={group.tab === child.tab}
-                        onClick={() => {
-                          onSelect(child.tab);
-                          setQuery('');
-                          setStatus('All statuses');
-                        }}
-                      >
-                        <strong>{child.name}</strong>
-                        <small>
-                          {
-                            (records[child.tab] || []).filter(
-                              (row) =>
-                                scope === 'All schools' ||
-                                row.scope === scope ||
-                                row.scope === 'All schools',
-                            ).length
-                          }
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Fragment>
-            );
-          })}
-        </nav>
-      </Surface>
-      <div className="sa-rail">
-        <Surface
-          title={group.name}
-          note={`${step.name}: ${step.description}`}
-          action={
-            <button className="primary-button" onClick={() => onAdd(group.tab)}>
-              <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
+    <div className="sa-workspace sa-procurement-steps">
+      <div className="sa-purchase-page-heading">
+        <h1>Purchase rules</h1>
+        <div className="sa-purchase-heading-actions">
+          {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
+            <button
+              type="button"
+              className="sa-button"
+              disabled
+              title="Document templates are not available yet."
+            >
+              Document templates <LuArrowUpRight aria-hidden="true" />
             </button>
-          }
-        >
-          <div className="sa-toolbar">
+          )}
+          <button className="primary-button" onClick={() => onAdd(group.tab)}>
+            <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
+          </button>
+        </div>
+      </div>
+      <nav className="sa-purchase-stepper" aria-label="Purchase steps">
+        {procurementSteps.map((item, index) => (
+          <Fragment key={item.id}>
+            <button
+              type="button"
+              className="sa-purchase-step"
+              aria-label={`Step ${index + 1}: ${item.name}`}
+              aria-current={step.id === item.id ? 'step' : undefined}
+              onClick={() => selectGroup(item.groups[0].tab)}
+            >
+              <span className="sa-purchase-step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>{item.name}</span>
+            </button>
+            {index < procurementSteps.length - 1 && (
+              <span className="sa-purchase-step-connector" aria-hidden="true" />
+            )}
+          </Fragment>
+        ))}
+      </nav>
+      <nav className="sa-purchase-step-tabs" aria-label={`${step.name} rules`}>
+        {step.groups.map((child) => (
+          <button
+            type="button"
+            key={child.tab}
+            aria-pressed={group.tab === child.tab}
+            onClick={() => selectGroup(child.tab)}
+          >
+            <span>{child.name}</span>
+            <small>{countFor(child.tab)}</small>
+          </button>
+        ))}
+      </nav>
+      <div className="sa-purchase-layout">
+        <Surface>
+          <div className="sa-toolbar sa-purchase-rule-toolbar">
             <div className="min-w-0">
               <SearchInput
                 value={query}
@@ -3404,6 +3338,15 @@ function ProcurementSteps({
               <option>Active</option>
               <option>Inactive</option>
             </SearchableSelect>
+            <button
+              type="button"
+              className="sa-button sa-purchase-refresh"
+              aria-label="Refresh purchase rules"
+              title="Refresh purchase rules"
+              onClick={reload}
+            >
+              <LuRefreshCw aria-hidden="true" />
+            </button>
             <small>{rows.length} rules</small>
           </div>
           <RecordTable
@@ -3413,25 +3356,20 @@ function ProcurementSteps({
             nameHeading="Rule"
             scopeHeading="Scope"
             valueHeading={group.tab === 'Approval levels' ? 'Description' : undefined}
+            emptyMessage={
+              query || status !== 'All statuses'
+                ? 'No rules match these filters.'
+                : `No ${group.name.toLocaleLowerCase()} configured yet.`
+            }
             editLabel="Edit rule"
-            emptyMessage="No rules are configured here. Add a rule to send it for approval."
           />
         </Surface>
         <RouteSimulator key={scope} scope={scope} />
-        {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
-          <Surface
-            title="Document templates"
-            note="Purchase-order, receipt and contract templates are managed together in System settings."
-          >
-            <button className="sa-button" onClick={onTemplates}>
-              Manage document templates <LuArrowRight />
-            </button>
-          </Surface>
-        )}
       </div>
     </div>
   );
 }
+
 function EmergencyDeadlineControl() {
   const [id, setId] = useState('');
   const [days, setDays] = useState('');
@@ -3622,10 +3560,9 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
   return (
-    <div className="sa-rail">
+    <div className="sa-rail sa-purchase-test">
       <Surface
         title="Test a purchase"
-        note="Test active sourcing rules, funding and approval routing. Pending proposals are not included. This does not create or change a purchase request."
       >
         <form
           onSubmit={async (event) => {
@@ -3748,29 +3685,28 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           </button>
         </form>
       </Surface>
-      <Surface title="Simulation result" note="How the route was chosen">
-        <div aria-live="polite">
-          {result ? (
-            <>
-              <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
-              <p className="my-4">{result.reason}</p>
-              <div className="sa-trace">
-                {result.steps.map((step, index) => (
-                  <div key={index}>
-                    <span>{index + 1}</span>
-                    <b>{step}</b>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="sa-empty">
-              <LuGitBranch size={30} />
-              <p>Enter a scenario and run the simulation.</p>
+      {result && (
+        <Dialog
+          open
+          title="Simulation result"
+          description="How the route was chosen"
+          onClose={() => setResult(null)}
+          size="md"
+        >
+          <div aria-live="polite">
+            <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
+            <p className="my-4">{result.reason}</p>
+            <div className="sa-trace">
+              {result.steps.map((step, index) => (
+                <div key={index}>
+                  <span>{index + 1}</span>
+                  <b>{step}</b>
+                </div>
+              ))}
             </div>
-          )}
-        </div>
-      </Surface>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

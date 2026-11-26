@@ -16,7 +16,7 @@ import { CurrentSessionContext, type CurrentSessionUser } from '../../access/Cur
 import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
-import { LuCircleCheck, LuDownload, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
+import { LuCircleCheck, LuDownload, LuFilePlus2, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from '../../components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
 import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
@@ -157,10 +157,6 @@ export function AdminApp({
     loading,
     error,
     days,
-    setDays,
-    setWorkspaceId,
-    setRange,
-    setActivityFilters,
     assignRole,
     reload,
   } = useDashboard(access.id === 'system-admin');
@@ -259,8 +255,12 @@ export function AdminApp({
           openSidebar: () => setSidebar(true),
           previewAction: null,
           action: access.id === 'supplier' ? (
-            <button type="button" className="primary-button" onClick={() => navigate('Opportunities / RFQs')}>
-              +New Quotation
+            <button type="button" className="icon-button header-create-request" aria-label="New quotation" title="New quotation" onClick={() => {
+              sessionStorage.setItem('supplier-new-quotation', 'true');
+              window.dispatchEvent(new Event('supplier:new-quotation'));
+              navigate('Opportunities / RFQs');
+            }}>
+              <LuFilePlus2 size={22} aria-hidden="true" />
             </button>
           ) : null,
         }}
@@ -337,6 +337,7 @@ export function AdminApp({
             // The Internal Auditor workspace draws its own headers.
             access.id !== 'internal-auditor' &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'system-admin' && page === 'Reports') &&
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
@@ -391,7 +392,7 @@ export function AdminApp({
               <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
                 <div>
                   <h1>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
-                  <p>
+                  {!(access.id === 'system-admin' && page === 'Reports') && <p>
                     {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
                       ? 'Registered suppliers and compliance status.'
                       : page === 'Procurement configuration'
@@ -405,7 +406,7 @@ export function AdminApp({
                         : page === 'Reports' && access.id === 'board-member'
                           ? 'Monitor procurement activity, high-value awards and decisions.'
                         : 'Manage your school administration workspace.'}
-                  </p>
+                  </p>}
                 </div>
                 {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
                   <span>{formatDateTime(new Date())} EAT</span>
@@ -551,7 +552,10 @@ export function AdminApp({
           ) : access.id === 'supplier' && page === 'Supplier Requisition Details' ? (
             <SupplierOpportunitiesPage navigate={navigate} initialScreen="details" />
           ) : access.id === 'supplier' && page === 'Opportunities / RFQs' ? (
-            <SupplierOpportunitiesPage navigate={navigate} />
+            <SupplierOpportunitiesPage
+              navigate={navigate}
+              initialScreen={sessionStorage.getItem('supplier-new-quotation') === 'true' ? 'new-quote' : 'list'}
+            />
           ) : access.id === 'supplier' && page === 'Company Profile' ? (
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (
@@ -688,7 +692,7 @@ export function AdminApp({
           ) : page === 'Reports' ? (
             <ReportsPage key={access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
-            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
+            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} variant={access.id === 'general-user' ? 'requester' : 'standard'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage
@@ -712,11 +716,7 @@ export function AdminApp({
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}
                 data={data}
                 days={days}
-                onPeriodChange={setDays}
-                onRangeChange={setRange}
-                onActivityFiltersChange={setActivityFilters}
                 navigate={navigate}
-                onWorkspaceChange={setWorkspaceId}
               />
             ) : null
           ) : page === 'Coming soon' ? (

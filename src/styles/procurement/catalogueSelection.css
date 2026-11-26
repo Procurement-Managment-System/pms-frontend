@@ -56,6 +56,20 @@
 .catalogue-selection-page .catalogue-browser-request:hover:not(:disabled) {
   background: var(--accent-soft-hover);
 }
+.catalogue-selection-page--requester .catalogue-browser {
+  gap: var(--dashboard-section-gap);
+  align-items: start;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.catalogue-selection-page--requester .catalogue-browser-sidebar,
+.catalogue-selection-page--requester .catalogue-browser-main {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
 @media (max-width: 1250px) {
   .catalogue-selection-page .catalogue-browser-items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -73,6 +87,9 @@
   .catalogue-selection-page .catalogue-browser-sidebar {
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+  .catalogue-selection-page--requester .catalogue-browser-sidebar {
+    border: 1px solid var(--line);
   }
 }
 .catalogue-create-request,

@@ -17,6 +17,8 @@ import {
   CREATE_REQUISITION,
   destinationFor,
   isCurrentItem,
+  PROCUREMENT_CONFIGURATION_PAGE,
+  procurementConfigurationTab,
   referenceSidebarMenu,
 } from './navGroups.ts';
 import type { SidebarProps } from './types.ts';
@@ -62,8 +64,31 @@ export function WorkspaceSidebar({
     showCreateRequisition,
     showUserDirectory,
   });
+  const [procurementTab, setProcurementTab] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
+      return procurementConfigurationTab(saved.tab || '') || 'Purchase rules';
+    } catch {
+      return 'Purchase rules';
+    }
+  });
+  useEffect(() => {
+    const syncProcurementTab = (event: Event) => {
+      const detail = (event as CustomEvent<{ area?: string; tab?: string }>).detail;
+      if (detail?.area === 'policies') {
+        setProcurementTab(procurementConfigurationTab(detail.tab || '') || 'Purchase rules');
+      }
+    };
+    window.addEventListener('greenhill:admin-area', syncProcurementTab);
+    return () => window.removeEventListener('greenhill:admin-area', syncProcurementTab);
+  }, []);
   const activeGroup =
-    groups.find((group) => group.items.some(({ label }) => isCurrentItem(page, label)))?.title ||
+    groups.find((group) =>
+      group.items.some(({ label }) => isCurrentItem(page, label, procurementTab)),
+    )?.title ||
+    (role === 'system-admin' && page === PROCUREMENT_CONFIGURATION_PAGE
+      ? groups.find((group) => group.title === 'Procurement')?.title
+      : undefined) ||
     groups[0]?.title ||
     null;
   const [section, setSection] = useState<{ page: string; title: string | null }>({
@@ -135,21 +160,35 @@ export function WorkspaceSidebar({
                 />
               )}
               <div id={controls} className="reference-nav-items" hidden={!open}>
-                {group.items.map(({ label, displayLabel, icon }) => (
-                  <NavItem
-                    key={label}
-                    label={displayLabel || label}
-                    icon={icon}
-                    count={badges[label]}
-                    current={isCurrentItem(page, label)}
-                    onClick={() => {
-                      if (label === CREATE_REQUISITION) {
-                        onCreateRequisition();
-                        setSidebar(false);
-                      } else go(label);
-                    }}
-                  />
-                ))}
+                {group.items.map(({ label, displayLabel, icon }) => {
+                  const tab = group.title === 'Procurement' ? procurementConfigurationTab(label) : undefined;
+                  return (
+                    <NavItem
+                      key={label}
+                      label={displayLabel || label}
+                      icon={icon}
+                      count={badges[label]}
+                      current={isCurrentItem(page, label, procurementTab)}
+                      onClick={() => {
+                        if (label === CREATE_REQUISITION) {
+                          onCreateRequisition();
+                          setSidebar(false);
+                        } else if (role === 'system-admin' && tab) {
+                          setProcurementTab(tab);
+                          const detail = { area: 'policies', tab };
+                          try {
+                            sessionStorage.setItem('greenhill-admin-area', JSON.stringify(detail));
+                          } catch {
+                            /* Navigation still selects the existing module tab. */
+                          }
+                          window.dispatchEvent(new CustomEvent('greenhill:admin-area', { detail }));
+                          navigate(PROCUREMENT_CONFIGURATION_PAGE);
+                          setSidebar(false);
+                        } else go(label);
+                      }}
+                    />
+                  );
+                })}
               </div>
             </section>
           );

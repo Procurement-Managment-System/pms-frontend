@@ -1,7 +1,7 @@
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { readSupplierRfqSelection, rememberSupplierRfq } from '../services/supplierRfqSelection.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { LuArrowLeft, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
 import './supplierOpportunities.css';
 import './supplierRequisitions.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
@@ -20,7 +20,7 @@ function mapRFQ(rfq: SupplierRFQ): Opportunity {
   return { ...rfq, category: rfq.kind, description: [...new Set(details)].join(' · ') || 'No description was provided by the RFQ.', campus, closes: formatDateTime(rfq.closing_at, { missing: 'Not provided' }), quoted: Boolean(rfq.quote_status) };
 }
 
-export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: { navigate: (page: string) => void; initialScreen?: 'list' | 'details' }) {
+export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: { navigate: (page: string) => void; initialScreen?: 'list' | 'details' | 'new-quote' }) {
   const owner = useCurrentSessionUser()?.id;
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   const [campus, setCampus] = useState('All campuses');
   const [status, setStatus] = useState('All status');
   const [sort, setSort] = useState('Closing latest');
-  const [screen, setScreen] = useState<'list' | 'details' | 'quote'>(initialScreen);
+  const [screen, setScreen] = useState<'list' | 'details' | 'quote'>(initialScreen === 'new-quote' ? 'quote' : initialScreen);
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [quoteLines, setQuoteLines] = useState<QuoteLine[]>([]);
@@ -64,6 +64,10 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     }).then((records) => {
       if (controller.signal.aborted) return;
       const mapped = records.map(mapRFQ); setOpportunities(mapped); setError('');
+      if (initialScreen === 'new-quote') {
+        const available = mapped.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > Date.now());
+        if (available.length === 1) openQuote(available[0]);
+      }
       const requestedId = readSupplierRfqSelection(owner);
       if (initialScreen === 'details' && requestedId) {
         setDetailLoading(true);
@@ -75,6 +79,19 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [initialScreen, owner]);
+
+  useEffect(() => {
+    if (initialScreen === 'new-quote') sessionStorage.removeItem('supplier-new-quotation');
+    const startNewQuotation = () => {
+      if (initialScreen === 'details') return;
+      sessionStorage.removeItem('supplier-new-quotation');
+      setSelected(null);
+      setQuoteNotice('');
+      setScreen('quote');
+    };
+    window.addEventListener('supplier:new-quotation', startNewQuotation);
+    return () => window.removeEventListener('supplier:new-quotation', startNewQuotation);
+  }, [initialScreen]);
 
   function reset() { setSearch(''); setCategory('All categories'); setCampus('All campuses'); setStatus('All status'); setSort('Closing latest'); }
   async function openDetails(item: Opportunity) {
@@ -158,6 +175,15 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   </section>;
 
   if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
+
+  if (screen === 'quote' && !selected) {
+    const available = opportunities.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > Date.now());
+    return <section className="supplier-opportunities supplier-new-quote-page" aria-label="Start a quotation">
+      <button type="button" className="op-back-link" onClick={() => setScreen('list')}><LuArrowLeft /> Back to opportunities</button>
+      <header><h1>Submit Quotation</h1><p>Select an open RFQ to prepare your quotation.</p></header>
+      {loading ? <p role="status">Loading open RFQs…</p> : error ? <p role="alert">{error}</p> : available.length ? <div className="supplier-new-quote-list">{available.map((item) => <button type="button" key={item.invitation_id} onClick={() => openQuote(item)}><span><strong>{item.reference}</strong><b>{item.title}</b><small>Closes {item.closes}</small></span><LuArrowUpRight aria-hidden="true" /></button>)}</div> : <p role="status">There are no open RFQs available for quotation.</p>}
+    </section>;
+  }
 
   if (selected && screen === 'details') return <section className="supplier-opportunities supplier-opportunity-detail supplier-requisition-detail" aria-label="RFQ details">
     <button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> {tab === 'RFQs' ? 'RFQs' : 'Opportunities'}</button>

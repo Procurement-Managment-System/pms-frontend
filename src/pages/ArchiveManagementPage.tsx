@@ -111,8 +111,8 @@ export function ArchiveManagementPage() {
   return <DashboardPageLayout
     eyebrow="Administration · Records management"
     title="Archive & retention"
-    description="Archive closed requests or restore them."
-    controls={<button className={button} type="button" onClick={() => void load()} disabled={loading}><LuRefreshCw size={16}/>Refresh</button>}
+    description="Review retention eligibility, inspect archived requisitions, and manage archive and restore actions."
+    controls={<button className="refresh-action-button" type="button" onClick={() => void load()} disabled={loading}><LuRefreshCw size={16} aria-hidden="true"/>Refresh</button>}
   >
     <section className="grid gap-4 md:grid-cols-3">
       <article className="rounded-xl border border-line bg-panel p-4"><p className="m-0 text-sm text-muted">{view === 'eligible' ? 'Eligible records' : 'Archived records'}</p><strong className="mt-1 block text-2xl">{loading ? '…' : view === 'eligible' ? eligibleCount : archivedCount}</strong></article>

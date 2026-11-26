@@ -373,6 +373,60 @@
   line-height: 1.5 !important;
 }
 
+/* Keep dropdown surfaces consistent across every role and page. */
+#root :is(.app.app-shell.light, .department-head-screen.theme-light) select:not([multiple]) {
+  background-color: var(--gh-light-control) !important;
+}
+#root :is(.app.app-shell:not(.light), .department-head-screen.theme-dark) select:not([multiple]) {
+  background-color: var(--gh-dark-control) !important;
+}
+
+/* System Admin uses white selectable controls and a quiet grey for fixed values. */
+#root .app.app-shell.light[data-role='system-admin'] select:not([multiple]) {
+  background-color: var(--panel) !important;
+}
+#root .app.app-shell.light[data-role='system-admin'] :is(button:disabled, button[aria-disabled='true']) {
+  border-color: var(--line) !important;
+  background-color: var(--form-inactive-background-light) !important;
+  color: var(--muted) !important;
+}
+#root .app.app-shell.light[data-role='system-admin'] :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea
+):is([readonly], :disabled) {
+  background-color: var(--form-inactive-background-light) !important;
+}
+#root .app.app-shell:not(.light)[data-role='system-admin'] select:not([multiple]) {
+  background-color: var(--panel) !important;
+}
+#root .app.app-shell:not(.light)[data-role='system-admin'] :is(button:disabled, button[aria-disabled='true']) {
+  border-color: var(--line) !important;
+  background-color: var(--form-inactive-background-dark) !important;
+  color: var(--muted) !important;
+}
+#root .app.app-shell:not(.light)[data-role='system-admin'] :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea
+):is([readonly], :disabled) {
+  background-color: var(--form-inactive-background-dark) !important;
+}
+#root .app.app-shell[data-role='system-admin'] th {
+  background-color: var(--table) !important;
+}
+#root .app.app-shell[data-role='system-admin'] table thead th {
+  padding-inline: 12px !important;
+  text-align: center !important;
+}
+#root .app[data-role='system-admin'] .sa-readonly-value {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--form-inactive-background-light);
+  padding-inline: 0.75rem;
+}
+#root .app.app-shell:not(.light)[data-role='system-admin'] .sa-readonly-value {
+  background: var(--form-inactive-background-dark);
+}
+
 /* One light palette for the shared non-approver shell. Colour rules are
    shared by capability; layouts, content and dark palettes stay intact. */
 #root .app.app-shell.non-approver-shell.light {
