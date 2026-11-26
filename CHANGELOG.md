@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### Supplier document preview
+
+- Widened the RFQ/RFP preview, improved document table contrast and made it clear that prepared documents remain saved when the preview is closed.
+
 ### System Administrator table headings
 
 - Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
