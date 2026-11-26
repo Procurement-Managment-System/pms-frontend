@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-26
 
+### Finance budget availability
+
+- Load Finance's review queue and selected request budget details independently of reference data, and validate the selected request through the Finance budget check before approval.
+- Show available financial years, budget periods and departments as reference data, and explain which request details determine validation.
+
 ### Organisation assignment button
 
 - Replaced the custom Save assignment button styling with the shared design-system primary button so its disabled, focus and enabled states match other actions.
