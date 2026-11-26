@@ -29,6 +29,7 @@ interface Row {
   skip_reason: string;
 }
 const endpoint = '/api/configuration/organisation-import/';
+const submissionBatchSize = 5;
 const field =
   'mt-1.5 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content disabled:opacity-50';
 
@@ -120,13 +121,14 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
     let sent = 0;
     let completed = 0;
     try {
-      for (const row of queue) {
+      while (completed < queue.length) {
+        const batch = queue.slice(completed, completed + submissionBatchSize);
         const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
           method: 'POST',
-          body: JSON.stringify({ kind, school: Number(schoolId), rows: [row] }),
+          body: JSON.stringify({ kind, school: Number(schoolId), rows: batch }),
         });
         sent += result.sent;
-        completed += 1;
+        completed += batch.length;
         skipped.push(...result.skipped_rows);
         setRows([...skipped, ...queue.slice(completed)]);
         setNotice(`Processed ${completed} of ${queue.length} rows; ${sent} sent for approval.`);
@@ -135,7 +137,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
       setNotice(`${sent} sent for approval. ${skipped.length} rows skipped; review the results below.`);
     } catch (reason) {
       const detail = reason instanceof Error ? reason.message : 'Could not send this row.';
-      setError(`${detail} ${sent} rows were confirmed sent. The current row may have been sent; retrying checks for existing proposals.`);
+      setError(`${detail} ${sent} rows were confirmed sent. The current batch may have been sent; retrying checks for existing proposals.`);
     } finally {
       if (sent) onSubmitted();
       pending.current = false;

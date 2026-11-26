@@ -64,6 +64,7 @@ export interface RequisitionTracking {
   submitted_at: string | null;
   updated_at: string;
   needs_changes: boolean;
+  returned_level?: number | null;
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
   pending_approvers?: { id: number; name: string }[];
