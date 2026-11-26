@@ -12,6 +12,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Connected the Document templates shortcut in purchase rules to the existing System services screen.
 - Validation: production build passed and Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. The project-wide UI metrics check still reports existing baseline regressions outside this change.
 
+### Supplier document preview
+
+- Widened the RFQ/RFP preview, improved document table contrast and made it clear that prepared documents remain saved when the preview is closed.
+
 ### System Administrator table headings
 
 - Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
