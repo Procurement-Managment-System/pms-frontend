@@ -2,6 +2,15 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-26
+
+### Supplier dashboard visual refinement
+
+- Reworked the supplier dashboard presentation to match the supplied compact workspace reference: live summary cards, quotation trend, purchase-order status, current opportunities, recent quote/award updates and quick actions.
+- Kept the existing supplier dashboard API, live calculations, loading/error/retry behavior and filter state. Moved secondary supplier account, document and analytics panels into an expandable section. Quick actions use the existing supplier routes.
+- Kept the payment amount out of the summary because the dashboard data source does not provide payment totals; used the existing awards metric in that card instead.
+- Verification: frontend type-check and production build passed; no backend changes.
+
 ## 2026-11-24
 
 ### Grouped sourcing workspace

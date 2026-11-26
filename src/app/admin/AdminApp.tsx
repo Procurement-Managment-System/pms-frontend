@@ -16,7 +16,7 @@ import { CurrentSessionContext, type CurrentSessionUser } from '../../access/Cur
 import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
-import { LuCircleCheck, LuDownload, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
+import { LuCircleCheck, LuDownload, LuFilePlus2, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from '../../components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
 import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
@@ -256,8 +256,8 @@ export function AdminApp({
           openSidebar: () => setSidebar(true),
           previewAction: null,
           action: access.id === 'supplier' ? (
-            <button type="button" className="primary-button" onClick={() => navigate('Opportunities / RFQs')}>
-              +New Quotation
+            <button type="button" className="icon-button header-create-request" aria-label="New quotation" title="New quotation" onClick={() => navigate('Opportunities / RFQs')}>
+              <LuFilePlus2 size={22} aria-hidden="true" />
             </button>
           ) : null,
         }}
