@@ -478,6 +478,7 @@ export default function RequestDetailsPage({
           <h2>Item budget details</h2>
           {items.map((item) => <article key={item.id} className="finance-review-comment">
             <strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>
+            {item.budget_details?.issue && <p role="status" className="finance-review-alert is-error">{item.budget_details.issue}</p>}
             {item.budget_details ? <dl className="finance-review-budget">
               <div><dt>Cost centre</dt><dd>{item.budget_details.cost_centre}</dd></div>
               <div><dt>Budget period</dt><dd>{formatDate(item.budget_details.start_date)} – {formatDate(item.budget_details.end_date)}</dd></div>
@@ -486,7 +487,7 @@ export default function RequestDetailsPage({
               <div><dt>Reserved</dt><dd>{displayAmount(item.budget_details.reserved)}</dd></div>
               <div><dt>Available now</dt><dd>{displayAmount(item.budget_details.available)}</dd></div>
               <div><dt>Projected remaining after this request</dt><dd>{displayAmount(item.budget_details.projected_remaining)}</dd></div>
-            </dl> : <p>No matching approved item budget for this school, department, unit and period.</p>}
+            </dl> : <p role="status" className="finance-review-alert is-error">No matching approved item budget for this school, department, unit and period.</p>}
           </article>)}
         </section>
 

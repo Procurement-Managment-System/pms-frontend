@@ -201,6 +201,18 @@ describe('Requester requisition details', () => {
     expect(screen.getByRole('heading', { name: 'Item budget details' })).toBeVisible();
   });
 
+  it('shows item budget errors beside only the affected items', async () => {
+    requisitionsApi.getReview.mockResolvedValue({ ...record, can_review: true, items: [
+      { id: 1, custom_name: 'Backup drives', quantity: 2, budget_details: { cost_centre: 'ICT', start_date: '2026-01-01', end_date: '2026-12-31', allocated: 100, spent: 0, reserved: 0, available: 100, projected_remaining: 50, issue: 'This item exceeds its available budget or quantity.' } },
+      { id: 2, custom_name: 'Tape drives', quantity: 1, budget_details: { cost_centre: 'ICT', start_date: '2026-01-01', end_date: '2026-12-31', allocated: 100, spent: 0, reserved: 0, available: 100, projected_remaining: 0, issue: '' } },
+    ] });
+    render(<RequestDetailsPage requestId="42" approvalReviewDesign reviewMode canReview isDepartmentHead onBack={vi.fn()} onEditReturned={vi.fn()} />);
+    const warning = await screen.findByText('This item exceeds its available budget or quantity.');
+    expect(warning).toHaveClass('is-error');
+    expect(warning.closest('article')).toHaveTextContent('Backup drives');
+    expect(screen.getAllByText('This item exceeds its available budget or quantity.')).toHaveLength(1);
+  });
+
   it('places the permitted draft edit action in the page heading without a duplicate action', async () => {
     const edit = vi.fn();
     requisitionsApi.get.mockResolvedValue({

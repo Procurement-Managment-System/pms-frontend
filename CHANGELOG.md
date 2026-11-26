@@ -18,7 +18,17 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added an accessible expand/collapse control beside each school in the organisation tree. Its solid triangle points right when collapsed and down when expanded; selecting a school remains a separate action.
 
+### Supplier document preparation
+
+- Added RFQ/RFP selection and a styled supplier document preview using the approved request details.
+
 ## 2026-11-26
+
+### Finance budget availability
+
+- Use a smaller Finance review queue response to reduce the data loaded before a request can be selected.
+- Load Finance's review queue and selected request budget details independently of reference data, and validate the selected request through the Finance budget check before approval.
+- Show available financial years, budget periods and departments as reference data, and explain which request details determine validation.
 
 ### Organisation assignment button
 
