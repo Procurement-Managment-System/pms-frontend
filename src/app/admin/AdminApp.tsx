@@ -697,7 +697,7 @@ export function AdminApp({
           ) : page === 'Reports' ? (
             <ReportsPage key={access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
-            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} variant={access.id === 'requester' ? 'requester' : 'standard'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
+            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} variant={access.id === 'general-user' ? 'requester' : 'standard'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage

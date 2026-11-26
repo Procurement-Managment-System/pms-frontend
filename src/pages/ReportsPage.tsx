@@ -91,6 +91,8 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reportGenerated, setReportGenerated] = useState('');
+  const [showBudgetAdvanced, setShowBudgetAdvanced] = useState(false);
 
   const reportResults = report ? orderedReportResults(report) : [];
   const selected = types.find((item) => item.report_type === selectedType);
@@ -178,6 +180,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   async function generate(filtersOverride?: Record<string, string>) {
     setBusy(true);
     setError('');
+    setReportGenerated('');
     try {
       const filters: Record<string, string> = filtersOverride ?? { report_type: selectedType };
       if (!filtersOverride) {
@@ -192,6 +195,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
       }
       const created = await reportsApi.generate(filters);
       setReport(created);
+      setReportGenerated('Report generated successfully.');
       setModal('details');
       await refresh();
     } catch (reason) {
@@ -310,7 +314,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
                 <td>{reportDateRange(item.filters)}</td>
                 <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System'}</small></td>
                 <td><span className="budget-report-ready">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
-                <td><div className="budget-report-row-actions"><button type="button" className="report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Download report" title="Download report" disabled={busy} onClick={() => void download(item.id)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void rerunReport(item)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
+                <td><div className="budget-report-row-actions"><button type="button" className="report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Download report" title="Download report" disabled={busy} onClick={() => void download(item)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void rerunReport(item)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
               </tr>)}
               {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports have been generated yet.'}</td></tr>}
               </tbody>
@@ -326,7 +330,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           <section className="report-modal" role="dialog" aria-modal="true" aria-label={modal === 'details' ? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}>
             <div className="flex items-start justify-between gap-4 border-b border-line pb-4"><div><h2 className="text-lg">{modal === 'details' ? report?.title ?? 'Report details' : modal === 'activity' ? 'Recent system activity' : 'Saved configurations'}</h2><p className="mt-1">{modal === 'details' && report ? `${report.record_count.toLocaleString()} records · ${reportDateRange(report.filters)}` : 'Saved configurations are not available yet.'}</p></div><button type="button" className="report-icon-button" aria-label="Close dialog" onClick={() => setModal(null)}><LuX size={18} /></button></div>
             {modal === 'details' && report && <>
-              <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report.id, format)}>Download {format === 'csv' ? 'CSV' : 'PDF'}</button></div>
+              <div className="my-4 flex flex-wrap gap-2"><button className="primary-button" type="button" onClick={() => void download(report, format)}>Download {format === 'csv' ? 'CSV' : 'PDF'}</button></div>
               {report.is_truncated && <p className="mb-3 text-amber-300">This snapshot is limited to 10,000 rows. Narrow the date range for a more complete report.</p>}
               <div className="max-h-[60vh] overflow-auto rounded-lg border border-line"><table className="report-table"><thead><tr>{report.columns.map((column) => <th key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{reportResults.map((row, index) => <tr key={String(row.id ?? index)}>{report.columns.map((column) => <td key={column}>{display(row[column])}</td>)}</tr>)}{!reportResults.length && <tr><td colSpan={report.columns.length || 1}>No records matched the selected filters.</td></tr>}</tbody></table></div>
             </>}
@@ -439,7 +443,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
               <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.generated_at))}<small>{item.generated_by_username ?? 'System admin'}</small></td>
               <td><span className="font-semibold text-emerald-400">{item.status}</span><small>{item.is_truncated ? 'Partial · row limit reached' : 'Ready to download'}</small></td>
 
-              <td><div className="flex flex-wrap items-center gap-1"><button type="button" className="report-link report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Download report" title="Download report" onClick={() => void download(item.id)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void generate(item.filters)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
+              <td><div className="flex flex-wrap items-center gap-1"><button type="button" className="report-link report-row-action" aria-label="View report" title="View report" disabled={busy} onClick={() => void viewReport(item)}><LuEye size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Download report" title="Download report" onClick={() => void download(item)}><LuDownload size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Edit report filters" title="Edit filters" onClick={() => editHistory(item)}><LuPencil size={15} aria-hidden="true" /></button><button type="button" className="report-link report-row-action" aria-label="Rerun report" title="Rerun report" disabled={busy} onClick={() => void generate(item.filters)}><LuRefreshCw size={15} aria-hidden="true" /></button></div></td>
             </tr>)}
             {!history.length && <tr><td colSpan={5} className="py-8 text-center text-muted">{loading ? 'Loading report history…' : 'No reports match these filters.'}</td></tr>}
             </tbody>

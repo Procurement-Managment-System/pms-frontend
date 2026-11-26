@@ -29,7 +29,6 @@ import {
   LuServer,
   LuShield,
   LuSlidersHorizontal,
-  LuTruck,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -384,7 +383,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate, setFinancialYear, reload } = useConfiguration();
+  const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -413,7 +412,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     }
     return section.tabs[0];
   });
-  const [scope, setScope] = useState('All schools');
+  const scope = 'All schools';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [editing, setEditing] = useState<RecordItem | null>(null);
