@@ -47,7 +47,7 @@ export function NonApproverDashboardPage(props: Props) {
     case 'procurement-officer':
       return <ProcurementOfficerDashboard navigate={props.navigate} />;
     case 'supplier':
-      return <SupplierDashboard />;
+      return <SupplierDashboard navigate={props.navigate} />;
     default:
       return <PendingDashboard label={profile.label} />;
   }

@@ -9,6 +9,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - The System Administrator's Procurement accordion now contains Purchase rules, Catalog and categories, Approval matrix, and Supplier performance directly beneath it. Selecting a child opens the existing Procurement configuration page on its matching tab; the sidebar expands to the current module.
 - Increased active-tab contrast and underline weight using the shared accent tokens.
 
+### Supplier dashboard visual refinement
+
+- Reworked the supplier dashboard presentation to match the supplied compact workspace reference: live summary cards, quotation trend, purchase-order status, current opportunities, recent quote/award updates and quick actions.
+- Kept the existing supplier dashboard API, live calculations, loading/error/retry behavior and filter state. Moved secondary supplier account, document and analytics panels into an expandable section. Quick actions use the existing supplier routes.
+- Kept the payment amount out of the summary because the dashboard data source does not provide payment totals; used the existing awards metric in that card instead.
+- Verification: frontend type-check and production build passed; no backend changes.
+
 ### Purchase rules workspace design
 
 - Added a Purchase rules page heading and moved the existing Add rule action beside it. The generic administration breadcrumb and heading are hidden only while viewing Purchase rules and its rule groups.

@@ -59,3 +59,14 @@
 .supplier-opportunity-filters > label:not(.op-map-toggle),.supplier-opportunity-filters .op-reset { min-height:42px !important; height:42px !important; }
 .supplier-opportunity-filters select,.supplier-opportunity-filters input { font-size:10px !important; }
 @media(max-width:600px) { .supplier-opportunity-filters > label:not(.op-map-toggle),.supplier-opportunity-filters .op-reset { min-height:38px !important; height:38px !important; } }
+.supplier-new-quote-page { display: grid; gap: 16px; }
+.supplier-new-quote-page > header h1 { margin: 0; }
+.supplier-new-quote-page > header p { margin: 5px 0 0; color: var(--muted); }
+.supplier-new-quote-list { display: grid; gap: 10px; }
+.supplier-new-quote-list button { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--content); text-align: left; cursor: pointer; }
+.supplier-new-quote-list button:hover { border-color: var(--color-brand-300); background: var(--surface); }
+.supplier-new-quote-list button > span { display: grid; gap: 4px; }
+.supplier-new-quote-list button strong { color: var(--color-brand-700); font-size: 12px; }
+.supplier-new-quote-list button b { font-size: 14px; }
+.supplier-new-quote-list button small { color: var(--muted); font-size: 11px; }
+.supplier-new-quote-list button > svg { flex: 0 0 auto; width: 18px; height: 18px; color: var(--color-success-text); }

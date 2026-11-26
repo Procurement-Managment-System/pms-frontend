@@ -73,7 +73,7 @@ interface SidebarLink {
 }
 
 const SKIP =
-  /^(log ?out|sign out|dark mode|light mode|personal settings|collapse|expand|need help|contact)/i;
+  /^(log ?out|sign out|dark mode|light mode|personal settings|collapse|expand|need help|help\s*&\s*support|contact)/i;
 
 function visibleNames(scope: ReturnType<Page['locator']>) {
   return scope.locator('button:not([aria-expanded]), a').evaluateAll((elements) =>
