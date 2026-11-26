@@ -14,11 +14,27 @@ const file: QuotationFile = { id: 1, reference: 'GH/RFQ/2026/0001', title: 'Clea
 
 describe('Quotation file preparation', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.spyOn(quotationFilesApi, 'items').mockResolvedValue(items);
     vi.spyOn(quotationFilesApi, 'list').mockResolvedValue([]);
     vi.spyOn(quotationFilesApi, 'create').mockResolvedValue(file);
     vi.spyOn(quotationFilesApi, 'download').mockResolvedValue(undefined);
     vi.spyOn(quotationFilesApi, 'remove').mockResolvedValue(undefined);
+  });
+
+  it('keeps a generated document available after closing the preview without downloading', async () => {
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ / RFP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate file' }));
+    const preview = await screen.findByRole('dialog', { name: 'Request for quotation' });
+    expect(preview).toHaveClass('quotation-preview-dialog');
+    expect(within(preview).getByText('Saved under Prepared documents. Download a copy whenever you need it.')).toBeVisible();
+    fireEvent.click(within(preview).getByRole('button', { name: 'Done' }));
+    expect(quotationFilesApi.download).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'PDF', exact: true }));
+    await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(file, 'pdf'));
+    fireEvent.click(screen.getByRole('button', { name: /Cleaning RFQ/ }));
+    expect(await screen.findByRole('dialog', { name: 'Request for quotation' })).toBeVisible();
   });
 
   it('moves individual items, generates exactly the edited group, and downloads a supplier file', async () => {
