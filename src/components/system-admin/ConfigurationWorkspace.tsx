@@ -245,11 +245,13 @@ function Badge({ children }: { children: ReactNode }) {
 function Surface({
   title,
   note,
+  count,
   children,
   action,
 }: {
   title?: string;
   note?: string;
+  count?: ReactNode;
   children: ReactNode;
   action?: ReactNode;
 }) {
@@ -258,7 +260,12 @@ function Surface({
       {(title || note || action) && (
         <div className="sa-section-heading">
           <div>
-            {title && <h2>{title}</h2>}
+            {title && (
+              <div className="sa-surface-title">
+                <h2>{title}</h2>
+                {count}
+              </div>
+            )}
             {note && <p>{note}</p>}
           </div>
           {action}
@@ -484,6 +491,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     setStatus('All statuses');
   }
   const rows = records[tab] || [];
+  const isComplianceControls = area === 'changes' && tab === 'Compliance controls';
+  const hasRecordsHeading =
+    isComplianceControls ||
+    [
+      'Cost centres',
+      'Financial years',
+      'Budget lines',
+      'Notification delivery',
+      'Documents & numbering',
+      'Archive & retention',
+      'Performance',
+    ].includes(tab);
   const filtered = rows.filter(
     (r) =>
       (scope === 'All schools' || r.scope === scope || r.scope === 'All schools') &&
@@ -623,7 +642,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const fundingTables = (
     <>
       <Surface
-        title="Cost centres"
+        title="Records"
+        count={<small>{departmentCentres.length} records</small>}
         note={
           department
             ? `${selected} / ${department.name}`
@@ -663,11 +683,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           )}
           editLabel="Edit cost centre"
           readOnly={false}
+          emptyMessage="No cost centres yet."
         />
       </Surface>
       {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
       <Surface
-        title="Budget lines"
+        title="Records"
+        count={<small>{allocationLines.length} records</small>}
         note={
           centre
             ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
@@ -709,6 +731,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           renderValue={(row) => balance(row.budget)}
           editLabel="Edit budget line"
           readOnly={false}
+          emptyMessage="No budget lines yet."
         />
       </Surface>
     </>
@@ -1044,14 +1067,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         <div className="sa-content-grid">
           <Surface
             title={
-              tab === 'Performance' ? 'Supplier performance rules' : configurationTabLabel(tab)
+              hasRecordsHeading
+                ? 'Records'
+                : tab === 'Performance'
+                  ? 'Supplier performance rules'
+                  : configurationTabLabel(tab)
             }
+            count={hasRecordsHeading ? <small>{filtered.length} records</small> : undefined}
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
                 : 'Define the scope and controls for this configuration.'
             }
             action={
+              !isComplianceControls &&
               !readOnly && (
                 <button className="primary-button" onClick={() => edit()}>
                   <LuPlus />
@@ -1074,7 +1103,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ))}
               </div>
             )}
-            <div className="sa-toolbar">
+            <div className={`sa-toolbar ${hasRecordsHeading ? 'sa-records-toolbar' : ''}`}>
               <div className="min-w-0">
                 <SearchInput
                   value={search}
@@ -1093,9 +1122,31 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <option key={s}>{s}</option>
                 ))}
               </SearchableSelect>
-              <small>{filtered.length} records</small>
+              {isComplianceControls ? (
+                !readOnly && (
+                  <button className="primary-button" onClick={() => edit()}>
+                    <LuPlus />
+                    Add rule
+                  </button>
+                )
+              ) : hasRecordsHeading ? null : (
+                <small>{filtered.length} records</small>
+              )}
             </div>
-            <RecordTable rows={filtered} onEdit={edit} readOnly={readOnly} />
+            <RecordTable
+              rows={filtered}
+              onEdit={edit}
+              readOnly={readOnly}
+              emptyMessage={
+                isComplianceControls
+                  ? 'No compliance controls yet.'
+                  : tab === 'Financial years'
+                    ? 'No financial years yet.'
+                    : hasRecordsHeading
+                      ? `No ${tab.toLowerCase()} records yet.`
+                      : undefined
+              }
+            />
           </Surface>
           <aside className="sa-rail">
             <Surface

@@ -4,6 +4,31 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-26
 
+### Organisation assignment button
+
+- Replaced the custom Save assignment button styling with the shared design-system primary button so its disabled, focus and enabled states match other actions.
+
+### System Administrator table column alignment
+
+- Aligned table headings with the corresponding row values across System Administrator modules, defaulting to left alignment while preserving explicit right and center alignment.
+- Added the column alignment rule to the design-system table guidance.
+
+### System Administrator table filter spacing
+
+- Added separation between table panel headings and their filter controls, with a smaller gap from the filters to the table headers.
+- Applied the spacing through the shared System Admin toolbar style and documented the pattern in the design system.
+
+### Archive table filters
+
+- Removed Apply filters from Eligibility review and Archive register; their existing filters reload records as values change, and Reset remains available.
+- Reorganized the controls into a wide search field, compact filter controls and a trailing Reset action, following the Records table toolbar layout without changing table content.
+
+### Reports format dropdown
+
+- Matched the Format selector to the Date range dropdown by removing its extra wrapper and using the same full-width design-system select styling.
+- Kept the available format options and selection behavior unchanged.
+- Validation: `npm run build` passed; tests not run.
+
 ### Balanced Admin tables, forms and activity panels
 
 - Applied the design-system equal-height grid treatment to side-by-side System Admin tables, detail forms and guidance panels across configuration, organisation, catalogue and designer workspaces. Stacked layouts remain content-sized on narrow screens.
@@ -19,6 +44,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Moved Users & Permissions search and filters into the Staff Access panel so its title, count, controls, table and pagination read as one list.
 - Reused the shared data-table heading styles and kept the existing rows, filtering, pagination, permissions and actions intact.
 - Validation: `npm run build` passed; tests not run.
+
+### Compliance controls table layout
+
+- Matched the Compliance controls table to the Saved drafts list layout, with a count beside its heading, search on the left and status filter beside Add rule on the right.
+- Added a clear empty state and zero-record footer while keeping the existing configuration rows, filtering and add-rule behavior.
+- Renamed the table heading to “Records” and applied that heading and count placement to Notification delivery, Documents & numbering, Archive & retention and Supplier performance.
+- Applied the same heading and count pattern to Cost centres, Financial years and Budget lines; added concise empty states to the financial tables.
+- Validation: `git diff --check` passed. The production build did not complete in the available shell session; tests not run.
 
 ### Downloadable RFQ preparation
 
