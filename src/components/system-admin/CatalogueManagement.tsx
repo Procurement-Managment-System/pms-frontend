@@ -13,14 +13,17 @@ import {
   LuCornerUpLeft,
   LuDownload,
   LuFileText,
+  LuPackage,
+  LuPencil,
   LuRefreshCw,
   LuTrash2,
   LuX,
+  LuWrench,
 } from 'react-icons/lu';
 import './catalogueApprovalStatus.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
-import { SearchInput, Select, Textarea } from '../../design-system/ui/index.ts';
+import { IconButton, PageHeader, SearchInput, Select, Textarea } from '../../design-system/index.ts';
 
 type Row = CataloguePreviewRow;
 type Submission = {
@@ -128,6 +131,10 @@ export function CatalogueManagement({
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string; type: string }[]>([]);
   const [selected, setSelected] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
+  const [itemSearch, setItemSearch] = useState('');
+  const [itemType, setItemType] = useState('all');
+  const [itemSort, setItemSort] = useState('name-asc');
   const [rows, setRows] = useState<Row[]>([]);
   const [previewPage, setPreviewPage] = useState(1);
   const [file, setFile] = useState<File | null>(null);
@@ -332,6 +339,29 @@ export function CatalogueManagement({
       ...items.flatMap(catalogueCategories),
     ]),
   ].sort();
+  const visibleCategoryNames = categoryNames.filter((category) =>
+    category.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase()),
+  );
+  const visibleItems = items
+    .filter((item) => !selected || catalogueCategories(item).includes(selected))
+    .filter((item) => {
+      const normalizedType = item.type.toLocaleLowerCase();
+      return (
+        itemType === 'all' ||
+        (itemType === 'goods' && normalizedType.startsWith('good')) ||
+        (itemType === 'services' && normalizedType.startsWith('serv'))
+      );
+    })
+    .filter((item) =>
+      `${item.name} ${item.code} ${item.description} ${catalogueCategories(item).join(' ')}`
+        .toLocaleLowerCase()
+        .includes(itemSearch.trim().toLocaleLowerCase()),
+    )
+    .sort((a, b) =>
+      itemSort === 'name-desc'
+        ? b.name.localeCompare(a.name)
+        : a.name.localeCompare(b.name),
+    );
   if (review) {
     const visible = submissions.filter(
       (item) =>
@@ -622,30 +652,71 @@ export function CatalogueManagement({
     );
   }
   return (
-    <section
-      className="grid min-w-0 gap-5 rounded-xl border border-line bg-panel p-5"
-      aria-label={review ? 'Catalogue Finance approvals' : 'Catalogue and categories'}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {review ? 'Catalogue approvals' : 'Catalogue & categories'}
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {review
-              ? 'Review catalogue changes.'
-              : 'New items need Finance approval.'}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="refresh-action-button"
-          disabled={loading || busy}
-          onClick={() => setRevision((value) => value + 1)}
-        >
-          Refresh
-        </button>
-      </header>
+    <section className="grid min-w-0 gap-5" aria-label="Catalogue and categories">
+      <PageHeader
+        title="Catalogue & categories"
+        description="New items need Finance approval."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              disabled={busy}
+              onClick={() => void startItem()}
+            >
+              Add item
+            </button>
+            {onAddCategory && (
+              <button
+                type="button"
+                disabled={busy}
+                className="rounded-lg border border-line bg-panel px-4 py-2 text-sm disabled:opacity-50"
+                onClick={onAddCategory}
+              >
+                Add category
+              </button>
+            )}
+            <label className="inline-flex items-center gap-2 whitespace-nowrap text-sm">
+              <input
+                type="checkbox"
+                checked={updateExisting}
+                disabled={busy || rows.length > 0}
+                onChange={(event) => setUpdateExisting(event.target.checked)}
+              />
+              Update matching items
+            </label>
+            <label className="cursor-pointer rounded-lg border border-line bg-panel px-4 py-2 text-sm">
+              Upload catalogue
+              <input
+                className="sr-only"
+                type="file"
+                accept=".csv,.xlsx,.docx,.pdf"
+                disabled={busy}
+                onChange={(event) => {
+                  const upload = event.target.files?.[0];
+                  if (upload) void preview(upload);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            <a
+              className="rounded-lg border border-line bg-panel px-4 py-2 text-sm"
+              download="catalogue-headers.csv"
+              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CCategories%2CSchool%20types%2CDescription%2CSchool%2CDepartment%0A"
+            >
+              Download template
+            </a>
+            <IconButton
+              variant="outline"
+              aria-label="Refresh catalogue"
+              title="Refresh catalogue"
+              icon={<LuRefreshCw />}
+              loading={loading || busy}
+              onClick={() => setRevision((value) => value + 1)}
+            />
+          </div>
+        }
+      />
       {error && (
         <p role="alert" className="rounded-lg border border-rose-400 p-3 text-sm">
           {error}
@@ -687,66 +758,21 @@ export function CatalogueManagement({
       {loading && <p role="status">Loading catalogue…</p>}
       {!review && (
         <>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="rounded-lg bg-accent px-4 py-2 text-white"
-              disabled={busy}
-              onClick={() => void startItem()}
-            >
-              Add item
-            </button>
-            {onAddCategory && (
-              <button
-                type="button"
-                disabled={busy}
-                className="rounded-lg border border-line px-4 py-2"
-                onClick={onAddCategory}
-              >
-                Add category
-              </button>
-            )}
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={updateExisting} disabled={busy || rows.length > 0}
-                onChange={(event) => setUpdateExisting(event.target.checked)} />
-              Update matching items
-            </label>
-            <label className="cursor-pointer rounded-lg border border-line px-4 py-2">
-              Upload catalogue
-              <input
-                className="sr-only"
-                type="file"
-                accept=".csv,.xlsx,.docx,.pdf"
-                disabled={busy}
-                onChange={(event) => {
-                  const upload = event.target.files?.[0];
-                  if (upload) void preview(upload);
-                  event.target.value = '';
-                }}
-              />
-            </label>
-            <a
-              className="rounded-lg border border-line px-4 py-2"
-              download="catalogue-headers.csv"
-              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CCategories%2CSchool%20types%2CDescription%2CSchool%2CDepartment%0A"
-            >
-              Download template
-            </a>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2 text-xs text-muted">
-            <p className="m-0">Excel, CSV, Word or PDF · Up to 10 MB</p>
-            <details className="min-w-0">
-              <summary className="w-fit cursor-pointer font-semibold text-accent">Upload help</summary>
-              <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>Up to 2,000 rows.</li>
-                <li>Required columns: Category, Item.</li>
-                <li>Optional: Unit, Type, Categories, School types, Description, School, Department.</li>
-                <li>Leave Item blank to add a category only.</li>
-                <li>Excel can include several sheets, section headings and items in column B.</li>
-                <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
-              </ul>
-            </details>
-          </div>
+          <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
+            <div className="flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2 border-b border-line pb-4 text-xs text-muted">
+              <p className="m-0">Excel, CSV, Word or PDF · Up to 10 MB</p>
+              <details className="min-w-0">
+                <summary className="w-fit cursor-pointer font-semibold text-accent">Upload help</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-4">
+                  <li>Up to 2,000 rows.</li>
+                  <li>Required columns: Category, Item.</li>
+                  <li>Optional: Unit, Type, Categories, School types, Description, School, Department.</li>
+                  <li>Leave Item blank to add a category only.</li>
+                  <li>Excel can include several sheets, section headings and items in column B.</li>
+                  <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
+                </ul>
+              </details>
+            </div>
           {rows.length > 0 && (
             <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-surface p-4">
               <h3 className="font-semibold">
@@ -874,65 +900,201 @@ export function CatalogueManagement({
               </div>
             </section>
           )}
-          <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(180px,1fr)_3fr]">
-            <nav aria-label="Catalogue categories" className="grid content-start gap-2">
-              <h3 className="font-semibold">Approved categories</h3>
-              <button
-                type="button"
-                className="rounded border border-line p-2 text-left"
-                aria-pressed={!selected}
-                onClick={() => setSelected('')}
-              >
-                All categories ({items.length} items)
-              </button>
-              {categoryNames.map((category) => (
-                <div key={category} className="grid gap-1">
-                  <button
-                    type="button"
-                    key={category}
-                    aria-pressed={selected === category}
-                    className={`break-words rounded border p-2 text-left ${selected === category ? 'border-accent bg-surface' : 'border-line'}`}
-                    onClick={() => setSelected(category)}
-                  >
-                    {category}{' '}
-                    <small>
-                      ({items.filter((item) => catalogueCategories(item).includes(category)).length}
-                      )
-                    </small>
-                  </button>
-                  {onEditCategory && (
-                    <button
-                      className="text-left text-sm text-accent"
-                      type="button"
-                      onClick={() => onEditCategory(category)}
-                    >
-                      Edit category
-                    </button>
-                  )}
-                  {canDeleteCategory && categories.some((entry) => entry.name === category) && (
-                    <button type="button" disabled={busy || loading}
-                      className="catalogue-delete-button justify-self-start"
-                      onClick={() => void deleteCategory(category)} aria-label={`Delete category ${category}`}>
-                      <LuTrash2 aria-hidden="true" /> Delete category
-                    </button>
-                  )}
-                </div>
-              ))}
-            </nav>
-            <div className="min-w-0">
-              <GroupedRows
-                selectedCategory={selected}
-                rows={items.filter(
-                  (item) => !selected || catalogueCategories(item).includes(selected),
-                )}
-                onEdit={(item) => {
-                  setRows([{ ...item, item_id: item.id }]);
-                  setFile(null);
-                }}
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
+            <nav
+              aria-label="Catalogue categories"
+              className="min-w-0 rounded-xl border border-line bg-panel p-3"
+            >
+              <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                <h2 className="m-0 text-base font-semibold">Categories</h2>
+                <span className="text-xs text-muted">{categoryNames.length}</span>
+              </div>
+              <SearchInput
+                value={categorySearch}
+                onValueChange={setCategorySearch}
+                placeholder="Find a category"
+                aria-label="Find a catalogue category"
               />
-              {!items.length && !loading && <p>No approved items yet.</p>}
+              <div className="mt-3 grid max-h-[60vh] content-start gap-1 overflow-y-auto pr-1">
+                <button
+                  type="button"
+                  aria-pressed={!selected}
+                  onClick={() => setSelected('')}
+                  className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-sm ${!selected ? 'border-accent-soft-border bg-accent-soft text-accent-ink' : 'border-transparent text-content hover:bg-surface'}`}
+                >
+                  <span className="min-w-0 break-words">All categories</span>
+                  <span className="shrink-0 text-xs text-muted">{items.length}</span>
+                </button>
+                {visibleCategoryNames.map((category) => {
+                  const count = items.filter((item) => catalogueCategories(item).includes(category)).length;
+                  const isSelected = selected === category;
+                  return (
+                    <div
+                      key={category}
+                      className={`rounded-lg border px-2.5 py-2 ${isSelected ? 'border-accent-soft-border bg-accent-soft' : 'border-transparent hover:bg-surface'}`}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelected(category)}
+                        className="flex min-h-8 w-full items-start justify-between gap-2 text-left text-sm text-content"
+                      >
+                        <span className="min-w-0 break-words">{category}</span>
+                        <span className="shrink-0 pt-0.5 text-xs text-muted">{count}</span>
+                      </button>
+                      {(onEditCategory || (canDeleteCategory && categories.some((entry) => entry.name === category))) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {onEditCategory && (
+                            <button
+                              className="text-left text-xs font-medium text-accent"
+                              type="button"
+                              onClick={() => onEditCategory(category)}
+                            >
+                              Edit category
+                            </button>
+                          )}
+                          {canDeleteCategory && categories.some((entry) => entry.name === category) && (
+                            <button
+                              type="button"
+                              disabled={busy || loading}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-danger-text disabled:opacity-50"
+                              onClick={() => void deleteCategory(category)}
+                              aria-label={`Delete category ${category}`}
+                            >
+                              <LuTrash2 aria-hidden="true" /> Delete
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {!visibleCategoryNames.length && (
+                  <p className="m-0 px-2 py-4 text-center text-sm text-muted">
+                    No categories match your search.
+                  </p>
+                )}
+              </div>
+            </nav>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="mb-1 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+                    Approved catalogue
+                  </p>
+                  <h2 className="m-0 break-words text-lg font-semibold">
+                    {selected || 'All categories'}
+                  </h2>
+                  <p className="mb-0 mt-1 text-sm text-muted">
+                    {visibleItems.length.toLocaleString()} {visibleItems.length === 1 ? 'item' : 'items'}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_170px_150px]">
+                <div className="min-w-0">
+                  <SearchInput
+                    value={itemSearch}
+                    onValueChange={setItemSearch}
+                    placeholder="Find an item, code or description"
+                    aria-label="Find a catalogue item"
+                  />
+                </div>
+                <Select
+                  value={itemType}
+                  onChange={(event) => setItemType(event.target.value)}
+                  aria-label="Filter catalogue by type"
+                >
+                  <option value="all">Goods &amp; services</option>
+                  <option value="goods">Goods</option>
+                  <option value="services">Services</option>
+                </Select>
+                <Select
+                  value={itemSort}
+                  onChange={(event) => setItemSort(event.target.value)}
+                  aria-label="Sort catalogue items"
+                >
+                  <option value="name-asc">Name A–Z</option>
+                  <option value="name-desc">Name Z–A</option>
+                </Select>
+              </div>
+
+              {loading ? (
+                <p role="status" className="py-10 text-center text-sm text-muted">
+                  Loading approved catalogue…
+                </p>
+              ) : visibleItems.length ? (
+                <div className="mt-4 grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                  {visibleItems.map((item) => {
+                    const isService = item.type.toLocaleLowerCase().startsWith('serv');
+                    const ItemIcon = isService ? LuWrench : LuPackage;
+                    const itemCategories = catalogueCategories(item);
+                    return (
+                      <article
+                        key={item.id}
+                        className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 transition-colors hover:border-accent-soft-border"
+                      >
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+                            <ItemIcon size={20} aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="m-0 text-xs text-muted">
+                              {item.code || `Item ${item.id}`} · {isService ? 'Service' : 'Goods'}
+                            </p>
+                            <h3 className="mb-0 mt-1 break-words text-sm font-semibold">
+                              {item.name}
+                            </h3>
+                          </div>
+                        </div>
+                        <div className="flex min-w-0 flex-wrap gap-2">
+                          {itemCategories.slice(0, 2).map((category) => (
+                            <button
+                              key={category}
+                              type="button"
+                              onClick={() => setSelected(category)}
+                              className="max-w-full break-words rounded-md border border-line px-2 py-1 text-left text-xs text-muted hover:bg-surface"
+                              title={`Show ${category}`}
+                            >
+                              {category}
+                            </button>
+                          ))}
+                          {itemCategories.length > 2 && (
+                            <span className="rounded-md border border-line px-2 py-1 text-xs text-muted">
+                              +{itemCategories.length - 2} more
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-auto flex min-w-0 items-center justify-between gap-3 border-t border-line pt-3 text-xs text-muted">
+                          <span className="min-w-0 break-words">
+                            Unit: {item.unit || 'Not specified'}
+                            {item.school_types?.length ? ` · ${item.school_types.join(', ')}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 font-medium text-accent hover:bg-surface"
+                            onClick={() => {
+                              setRows([{ ...item, item_id: item.id }]);
+                              setFile(null);
+                            }}
+                          >
+                            <LuPencil size={14} aria-hidden="true" /> Edit item
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+                  {items.length
+                    ? 'No items match these filters.'
+                    : 'No approved items yet.'}
+                </p>
+              )}
             </div>
           </div>
+          </section>
         </>
       )}
       <section className="grid gap-3">

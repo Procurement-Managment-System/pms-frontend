@@ -755,11 +755,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 role="tab"
                 aria-selected={
                   tab === t ||
-                  (area === 'policies' &&
-                    t === 'Purchase rules' &&
-                    procurementSteps.some((step) =>
-                      step.groups.some((group) => group.tab === tab),
-                    )) ||
                   (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
                 }
                 key={t}
