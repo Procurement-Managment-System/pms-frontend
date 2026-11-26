@@ -2,6 +2,12 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-27
+
+### Supplier document preparation
+
+- Added RFQ/RFP selection and a styled supplier document preview using the approved request details.
+
 ## 2026-11-26
 
 ### Finance budget availability

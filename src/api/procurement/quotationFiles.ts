@@ -20,6 +20,7 @@ export interface QuotationFile {
   title: string;
   created_at: string;
   content: {
+    kind?: 'RFQ' | 'RFP';
     schools: { name: string; address: string; phone: string }[];
     items: QuotationItem[];
     issued_on: string;
@@ -32,9 +33,9 @@ const base = '/api/requisitions/quotation-files/';
 export const quotationFilesApi = {
   items: (signal?: AbortSignal) => request<QuotationItem[]>(`${base}items/`, { signal }),
   list: (signal?: AbortSignal) => request<QuotationFile[]>(base, { signal }),
-  create: (data: { title: string; items: number[]; required_delivery_date: string | null; instructions: string }) =>
+  create: (data: { title: string; items: number[]; required_delivery_date: string | null; instructions: string; kind?: 'RFQ' | 'RFP' }) =>
     request<QuotationFile>(base, { method: 'POST', body: JSON.stringify(data) }),
   remove: (id: number) => request<void>(`${base}${id}/`, { method: 'DELETE' }),
-  download: (file: QuotationFile, format: 'xlsx' | 'docx') =>
-    download(`${base}${file.id}/download/?file_format=${format}`, `RFQ-${String(file.id).padStart(6, '0')}.${format}`),
+  download: (file: QuotationFile, format: 'xlsx' | 'docx' | 'pdf') =>
+    download(`${base}${file.id}/download/?file_format=${format}`, `${file.content.kind || 'RFQ'}-${String(file.id).padStart(6, '0')}.${format}`),
 };
