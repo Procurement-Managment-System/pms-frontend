@@ -433,6 +433,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
   const [collapsedSchools, setCollapsedSchools] = useState<Set<string>>(() => new Set());
+  const [schoolsExpanded, setSchoolsExpanded] = useState(true);
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -793,6 +794,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           selectedTab={tab}
           scope={scope}
           onSelect={chooseTab}
+          onOpenDocumentTemplates={() => go('services', navigate, 'Document templates')}
           onEdit={(row, target) => edit(row, true, target)}
           onAdd={(target) =>
             edit(
@@ -842,90 +844,103 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         />
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-grid">
-          <Surface
-            title="Schools & departments"
-            note="Organisation structure"
-            action={
+          <Surface title="Organisation" note="Organisation structure">
+            <div className="sa-tree-organisation">
               <button
                 type="button"
-                className="sa-button"
-                onClick={() => addOrganisationRecord('Schools & departments', 'School')}
+                className="sa-tree-root"
+                aria-expanded={schoolsExpanded}
+                onClick={() => setSchoolsExpanded((expanded) => !expanded)}
               >
-                <LuPlus /> Add school
+                <span
+                  className={`sa-tree-disclosure-indicator ${schoolsExpanded ? 'is-expanded' : ''}`}
+                  aria-hidden="true"
+                />
+                <LuBuilding2 aria-hidden="true" />
+                <span>GreenHill Schools</span>
               </button>
-            }
-          >
-            <div className="sa-tree-root">
-              <LuBuilding2 />
-              GreenHill Schools
-            </div>
-            {schools
-              .map((school) => school.id)
-              .filter((s) => scope === 'All schools' || scope === s)
-              .map((school) => {
-                const departments = schools.find((item) => item.id === school)?.departments || [];
-                const expanded = !collapsedSchools.has(school);
-                return (
-                  <div className="sa-tree" key={school}>
-                    <div className="sa-tree-school">
-                      {departments.length ? (
-                        <button
-                          type="button"
-                          className="sa-tree-toggle"
-                          aria-label={`${expanded ? 'Collapse' : 'Expand'} departments for ${school}`}
-                          aria-expanded={expanded}
-                          onClick={() =>
-                            setCollapsedSchools((current) => {
-                              const next = new Set(current);
-                              if (next.has(school)) next.delete(school);
-                              else next.add(school);
-                              return next;
-                            })
-                          }
-                        >
-                          <span
-                            className={`sa-tree-disclosure-indicator ${expanded ? 'is-expanded' : ''}`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      ) : (
-                        <span className="sa-tree-toggle-placeholder" aria-hidden="true" />
-                      )}
-                      <button
-                        type="button"
-                        className="sa-tree-school-select"
-                        aria-pressed={selected === school}
-                        onClick={() => {
-                          setSelected(school);
-                          setSelectedDepartment('');
-                          setSelectedCentre('');
-                          setTab('Schools & departments');
-                        }}
-                      >
-                        <LuBuilding2 />
-                        {school}
-                      </button>
-                    </div>
-                    {expanded && departments.map((department) => (
-                      <button
-                        type="button"
-                        className="sa-tree-department"
-                        key={department.id}
-                        aria-pressed={selectedDepartment === department.id && selected === school}
-                        onClick={() => {
-                          setSelected(school);
-                          setSelectedDepartment(department.id);
-                          setSelectedCentre('');
-                          setTab('Schools & departments');
-                        }}
-                      >
-                        <span />
-                        {department.name}
-                      </button>
-                    ))}
+              {schoolsExpanded && (
+                <>
+                  <div className="sa-tree-organisation-action">
+                    <button
+                      type="button"
+                      className="sa-button"
+                      onClick={() => addOrganisationRecord('Schools & departments', 'School')}
+                    >
+                      <LuPlus /> Add school
+                    </button>
                   </div>
-                );
-              })}
+                  {schools
+                    .map((school) => school.id)
+                    .filter((s) => scope === 'All schools' || scope === s)
+                    .map((school) => {
+                      const departments =
+                        schools.find((item) => item.id === school)?.departments || [];
+                      const expanded = !collapsedSchools.has(school);
+                      return (
+                        <div className="sa-tree" key={school}>
+                          <div className="sa-tree-school">
+                            {departments.length ? (
+                              <button
+                                type="button"
+                                className="sa-tree-toggle"
+                                aria-label={`${expanded ? 'Collapse' : 'Expand'} departments for ${school}`}
+                                aria-expanded={expanded}
+                                onClick={() =>
+                                  setCollapsedSchools((current) => {
+                                    const next = new Set(current);
+                                    if (next.has(school)) next.delete(school);
+                                    else next.add(school);
+                                    return next;
+                                  })
+                                }
+                              >
+                                <span
+                                  className={`sa-tree-disclosure-indicator ${expanded ? 'is-expanded' : ''}`}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            ) : (
+                              <span className="sa-tree-toggle-placeholder" aria-hidden="true" />
+                            )}
+                            <button
+                              type="button"
+                              className="sa-tree-school-select"
+                              aria-pressed={selected === school}
+                              onClick={() => {
+                                setSelected(school);
+                                setSelectedDepartment('');
+                                setSelectedCentre('');
+                                setTab('Schools & departments');
+                              }}
+                            >
+                              <LuBuilding2 />
+                              {school}
+                            </button>
+                          </div>
+                          {expanded && departments.map((department) => (
+                            <button
+                              type="button"
+                              className="sa-tree-department"
+                              key={department.id}
+                              aria-pressed={selectedDepartment === department.id && selected === school}
+                              onClick={() => {
+                                setSelected(school);
+                                setSelectedDepartment(department.id);
+                                setSelectedCentre('');
+                                setTab('Schools & departments');
+                              }}
+                            >
+                              <span />
+                              {department.name}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                </>
+              )}
+            </div>
           </Surface>
           <div className="sa-rail">
             <>
@@ -1090,7 +1105,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
-                : 'Define the scope and controls for this configuration.'
+                : undefined
             }
           >
             {(tab === 'Cost centres' || tab === 'Budget lines') && (
@@ -3280,12 +3295,14 @@ function ProcurementSteps({
   selectedTab,
   scope,
   onSelect,
+  onOpenDocumentTemplates,
   onEdit,
   onAdd,
 }: {
   selectedTab: string;
   scope: string;
   onSelect: (tab: string) => void;
+  onOpenDocumentTemplates: () => void;
   onEdit: (row: RecordItem, tab: string) => void;
   onAdd: (tab: string) => void;
 }) {
@@ -3322,8 +3339,7 @@ function ProcurementSteps({
             <button
               type="button"
               className="sa-button"
-              disabled
-              title="Document templates are not available yet."
+              onClick={onOpenDocumentTemplates}
             >
               Document templates <LuArrowUpRight aria-hidden="true" />
             </button>

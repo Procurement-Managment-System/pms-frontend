@@ -4,9 +4,18 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### System Administrator organisation tree
+
+- Renamed the organisation panel heading to “Organisation”, matching the sidebar’s British spelling.
+- Kept the existing GreenHill Schools building icon, added a disclosure control for its school tree, and moved Add school beneath the organisation row.
+- The GreenHill Schools disclosure hides and reveals the school and department entries; each school’s existing disclosure continues to work independently.
+- Connected the Document templates shortcut in purchase rules to the existing System services screen.
+- Validation: production build passed and Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. The project-wide UI metrics check still reports existing baseline regressions outside this change.
+
 ### System Administrator table headings
 
 - Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
+- Removed the repeated “Define the scope and controls for this configuration.” subtitle from System Admin records tables; retained table-specific guidance where it is useful.
 - Updated configuration lists, document templates, archive views, alert templates and system parameters without changing their tab labels or table data. Kept distinct headings such as Configuration rules.
 
 ### System Administrator Add rule toolbars
