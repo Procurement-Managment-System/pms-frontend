@@ -117,14 +117,15 @@ export function Header({
     (hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User');
   const profileInitials = getProfileInitials({ ...savedProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
+  const reloadNotifications = notifications.reload;
   const unreadNotifications = notifications.records.filter((item) => !item.is_read);
   const unreadCount = unreadNotifications.length;
   const seenNotificationIds = useRef<Set<number> | null>(null);
   useEffect(() => {
     prepareNotificationSound();
-    const timer = window.setInterval(() => notifications.reload(), 30_000);
+    const timer = window.setInterval(() => reloadNotifications(), 30_000);
     return () => window.clearInterval(timer);
-  }, [notifications.reload]);
+  }, [reloadNotifications]);
   useEffect(() => {
     if (notifications.loading || notifications.error) return;
     const ids = new Set(notifications.records.map((item) => item.id));

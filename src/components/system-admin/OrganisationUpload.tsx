@@ -115,22 +115,29 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
     setBusy(true);
     setError('');
     setNotice('');
+    const queue = rows.filter((row) => !row.skip_reason);
+    const skipped = rows.filter((row) => row.skip_reason);
+    let sent = 0;
+    let completed = 0;
     try {
-      const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
-        method: 'POST',
-        body: JSON.stringify({ kind, school: Number(schoolId), rows }),
-      });
-      setRows(result.skipped_rows);
-      if (!result.skipped) setFilename('');
-      setNotice(
-        `${result.sent} sent for approval. ${result.skipped} rows skipped; review the results below.`,
-      );
-      onSubmitted();
+      for (const row of queue) {
+        const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
+          method: 'POST',
+          body: JSON.stringify({ kind, school: Number(schoolId), rows: [row] }),
+        });
+        sent += result.sent;
+        completed += 1;
+        skipped.push(...result.skipped_rows);
+        setRows([...skipped, ...queue.slice(completed)]);
+        setNotice(`Processed ${completed} of ${queue.length} rows; ${sent} sent for approval.`);
+      }
+      if (!skipped.length) setFilename('');
+      setNotice(`${sent} sent for approval. ${skipped.length} rows skipped; review the results below.`);
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'Could not send these rows. Please try again.',
-      );
+      const detail = reason instanceof Error ? reason.message : 'Could not send this row.';
+      setError(`${detail} ${sent} rows were confirmed sent. The current row may have been sent; retrying checks for existing proposals.`);
     } finally {
+      if (sent) onSubmitted();
       pending.current = false;
       setBusy(false);
     }

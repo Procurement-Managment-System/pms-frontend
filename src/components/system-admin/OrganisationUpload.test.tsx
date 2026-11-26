@@ -27,3 +27,29 @@ it('removes a preview without submitting and can preview a replacement', async (
   expect(screen.queryByText('second.csv')).not.toBeInTheDocument();
   expect(vi.mocked(request)).toHaveBeenCalledTimes(3);
 });
+
+it('submits rows separately and keeps an uncertain row for a safe retry', async () => {
+  vi.mocked(request).mockReset();
+  const row = (name: string) => ({ department: name, cost_centre: '', owner: '', head: '', description: '', school: 'Nursery', skip_reason: '' });
+  vi.mocked(request)
+    .mockResolvedValueOnce({ schools: [{ id: 1, name: 'Nursery' }], departments: [], owners: [] })
+    .mockResolvedValueOnce({ rows: [row('Health'), row('Teaching')] })
+    .mockResolvedValueOnce({ sent: 1, skipped: 0, skipped_rows: [] })
+    .mockRejectedValueOnce(new Error("Couldn't connect."))
+    .mockResolvedValueOnce({ sent: 0, skipped: 1, skipped_rows: [{ ...row('Teaching'), skip_reason: 'Already awaiting approval' }] });
+  const onSubmitted = vi.fn();
+  render(<OrganisationUpload onSubmitted={onSubmitted} />);
+  await screen.findByRole('option', { name: 'Nursery' });
+  await waitFor(() => expect(screen.getByLabelText('School')).toBeEnabled());
+  fireEvent.change(screen.getByLabelText('School'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Choose departments or cost centres document'), { target: { files: [new File([''], 'rows.csv')] } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Send 2 for approval' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('1 rows were confirmed sent');
+  expect(screen.queryByText('Health')).not.toBeInTheDocument();
+  expect(screen.getByText('Teaching')).toBeInTheDocument();
+  expect(onSubmitted).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(String(vi.mocked(request).mock.calls[2][1]?.body)).rows).toEqual([row('Health')]);
+  fireEvent.click(screen.getByRole('button', { name: 'Send 1 for approval' }));
+  expect(await screen.findByText('Already awaiting approval')).toBeInTheDocument();
+  expect(onSubmitted).toHaveBeenCalledTimes(1);
+});

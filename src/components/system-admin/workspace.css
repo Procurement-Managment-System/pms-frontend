@@ -426,6 +426,19 @@
 .sa-table-wrap table {
   @apply w-full border-collapse text-left text-[11px];
 }
+.sa-table-wrap .sa-record-table {
+  min-width: 760px;
+  table-layout: fixed;
+}
+.sa-record-table th:nth-child(1) { width: 20%; }
+.sa-record-table th:nth-child(2) { width: 16%; }
+.sa-record-table th:nth-child(3) { width: 31%; }
+.sa-record-table th:nth-child(4) { width: 13%; }
+.sa-record-table th:nth-child(5) { width: 12%; }
+.sa-record-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .sa-table-wrap th {
   @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
 }

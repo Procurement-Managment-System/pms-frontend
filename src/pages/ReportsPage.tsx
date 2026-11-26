@@ -73,6 +73,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [activityAction, setActivityAction] = useState('');
   const [scopeIds, setScopeIds] = useState({ department: '', campus: '' });
   const [assignedDepartments, setAssignedDepartments] = useState<{ id: number; name: string }[]>([]);
+  const [error, setError] = useState('');
   useEffect(() => {
     if (!budgetHolder) return;
     const controller = new AbortController();
@@ -90,7 +91,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [busy, setBusy] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [reportGenerated, setReportGenerated] = useState('');
   const [showBudgetAdvanced, setShowBudgetAdvanced] = useState(false);
 

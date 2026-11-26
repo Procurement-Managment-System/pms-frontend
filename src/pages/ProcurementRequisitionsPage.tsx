@@ -1,5 +1,5 @@
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuEye, LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import type { RequisitionApprovalHistory, RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -68,11 +68,15 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   const [retryingInvites, setRetryingInvites] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const refresh = useCallback(() => {
     setLoading(true);
     setError('');
     setRulesError('');
+    setRevision((value) => value + 1);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
     const requisitionsTask = requisitionsApi.listApproved(controller.signal).then((items) => {
       if (!controller.signal.aborted) setRecords(items);
     }).catch((reason: unknown) => {
@@ -105,11 +109,11 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   useEffect(() => {
     const changed = (event: Event) => {
       const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (path.startsWith('/api/requisitions/') || path.startsWith('/api/procurement-rules/')) setRevision((value) => value + 1);
+      if (path.startsWith('/api/requisitions/') || path.startsWith('/api/procurement-rules/')) refresh();
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
-  }, []);
+  }, [refresh]);
 
   useEffect(() => {
     if (detailRecordId == null) {
@@ -195,7 +199,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
 
   function handleSourcingComplete(solicitation: SolicitationRecord) {
     setMethodRecord(null);
-    setRevision((value) => value + 1);
+    refresh();
     const sent = solicitation.invitations?.filter((invitation) => invitation.delivery_status === 'SENT').length;
     const failed = solicitation.invitations?.filter((invitation) => invitation.delivery_status === 'FAILED').length;
     const deliverySummary = sent == null || failed == null ? '' : ` ${sent} invitation${sent === 1 ? '' : 's'} sent; ${failed} failed.`;
@@ -278,14 +282,14 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       {detailError && <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800">{detailError}</div>}
       {publishNotice}
       <ProcurementRequisitionDetail record={detailRecord} solicitation={solicitationByRequisition.get(detailRecord.id)} history={approvalHistory} historyLoading={detailLoading} historyError={detailError} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
-      {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); setRevision((value) => value + 1); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
+      {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); refresh(); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
     </DashboardPageLayout>;
   }
 
   return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Approved requests ready for procurement sourcing." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2"><Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} disabled={exporting} onClick={() => void exportRecords()}>{exporting ? 'Preparing export…' : 'Export'}</Button></div>}>
-    {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded.`}</div>}
+    {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={refresh}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded.`}</div>}
     <div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Only requests approved through the requisition workflow are shown here. Requests still in approval, returned for revision, rejected, or in draft are excluded.</div>
-    {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
+    {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={refresh}>Retry</button></div>}
     {publishNotice}
     <DataTable
       label="Approved requisitions"
@@ -317,6 +321,6 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       ]}
     />
 
-    {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); setRevision((value) => value + 1); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
+    {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); refresh(); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
   </DashboardPageLayout>;
 }

@@ -76,8 +76,6 @@ export function CfoVerificationReviewsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void requisitionsApi
       .listForReview(controller.signal)
       .then((items) => {
@@ -96,6 +94,12 @@ export function CfoVerificationReviewsPage() {
       });
     return () => controller.abort();
   }, [revision]);
+
+  function refresh() {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  }
 
   const rows = useMemo(() => records.map(rowFor), [records]);
   const departments = [...new Set(rows.map((row) => row.record.department_name || '—'))].sort();
@@ -157,7 +161,7 @@ export function CfoVerificationReviewsPage() {
           </button>
           <button
             type="button"
-            onClick={() => setRevision((value) => value + 1)}
+            onClick={refresh}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-50"
             aria-label="Refresh verification reviews"
@@ -180,7 +184,7 @@ export function CfoVerificationReviewsPage() {
           <span>{error}</span>
           <button
             type="button"
-            onClick={() => setRevision((value) => value + 1)}
+            onClick={refresh}
             className="font-semibold underline"
           >
             Retry

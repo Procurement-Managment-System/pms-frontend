@@ -20,6 +20,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Reused the shared data-table heading styles and kept the existing rows, filtering, pagination, permissions and actions intact.
 - Validation: `npm run build` passed; tests not run.
 
+### Downloadable RFQ preparation
+
+- Procurement's sourcing workspace groups approved individual items by catalogue category. Items can move between groups or be set aside before generating an RFQ.
+- Saved RFQs download as Word or Excel, using school details, specifications, units and quantities. Supplier prices and commercial fields stay blank; Excel calculates totals. The backend reserves each requisition line once and audits file creation, download and removal. Supplier invitations and bidding remain separate later steps.
+- Reused shared tables and dialogs; retained the existing overview cards and sourcing registers. Added the public DataTable export used by the preparation screen.
+- Verified generated files, permissions, audit events and concurrent reservations with 14 isolated PostgreSQL tests; verified preparation, both downloads, light/dark themes and mobile layout with browser tests. Production build and targeted component checks pass.
+- Corrected test cleanup in budget navigation and normalised Windows line endings when checking the existing CSP hash. The UI metrics gate fails identically on unchanged `origin/dev` (`f964dcc`); this change adds none of its reported metric increases. Its baseline has not been weakened.
+- Final verification: all 462 component tests (101 files), 276 logic tests, both RFQ browser tests, the production build and strict import boundaries pass. Backend checks cover all 1,568 discovered tests across an interrupted run (1,367 confirmed successful test IDs) and a passing 201-test continuation; the final RFQ-focused 14 tests and migration consistency check also pass. No production database was used, and no push was made while the existing UI metrics gate remains red.
+
 ### Procurement submodule header and catalogue label
 
 - Hide the Administration breadcrumb and Procurement configuration heading across all Procurement submodules while keeping each module's content and navigation available.

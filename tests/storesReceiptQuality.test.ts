@@ -38,7 +38,8 @@ test('receipt quality posts scoped problem, photo, resolution and score data', a
     'POST /backend/api/stores/receipts/2/score/',
   ]);
   assert.deepEqual(JSON.parse(String(calls[1]?.body)), discrepancy);
-  assert.equal((calls[2]?.body as FormData).get('file'), photo);
+  assert.ok(calls[2]);
+  assert.equal((calls[2].body as FormData).get('file'), photo);
   assert.deepEqual(JSON.parse(String(calls[3]?.body)), { resolution_note: 'Supplier confirmed the extra cartons' });
   assert.deepEqual(JSON.parse(String(calls[5]?.body)), score);
 });

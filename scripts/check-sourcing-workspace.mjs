@@ -78,7 +78,8 @@ ws.onmessage = async (event) => {
     const p = pending.get(message.id);
     if (p) {
       pending.delete(message.id);
-      message.error ? p.reject(message.error) : p.resolve(message.result);
+      if (message.error) p.reject(message.error);
+      else p.resolve(message.result);
     }
   }
   if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);

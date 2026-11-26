@@ -19,7 +19,7 @@ function send(method, params = {}) { return new Promise((resolve, reject) => {
 }); }
 ws.onmessage = async event => {
   const message = JSON.parse(event.data);
-  if (message.id) { const callback = pending.get(message.id); if (callback) { pending.delete(message.id); message.error ? callback.reject(message.error) : callback.resolve(message.result); } }
+  if (message.id) { const callback = pending.get(message.id); if (callback) { pending.delete(message.id); if (message.error) callback.reject(message.error); else callback.resolve(message.result); } }
   if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
   if (message.method !== 'Fetch.requestPaused') return;
   const { requestId, request } = message.params;

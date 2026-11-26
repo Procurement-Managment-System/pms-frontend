@@ -8,14 +8,15 @@ import { formatDateTime } from '../../lib/format/index.ts';
 export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { onNotice: (message: string) => void; enabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/', enabled);
+  const reloadNotifications = notifications.reload;
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
   const seenNotificationIds = useRef<Set<number> | null>(null);
   useEffect(() => {
     if (!enabled) return;
     prepareNotificationSound();
-    const timer = window.setInterval(() => notifications.reload(), 30_000);
+    const timer = window.setInterval(() => reloadNotifications(), 30_000);
     return () => window.clearInterval(timer);
-  }, [enabled, notifications.reload]);
+  }, [enabled, reloadNotifications]);
   useEffect(() => {
     if (!enabled || notifications.loading || notifications.error) return;
     const ids = new Set(notifications.records.map((item) => item.id));

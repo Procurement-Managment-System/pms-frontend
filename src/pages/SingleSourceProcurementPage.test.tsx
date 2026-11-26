@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SingleSourceProcurementPage } from './SingleSourceProcurementPage.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -11,6 +11,7 @@ vi.mock('./procurement/CompetitiveSourcingWorkspace.tsx', () => ({
     <p>{initialKind} requests: {initialIds.join(',')}</p>,
   SourcingDocumentRegister: () => <p>Saved documents</p>,
 }));
+vi.mock('./procurement/QuotationPreparation.tsx', () => ({ QuotationPreparation: () => <p>RFQ item preparation</p> }));
 
 const requests = [
   { id: 1, title: 'Soap', status: 'APPROVED', category: 'Cleaning', items: [], sourcing_status: 'NOT_ASSIGNED' },
@@ -26,26 +27,23 @@ describe('Sourcing overview', () => {
     vi.spyOn(suppliersApi, 'listActive').mockResolvedValue([]);
   });
 
-  it('has one workspace and starts the existing RFP builder with the edited group', async () => {
+  it('has one workspace for item-level quotation preparation', async () => {
     render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
-    expect(await screen.findByRole('button', { name: 'Cleaning (2)' })).toBeVisible();
+    expect(await screen.findByText('RFQ item preparation')).toBeVisible();
     expect(screen.queryByText('Ready to convert')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Add request to group'), { target: { value: '3' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create RFP' }));
-    expect(await screen.findByText('RFP requests: 1,2,3')).toBeVisible();
+    expect(screen.getAllByRole('heading', { name: 'Sourcing', exact: true })).toHaveLength(1);
   });
 
   it('refreshes document ownership and card counts after a save event', async () => {
     render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
-    await screen.findByRole('button', { name: 'Cleaning (2)' });
+    await screen.findByText('RFQ item preparation');
     vi.mocked(solicitationsApi.list).mockResolvedValue([
       { requisition: 1, requisition_ids: [1, 2], kind: 'RFQ', status: 'DRAFT' },
     ] as SolicitationRecord[]);
     window.dispatchEvent(new CustomEvent('greenhill:records-changed'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cleaning (2)' })).not.toBeInTheDocument());
-    expect(await screen.findByText('Books')).toBeVisible();
+    await waitFor(() => expect(solicitationsApi.list).toHaveBeenCalledTimes(2));
     const metric = screen.getByText('RFQ / RFP routes').closest('article')!;
-    expect(within(metric).getByText('2')).toBeVisible();
+    expect(await within(metric).findByText('2')).toBeVisible();
   });
 
   it('shows a load failure without misleading zero cards or create controls', async () => {

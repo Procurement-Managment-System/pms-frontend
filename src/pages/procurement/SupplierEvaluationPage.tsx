@@ -18,8 +18,6 @@ export function SupplierEvaluationPage({ onBack, onNavigateStage }: { onBack: ()
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void evaluationsApi.listSolicitations(controller.signal)
       .then(async (solicitations) => {
         const closed = solicitations.filter((item) => item.effective_status === 'CLOSED');
