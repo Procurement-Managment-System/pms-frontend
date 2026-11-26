@@ -4,6 +4,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-26
 
+### Procurement submodule header and catalogue label
+
+- Hide the Administration breadcrumb and Procurement configuration heading across all Procurement submodules while keeping each module's content and navigation available.
+- Remove the repeated rule-group heading above the Purchase rules table so configured rows sit directly beneath the selected filter.
+- Show the selected filter's configured rules, retain the empty-state table spacing, and provide a refresh action beside the status filter.
+- Use “Catalogue & categories” in the sidebar label.
+- Place a disabled “Document templates” action beside Add rule only for Contracts and Purchase orders & receipts, replacing the duplicate lower panel.
+- Validation not run.
+
 ### Procurement sidebar modules
 
 - The System Administrator's Procurement accordion now contains Purchase rules, Catalog and categories, Approval matrix, and Supplier performance directly beneath it. Selecting a child opens the existing Procurement configuration page on its matching tab; the sidebar expands to the current module.

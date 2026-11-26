@@ -25,6 +25,7 @@ import {
   LuGitBranch,
   LuLayers,
   LuPlus,
+  LuRefreshCw,
   LuServer,
   LuShield,
   LuSlidersHorizontal,
@@ -247,20 +248,22 @@ function Surface({
   children,
   action,
 }: {
-  title: string;
+  title?: string;
   note?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
     <section className="sa-surface">
-      <div className="sa-section-heading">
-        <div>
-          <h2>{title}</h2>
-          {note && <p>{note}</p>}
+      {(title || note || action) && (
+        <div className="sa-section-heading">
+          <div>
+            {title && <h2>{title}</h2>}
+            {note && <p>{note}</p>}
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
+      )}
       {children}
     </section>
   );
@@ -713,7 +716,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   if (loading) return <ConfigurationStatus />;
   return (
     <div
-      className={`sa-workspace ${area === 'policies' && (tab === 'Purchase rules' || procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? 'sa-purchase-rules-page' : ''}`}
+      className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}
     >
       <ConfigurationStatus />
       <nav aria-label="Breadcrumb" className="sa-breadcrumb">
@@ -743,28 +746,30 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       </div>
       {area === 'access' && <UserOrganisationAssignments />}
-      <div role="tablist" aria-label={section.label} className="sa-tabs">
-        {section.tabs
-          .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
-          .map((t) => (
-            <button
-              role="tab"
-              aria-selected={
-                tab === t ||
-                (area === 'policies' &&
-                  t === 'Purchase rules' &&
-                  procurementSteps.some((step) =>
-                    step.groups.some((group) => group.tab === tab),
-                  )) ||
-                (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
-              }
-              key={t}
-              onClick={() => chooseTab(t)}
-            >
-              {configurationTabLabel(t)}
-            </button>
-          ))}
-      </div>
+      {area !== 'policies' && (
+        <div role="tablist" aria-label={section.label} className="sa-tabs">
+          {section.tabs
+            .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
+            .map((t) => (
+              <button
+                role="tab"
+                aria-selected={
+                  tab === t ||
+                  (area === 'policies' &&
+                    t === 'Purchase rules' &&
+                    procurementSteps.some((step) =>
+                      step.groups.some((group) => group.tab === tab),
+                    )) ||
+                  (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
+                }
+                key={t}
+                onClick={() => chooseTab(t)}
+              >
+                {configurationTabLabel(t)}
+              </button>
+            ))}
+        </div>
+      )}
       {notice && (
         <div role="status" className="sa-callout">
           {notice}
@@ -800,7 +805,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               target,
             )
           }
-          onTemplates={() => go('services', navigate, 'Document templates')}
         />
       ) : tab === 'Document templates' ? (
         <DocumentTemplates
@@ -2536,6 +2540,7 @@ function RecordTable({
   rows,
   onEdit,
   readOnly,
+  emptyMessage,
   onOpen,
   expandedId,
   expandedContent,
@@ -2548,6 +2553,7 @@ function RecordTable({
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
   readOnly: boolean;
+  emptyMessage?: string;
   onOpen?: (row: RecordItem) => void;
   expandedId?: string;
   expandedContent?: ReactNode;
@@ -2575,6 +2581,13 @@ function RecordTable({
           </tr>
         </thead>
         <tbody>
+          {rows.length === 0 && emptyMessage && (
+            <tr className="sa-table-empty-row">
+              <td colSpan={readOnly ? 5 : 6}>
+                <p className="sa-table-empty-message">{emptyMessage}</p>
+              </td>
+            </tr>
+          )}
           {rows.map((row) => (
             <Fragment key={row.id}>
               <tr className={expandedId === row.id ? 'sa-selected-row' : undefined}>
@@ -2637,6 +2650,9 @@ function RecordTable({
           ))}
         </tbody>
       </table>
+      {rows.length === 0 && emptyMessage && (
+        <div className="sa-table-empty-footer">Showing 0–0 of 0</div>
+      )}
     </div>
   );
 }
@@ -3221,17 +3237,16 @@ function ProcurementSteps({
   onSelect,
   onEdit,
   onAdd,
-  onTemplates,
 }: {
   selectedTab: string;
   scope: string;
   onSelect: (tab: string) => void;
   onEdit: (row: RecordItem, tab: string) => void;
   onAdd: (tab: string) => void;
-  onTemplates: () => void;
 }) {
   const {
     data: { records },
+    reload,
   } = useConfiguration();
   const step =
     procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
@@ -3258,9 +3273,21 @@ function ProcurementSteps({
     <div className="sa-workspace sa-procurement-steps">
       <div className="sa-purchase-page-heading">
         <h1>Purchase rules</h1>
-        <button className="primary-button" onClick={() => onAdd(group.tab)}>
-          <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
-        </button>
+        <div className="sa-purchase-heading-actions">
+          {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
+            <button
+              type="button"
+              className="sa-button"
+              disabled
+              title="Document templates are not available yet."
+            >
+              Document templates <LuArrowUpRight aria-hidden="true" />
+            </button>
+          )}
+          <button className="primary-button" onClick={() => onAdd(group.tab)}>
+            <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
+          </button>
+        </div>
       </div>
       <nav className="sa-purchase-stepper" aria-label="Purchase steps">
         {procurementSteps.map((item, index) => (
@@ -3297,7 +3324,7 @@ function ProcurementSteps({
         ))}
       </nav>
       <div className="sa-purchase-layout">
-        <Surface title={group.name}>
+        <Surface>
           <div className="sa-toolbar sa-purchase-rule-toolbar">
             <div className="min-w-0">
               <SearchInput
@@ -3316,6 +3343,15 @@ function ProcurementSteps({
               <option>Active</option>
               <option>Inactive</option>
             </SearchableSelect>
+            <button
+              type="button"
+              className="sa-button sa-purchase-refresh"
+              aria-label="Refresh purchase rules"
+              title="Refresh purchase rules"
+              onClick={reload}
+            >
+              <LuRefreshCw aria-hidden="true" />
+            </button>
             <small>{rows.length} rules</small>
           </div>
           <RecordTable
@@ -3325,20 +3361,15 @@ function ProcurementSteps({
             nameHeading="Rule"
             scopeHeading="Scope"
             valueHeading={group.tab === 'Approval levels' ? 'Description' : undefined}
+            emptyMessage={
+              query || status !== 'All statuses'
+                ? 'No rules match these filters.'
+                : `No ${group.name.toLocaleLowerCase()} configured yet.`
+            }
             editLabel="Edit rule"
           />
         </Surface>
         <RouteSimulator key={scope} scope={scope} />
-        {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
-          <Surface
-            title="Document templates"
-            note="Purchase-order, receipt and contract templates are managed together in System settings."
-          >
-            <button className="sa-button" onClick={onTemplates}>
-              Manage document templates <LuArrowRight />
-            </button>
-          </Surface>
-        )}
       </div>
     </div>
   );

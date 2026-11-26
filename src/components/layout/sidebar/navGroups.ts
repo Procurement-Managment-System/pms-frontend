@@ -16,7 +16,7 @@ export const PROCUREMENT_CONFIGURATION_PAGE = 'Procurement configuration';
 
 export const procurementConfigurationItems: NavigationItem[] = [
   { label: 'Purchase rules', icon: LuSlidersHorizontal },
-  { label: 'Catalogue & categories', displayLabel: 'Catalog and categories', icon: LuListFilter },
+  { label: 'Catalogue & categories', displayLabel: 'Catalogue & categories', icon: LuListFilter },
   { label: 'Approval matrix', icon: LuWorkflow },
   { label: 'Performance', displayLabel: 'Supplier performance', icon: LuChartColumn },
 ];

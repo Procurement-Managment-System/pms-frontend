@@ -341,10 +341,10 @@
   color: var(--content);
 }
 .sa-purchase-step-tabs button[aria-pressed='true'] {
-  border-bottom: 3px solid var(--accent-indicator);
-  color: var(--accent-ink);
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
   font-weight: 700;
-  padding-bottom: 7px;
+  padding-bottom: 8px;
   font-size: 14px;
 }
 .sa-purchase-step-tabs small {
@@ -439,6 +439,16 @@
 }
 .sa-table-wrap td small {
   @apply mt-1 block;
+}
+.sa-purchase-layout .sa-table-empty-row td {
+  border-bottom: 0;
+  padding: 0;
+}
+.sa-purchase-layout .sa-table-empty-message {
+  @apply m-0 px-6 py-8 text-center text-sm text-muted;
+}
+.sa-purchase-layout .sa-table-empty-footer {
+  @apply flex min-h-10 items-center border-t border-line px-3 py-2 text-muted;
 }
 .sa-badge {
   @apply inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-warning/10 px-2 py-1 text-[9px] text-warning;
@@ -623,13 +633,23 @@
   @apply shrink-0;
 }
 
-/* Keep Purchase rules as one workflow surface while retaining its existing components. */
-.sa-purchase-rules-page > .sa-breadcrumb,
-.sa-purchase-rules-page > .sa-page-heading {
+/* Keep every Procurement submodule focused on its active content. */
+.sa-procurement-page > .sa-breadcrumb,
+.sa-procurement-page > .sa-page-heading {
   display: none;
 }
 .sa-purchase-page-heading {
   @apply mb-5 flex flex-wrap items-center justify-between gap-4;
+}
+.sa-purchase-heading-actions {
+  @apply ml-auto flex flex-wrap items-center gap-2;
+}
+.sa-purchase-heading-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.sa-purchase-heading-actions button:disabled:hover {
+  filter: none;
 }
 .sa-purchase-page-heading h1 {
   margin: 0;
@@ -646,7 +666,7 @@
 }
 .sa-purchase-rule-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   justify-content: space-between;
 }
@@ -661,6 +681,11 @@
   min-width: 170px;
   min-height: var(--control-height-md);
   background: var(--panel);
+}
+.sa-purchase-rule-toolbar .sa-purchase-refresh {
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+  padding: 0;
 }
 .sa-purchase-layout .sa-table-wrap th {
   background: var(--table);
@@ -679,7 +704,10 @@
 }
 @media (max-width: 760px) {
   .sa-purchase-rule-toolbar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sa-purchase-rule-toolbar > .min-w-0 {
+    grid-column: 1 / -1;
   }
   .sa-purchase-rule-toolbar > .min-w-0,
   .sa-purchase-rule-toolbar select {
