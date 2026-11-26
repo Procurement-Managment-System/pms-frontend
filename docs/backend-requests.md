@@ -18,9 +18,9 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Stores | Store Manager purchase requests | SEPARATE JOB | Requester permissions for Store Manager | Requester rules |
 | Department Head, Store Manager | Support requests | WAITING FOR BACKEND | `GET`, `POST /api/support-requests/` | Active internal user, own tickets |
 | Department Head | Report export | DONE | `GET /api/reports/{id}/export/` | Internal with report rules |
-| Budget Holder | Approval eligibility explanation | WAITING FOR BACKEND | Include the segregation-of-duties reason in `GET /api/requisitions/review/{id}/` when Budget Holder approval is blocked | Same access as the scoped review detail |
+| Budget Holder | Approval eligibility explanation | DONE | `approval_blocked_reason` in `GET /api/requisitions/review/{id}/` and `GET /api/finance/review/{id}/` | Same access as the scoped review detail |
 | Budget Holder | Purchase orders | DONE | `GET /api/budget-holder/purchase-orders/` and `{id}/` | `IsBudgetHolder`, dispatched orders in budget line scope |
-| Budget Holder | Budget alert event | WAITING FOR BACKEND | Send budget usage alerts with event `budget_exhaustion` | Recipient's own notifications |
+| Budget Holder | Budget alert event | DONE | Budget usage alerts use event `budget_exhaustion` | Recipient's own notifications |
 | Budget Holder | Report export | DONE | `GET /api/reports/{id}/export/?export_format=csv\|json` | Internal with holder report scope |
 | Finance | Cost-centre budget totals | WAITING FOR BACKEND | `GET /api/finance/cost-centre-budgets/?financial_year={id}` | `CanAccessFinance` |
 | Procurement | Contract visibility | WAITING FOR BACKEND | Read-only Procurement contract list and detail | `CanAccessProcurement` plus contract scope |
@@ -116,19 +116,14 @@ The Stores page shows that goods return notes are unavailable.
 
 ### Budget Holder budget alert event
 
-- Status: WAITING FOR BACKEND. The overview works around it.
-- Affected screen: Budget Holder Overview, Budget Alerts and My Tasks, and the event alert panel on Notifications.
-- Search done: `configuration/budget_alerts.py` creates "High budget usage" and "Out of budget" notices with `Notification.objects.create(...)` and no `event`, so they are stored with the default `general`. `NotificationEvent.BUDGET_EXHAUSTION` exists but nothing sends it.
-- Workaround: the overview treats a notification as a budget alert when its `related_type` is `configuration.BudgetItem` or its event is `budget_exhaustion`.
-- Proposed change: pass `event=NotificationEvent.BUDGET_EXHAUSTION` when creating these alerts, so every screen can filter them by event.
+- Status: DONE. The backend creates "High budget usage" and "Out of budget" with event `budget_exhaustion`, and a data migration moved existing budget item alerts from `general` to `budget_exhaustion`.
+- Screens: Budget Holder Overview (Budget Alerts and My Tasks) and the event alert panel on Notifications. `isBudgetAlert` (`src/lib/budgetHolder/overview.ts`) uses the event as its main rule. As a fallback it still accepts event `general` with `related_type` `configuration.BudgetItem`.
 - Expected permission: unchanged, the recipient's own notifications.
 
 ### Budget Holder approval eligibility
 
-- Status: WAITING FOR BACKEND.
-- Affected screen: Budget Holder review detail and the Exceptional Budget decision panel. The Approve button is disabled when `available_actions` omits `approve`, but the screen cannot say why.
-- Search done: `GET /api/requisitions/review/{id}/` returns `can_approve` and `available_actions`. The segregation-of-duties reason (BH-007) is only returned when an approval attempt is rejected by `POST /api/requisitions/{id}/approve/`. The frontend shows that server message in the decision dialog.
-- Proposed change: Include a user-facing approval blocker in the review detail, for example `approval_blocked_reason`, whenever approval is unavailable because of segregation of duties or the configured approval limit. The screen can then explain a disabled Approve button before the user clicks.
+- Status: DONE. `GET /api/requisitions/review/{id}/` and `GET /api/finance/review/{id}/` return `approval_blocked_reason`, a string or null. It is null exactly when `approve` is in `available_actions`. Otherwise it explains why the viewer cannot approve: segregation of duties (they submitted the request or acted at another stage), a total above their approval limit, the request not being at their stage, or an outstanding budget, cost or Finance check. The approve endpoint returns the same text.
+- Screens: the Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail show the reason next to the disabled Approve button and as its tooltip (`src/components/approvals/ApprovalBlockedReason.tsx`).
 - Expected permission: Same access as the scoped review detail.
 
 ## Finance

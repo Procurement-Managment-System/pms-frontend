@@ -45,6 +45,7 @@ import { PurchaseOrderTrackingPage } from '../../pages/PurchaseOrderTrackingPage
 import RequestDetailsPage from '../../pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from '../../pages/DeliveryDetailsPage.tsx';
 import '../../styles/budget-holder/consistency.css';
+import '../../styles/budget-holder/page-spacing.css';
 import DraftsPage from '../../pages/DraftsPage.tsx';
 import SourcingDraftsPage from '../../pages/SourcingDraftsPage.tsx';
 import { ReportIssueModal } from '../../components/activity/ReportIssueModal.tsx';

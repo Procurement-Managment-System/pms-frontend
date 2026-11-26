@@ -40,3 +40,31 @@ for (const width of [360, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   });
 }
+
+const blocked = {
+  ...record,
+  available_actions: ['return', 'reject'],
+  approval_blocked_reason: 'The request total of UGX 250,000.00 is above your approval limit of UGX 100,000.00.',
+};
+
+for (const width of [360, 768, 1280]) {
+  test(`Exceptional Budget explains why Approve is disabled at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page, {
+      roles: ['Budget Holder'],
+      overrides: {
+        '/api/requisitions/review/31/': blocked,
+        '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [blocked] },
+      },
+    });
+    await page.goto('/budget-availability');
+    await page.getByRole('tab', { name: 'Exceptional Budget' }).click();
+    const decision = page.getByRole('region', { name: 'Review Decision' });
+    const approve = decision.getByRole('button', { name: 'Approve' });
+    await expect(approve).toBeDisabled();
+    await expect(approve).toHaveAttribute('title', blocked.approval_blocked_reason);
+    await expect(approve).toHaveAccessibleDescription(blocked.approval_blocked_reason);
+    await expect(decision.getByText(blocked.approval_blocked_reason, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+  });
+}

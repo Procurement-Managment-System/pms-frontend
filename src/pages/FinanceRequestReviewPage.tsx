@@ -1,5 +1,7 @@
 import { requestStatusGroup, requestStatusLabel, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { BudgetHolderApprovalHistory } from '../components/approvals/BudgetHolderApprovalHistory.tsx';
+import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
+import { approvalBlockedReason } from '../lib/approvals/approvalBlockedReason.ts';
 import { RequestDecisionDialog, type RequestDecision } from '../components/approvals/RequestDecisionDialog.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowDownToLine, LuCalendarDays, LuCheck, LuCircleCheck, LuCircleX, LuClock3, LuFileText, LuFilter, LuLandmark, LuUserRound, LuWallet, LuX } from 'react-icons/lu';
@@ -181,6 +183,8 @@ export function RequestReviewPage({
   const canReject = detail?.available_actions
     ? detail.available_actions.includes('reject')
     : detail?.can_reject === true;
+  const approveUnavailable = budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve;
+  const blockedReason = approvalBlockedReason(detail, approveUnavailable);
   const canRefer = detail?.status === 'SUBMITTED' && detail.can_review === true
     && detail.department_budget?.requires_exception === true && !detail.budget_exception_requested_at;
 
@@ -302,10 +306,10 @@ export function RequestReviewPage({
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
           {budgetHolder && <BudgetHolderApprovalHistory key={detail.id} requestId={detail.id} />}
-          <div className="frr-actions"><button type="button" className="return" disabled={busy || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || (budgetHolder ? !canApprove : !detail.can_validate_budget && !detail.can_approve)} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || approveUnavailable} title={blockedReason ?? undefined} aria-describedby={blockedReason ? 'frr-approval-blocked-reason' : undefined} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
             {budgetHolder && canRefer && <button type="button" className="clarify" disabled={busy} onClick={() => setReasonDialog('exception')}>Request exception</button>}
           </div>
-          {budgetHolder && !canApprove && detail.status === 'SUBMITTED' && (
+          {blockedReason ? <ApprovalBlockedNote id="frr-approval-blocked-reason" reason={blockedReason} className="frr-message" /> : budgetHolder && !canApprove && detail.status === 'SUBMITTED' && (
             <p className="frr-message" role="status">{detail.budget_exception_requested_at ? 'An exception review has already been requested.' : 'Approval is unavailable for this request.'}</p>
           )}
         </>}

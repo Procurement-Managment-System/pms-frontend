@@ -1,0 +1,121 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { freezeTime, mockApi } from './support/mockApi.ts';
+import { overviewOverrides } from './support/budgetHolderOverviewFixture.ts';
+
+// Budget Holder pages use the General User page padding and spacing:
+// the landing page matches the requester dashboard, other pages match "My requests".
+test.describe.configure({ timeout: 120_000 });
+
+interface Spacing {
+  padding: string;
+  frameGap: number;
+  gaps: number[];
+  cardGaps: number[];
+}
+
+async function measure(page: Page, path: string, tab?: string): Promise<Spacing> {
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  if (tab) await page.getByRole('tab', { name: tab, exact: true }).click();
+  const heading = page.locator('main.workspace-main h1').first();
+  await expect(heading).toBeVisible({ timeout: 20_000 });
+  if (tab) await expect(heading).not.toHaveText('Allocated Budget');
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('main.workspace-main [role="status"][aria-busy="true"], main.workspace-main .animate-pulse')).toHaveCount(0);
+  return page.evaluate(() => {
+    const main = document.querySelector('main.workspace-main') as HTMLElement;
+    const shown = (element: Element) => {
+      const style = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      return box.height > 0 && style.position !== 'absolute' && style.position !== 'fixed';
+    };
+    const nextShown = (element: Element) => {
+      let next = element.nextElementSibling;
+      while (next && !shown(next)) next = next.nextElementSibling;
+      return next;
+    };
+    const stacked = (element: Element) => {
+      const next = nextShown(element);
+      return !next || next.getBoundingClientRect().top >= element.getBoundingClientRect().bottom - 1;
+    };
+    // The page header is the h1's block (title and description) whose next sibling sits below it.
+    const h1 = [...main.querySelectorAll('h1')].find(shown)!;
+    let header: Element = h1.closest('header') ?? h1;
+    const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1'].includes(element.tagName);
+    // A row of title and actions that wraps on small screens is still one header.
+    const row = (element: Element) => {
+      const style = getComputedStyle(element);
+      return style.display.includes('flex') && style.flexDirection.startsWith('row');
+    };
+    while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
+      header = header.parentElement;
+    }
+    const frame = header.parentElement!;
+    const children = [...frame.children].filter(shown);
+    const gaps = children.slice(1).map((child, index) =>
+      Math.round(child.getBoundingClientRect().top - children[index].getBoundingClientRect().bottom));
+    const cardGaps = [...main.querySelectorAll(
+      '.overview-metrics, .overview-charts, .overview-bottom, .frr-summary, .bha-summary, .bhav-summary, .event-notifications-summary',
+    )].filter(shown).map((grid) => parseFloat(getComputedStyle(grid).rowGap));
+    const style = getComputedStyle(main);
+    return {
+      padding: `${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft}`,
+      frameGap: parseFloat(getComputedStyle(frame).rowGap) || gaps[0] || 0,
+      gaps,
+      cardGaps,
+    };
+  });
+}
+
+const budgetHolderPages: { path: string; tab?: string }[] = [
+  { path: '/review-requests' },
+  { path: '/approval-queue' },
+  { path: '/incoming-requests' },
+  { path: '/purchase-orders' },
+  { path: '/budget-availability' },
+  { path: '/budget-availability', tab: 'Committed Budget' },
+  { path: '/budget-availability', tab: 'Available Budget' },
+  { path: '/budget-availability', tab: 'Exceptional Budget' },
+  { path: '/reports' },
+  { path: '/notifications' },
+  { path: '/requests' },
+  { path: '/drafts' },
+];
+
+async function rolePage(browser: Browser, width: number, roles: string[], overrides = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  await freezeTime(page, '2026-11-23T09:00:00+03:00');
+  await mockApi(page, { roles, overrides });
+  return page;
+}
+
+for (const width of [360, 768, 1280]) {
+  test(`Budget Holder pages use the General User padding and spacing at ${width}px`, async ({ browser }) => {
+    const general = await rolePage(browser, width, ['General User']);
+    const generalLanding = await measure(general, '/');
+    await expect(general.getByRole('heading', { level: 1 }).first()).toContainText('Good morning');
+    const generalPage = await measure(general, '/requests');
+    expect(generalLanding.padding).toBe(width > 760 ? '24px 24px 24px 24px' : '16px 16px 16px 16px');
+    expect(generalPage.padding).toBe(generalLanding.padding);
+    expect(generalPage.gaps.every((gap) => gap === generalPage.frameGap)).toBe(true);
+    await general.context().close();
+
+    const page = await rolePage(browser, width, ['Budget Holder'], overviewOverrides);
+    const landing = await measure(page, '/');
+    await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('Overview');
+    expect(landing.padding, 'Overview padding').toBe(generalLanding.padding);
+    expect(landing.gaps, 'Overview header and section gaps').toEqual(landing.gaps.map(() => generalLanding.frameGap));
+    expect(landing.cardGaps.length).toBeGreaterThan(0);
+    expect(landing.cardGaps, 'Overview card gaps').toEqual(landing.cardGaps.map(() => generalPage.frameGap));
+
+    for (const { path, tab } of budgetHolderPages) {
+      const name = tab ? `${path} (${tab})` : path;
+      const spacing = await measure(page, path, tab);
+      expect(spacing.padding, `${name} padding`).toBe(generalPage.padding);
+      expect(spacing.gaps.length, `${name} has a header and content`).toBeGreaterThan(0);
+      expect(spacing.gaps, `${name} header and section gaps ${JSON.stringify(spacing)}`).toEqual(spacing.gaps.map(() => generalPage.frameGap));
+      expect(spacing.cardGaps, `${name} card gaps`).toEqual(spacing.cardGaps.map(() => generalPage.frameGap));
+    }
+    await page.context().close();
+  });
+}
