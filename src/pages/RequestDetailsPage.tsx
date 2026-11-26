@@ -98,7 +98,7 @@ function reviewEvents(
       status_display: 'Returned for revision',
       comment: record.return_reason,
       actor: null,
-      actor_name: 'Department Head',
+      actor_name: 'Reviewer',
       created_at: record.returned_at || record.updated_at,
     });
   }
@@ -467,6 +467,7 @@ export default function RequestDetailsPage({
           </div>}
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
+        {canAct && !decisionOverride && request.can_approve === false && request.approval_blocked_reason && <p role="status" className="finance-review-alert is-error">{request.approval_blocked_reason}</p>}
 
         <ExceptionAuthorizationNotice {...request} />
 
