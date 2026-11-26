@@ -15,6 +15,14 @@
   color: var(--muted);
   font-size: 12px;
 }
+/* Keep System Admin filters distinct from the heading and close to their table. */
+#root .app.app-shell[data-role='system-admin'] .data-table-heading + .data-table-toolbar {
+  padding-top: 20px;
+  padding-bottom: 12px;
+}
+#root .app.app-shell[data-role='system-admin'] .data-table-empty-message {
+  padding-block: 56px;
+}
 @media (max-width: 760px) {
   .data-table-heading {
     padding: 12px 12px 0;

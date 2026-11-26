@@ -165,7 +165,9 @@ export function DataTable<Row>({
               className={framed ? undefined : 'py-6'}
             />
           ) : (
-            <p className="m-0 px-6 py-8 text-center text-sm text-muted">{empty.title}</p>
+            <p className="data-table-empty-message m-0 px-6 py-8 text-center text-sm text-muted">
+              {empty.title}
+            </p>
           )}
         </td>
       </tr>
@@ -242,7 +244,7 @@ export function DataTable<Row>({
           {countLabel != null && <span>{countLabel}</span>}
         </div>
       )}
-      {toolbar && <div className="border-b border-line p-3">{toolbar}</div>}
+      {toolbar && <div className="data-table-toolbar border-b border-line p-3">{toolbar}</div>}
       {/* relative: keeps absolutely placed content (sr-only labels, menus) inside the scroll box */}
       <div className="relative overflow-x-auto">
         <table className={cx('w-full text-left text-xs', minWidthClass)}>

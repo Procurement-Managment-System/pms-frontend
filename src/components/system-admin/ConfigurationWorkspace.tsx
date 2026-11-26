@@ -433,6 +433,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedSchool, setSelected] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
+  const [collapsedSchools, setCollapsedSchools] = useState<Set<string>>(() => new Set());
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -492,17 +493,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   }
   const rows = records[tab] || [];
   const isComplianceControls = area === 'changes' && tab === 'Compliance controls';
-  const hasRecordsHeading =
-    isComplianceControls ||
-    [
-      'Cost centres',
-      'Financial years',
-      'Budget lines',
-      'Notification delivery',
-      'Documents & numbering',
-      'Archive & retention',
-      'Performance',
-    ].includes(tab);
   const filtered = rows.filter(
     (r) =>
       (scope === 'All schools' || r.scope === scope || r.scope === 'All schools') &&
@@ -873,40 +863,70 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             {schools
               .map((school) => school.id)
               .filter((s) => scope === 'All schools' || scope === s)
-              .map((school) => (
-                <div className="sa-tree" key={school}>
-                  <button
-                    type="button"
-                    aria-pressed={selected === school}
-                    onClick={() => {
-                      setSelected(school);
-                      setSelectedDepartment('');
-                      setSelectedCentre('');
-                      setTab('Schools & departments');
-                    }}
-                  >
-                    <LuChevronDown />
-                    <LuBuilding2 />
-                    {school}
-                  </button>
-                  {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
-                    <button
-                      type="button"
-                      key={department.id}
-                      aria-pressed={selectedDepartment === department.id && selected === school}
-                      onClick={() => {
-                        setSelected(school);
-                        setSelectedDepartment(department.id);
-                        setSelectedCentre('');
-                        setTab('Schools & departments');
-                      }}
-                    >
-                      <span />
-                      {department.name}
-                    </button>
-                  ))}
-                </div>
-              ))}
+              .map((school) => {
+                const departments = schools.find((item) => item.id === school)?.departments || [];
+                const expanded = !collapsedSchools.has(school);
+                return (
+                  <div className="sa-tree" key={school}>
+                    <div className="sa-tree-school">
+                      {departments.length ? (
+                        <button
+                          type="button"
+                          className="sa-tree-toggle"
+                          aria-label={`${expanded ? 'Collapse' : 'Expand'} departments for ${school}`}
+                          aria-expanded={expanded}
+                          onClick={() =>
+                            setCollapsedSchools((current) => {
+                              const next = new Set(current);
+                              if (next.has(school)) next.delete(school);
+                              else next.add(school);
+                              return next;
+                            })
+                          }
+                        >
+                          <span
+                            className={`sa-tree-disclosure-indicator ${expanded ? 'is-expanded' : ''}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      ) : (
+                        <span className="sa-tree-toggle-placeholder" aria-hidden="true" />
+                      )}
+                      <button
+                        type="button"
+                        className="sa-tree-school-select"
+                        aria-pressed={selected === school}
+                        onClick={() => {
+                          setSelected(school);
+                          setSelectedDepartment('');
+                          setSelectedCentre('');
+                          setTab('Schools & departments');
+                        }}
+                      >
+                        <LuBuilding2 />
+                        {school}
+                      </button>
+                    </div>
+                    {expanded && departments.map((department) => (
+                      <button
+                        type="button"
+                        className="sa-tree-department"
+                        key={department.id}
+                        aria-pressed={selectedDepartment === department.id && selected === school}
+                        onClick={() => {
+                          setSelected(school);
+                          setSelectedDepartment(department.id);
+                          setSelectedCentre('');
+                          setTab('Schools & departments');
+                        }}
+                      >
+                        <span />
+                        {department.name}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
           </Surface>
           <div className="sa-rail">
             <>
@@ -1066,27 +1086,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       ) : (
         <div className="sa-content-grid">
           <Surface
-            title={
-              hasRecordsHeading
-                ? 'Records'
-                : tab === 'Performance'
-                  ? 'Supplier performance rules'
-                  : configurationTabLabel(tab)
-            }
-            count={hasRecordsHeading ? <small>{filtered.length} records</small> : undefined}
+            title="Records"
+            count={<small>{filtered.length} records</small>}
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
                 : 'Define the scope and controls for this configuration.'
-            }
-            action={
-              !isComplianceControls &&
-              !readOnly && (
-                <button className="primary-button" onClick={() => edit()}>
-                  <LuPlus />
-                  Add {tab === 'Cost centres' ? 'cost centre' : 'rule'}
-                </button>
-              )
             }
           >
             {(tab === 'Cost centres' || tab === 'Budget lines') && (
@@ -1103,7 +1108,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ))}
               </div>
             )}
-            <div className={`sa-toolbar ${hasRecordsHeading ? 'sa-records-toolbar' : ''}`}>
+            <div className="sa-toolbar sa-records-toolbar">
               <div className="min-w-0">
                 <SearchInput
                   value={search}
@@ -1122,15 +1127,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <option key={s}>{s}</option>
                 ))}
               </SearchableSelect>
-              {isComplianceControls ? (
-                !readOnly && (
-                  <button className="primary-button" onClick={() => edit()}>
-                    <LuPlus />
-                    Add rule
-                  </button>
-                )
-              ) : hasRecordsHeading ? null : (
-                <small>{filtered.length} records</small>
+              {!readOnly && (
+                <button className="primary-button" onClick={() => edit()}>
+                  <LuPlus />
+                  Add rule
+                </button>
               )}
             </div>
             <RecordTable
@@ -1142,9 +1143,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   ? 'No compliance controls yet.'
                   : tab === 'Financial years'
                     ? 'No financial years yet.'
-                    : hasRecordsHeading
-                      ? `No ${tab.toLowerCase()} records yet.`
-                      : undefined
+                    : `No ${tab.toLowerCase()} records yet.`
               }
             />
           </Surface>
@@ -3161,7 +3160,8 @@ function DocumentTemplates({
         </div>
       )}
       <Surface
-        title="Document templates"
+        title="Records"
+        count={<small>{rows.length} records</small>}
         note="Upload Word or fillable PDF templates. Files become available for automatic filling after approval."
         action={
           <button className="sa-button" onClick={onAdd}>
@@ -3292,7 +3292,6 @@ function ProcurementSteps({
 }) {
   const {
     data: { records },
-    reload,
   } = useConfiguration();
   const step =
     procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
@@ -3330,9 +3329,6 @@ function ProcurementSteps({
               Document templates <LuArrowUpRight aria-hidden="true" />
             </button>
           )}
-          <button className="primary-button" onClick={() => onAdd(group.tab)}>
-            <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
-          </button>
         </div>
       </div>
       <nav className="sa-purchase-stepper" aria-label="Purchase steps">
@@ -3370,7 +3366,10 @@ function ProcurementSteps({
         ))}
       </nav>
       <div className="sa-purchase-layout">
-        <Surface title="Configuration rules" note={`${rows.length} ${rows.length === 1 ? 'rule' : 'rules'}`}>
+        <Surface
+          title="Configuration rules"
+          count={<small>{rows.length} {rows.length === 1 ? 'rule' : 'rules'}</small>}
+        >
           <div className="sa-toolbar sa-purchase-rule-toolbar">
             <div className="min-w-0">
               <SearchInput
@@ -3389,16 +3388,9 @@ function ProcurementSteps({
               <option>Active</option>
               <option>Inactive</option>
             </SearchableSelect>
-            <button
-              type="button"
-              className="sa-button sa-purchase-refresh"
-              aria-label="Refresh purchase rules"
-              title="Refresh purchase rules"
-              onClick={reload}
-            >
-              <LuRefreshCw aria-hidden="true" />
+            <button type="button" className="primary-button" onClick={() => onAdd(group.tab)}>
+              <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
             </button>
-            <small>{rows.length} rules</small>
           </div>
           <RecordTable
             rows={rows}

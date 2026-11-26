@@ -2,6 +2,22 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-27
+
+### System Administrator table headings
+
+- Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
+- Updated configuration lists, document templates, archive views, alert templates and system parameters without changing their tab labels or table data. Kept distinct headings such as Configuration rules.
+
+### System Administrator Add rule toolbars
+
+- Moved Add rule actions beside the filters for configuration rule tables and purchase rule tables, matching the Compliance controls toolbar layout.
+- Kept rule-specific action labels such as Add approval level; replaced the purchase-rule toolbar refresh button with its Add rule action.
+
+### Organisation tree disclosure
+
+- Added an accessible expand/collapse control beside each school in the organisation tree. Its solid triangle points right when collapsed and down when expanded; selecting a school remains a separate action.
+
 ## 2026-11-26
 
 ### Organisation assignment button
@@ -22,6 +38,19 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Removed Apply filters from Eligibility review and Archive register; their existing filters reload records as values change, and Reset remains available.
 - Reorganized the controls into a wide search field, compact filter controls and a trailing Reset action, following the Records table toolbar layout without changing table content.
+
+### Supplier performance refresh label
+
+- Shortened the refresh action label to “Refresh” while keeping its icon and behavior.
+
+### Configuration rules heading
+
+- Moved the rule count beside the Configuration rules title to match the Saved drafts heading pattern.
+
+### System Administrator empty-table spacing
+
+- Matched empty table spacing to the Saved drafts reference with a taller centered empty state, clearer gap above the table toolbar, and a separated record-range footer.
+- Extended the same spacing to System Admin archive, financial settings and report history tables, while leaving other roles unchanged.
 
 ### Reports format dropdown
 

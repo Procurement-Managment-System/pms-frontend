@@ -247,16 +247,37 @@
 .sa-tree {
   @apply mb-3;
 }
-.sa-tree button {
-  @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+.sa-tree-school {
+  @apply flex min-w-0 items-center gap-1;
 }
-.sa-tree button[aria-pressed='true'] {
+.sa-tree-toggle,
+.sa-tree-toggle-placeholder {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted;
+}
+.sa-tree-toggle:hover {
+  @apply bg-surface;
+}
+.sa-tree-disclosure-indicator {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+.sa-tree-disclosure-indicator.is-expanded {
+  transform: rotate(90deg);
+}
+.sa-tree-school-select {
+  @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+}
+.sa-tree-school-select[aria-pressed='true'],
+.sa-tree-department[aria-pressed='true'] {
   @apply bg-accent/15 text-accent;
 }
-.sa-tree button:not(:first-child) {
-  @apply ml-5 w-[calc(100%-20px)] text-[11px];
+.sa-tree-department {
+  @apply ml-5 flex w-[calc(100%-20px)] items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] text-muted;
 }
-.sa-tree button span {
+.sa-tree-department span {
   @apply h-3 w-3 border-b border-l border-line;
 }
 /* Purchase navigation uses one presentation for every step and theme. */
@@ -420,7 +441,7 @@
   @apply font-medium text-content;
 }
 .sa-toolbar {
-  @apply mb-3 flex flex-wrap items-center gap-3 pt-3;
+  @apply mb-4 flex flex-wrap items-center gap-3 pt-3;
 }
 .sa-toolbar > small {
   @apply ml-auto;
@@ -469,6 +490,16 @@
 }
 .sa-table-wrap td small {
   @apply mt-1 block;
+}
+.sa-table-wrap .sa-table-empty-row td {
+  border-bottom: 0;
+  padding: 0;
+}
+.sa-table-wrap .sa-table-empty-message {
+  @apply m-0 px-6 py-14 text-center text-sm text-muted;
+}
+.sa-table-wrap .sa-table-empty-footer {
+  @apply flex min-h-14 items-center border-t border-line px-3 py-3 text-muted;
 }
 .sa-purchase-layout .sa-table-empty-row td {
   border-bottom: 0;
@@ -704,18 +735,10 @@
   width: 100%;
   max-width: 560px;
 }
-.sa-purchase-rule-toolbar > small {
-  display: none;
-}
 .sa-purchase-rule-toolbar select {
   min-width: 170px;
   min-height: var(--control-height-md);
   background: var(--panel);
-}
-.sa-purchase-rule-toolbar .sa-purchase-refresh {
-  width: var(--control-height-md);
-  height: var(--control-height-md);
-  padding: 0;
 }
 .sa-purchase-layout .sa-table-wrap th {
   background: var(--table);

@@ -670,7 +670,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
         </>
       ) : tab === 'Alert templates' ? (
         <section className="settings-panel">
-          <div className="settings-table-heading"><h2>Alert templates</h2><span>{templates.length} {templates.length === 1 ? 'template' : 'templates'}</span></div>
+          <div className="settings-table-heading"><h2>Records</h2><span>{templates.length} {templates.length === 1 ? 'template' : 'templates'}</span></div>
           <div className="settings-table-wrap">
             <table className="settings-table">
               <thead>
@@ -719,7 +719,7 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
         </section>
       ) : (
         <section className="settings-panel">
-          <div className="settings-table-heading"><h2>System parameters</h2><span>{parameters.length} {parameters.length === 1 ? 'parameter' : 'parameters'}</span></div>
+          <div className="settings-table-heading"><h2>Records</h2><span>{parameters.length} {parameters.length === 1 ? 'parameter' : 'parameters'}</span></div>
           <div className="settings-table-wrap">
             <table className="settings-table">
               <thead>

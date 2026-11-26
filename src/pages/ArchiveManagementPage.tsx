@@ -130,7 +130,7 @@ export function ArchiveManagementPage() {
       </div>
       <DataTable
         label={view === 'archived' ? 'Archived requisitions' : 'Requisitions to review for archiving'}
-        title={view === 'archived' ? 'Archive register' : 'Eligibility review'}
+        title="Records"
         countLabel={`${records.length} ${records.length === 1 ? 'record' : 'records'}`}
         framed={false}
         minWidthClass="min-w-215"
