@@ -25,7 +25,6 @@ import {
   LuGitBranch,
   LuLayers,
   LuPlus,
-  LuRefreshCw,
   LuServer,
   LuShield,
   LuSlidersHorizontal,
