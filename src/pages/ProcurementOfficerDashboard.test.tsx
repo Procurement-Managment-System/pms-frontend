@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { purchaseOrdersApi } from '../api/procurement/purchaseOrders.ts';
@@ -40,6 +40,17 @@ describe('Procurement estimates', () => {
     render(<ProcurementOfficerDashboard navigate={vi.fn()} />);
     expect(await screen.findByText('UGX 50,000')).toBeVisible();
     expect(screen.queryByText('UGX 42,000')).not.toBeInTheDocument();
+  });
+
+  it('refreshes the dashboard when requisitions change', async () => {
+    const list = vi.spyOn(requisitionsApi, 'listApproved')
+      .mockResolvedValueOnce([request])
+      .mockResolvedValueOnce([{ ...request, estimated_total: '50000' }]);
+    render(<ProcurementOfficerDashboard navigate={vi.fn()} />);
+    expect(await screen.findByText('UGX 42,000')).toBeVisible();
+    act(() => window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/10/' } })));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('UGX 50,000')).toBeVisible();
   });
 
   it('keeps the estimate unknown when a line has no price', async () => {

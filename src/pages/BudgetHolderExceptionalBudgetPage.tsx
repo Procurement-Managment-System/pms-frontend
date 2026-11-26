@@ -40,8 +40,6 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void (async () => {
       const [reviewResult, budgetResult] = await Promise.allSettled([
         requisitionsApi.listForBudgetHolderReview(controller.signal),
@@ -107,7 +105,11 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const yearLabel = budget?.financialYear?.name ?? 'Current financial year';
   const codeRows = useMemo(() => budget?.costCenters ?? [], [budget]);
   const reviews = tracking?.reviews ?? [];
-  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  }, []);
 
   const exportCsv = useCallback(() => {
     const rows = [
@@ -161,7 +163,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       message = 'Request sent back for changes.';
     }
     emitToast(message);
-    setRevision((value) => value + 1);
+    refresh();
   }
 
   return <DashboardPageLayout eyebrow="Budget Holder / Budget / Exceptional Budget" title="Budget Exception Handling" description="Review requests against your budget balances and refer requests that need an exception to Finance." className="budget-holder-exception-page">

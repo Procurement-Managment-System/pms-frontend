@@ -2608,7 +2608,7 @@ function RecordTable({
 }) {
   return (
     <div className={`sa-table-wrap ${onOpen ? 'sa-expandable-records' : ''}`}>
-      <table className={onOpen ? 'sa-expandable-table' : undefined}>
+      <table className={onOpen ? 'sa-expandable-table' : 'sa-record-table'}>
         <thead>
           <tr>
             <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>

@@ -46,6 +46,9 @@ const queryPath = (base: string, params: Record<string, string | boolean | undef
 };
 
 export const archiveApi = {
+  storage(signal?: AbortSignal) {
+    return request<{ ready: boolean; separate_disk: boolean }>('/api/archive/storage/', { signal });
+  },
   eligible(params: { search?: string; status?: string; include_ineligible?: boolean }, signal?: AbortSignal) {
     return listRecords<ArchivedRequisition>(queryPath('/api/archive/requisitions/eligible/', params), signal);
   },
@@ -54,6 +57,11 @@ export const archiveApi = {
   },
   policies(signal?: AbortSignal) {
     return listRecords<RetentionPolicy>('/api/retention-policies/', signal);
+  },
+  createPolicy(retention_days: number) {
+    return request<RetentionPolicy>('/api/retention-policies/', {
+      method: 'POST', body: JSON.stringify({ retention_days, is_active: true }),
+    });
   },
   updatePolicy(id: number, changes: Partial<Pick<RetentionPolicy, 'is_active' | 'retention_days' | 'description'>>) {
     return request<RetentionPolicy>(`/api/retention-policies/${id}/`, { method: 'PATCH', body: JSON.stringify(changes) });

@@ -129,10 +129,10 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
 
     <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Procurement activity summary">
       {[
-        ['Requisitions', counts.requisitions, 'Available records', <LuFileChartColumn size={18}/>],
-        ['Bid evaluations', counts.evaluations, 'Recorded evaluations', <LuCheck size={18}/>],
-        ['COI declarations', counts.declarations, 'Completed declarations', <LuShieldCheck size={18}/>],
-        ['COI coverage', counts.requisitions ? `${Math.round(counts.coiComplete / counts.requisitions * 100)}%` : '—', `${counts.coiComplete} declarations on file`, <LuActivity size={18}/>],
+        ['Requisitions', counts.requisitions, 'Available records', <LuFileChartColumn key="requisitions" size={18}/>],
+        ['Bid evaluations', counts.evaluations, 'Recorded evaluations', <LuCheck key="evaluations" size={18}/>],
+        ['COI declarations', counts.declarations, 'Completed declarations', <LuShieldCheck key="declarations" size={18}/>],
+        ['COI coverage', counts.requisitions ? `${Math.round(counts.coiComplete / counts.requisitions * 100)}%` : '—', `${counts.coiComplete} declarations on file`, <LuActivity key="coverage" size={18}/>],
       ].map(([label, value, note, icon]) => <article key={String(label)} className="card flex min-w-0 items-center gap-3 p-3"><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0 flex-1"><p className="m-0 truncate text-xs text-muted" title={String(label)}>{label}</p><strong className="block text-xl font-bold leading-tight text-content">{value}</strong><small className="block truncate text-xs text-muted" title={String(note)}>{note}</small></div></article>)}
       </section>
 

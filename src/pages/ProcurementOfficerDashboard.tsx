@@ -89,11 +89,6 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setWorkflowDataLoading(true);
-    setError('');
-    setSupplierUnavailable(false);
-    setOrdersUnavailable(false);
     Promise.allSettled([
       requisitionsApi.listApproved(controller.signal),
       suppliersApi.listActive(controller.signal),
@@ -129,7 +124,14 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
   useEffect(() => {
     const changed = (event: Event) => {
       const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (path.startsWith('/api/requisitions/')) setRevision((value) => value + 1);
+      if (path.startsWith('/api/requisitions/')) {
+        setLoading(true);
+        setWorkflowDataLoading(true);
+        setError('');
+        setSupplierUnavailable(false);
+        setOrdersUnavailable(false);
+        setRevision((value) => value + 1);
+      }
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
@@ -174,7 +176,14 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
 
   const orderedValue = useMemo(() => orderedValueSummary(records, orders), [records, orders]);
 
-  const retry = () => setRevision((value) => value + 1);
+  const retry = () => {
+    setLoading(true);
+    setWorkflowDataLoading(true);
+    setError('');
+    setSupplierUnavailable(false);
+    setOrdersUnavailable(false);
+    setRevision((value) => value + 1);
+  };
   return (
     <RoleDashboardLayout
       eyebrow="Procurement workspace"

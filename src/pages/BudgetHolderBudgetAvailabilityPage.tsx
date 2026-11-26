@@ -112,7 +112,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
     link.download = 'budget-holder-available-budget.csv';
     link.click();
     URL.revokeObjectURL(url);
-  }, [budget?.committed, budget?.spent, budget?.available, visibleCostCentres, singleCostCentre]);
+  }, [budget?.committed, budget?.spent, budget?.available, budget?.utilizationPercent, visibleCostCentres, singleCostCentre]);
 
   useEffect(() => {
     onToolbarActionsChange?.({

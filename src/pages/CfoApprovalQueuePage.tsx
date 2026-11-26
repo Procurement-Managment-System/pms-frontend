@@ -57,8 +57,6 @@ export function CfoApprovalQueuePage({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void requisitionsApi
       .listReview('', 100, controller.signal)
       .then((items) => {
@@ -81,6 +79,12 @@ export function CfoApprovalQueuePage({
       });
     return () => controller.abort();
   }, [revision]);
+
+  function refresh() {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  }
 
   const departments = [
     ...new Set(records.map((record) => record.department_name || '—')),
@@ -147,7 +151,7 @@ export function CfoApprovalQueuePage({
           onBack={() => setExceptionDetailId(null)}
           onDecisionSaved={() => {
             setExceptionDetailId(null);
-            setRevision((value) => value + 1);
+            refresh();
           }}
         />
       );
@@ -167,7 +171,7 @@ export function CfoApprovalQueuePage({
             type="button"
             onClick={() => {
               setDetailId(null);
-              setRevision((value) => value + 1);
+              refresh();
             }}
             className="rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"
           >
@@ -179,7 +183,7 @@ export function CfoApprovalQueuePage({
           requestId={String(detailId)}
           onBack={() => {
             setDetailId(null);
-            setRevision((value) => value + 1);
+            refresh();
           }}
           onEditReturned={() => undefined}
           canReview={record?.can_review === true}
@@ -242,7 +246,7 @@ export function CfoApprovalQueuePage({
             <button
               type="button"
               className="font-semibold underline"
-              onClick={() => setRevision((value) => value + 1)}
+              onClick={refresh}
             >
               Retry
             </button>

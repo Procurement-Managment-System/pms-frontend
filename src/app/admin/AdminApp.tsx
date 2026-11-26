@@ -50,7 +50,6 @@ import DraftsPage from '../../pages/DraftsPage.tsx';
 import SourcingDraftsPage from '../../pages/SourcingDraftsPage.tsx';
 import { ReportIssueModal } from '../../components/activity/ReportIssueModal.tsx';
 import { can, usesNonApproverLayout } from '../../access/roleProfiles.ts';
-import { RolePreviewControl } from '../../access/RolePreviewControl.tsx';
 import { DepartmentHeadPreviewContext } from '../../access/DepartmentHeadPreviewContext.ts';
 import { useRolePreview } from '../../access/useRolePreview.ts';
 import { AccessProvider } from '../../access/AccessContext.tsx';
@@ -184,7 +183,6 @@ export function AdminApp({
     procurementSection,
     setProcurementSection,
     procurementWorkflowStage,
-    selectPreviewRole,
     navigate,
     openConfigurationChange,
     navigateProcurementStage,
@@ -218,17 +216,7 @@ export function AdminApp({
   if (access.id === 'department-head') {
     return (
       <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
-        <DepartmentHeadPreviewContext.Provider
-          value={
-            false ? (
-              <RolePreviewControl
-                value={access.id}
-                onChange={selectPreviewRole}
-                className="department-head-role-preview"
-              />
-            ) : null
-          }
-        >
+        <DepartmentHeadPreviewContext.Provider value={null}>
           <DepartmentHeadWorkspace sessionUser={sessionUser} />
         </DepartmentHeadPreviewContext.Provider>
       </AccessProvider>
