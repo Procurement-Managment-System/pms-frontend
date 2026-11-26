@@ -2639,6 +2639,7 @@
 .cfo-verification-reviews .cfo-vr-icon--red {
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
+
 /* Shared module search field: white frame with a softly filled input surface. */
 #root .app.app-shell .module-search-frame {
   box-sizing: border-box;

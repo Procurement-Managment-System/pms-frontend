@@ -382,22 +382,30 @@
 }
 
 /* System Admin uses white selectable controls and a quiet grey for fixed values. */
-#root .app.app-shell.light[data-role='system-admin'] select:not(:disabled) {
+#root .app.app-shell.light[data-role='system-admin'] select:not([multiple]) {
   background-color: var(--panel) !important;
+}
+#root .app.app-shell.light[data-role='system-admin'] :is(button:disabled, button[aria-disabled='true']) {
+  border-color: var(--line) !important;
+  background-color: var(--form-inactive-background-light) !important;
+  color: var(--muted) !important;
 }
 #root .app.app-shell.light[data-role='system-admin'] :is(
   input:not([type='checkbox']):not([type='radio']):not([type='file']),
-  select,
   textarea
 ):is([readonly], :disabled) {
   background-color: var(--form-inactive-background-light) !important;
 }
-#root .app.app-shell:not(.light)[data-role='system-admin'] select:not(:disabled) {
+#root .app.app-shell:not(.light)[data-role='system-admin'] select:not([multiple]) {
   background-color: var(--panel) !important;
+}
+#root .app.app-shell:not(.light)[data-role='system-admin'] :is(button:disabled, button[aria-disabled='true']) {
+  border-color: var(--line) !important;
+  background-color: var(--form-inactive-background-dark) !important;
+  color: var(--muted) !important;
 }
 #root .app.app-shell:not(.light)[data-role='system-admin'] :is(
   input:not([type='checkbox']):not([type='radio']):not([type='file']),
-  select,
   textarea
 ):is([readonly], :disabled) {
   background-color: var(--form-inactive-background-dark) !important;
