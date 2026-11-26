@@ -341,9 +341,11 @@
   color: var(--content);
 }
 .sa-purchase-step-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--color-brand-500);
-  color: var(--color-brand-700);
-  font-weight: 600;
+  border-bottom: 3px solid var(--accent-indicator);
+  color: var(--accent-ink);
+  font-weight: 700;
+  padding-bottom: 7px;
+  font-size: 14px;
 }
 .sa-purchase-step-tabs small {
   display: inline-grid;
@@ -357,8 +359,15 @@
   font-size: 12px;
 }
 .sa-purchase-step-tabs button[aria-pressed='true'] small {
-  background: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
-  color: var(--color-brand-700);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.sa-workspace .sa-tabs button[aria-selected='true'] {
+  border-bottom: 3px solid var(--accent-indicator);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 700;
+  padding-bottom: calc(0.75rem - 1px);
 }
 .sa-procurement-steps :is(.sa-purchase-step, .sa-purchase-step-tabs button):focus-visible {
   outline: 2px solid var(--color-brand-500);
@@ -630,36 +639,10 @@
 .sa-purchase-page-heading .primary-button {
   min-height: var(--control-height-md);
 }
-.sa-purchase-unified {
+.sa-purchase-layout {
   display: grid;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-}
-.sa-purchase-unified > .sa-surface {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: var(--dashboard-panel-padding);
-}
-.sa-purchase-unified > .sa-purchase-test {
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--line);
-  padding: 0 var(--dashboard-panel-padding) var(--dashboard-panel-padding);
-}
-.sa-purchase-test > .sa-surface {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-}
-.sa-purchase-test > .sa-surface + .sa-surface {
-  margin-top: var(--dashboard-section-gap);
-  border-top: 1px solid var(--line);
-  padding-top: var(--dashboard-section-gap);
+  min-width: 0;
+  gap: var(--dashboard-section-gap);
 }
 .sa-purchase-rule-toolbar {
   display: grid;
@@ -679,7 +662,7 @@
   min-height: var(--control-height-md);
   background: var(--panel);
 }
-.sa-purchase-unified .sa-table-wrap th {
+.sa-purchase-layout .sa-table-wrap th {
   background: var(--table);
   color: var(--content);
   font-size: var(--text-label);

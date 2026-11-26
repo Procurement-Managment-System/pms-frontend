@@ -53,7 +53,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -661,11 +661,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           )}
           editLabel="Edit cost centre"
           readOnly={false}
-          emptyMessage={
-            department
-              ? 'No cost centres have been added to this department.'
-              : 'Select a department above.'
-          }
         />
       </Surface>
       {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
@@ -712,11 +707,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           renderValue={(row) => balance(row.budget)}
           editLabel="Edit budget line"
           readOnly={false}
-          emptyMessage={
-            centre
-              ? 'No budget lines have been added to this budget.'
-              : 'Select a cost centre above.'
-          }
         />
       </Surface>
     </>
@@ -2554,7 +2544,6 @@ function RecordTable({
   nameHeading,
   scopeHeading,
   valueHeading,
-  emptyMessage,
   renderValue,
 }: {
   rows: RecordItem[];
@@ -2567,7 +2556,6 @@ function RecordTable({
   nameHeading?: string;
   scopeHeading?: string;
   valueHeading?: string;
-  emptyMessage?: string;
   renderValue?: (row: RecordItem) => ReactNode;
 }) {
   return (
@@ -2650,15 +2638,6 @@ function RecordTable({
           ))}
         </tbody>
       </table>
-      {!rows.length && (
-        <div className="sa-empty">
-          <LuSearch size={26} />
-          <h3>No matching configuration</h3>
-          <p>
-            {emptyMessage || 'Adjust the search or filters, or send a configuration for approval.'}
-          </p>
-        </div>
-      )}
     </div>
   );
 }
@@ -3318,10 +3297,8 @@ function ProcurementSteps({
           </button>
         ))}
       </nav>
-      <div className="sa-rail sa-purchase-unified">
-        <Surface
-          title="Configured rules"
-        >
+      <div className="sa-purchase-layout">
+        <Surface title={group.name}>
           <div className="sa-toolbar sa-purchase-rule-toolbar">
             <div className="min-w-0">
               <SearchInput
@@ -3350,7 +3327,6 @@ function ProcurementSteps({
             scopeHeading="Scope"
             valueHeading={group.tab === 'Approval levels' ? 'Description' : undefined}
             editLabel="Edit rule"
-            emptyMessage="No rules are configured here. Add a rule to send it for approval."
           />
         </Surface>
         <RouteSimulator key={scope} scope={scope} />
@@ -3562,7 +3538,6 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
     <div className="sa-rail sa-purchase-test">
       <Surface
         title="Test a purchase"
-        note="Test active sourcing rules, funding and approval routing. Pending proposals are not included. This does not create or change a purchase request."
       >
         <form
           onSubmit={async (event) => {
@@ -3686,9 +3661,14 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
         </form>
       </Surface>
       {result && (
-      <Surface title="Simulation result" note="How the route was chosen">
-        <div aria-live="polite">
-          <>
+        <Dialog
+          open
+          title="Simulation result"
+          description="How the route was chosen"
+          onClose={() => setResult(null)}
+          size="md"
+        >
+          <div aria-live="polite">
             <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
             <p className="my-4">{result.reason}</p>
             <div className="sa-trace">
@@ -3699,9 +3679,8 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
                 </div>
               ))}
             </div>
-          </>
-        </div>
-      </Surface>
+          </div>
+        </Dialog>
       )}
     </div>
   );

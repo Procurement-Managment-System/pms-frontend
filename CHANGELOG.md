@@ -4,11 +4,17 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-26
 
+### Procurement sidebar modules
+
+- The System Administrator's Procurement accordion now contains Purchase rules, Catalog and categories, Approval matrix, and Supplier performance directly beneath it. Selecting a child opens the existing Procurement configuration page on its matching tab; the sidebar expands to the current module.
+- Increased active-tab contrast and underline weight using the shared accent tokens.
+
 ### Purchase rules workspace design
 
 - Added a Purchase rules page heading and moved the existing Add rule action beside it. The generic administration breadcrumb and heading are hidden only while viewing Purchase rules and its rule groups.
 - Kept the existing purchase stepper, rule-group filters, search/status filtering, API-backed rows and edit flows. The rules table and Test a purchase form now read as one shared panel, with the group name kept out of the table heading.
 - The simulation result panel is shown only after a simulation completes; the existing API result, exception reason and approval chain remain unchanged.
+- Removed the explanatory paragraph beneath Test a purchase while retaining all scenario fields and simulation behavior.
 
 ## 2026-11-25
 
