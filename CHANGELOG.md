@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Finance budget availability
 
+- Use a smaller Finance review queue response to reduce the data loaded before a request can be selected.
 - Load Finance's review queue and selected request budget details independently of reference data, and validate the selected request through the Finance budget check before approval.
 - Show available financial years, budget periods and departments as reference data, and explain which request details determine validation.
 

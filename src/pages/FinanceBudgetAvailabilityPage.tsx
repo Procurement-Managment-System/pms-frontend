@@ -104,7 +104,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
         if (!result.next) return all;
       }
     };
-    void (queueRole === 'budget-holder' ? requisitionsApi.listForBudgetHolderReview(signal) : requisitionsApi.listForReview(signal)).then((records) => {
+    void (queueRole === 'budget-holder' ? requisitionsApi.listForBudgetHolderReview(signal) : requisitionsApi.listFinanceBudgetQueue(signal)).then((records) => {
       if (signal.aborted) return;
       const submitted = records.filter((record) => record.status === 'SUBMITTED' && record.can_review !== false).map(toFinanceRequest);
       setLiveFinanceRequests(submitted);

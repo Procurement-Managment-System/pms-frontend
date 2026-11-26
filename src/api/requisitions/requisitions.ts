@@ -456,6 +456,9 @@ export const requisitionsApi = {
     return records.map(normalizeRequisition);
   },
 
+  listFinanceBudgetQueue: async (signal?: AbortSignal) =>
+    (await listRecords<RawRequisition>('/api/finance/review/?page_size=100&summary=budget', signal)).map(normalizeRequisition),
+
   getFinanceReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/finance/review/${id}/`, { signal }));
