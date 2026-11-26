@@ -151,7 +151,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
-  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string } | null;
+  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string; issue?: string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
 }
