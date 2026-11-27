@@ -78,6 +78,7 @@ it('shows Finance history with approved, returned and rejected outcomes', async 
     { ...record, id: 4, title: 'Rejected request', status: 'REJECTED', finance_outcome: 'Rejected', can_review: false },
   ] as RequisitionRecord[];
   vi.spyOn(requisitionsApi, 'listFinanceHistory').mockResolvedValue(entries);
+  vi.spyOn(requisitionsApi, 'getFinanceReview').mockResolvedValue(entries[3]);
   render(<RequestReviewPage />);
   expect(await screen.findByRole('tab', { name: 'Approved (1)' })).toBeVisible();
   expect(screen.getByRole('tab', { name: 'Returned (1)' })).toBeVisible();
@@ -85,4 +86,7 @@ it('shows Finance history with approved, returned and rejected outcomes', async 
   fireEvent.click(screen.getByRole('tab', { name: 'Rejected (1)' }));
   expect(screen.getByText('Rejected request')).toBeVisible();
   expect(screen.queryByText('Pending')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Rejected request'));
+  const dialog = await screen.findByRole('dialog', { name: 'Request Details' });
+  expect(await within(dialog).findByText('Rejected')).toBeVisible();
 });

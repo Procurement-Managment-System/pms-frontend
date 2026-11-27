@@ -186,6 +186,8 @@ export function RequestReviewPage({
     stage.role.trim().toLowerCase().replace(/[_-]/g, ' ') === 'budget holder' && stage.state === 'completed',
   );
   const isApproved = requestApproved || Boolean(holderApproved) || (!budgetHolder && detail?.finance_outcome === 'Approved');
+  const detailStatus = !budgetHolder && detail?.finance_outcome && detail.finance_outcome !== 'In Review'
+    ? detail.finance_outcome : requestApproved ? 'Approved' : 'For Review';
   const approveUnavailable = isApproved || (budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve);
   const blockedReason = isApproved ? null : approvalBlockedReason(detail, approveUnavailable);
   const canRefer = !isApproved && detail?.status === 'SUBMITTED' && detail.can_review === true
@@ -294,7 +296,7 @@ export function RequestReviewPage({
       </div>
     </div>
     {selected && <div className="frr-modal-backdrop" onMouseDown={closeDetail}><aside className="frr-detail frr-detail-modal" role="dialog" aria-modal="true" aria-labelledby="frr-detail-title" onMouseDown={(event) => event.stopPropagation()}>
-        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status={requestApproved ? 'Approved' : 'In Review'}>{detailLoading ? 'Loading…' : requestApproved ? 'Approved' : 'For Review'}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={budgetHolder ? closeDetail : () => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
+        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status={detailStatus === 'For Review' ? 'In Review' : detailStatus}>{detailLoading ? 'Loading…' : detailStatus}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={budgetHolder ? closeDetail : () => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
         <strong className="frr-selected-id">{selected.id}</strong><p className="frr-selected-description">{detail?.title ?? selected.description}</p>
         {detailLoading ? <p className="frr-detail-loading">Loading request information…</p> : detailError ? <p className="frr-detail-loading" role="alert">{detailError} <button type="button" className="text-button" onClick={() => void openRequest(selected)}>Retry</button></p> : detail && <>
           <dl className="frr-request-facts"><div><dt><LuLandmark/>Department</dt><dd>{detail.department_name || '—'}</dd></div><div><dt><LuUserRound/>Requested by</dt><dd>{detail.requester_name || '—'}</dd></div><div><dt><LuCalendarDays/>Date Submitted</dt><dd>{formatDate(detail.submitted_at)}</dd></div>{budgetHolder
