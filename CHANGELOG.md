@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### Approved request actions
+
+- Show a disabled Approved action and the correct status when an already-approved request is opened in the review dialog.
+
 ### Supplier document preview
 
 - Widened the RFQ/RFP preview, improved document table contrast and made it clear that prepared documents remain saved when the preview is closed.

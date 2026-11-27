@@ -183,9 +183,14 @@ export function RequestReviewPage({
   const canReject = detail?.available_actions
     ? detail.available_actions.includes('reject')
     : detail?.can_reject === true;
-  const approveUnavailable = budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve;
-  const blockedReason = approvalBlockedReason(detail, approveUnavailable);
-  const canRefer = detail?.status === 'SUBMITTED' && detail.can_review === true
+  const requestApproved = detail?.status === 'APPROVED';
+  const holderApproved = budgetHolder && detail?.status === 'SUBMITTED' && detail.approval_stages?.some((stage) =>
+    stage.role.trim().toLowerCase().replace(/[_-]/g, ' ') === 'budget holder' && stage.state === 'completed',
+  );
+  const isApproved = requestApproved || Boolean(holderApproved);
+  const approveUnavailable = isApproved || (budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve);
+  const blockedReason = isApproved ? null : approvalBlockedReason(detail, approveUnavailable);
+  const canRefer = !isApproved && detail?.status === 'SUBMITTED' && detail.can_review === true
     && !canApprove && detail.department_budget?.requires_exception === true && !detail.budget_exception_requested_at;
 
   useEffect(() => {
@@ -291,7 +296,7 @@ export function RequestReviewPage({
       </div>
     </div>
     {selected && <div className="frr-modal-backdrop" onMouseDown={closeDetail}><aside className="frr-detail frr-detail-modal" role="dialog" aria-modal="true" aria-labelledby="frr-detail-title" onMouseDown={(event) => event.stopPropagation()}>
-        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status="In Review">{detailLoading ? 'Loading…' : 'For Review'}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={budgetHolder ? closeDetail : () => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
+        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status={requestApproved ? 'Approved' : 'In Review'}>{detailLoading ? 'Loading…' : requestApproved ? 'Approved' : 'For Review'}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={budgetHolder ? closeDetail : () => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
         <strong className="frr-selected-id">{selected.id}</strong><p className="frr-selected-description">{detail?.title ?? selected.description}</p>
         {detailLoading ? <p className="frr-detail-loading">Loading request information…</p> : detailError ? <p className="frr-detail-loading" role="alert">{detailError} <button type="button" className="text-button" onClick={() => void openRequest(selected)}>Retry</button></p> : detail && <>
           <dl className="frr-request-facts"><div><dt><LuLandmark/>Department</dt><dd>{detail.department_name || '—'}</dd></div><div><dt><LuUserRound/>Requested by</dt><dd>{detail.requester_name || '—'}</dd></div><div><dt><LuCalendarDays/>Date Submitted</dt><dd>{formatDate(detail.submitted_at)}</dd></div>{budgetHolder
@@ -306,10 +311,10 @@ export function RequestReviewPage({
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
           {budgetHolder && <BudgetHolderApprovalHistory key={detail.id} requestId={detail.id} />}
-          <div className="frr-actions"><button type="button" className="return" disabled={busy || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button>{!canRefer && <button type="button" className="verify" disabled={busy || approveUnavailable} title={blockedReason ?? undefined} aria-describedby={blockedReason ? 'frr-approval-blocked-reason' : undefined} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button>}<button type="button" className="clarify" disabled={busy || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || isApproved || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button>{!canRefer && <button type="button" className="verify" disabled={busy || approveUnavailable} title={blockedReason ?? undefined} aria-describedby={blockedReason ? 'frr-approval-blocked-reason' : undefined} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {isApproved ? 'Approved' : busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button>}<button type="button" className="clarify" disabled={busy || isApproved || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
             {budgetHolder && canRefer && <button type="button" className="clarify" disabled={busy} onClick={() => setReasonDialog('exception')}>Request exception</button>}
           </div>
-          {blockedReason ? <ApprovalBlockedNote id="frr-approval-blocked-reason" reason={blockedReason} className="frr-message" /> : budgetHolder && !canApprove && detail.status === 'SUBMITTED' && (
+          {blockedReason ? <ApprovalBlockedNote id="frr-approval-blocked-reason" reason={blockedReason} className="frr-message" /> : budgetHolder && !isApproved && !canApprove && detail.status === 'SUBMITTED' && (
             <p className="frr-message" role="status">{detail.budget_exception_requested_at ? 'An exception review has already been requested.' : 'Approval is unavailable for this request.'}</p>
           )}
         </>}
