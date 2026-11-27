@@ -125,7 +125,7 @@ export function QuotationPreparation({ search }: { search: string }) {
     {!!files.length && <div className="mt-5 border-t border-line pt-4"><h3 className="text-base font-semibold">Prepared documents</h3>
       {files.map((file) => <div key={file.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 text-xs">
         <button type="button" onClick={() => setPreview(file)} className="text-left font-semibold text-brand-700">{file.title}<span className="block font-normal text-muted">{file.reference} · {file.content.items.length} items</span></button>
-        <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void startSourcing(file)}>{file.sourcing_id ? 'View sourcing' : 'Start sourcing'}</Button><Button variant="outline" disabled={busy} onClick={() => void download(file, 'pdf')}>PDF</Button><Button variant="outline" disabled={busy} onClick={() => void download(file, 'docx')}>Word</Button><Button variant="outline" disabled={busy} onClick={() => void download(file, 'xlsx')}>Excel</Button><Button variant="ghost" disabled={busy || Boolean(file.sourcing_id)} onClick={() => setRemoving(file)}>Remove</Button></div>
+        <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void startSourcing(file)}>{file.sourcing_id ? 'View sourcing' : 'Start sourcing'}</Button><Button variant="ghost" disabled={busy || Boolean(file.sourcing_id)} onClick={() => setRemoving(file)}>Remove</Button></div>
       </div>)}
     </div>}
     <Dialog open={editing} onClose={() => { if (!busy) setEditing(false); }} title="Prepare a supplier document" description={`${members.length} items · Supplier prices stay blank.`}

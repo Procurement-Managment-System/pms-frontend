@@ -63,10 +63,15 @@ describe('Quotation file preparation', () => {
     expect(within(preview).getByText('Saved under Prepared documents. Download a copy whenever you need it.')).toBeVisible();
     fireEvent.click(within(preview).getByRole('button', { name: 'Done' }));
     expect(quotationFilesApi.download).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'PDF', exact: true }));
-    await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(file, 'pdf'));
+    expect(screen.queryByRole('button', { name: /^(PDF|Word|Excel)$/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Cleaning RFQ/ }));
-    expect(await screen.findByRole('dialog', { name: 'Request for quotation' })).toBeVisible();
+    const reopened = await screen.findByRole('dialog', { name: 'Request for quotation' });
+    expect(reopened).toBeVisible();
+    for (const format of ['PDF', 'Word', 'Excel']) {
+      expect(within(reopened).getByRole('button', { name: `Download ${format}` })).toBeVisible();
+    }
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(file, 'pdf'));
   });
 
   it('moves individual items, generates exactly the edited group, and downloads a supplier file', async () => {
