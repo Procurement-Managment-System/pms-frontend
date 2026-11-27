@@ -7,7 +7,7 @@ Backend dev exposes the invitation and public lookup routes.
 | Task | Status | Commits | Notes |
 |---|---|---|---|
 | U1 | DONE | `9ee9664` | No manual or locally generated links. 63 Node and 478 Vitest tests passed on a two-worker retry. Lint unchanged. |
-| U2 | TODO | | Public registration token |
+| U2 | DONE | $(git rev-parse --short HEAD~1), $(git rev-parse --short HEAD) | Token lookup, locked fields, in-memory token, no referrer, and corrected completion text. 63 Node and 483 Vitest tests passed. Lint unchanged. |
 | U3 | TODO | | Procurement invitation management |
 | U4 | TODO | | RFQ invitees |
 | U5 | TODO | | Documentation and final checks |
