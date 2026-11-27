@@ -103,7 +103,7 @@ export function PurchaseOrdersPage({
   const ready = useMemo(
     () => approved.filter((record) => record.request_type === 'goods' && (record.procurement_method === 'single_source'
       ? Boolean(record.single_source_purchase)
-      : Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED')),
+      : record.sourcing_status === 'APPROVED')),
     [approved],
   );
   const selected = ready.find((record) => record.id === selectedId) ?? null;
