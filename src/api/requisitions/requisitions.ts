@@ -187,6 +187,7 @@ export interface RequisitionRecord {
   can_edit?: boolean;
   can_approve?: boolean;
   can_validate_budget?: boolean;
+  finance_outcome?: 'In Review' | 'Approved' | 'Returned' | 'Rejected';
   reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
@@ -448,6 +449,9 @@ export const requisitionsApi = {
     const records = await listRecords<RawRequisition>(`/api/requisitions/review/?${query}`, signal, withoutAuth);
     return records.map(normalizeRequisition);
   },
+
+  listFinanceHistory: async (signal?: AbortSignal) =>
+    (await listRecords<RawRequisition>('/api/finance/review/?page_size=100&history=1', signal)).map(normalizeRequisition),
 
   listForReview: async (signal?: AbortSignal, withoutAuth = false, search = '') => {
     const query = new URLSearchParams({ page_size: '100' });

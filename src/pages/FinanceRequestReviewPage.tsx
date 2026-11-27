@@ -20,9 +20,9 @@ import { requestAmount } from '../utils/approvalQueue.ts';
 
 type ReviewDecision = RequestDecision | 'exception';
 
-type ReviewState = 'In Review' | 'Verified' | 'Returned';
+type ReviewState = 'In Review' | 'Verified' | 'Returned' | 'Rejected';
 type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number | null; budget: string; state: ReviewState; date: string; requester: string };
-const tabs = ['All Requests', 'In Review', 'Verified', 'Returned'] as const;
+const tabs = ['All Requests', 'In Review', 'Verified', 'Returned', 'Rejected'] as const;
 const requestRef = (id: number, submittedAt?: string | null) => `REQ-${(kampalaDate(submittedAt) || todayInKampala()).slice(0, 4)}-${String(id).padStart(4, '0')}`;
 const reviewRow = (record: RequisitionRecord): RequestRow => ({
   record,
@@ -31,7 +31,7 @@ const reviewRow = (record: RequisitionRecord): RequestRow => ({
   department: record.department_name || '—',
   value: requestAmount(record),
   budget: record.department_budget ? (record.department_budget.exceeds_available ? 'Over Budget' : 'Within Budget') : 'Pending check',
-  state: record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'Verified' : 'In Review',
+  state: record.finance_outcome === 'Returned' || record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : record.finance_outcome === 'Rejected' || record.status === 'REJECTED' ? 'Rejected' : record.finance_outcome === 'Approved' || record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'Verified' : 'In Review',
   date: formatDate(record.submitted_at),
   requester: record.requester_name || '—',
 });
@@ -83,23 +83,20 @@ export function RequestReviewPage({
 
   useEffect(() => {
     const controller = new AbortController();
+    let poll: number | undefined;
       const timer = window.setTimeout(() => {
       setLoading(true); setError('');
       const requests = budgetHolder
         ? requisitionsApi.listReview('', 100, controller.signal)
-        : requisitionsApi.listForReview(controller.signal);
+        : requisitionsApi.listFinanceHistory(controller.signal);
       void requests.then((result) => {
         if (!controller.signal.aborted) setRecords(result);
       }).catch((reason: unknown) => {
         if (!controller.signal.aborted) { setRecords([]); setError(reason instanceof Error ? reason.message : budgetHolder ? 'Review requests could not be loaded.' : 'Finance review requests could not be loaded.'); }
-      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      }).finally(() => { if (!controller.signal.aborted) { setLoading(false); poll = window.setTimeout(() => setReloadKey((value) => value + 1), 30_000); } });
     }, 0);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => { window.clearTimeout(timer); window.clearTimeout(poll); controller.abort(); };
   }, [budgetHolder, reloadKey]);
-  useEffect(() => {
-    const timer = window.setInterval(() => setReloadKey((value) => value + 1), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const filtered = useMemo(() => rows.filter((request) => {
     const matchesTab = activeTab === 'All Requests' || request.state === activeTab;
@@ -117,6 +114,7 @@ export function RequestReviewPage({
     'In Review': rows.filter((row) => row.state === 'In Review').length,
     Verified: rows.filter((row) => row.state === 'Verified').length,
     Returned: rows.filter((row) => row.state === 'Returned').length,
+    Rejected: rows.filter((row) => row.state === 'Rejected').length,
   };
 
   const openRequest = useCallback(async (row: RequestRow) => {
@@ -187,7 +185,7 @@ export function RequestReviewPage({
   const holderApproved = budgetHolder && detail?.status === 'SUBMITTED' && detail.approval_stages?.some((stage) =>
     stage.role.trim().toLowerCase().replace(/[_-]/g, ' ') === 'budget holder' && stage.state === 'completed',
   );
-  const isApproved = requestApproved || Boolean(holderApproved);
+  const isApproved = requestApproved || Boolean(holderApproved) || (!budgetHolder && detail?.finance_outcome === 'Approved');
   const approveUnavailable = isApproved || (budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve);
   const blockedReason = isApproved ? null : approvalBlockedReason(detail, approveUnavailable);
   const canRefer = !isApproved && detail?.status === 'SUBMITTED' && detail.can_review === true
@@ -254,11 +252,11 @@ export function RequestReviewPage({
     <div className="frr-summary" aria-label="Request summary">
       <article className="frr-summary-card frr-summary-purple"><span className="frr-summary-icon"><LuFileText/></span><div><strong>{loading ? '—' : financeCount}</strong><b>{budgetHolder ? 'Requests for Review' : 'Requests for Finance'}</b><small>{budgetHolder ? 'Requests on your budget lines' : 'Dept. approved & awaiting finance'}</small></div></article>
       <article className="frr-summary-card frr-summary-amber"><span className="frr-summary-icon"><LuClock3/></span><div><strong>{loading ? '—' : counts['In Review']}</strong><b>In Review</b><small>{budgetHolder ? 'Waiting for review' : 'Currently under verification'}</small></div></article>
-      <article className="frr-summary-card frr-summary-green"><span className="frr-summary-icon"><LuCircleCheck/></span><div><strong>{counts.Verified}</strong><b>{budgetHolder ? 'Approved' : 'Verified'}</b><small>{budgetHolder ? 'Budget decision recorded' : 'Financially verified'}</small></div></article>
+      <article className="frr-summary-card frr-summary-green"><span className="frr-summary-icon"><LuCircleCheck/></span><div><strong>{counts.Verified}</strong><b>Approved</b><small>{budgetHolder ? 'Budget decision recorded' : 'Finance approval recorded'}</small></div></article>
       <article className="frr-summary-card frr-summary-red"><span className="frr-summary-icon"><LuCircleX/></span><div><strong>{counts.Returned}</strong><b>Returned</b><small>Returned for clarification</small></div></article>
     </div>
     <div className="frr-tabs" role="tablist" aria-label="Request status">
-      {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{budgetHolder && tab === 'Verified' ? 'Approved' : tab} ({counts[tab]})</button>)}
+      {tabs.filter((tab) => !budgetHolder || tab !== 'Rejected').map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab === 'Verified' ? 'Approved' : tab} ({counts[tab]})</button>)}
     </div>
     <div className="frr-review-layout">
       <div className="frr-list-panel">
@@ -289,7 +287,7 @@ export function RequestReviewPage({
             { key: 'department', header: 'Department', cell: (row) => row.department },
             { key: 'value', header: 'Value (UGX)', align: 'end', cell: (row) => formatMoney(row.value) },
             { key: 'budget', header: 'Budget Status', cell: (row) => <WorkflowStatusBadge status={row.budget}/> },
-            { key: 'status', header: 'Status', cell: (row) => <WorkflowStatusBadge status={budgetHolder ? row.record.status_display : row.state}/> },
+            { key: 'status', header: 'Status', cell: (row) => <WorkflowStatusBadge status={budgetHolder ? row.record.status_display : row.state === 'Verified' ? 'Approved' : row.state}/> },
             { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: (row) => row.date },
           ]}
         />

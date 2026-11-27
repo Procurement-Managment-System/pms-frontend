@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### Finance request history
+
+- Keep Finance's request review history separate from its pending approval queue and show approved, returned and rejected outcomes. Wait for each refresh to finish before scheduling the next one.
+
 ### Approved request actions
 
 - Show a disabled Approved action and the correct status when an already-approved request is opened in the review dialog.
