@@ -1,5 +1,6 @@
 import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LuArrowUpDown,
   LuCheck,
@@ -271,7 +272,7 @@ export function DepartmentHeadApprovalsPage({
           onClose={() => setRejectTarget(null)}
           onConfirm={(reason) => submitReason(rejectTarget, 'reject', reason)} />}
 
-          {historyOpen && <div className="approval-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
+          {historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
               <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>Load history for a request you are authorized to view.</span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">
@@ -290,7 +291,7 @@ export function DepartmentHeadApprovalsPage({
               </div>
               <p className="approval-history-note"><LuDownload size={13} />You can view approval history for requests you have access to.</p>
             </section>
-          </div>}
+          </div>, document.body)}
     </>
   );
   if (renderFrame) return renderFrame(content, pending.length);
