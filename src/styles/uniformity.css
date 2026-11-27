@@ -559,3 +559,22 @@
   background: #492b37 !important;
   color: #ffb4bd !important;
 }
+
+/* Approval screens (Board and Department Head) in dark mode: the fixed light surfaces of the
+   approval layout use the dark card colours, like the rest of the page. */
+#root .app.app-shell .approvals-workspace.theme-dark .approval-table-card {
+  border-color: var(--approval-border) !important;
+  background: var(--approval-panel) !important;
+}
+#root .app.app-shell .approvals-workspace.theme-dark .approval-table-heading,
+#root .app.app-shell .approvals-workspace.theme-dark .approval-summary-card .approval-metric-icon {
+  background: var(--table) !important;
+  color: #c3c6d3 !important;
+}
+#root .app.app-shell .approvals-workspace.theme-dark .approval-empty > svg {
+  background: #214a3c !important;
+  color: #a6e6bf !important;
+}
+#root .app.app-shell .approvals-workspace.theme-dark .approval-empty strong {
+  color: var(--approval-text) !important;
+}
