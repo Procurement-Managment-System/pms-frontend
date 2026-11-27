@@ -518,4 +518,44 @@
   color: #876b06;
 }
 
+/* Page background: every workspace uses the requester background, in light and dark mode.
+   Cards keep their own colour, so they stand out from the page. */
+#root .app.app-shell.light {
+  --surface: var(--requester-background);
+}
+#root .app.app-shell.light :is(main.workspace-main, .dh-shell-content) {
+  background: var(--requester-background) !important;
+}
+#root .app.app-shell.dark :is(main.workspace-main, .dh-shell-content) {
+  background: var(--gh-dark-topbar) !important;
+}
+/* Page containers let the page background show through. */
+#root .app.app-shell main.workspace-main .workspace-dashboard {
+  background: transparent !important;
+}
+#root .app.app-shell.light main.workspace-main .approvals-workspace :is(.approval-main, .purchase-content) {
+  background: transparent !important;
+}
 
+/* Dark mode: light-tinted banners and status chips use the dark status colours of the
+   approval screens, so they do not clash with the dark page. */
+#root .app.app-shell.dark .border-red-300.bg-red-50 {
+  border-color: #7a3a4a !important;
+  background: #3a2431 !important;
+  color: #ffd0d6 !important;
+}
+#root .app.app-shell.dark .bg-red-50 .border-red-200 {
+  border-color: #5a2f3b !important;
+}
+#root .app.app-shell.dark :is(.bg-amber-100.text-amber-800, .bg-amber-100.text-amber-900) {
+  background: #493d27 !important;
+  color: #f1d084 !important;
+}
+#root .app.app-shell.dark .bg-emerald-100.text-emerald-800 {
+  background: #214a3c !important;
+  color: #a6e6bf !important;
+}
+#root .app.app-shell.dark :is(.bg-red-100.text-red-700, .bg-red-100.text-red-800) {
+  background: #492b37 !important;
+  color: #ffb4bd !important;
+}
