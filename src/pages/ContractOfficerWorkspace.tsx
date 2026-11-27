@@ -499,9 +499,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const current = approved.filter(
     (item) => !['Expired', 'Scheduled'].includes(item.display_status),
   );
-  const deadlines = records
-    .filter((item) => ['Expiring soon', 'Expired'].includes(item.display_status))
-    .sort((a, b) => a.end_date.localeCompare(b.end_date));
   const workspaceRecords = filtered.filter((item) =>
     workspaceView === 'Reviews'
       ? item.status === 'PENDING' || (item.pending_changes ?? 0) > 0
@@ -915,51 +912,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 <Empty>No contracts match this view.</Empty>
               )}
             </Panel>
-            <div className="contract-workspace-rail">
-              <Panel title="Coming up">
-                {deadlines.slice(0, 4).map((item) => (
-                  <button
-                    type="button"
-                    className="contract-deadline-item"
-                    key={item.id}
-                    onClick={() => open(item.id, 'Changes')}
-                  >
-                    <span className="contract-deadline-date">
-                      <strong>{new Date(item.end_date + 'T12:00:00Z').getUTCDate()}</strong>
-                      <small>
-                        {new Date(item.end_date + 'T12:00:00Z').toLocaleDateString('en-GB', {
-                          month: 'short',
-                          timeZone: 'UTC',
-                        })}
-                      </small>
-                    </span>
-                    <span>
-                      <strong>{item.title}</strong>
-                      <small>
-                        {daysLeft(item.end_date) < 0
-                          ? 'Expired'
-                          : `${daysLeft(item.end_date)} days remaining`}
-                      </small>
-                    </span>
-                  </button>
-                ))}
-                {!deadlines.length && <Empty>No renewal deadlines need attention.</Empty>}
-              </Panel>
-              <Panel title="Quick actions">
-                <div className="contract-quick-actions">
-                  <button type="button" onClick={() => setWorkspaceView('Documents')}>
-                    <LuFolderOpen size={18} />
-                    Manage documents
-                    <LuChevronRight size={15} />
-                  </button>
-                  <button type="button" onClick={() => setWorkspaceView('Lifecycle')}>
-                    <LuClock3 size={18} />
-                    Track milestones
-                    <LuChevronRight size={15} />
-                  </button>
-                </div>
-              </Panel>
-            </div>
           </div>
         </DashboardPageLayout>
       )}
