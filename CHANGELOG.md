@@ -2,6 +2,11 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## Supplier invitations
+
+- Closed manual and open supplier registration in the frontend. Invited suppliers now verify their email with a private invitation link.
+- Added invitation management, auditor read access and registration invitees beside the saved RFQ supplier selector.
+
 ## 2026-11-27
 
 ### System Administrator organisation tree

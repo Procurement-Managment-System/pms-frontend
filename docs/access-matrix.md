@@ -62,3 +62,9 @@ The exact Supplier and Store Manager group names take precedence over internal g
 The authenticated app checks direct addresses before mounting the workspace. Restricted links go to the role's landing page with a short message. Department Head uses its separate supported address set. Existing sidebar controls still use role capabilities and page allowlists. Role Preview is unchanged.
 
 Evidence: [Board permissions](../../pms-backend/evaluations/permissions.py), [Board views](../../pms-backend/evaluations/views.py), [Django core permissions](../../pms-backend/core/permissions.py), [requisition views](../../pms-backend/requisitions/views.py), [audit views](../../pms-backend/audit/views.py), [profile views](../../pms-backend/users/views.py), [supplier views](../../pms-backend/suppliers/views.py), [Stores views](../../pms-backend/stores/views.py), [reports views](../../pms-backend/reports/views.py), [notification views](../../pms-backend/notifications/views.py), [role profiles](../src/access/roleProfiles.ts), and [workspace addresses](../src/app/routes/workspaceAddress.ts).
+
+### Supplier registration invitations
+
+- Procurement staff can list, create, resend and revoke invitations in Supplier Management. Internal auditors can view invitations from Procurement records, with no write controls. The backend enforces access.
+- Public supplier registration requires an invitation link and an email verification code. Pending suppliers can sign in to complete their profile and upload documents.
+- Procurement can invite a new address from a saved RFQ. It does not count towards the minimum before approval. RFQ delivery status determines whether the list says the supplier was invited.
