@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const [pageName, path] of [
+  ['supplier registration', '/?supplierOnboarding=test-registration-token'],
   ['supplier invitation', '/?supplierInvitation=11111111-1111-4111-8111-111111111111'],
   ['external approval', '/external-approval/test-token'],
   ['committee evaluation', '/committee-evaluation/test-token'],

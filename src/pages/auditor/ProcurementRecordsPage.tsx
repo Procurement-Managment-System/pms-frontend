@@ -12,10 +12,12 @@ import {
   Badge,
   Button,
   DatePicker,
+  Dialog,
   SearchInput,
   Select,
   TableToolbar,
 } from '../../design-system/index.ts';
+import { SupplierRegistrationWorkspace } from '../../components/procurement/SupplierRegistrationWorkspace.tsx';
 import { formatAmount, formatDate } from '../../lib/format/index.ts';
 import { AuditTabs, AuditorFrame, ServerListTable } from './auditorShared.tsx';
 import { financialYearRange, statusTone, useAuditResource, formatCount } from './auditorHelpers.ts';
@@ -36,6 +38,7 @@ export function ProcurementRecordsPage({
   onOpenRecord: (record: Pick<AuditRecordSummary, 'type' | 'id'>) => void;
 }) {
   const defaults = financialYearRange();
+  const [showInvitations, setShowInvitations] = useState(false);
   const [type, setType] = useState<AuditRecordType | ''>('');
   const [search, setSearch] = useState('');
   const [school, setSchool] = useState('');
@@ -116,17 +119,25 @@ export function ProcurementRecordsPage({
       title="Procurement records"
       description="Examine transactions and their documentation. Records cannot be edited from this workspace."
       actions={
-        <Button
-          variant="outline"
-          iconStart={<LuDownload aria-hidden="true" />}
-          onClick={() => void exportList()}
-          loading={exporting}
-          disabled={!count}
-        >
-          Export list
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setShowInvitations(true)}>View supplier invitations</Button>
+          <Button
+            variant="outline"
+            iconStart={<LuDownload aria-hidden="true" />}
+            onClick={() => void exportList()}
+            loading={exporting}
+            disabled={!count}
+          >
+            Export list
+          </Button>
+        </div>
       }
     >
+      {showInvitations && (
+        <Dialog open title="Supplier invitations" onClose={() => setShowInvitations(false)}>
+          <SupplierRegistrationWorkspace onSaved={() => {}} />
+        </Dialog>
+      )}
       <AuditTabs
         label="Record types"
         value={type}

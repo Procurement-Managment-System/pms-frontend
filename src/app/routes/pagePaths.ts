@@ -9,7 +9,7 @@
  * Addresses that existed before Phase 3 keep their meaning and are not listed here because
  * App.tsx resolves them first: /requisitions/:id/edit, ?requestId=, ?deliveryRequisitionId=,
  * /external-approval/:token, /committee-evaluation/:token, ?supplierInvitation=,
- * ?supplierOnboarding, and the Department Head workspace's /department-head/... and /budgets/...
+ * ?supplierOnboarding=<token>, and the Department Head workspace's /department-head/... and /budgets/...
  */
 export const PAGE_PATHS: Record<string, string> = {
   'Approval queue': '/approval-queue',

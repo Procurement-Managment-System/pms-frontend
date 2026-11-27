@@ -2,6 +2,12 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## Supplier invitations
+
+- Closed manual and open supplier registration in the frontend. Invited suppliers now verify their email with a private invitation link.
+- Added invitation management, auditor read access and registration invitees beside the saved RFQ supplier selector.
+- Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
+
 ## 2026-11-27
 
 ### Finance request history
@@ -12,6 +18,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Show a disabled Approved action and the correct status when an already-approved request is opened in the review dialog.
 
+### System Administrator organisation tree
+
+- Renamed the organisation panel heading to “Organisation”, matching the sidebar’s British spelling.
+- Kept the existing GreenHill Schools building icon, added a disclosure control for its school tree, and moved Add school beneath the organisation row.
+- Renamed the Schools & departments tab to “Organisations” and kept every school disclosure visible; schools without departments show an empty state when expanded.
+- Added GreenHill Holdings and GreenHill Services groups with separate icons, expand/collapse controls and Add actions. Backend persistence remains pending OrganizationUnit API support.
+- Connected the Document templates shortcut in purchase rules to the existing System services screen.
+- Validation: production build passed. Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. Backend integration testing could not complete because the local PostgreSQL test database was unavailable.
+
 ### Supplier document preview
 
 - Widened the RFQ/RFP preview, improved document table contrast and made it clear that prepared documents remain saved when the preview is closed.
@@ -19,6 +34,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### System Administrator table headings
 
 - Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
+- Removed the repeated “Define the scope and controls for this configuration.” subtitle from System Admin records tables; retained table-specific guidance where it is useful.
 - Updated configuration lists, document templates, archive views, alert templates and system parameters without changing their tab labels or table data. Kept distinct headings such as Configuration rules.
 
 ### System Administrator Add rule toolbars
