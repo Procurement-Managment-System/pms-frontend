@@ -731,7 +731,12 @@
     @apply border-accent font-semibold text-brand-300;
   }
   .system-settings-filters {
-    @apply grid gap-2.5 md:grid-cols-[minmax(0,2fr)_minmax(130px,.7fr)_minmax(130px,.7fr)];
+    @apply mb-4 flex flex-wrap items-center justify-between gap-3 pt-3;
+  }
+  .system-settings-filters > div:first-child {
+    flex: 1 1 320px;
+    max-width: 560px;
+    min-width: 0;
   }
   .system-settings-filters label,
   .system-settings-filters select {
@@ -748,6 +753,15 @@
     min-width: 0;
     max-width: 100%;
     align-self: stretch;
+  }
+  .settings-table-heading {
+    @apply mb-3 flex flex-wrap items-baseline gap-3;
+  }
+  .settings-table-heading h2 {
+    @apply mb-0;
+  }
+  .settings-table-heading > span {
+    @apply text-xs text-muted;
   }
   .settings-panel {
     @apply min-w-0 rounded-xl bg-shell p-4;
@@ -796,7 +810,7 @@
     @apply text-warning;
   }
   .settings-count {
-    @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-subtle;
+    @apply mt-0 flex min-h-14 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 text-xs text-subtle;
   }
   .settings-pagination {
     @apply flex items-center gap-2;
@@ -820,7 +834,7 @@
     @apply cursor-not-allowed opacity-50;
   }
   .settings-empty {
-    @apply py-8 text-center;
+    @apply py-14 text-center;
   }
   .settings-calendar {
     @apply flex flex-wrap items-start justify-between gap-4;
@@ -1079,7 +1093,7 @@
     @apply sm:col-span-2;
   }
   .department-workspace {
-    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+    @apply grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
   }
   .department-directory {
     @apply min-w-0;
@@ -1237,7 +1251,7 @@
     @apply my-0;
   }
   .cost-centre-workspace {
-    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+    @apply grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
   }
   .cost-centre-directory,
   .cost-centre-overview {
@@ -1390,7 +1404,7 @@
     @apply flex justify-end gap-2 border-t border-line pt-3;
   }
   .campus-layout {
-    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+    @apply grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
   }
   .campus-directory {
     @apply min-w-0;
@@ -2091,6 +2105,16 @@
   }
 }
 
+/* Match System Admin report tables to the shared empty-table spacing. */
+#root .app.app-shell[data-role='system-admin'] .report-history .report-table tbody td[colspan] {
+  padding-block: 56px !important;
+}
+#root .app.app-shell[data-role='system-admin'] .report-history > .mt-3 {
+  margin-top: 0 !important;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
 /* Shared Department Head dropdown surfaces also work outside request-list pages. */
 .department-head-screen.theme-dark .dh-notifications-empty {
   color: var(--muted);
@@ -2757,4 +2781,21 @@
 }
 #root .app.app-shell main .report-history .report-table tbody td:last-child > div {
   justify-content: center;
+}
+
+.system-admin-activity-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dashboard-section-gap, 20px);
+  align-items: stretch;
+}
+.system-admin-activity-grid > .card {
+  min-width: 0;
+  height: 100%;
+}
+@media (min-width: 1280px) {
+  .system-admin-activity-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
 }

@@ -39,8 +39,6 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void requisitionsApi.listForReview(controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) {
@@ -54,6 +52,12 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [revision]);
+
+  function refresh() {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  }
 
   useEffect(() => {
     const missing = records.filter((record) =>
@@ -154,10 +158,10 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
   }
 
   if (detailId !== null) {
-    return <DashboardPageLayout eyebrow="Finance / Approval queue / Review" title="Review request" description="Review request information, workflow progress, budget details, items and supporting documents." className="finance-dashboard" controls={<button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRevision((value) => value + 1)}><LuRefreshCw size={14}/>Refresh queue</button>}>
+    return <DashboardPageLayout eyebrow="Finance / Approval queue / Review" title="Review request" description="Review request information, workflow progress, budget details, items and supporting documents." className="finance-dashboard" controls={<button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={refresh}><LuRefreshCw size={14}/>Refresh queue</button>}>
       <RequestDetailsPage
         requestId={String(detailId)}
-        onBack={() => { setDetailId(null); setRevision((value) => value + 1); }}
+        onBack={() => { setDetailId(null); refresh(); }}
         onEditReturned={() => undefined}
         canReview={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         canReturn={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
@@ -168,7 +172,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
         onDecisionSaved={(decision, id) => {
           if (decision === 'APPROVED') setVotedIds((current) => current.includes(id) ? current : [...current, id]);
           else setOutcomes((current) => ({ ...current, [id]: decision === 'REJECTED' ? 'Rejected' : 'Returned' }));
-          setRevision((value) => value + 1);
+          refresh();
         }}
         approvalReviewDesign
       />
@@ -181,7 +185,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     className="finance-dashboard"
     controls={<>
       <div className="w-56 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title or ID" aria-label="Search approvals" /></div>
-      <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRevision((value) => value + 1)} disabled={loading}><LuRefreshCw className={loading ? 'animate-spin' : ''} size={14}/>{loading ? 'Refreshing' : 'Refresh'}</button>
+      <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={refresh} disabled={loading}><LuRefreshCw className={loading ? 'animate-spin' : ''} size={14}/>{loading ? 'Refreshing' : 'Refresh'}</button>
     </>}
   >
     {includeSupplementalApprovals && <CatalogueManagement review />}

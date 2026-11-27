@@ -86,6 +86,31 @@ async function review() {
   expect(screen.getByRole('heading', { name: 'Additional details' })).toBeVisible();
 }
 
+it('uses the latest edits when Escape asks whether to discard changes', async () => {
+  const onClose = vi.fn();
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  render(<NonCatalogueRequestForm open dark={false} onClose={onClose} />);
+  await userEvent.type(screen.getByLabelText(/Requisition title/), 'New request');
+  await userEvent.keyboard('{Escape}');
+  expect(confirm).toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true);
+  await userEvent.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledOnce();
+  confirm.mockRestore();
+});
+
+it('starts a fresh form with the current initial values when reopened', async () => {
+  const onClose = vi.fn();
+  const { rerender } = render(<NonCatalogueRequestForm open dark={false} onClose={onClose} initialValues={{ title: 'First' }} />);
+  const title = screen.getByLabelText(/Requisition title/);
+  await userEvent.clear(title);
+  await userEvent.type(title, 'Unsaved edit');
+  rerender(<NonCatalogueRequestForm open={false} dark={false} onClose={onClose} initialValues={{ title: 'Second' }} />);
+  rerender(<NonCatalogueRequestForm open dark={false} onClose={onClose} initialValues={{ title: 'Second' }} />);
+  expect(screen.getByLabelText(/Requisition title/)).toHaveValue('Second');
+});
+
 it.each([false, true])(
   'uses five steps and preserves submission and attachment ownership (ownerScoped=%s)',
   async (ownerScoped) => {

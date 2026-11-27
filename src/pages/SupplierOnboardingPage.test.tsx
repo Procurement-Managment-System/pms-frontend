@@ -11,11 +11,14 @@ vi.mock('../api/client.ts', async (original) => ({
 const mockedRequest = vi.mocked(requestWithoutAuth);
 
 beforeEach(() => {
-  mockedRequest.mockReset().mockResolvedValue({ status: 'PENDING' });
+  mockedRequest.mockReset().mockResolvedValue({ status: 'PENDING' }).mockResolvedValueOnce({
+    email: 'office@example.test',
+    company_name: 'School Supplies Ltd',
+  });
   window.history.replaceState(
     null,
     '',
-    '/?supplierOnboarding&email=office%40example.test&name=School%20Supplies%20Ltd',
+    '/?supplierOnboarding=test-registration-token',
   );
 });
 
@@ -42,25 +45,35 @@ function body(call: number) {
 
 it('verifies the email with a code, then registers without a session', async () => {
   render(<SupplierOnboarding />);
-  expect(screen.getByLabelText('Business email')).toHaveValue('office@example.test');
+  const invitedEmail = await screen.findByLabelText('Business email');
+  expect(invitedEmail).toHaveValue('office@example.test');
+  expect(invitedEmail).toHaveAttribute('readonly');
+  expect(window.location.search).not.toContain('test-registration-token');
+  expect(mockedRequest).toHaveBeenNthCalledWith(1,
+    '/api/suppliers/register/invitation/test-registration-token/', { referrerPolicy: 'no-referrer' });
 
-  fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Send verification code' }));
   expect(
     await screen.findByRole('heading', { name: 'Complete your company profile' }),
   ).toBeInTheDocument();
-  expect(mockedRequest.mock.calls[0]![0]).toBe('/api/suppliers/register/request-code/');
-  expect(body(0)).toEqual({ email: 'office@example.test' });
+  expect(mockedRequest.mock.calls[1]![0]).toBe('/api/suppliers/register/request-code/');
+  expect(body(1)).toEqual({ email: 'office@example.test', invitation_token: 'test-registration-token' });
   expect(screen.getByLabelText(/Company name/)).toHaveValue('School Supplies Ltd');
+  expect(screen.getByLabelText(/Company name/)).toHaveAttribute('readonly');
   expect(screen.getByRole('button', { name: /Resend in/ })).toBeDisabled();
 
   fillDetails('123456');
   fireEvent.click(screen.getByRole('button', { name: 'Verify and submit' }));
 
   expect(await screen.findByRole('status')).toHaveTextContent(
-    'You can take part in requests once you are approved',
+    'You can respond to requests once Procurement approves your registration',
   );
-  expect(mockedRequest.mock.calls[1]![0]).toBe('/api/suppliers/register/verify/');
-  expect(body(1)).toMatchObject({
+  expect(screen.getByText(/Sign in now to complete your profile/)).toBeInTheDocument();
+  expect(screen.getByText(/notice in the app/)).toBeInTheDocument();
+  expect(screen.queryByText(/receive an email when/)).not.toBeInTheDocument();
+  expect(mockedRequest.mock.calls[2]![0]).toBe('/api/suppliers/register/verify/');
+  expect(body(2)).toMatchObject({
+    invitation_token: 'test-registration-token',
     code: '123456',
     email: 'office@example.test',
     name: 'School Supplies Ltd',
@@ -71,7 +84,7 @@ it('verifies the email with a code, then registers without a session', async () 
 
 it('shows a wrong code next to the code field and keeps the details', async () => {
   render(<SupplierOnboarding />);
-  fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Send verification code' }));
   await screen.findByRole('heading', { name: 'Complete your company profile' });
   mockedRequest.mockRejectedValueOnce(
     new ApiError('The verification code is incorrect.', 400, {
@@ -95,7 +108,7 @@ it('shows a wrong code next to the code field and keeps the details', async () =
 it('lets the supplier resend the code after the wait', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
   render(<SupplierOnboarding />);
-  fireEvent.click(screen.getByRole('button', { name: 'Send verification code' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Send verification code' }));
   await screen.findByRole('heading', { name: 'Complete your company profile' });
 
   await act(async () => {
@@ -105,6 +118,37 @@ it('lets the supplier resend the code after the wait', async () => {
   expect(
     await screen.findByText('We sent you a new code. Use the latest one.'),
   ).toBeInTheDocument();
-  expect(mockedRequest).toHaveBeenCalledTimes(2);
-  expect(mockedRequest.mock.calls[1]![0]).toBe('/api/suppliers/register/request-code/');
+  expect(mockedRequest).toHaveBeenCalledTimes(3);
+  expect(mockedRequest.mock.calls[2]![0]).toBe('/api/suppliers/register/request-code/');
+  expect(body(2).invitation_token).toBe('test-registration-token');
+});
+
+it('shows the invitation-only message without making a request when no token is supplied', () => {
+  window.history.replaceState(null, '', '/?supplierOnboarding');
+  render(<SupplierOnboarding />);
+  expect(screen.getByText('Supplier registration is by invitation only. Ask the procurement office to send you an invitation link.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Business email')).not.toBeInTheDocument();
+  expect(mockedRequest).not.toHaveBeenCalled();
+});
+
+it.each([
+  [404, 'This invitation link has expired, was already used, or is invalid. Ask the procurement office for a new link.'],
+  [429, 'Too many requests. Wait a few minutes, then reopen your invitation link.'],
+  [500, 'Could not check your invitation. Reopen the link to try again.'],
+])('shows a plain message when an invitation lookup returns %s', async (status, message) => {
+  mockedRequest.mockReset().mockRejectedValueOnce(new ApiError('Unexpected error', status));
+  render(<SupplierOnboarding />);
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Send verification code' })).not.toBeInTheDocument();
+  expect(window.location.search).not.toContain('test-registration-token');
+});
+
+it('keeps the company name editable when the officer did not supply one', async () => {
+  mockedRequest.mockReset().mockResolvedValue({}).mockResolvedValueOnce({
+    email: 'office@example.test', company_name: '',
+  });
+  render(<SupplierOnboarding />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Send verification code' }));
+  const name = await screen.findByLabelText(/Company name/);
+  expect(name).not.toHaveAttribute('readonly');
 });

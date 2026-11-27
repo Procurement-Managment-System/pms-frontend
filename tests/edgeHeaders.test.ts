@@ -8,7 +8,8 @@ test('the edge serves a report-only policy that covers the early referrer script
   const config = readFileSync(new URL('../Caddyfile', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]+?)<\/script>/)?.[1];
   assert.ok(script);
-  const hash = createHash('sha256').update(script).digest('base64');
+  // HTML parsing normalises Windows line endings before CSP hashes are checked.
+  const hash = createHash('sha256').update(script.replace(/\r\n?/g, '\n')).digest('base64');
   assert.match(config, /Content-Security-Policy-Report-Only/);
   assert.ok(config.includes(`'sha256-${hash}'`));
   assert.doesNotMatch(config, /^\s*Content-Security-Policy\s/m);

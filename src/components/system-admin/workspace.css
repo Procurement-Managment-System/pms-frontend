@@ -47,6 +47,15 @@
 .sa-section-heading {
   @apply mb-5 flex flex-wrap items-center justify-between gap-4;
 }
+.sa-surface-title {
+  @apply flex flex-wrap items-baseline gap-3;
+}
+.sa-surface-title h2 {
+  @apply m-0;
+}
+.sa-surface-title small {
+  @apply font-normal;
+}
 .sa-eyebrow {
   @apply text-[9px] font-semibold tracking-[0.18em] uppercase text-accent;
 }
@@ -90,7 +99,7 @@
   @apply min-w-0 rounded-xl border border-line bg-panel p-5;
 }
 .sa-home-grid {
-  @apply grid items-start gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(260px,1fr)];
+  @apply grid items-stretch gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(260px,1fr)];
 }
 .sa-area-grid {
   @apply grid gap-3 md:grid-cols-2;
@@ -114,7 +123,8 @@
   @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent;
 }
 .sa-rail {
-  @apply grid min-w-0 content-start gap-5;
+  @apply grid min-w-0 gap-5;
+  align-content: stretch;
 }
 .sa-decision {
   @apply flex w-full gap-3 border-b border-line py-4 text-left last:border-0;
@@ -126,10 +136,10 @@
   @apply inline-flex items-center gap-2 text-accent;
 }
 .sa-content-grid {
-  @apply grid items-start gap-5 xl:grid-cols-[minmax(0,2.5fr)_minmax(250px,1fr)];
+  @apply grid items-stretch gap-5 xl:grid-cols-[minmax(0,2.5fr)_minmax(250px,1fr)];
 }
 .sa-org-grid {
-  @apply grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)];
+  @apply grid items-stretch gap-5 lg:grid-cols-[260px_minmax(0,1fr)];
 }
 .sa-org-grid > * {
   min-width: 0;
@@ -232,21 +242,60 @@
   }
 }
 .sa-tree-root {
-  @apply mb-3 flex items-center gap-3 rounded-lg bg-surface p-3 font-semibold;
+  @apply flex w-full items-center gap-2 rounded-lg bg-surface p-3 text-left font-semibold text-content;
+}
+.sa-tree-root:hover {
+  @apply bg-accent-soft-hover;
+}
+.sa-tree-organisation-action {
+  @apply mb-2 ml-10 mt-2;
+}
+.sa-tree-org-section {
+  @apply mt-3 border-t border-line pt-3;
+}
+.sa-tree-organisation-unit {
+  @apply ml-10 flex w-[calc(100%-40px)] items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+}
+.sa-tree-organisation-unit:hover {
+  @apply bg-accent-soft-hover text-accent;
+}
+.sa-tree-empty {
+  @apply ml-10 px-3 py-2 text-xs text-muted;
 }
 .sa-tree {
   @apply mb-3;
 }
-.sa-tree button {
-  @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+.sa-tree-school {
+  @apply flex min-w-0 items-center gap-1;
 }
-.sa-tree button[aria-pressed='true'] {
+.sa-tree-toggle,
+.sa-tree-toggle-placeholder {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted;
+}
+.sa-tree-toggle:hover {
+  @apply bg-surface;
+}
+.sa-tree-disclosure-indicator {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+.sa-tree-disclosure-indicator.is-expanded {
+  transform: rotate(90deg);
+}
+.sa-tree-school-select {
+  @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
+}
+.sa-tree-school-select[aria-pressed='true'],
+.sa-tree-department[aria-pressed='true'] {
   @apply bg-accent/15 text-accent;
 }
-.sa-tree button:not(:first-child) {
-  @apply ml-5 w-[calc(100%-20px)] text-[11px];
+.sa-tree-department {
+  @apply ml-5 flex w-[calc(100%-20px)] items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] text-muted;
 }
-.sa-tree button span {
+.sa-tree-department span {
   @apply h-3 w-3 border-b border-l border-line;
 }
 /* Purchase navigation uses one presentation for every step and theme. */
@@ -341,9 +390,11 @@
   color: var(--content);
 }
 .sa-purchase-step-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--color-brand-500);
-  color: var(--color-brand-700);
-  font-weight: 600;
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  padding-bottom: 8px;
+  font-size: 14px;
 }
 .sa-purchase-step-tabs small {
   display: inline-grid;
@@ -357,8 +408,15 @@
   font-size: 12px;
 }
 .sa-purchase-step-tabs button[aria-pressed='true'] small {
-  background: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
-  color: var(--color-brand-700);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.sa-workspace .sa-tabs button[aria-selected='true'] {
+  border-bottom: 3px solid var(--accent-indicator);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 700;
+  padding-bottom: calc(0.75rem - 1px);
 }
 .sa-procurement-steps :is(.sa-purchase-step, .sa-purchase-step-tabs button):focus-visible {
   outline: 2px solid var(--color-brand-500);
@@ -401,9 +459,16 @@
   @apply font-medium text-content;
 }
 .sa-toolbar {
-  @apply mb-4 flex flex-wrap items-center gap-3;
+  @apply mb-4 flex flex-wrap items-center gap-3 pt-3;
 }
 .sa-toolbar > small {
+  @apply ml-auto;
+}
+.sa-records-toolbar > :first-child {
+  flex: 1 1 20rem;
+  max-width: 35rem;
+}
+.sa-records-toolbar > select {
   @apply ml-auto;
 }
 .sa-toolbar select {
@@ -415,6 +480,19 @@
 }
 .sa-table-wrap table {
   @apply w-full border-collapse text-left text-[11px];
+}
+.sa-table-wrap .sa-record-table {
+  min-width: 760px;
+  table-layout: fixed;
+}
+.sa-record-table th:nth-child(1) { width: 20%; }
+.sa-record-table th:nth-child(2) { width: 16%; }
+.sa-record-table th:nth-child(3) { width: 31%; }
+.sa-record-table th:nth-child(4) { width: 13%; }
+.sa-record-table th:nth-child(5) { width: 12%; }
+.sa-record-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .sa-table-wrap th {
   @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
@@ -430,6 +508,26 @@
 }
 .sa-table-wrap td small {
   @apply mt-1 block;
+}
+.sa-table-wrap .sa-table-empty-row td {
+  border-bottom: 0;
+  padding: 0;
+}
+.sa-table-wrap .sa-table-empty-message {
+  @apply m-0 px-6 py-14 text-center text-sm text-muted;
+}
+.sa-table-wrap .sa-table-empty-footer {
+  @apply flex min-h-14 items-center border-t border-line px-3 py-3 text-muted;
+}
+.sa-purchase-layout .sa-table-empty-row td {
+  border-bottom: 0;
+  padding: 0;
+}
+.sa-purchase-layout .sa-table-empty-message {
+  @apply m-0 px-6 py-8 text-center text-sm text-muted;
+}
+.sa-purchase-layout .sa-table-empty-footer {
+  @apply flex min-h-10 items-center border-t border-line px-3 py-2 text-muted;
 }
 .sa-badge {
   @apply inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-warning/10 px-2 py-1 text-[9px] text-warning;
@@ -537,7 +635,7 @@
   @apply mt-1 block;
 }
 .sa-designer-grid {
-  @apply grid items-start gap-4 xl:grid-cols-[220px_minmax(0,1fr)_250px];
+  @apply grid items-stretch gap-4 xl:grid-cols-[220px_minmax(0,1fr)_250px];
 }
 .sa-route-list {
   @apply grid gap-3;
@@ -614,13 +712,23 @@
   @apply shrink-0;
 }
 
-/* Keep Purchase rules as one workflow surface while retaining its existing components. */
-.sa-purchase-rules-page > .sa-breadcrumb,
-.sa-purchase-rules-page > .sa-page-heading {
+/* Keep every Procurement submodule focused on its active content. */
+.sa-procurement-page > .sa-breadcrumb,
+.sa-procurement-page > .sa-page-heading {
   display: none;
 }
 .sa-purchase-page-heading {
   @apply mb-5 flex flex-wrap items-center justify-between gap-4;
+}
+.sa-purchase-heading-actions {
+  @apply ml-auto flex flex-wrap items-center gap-2;
+}
+.sa-purchase-heading-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.sa-purchase-heading-actions button:disabled:hover {
+  filter: none;
 }
 .sa-purchase-page-heading h1 {
   margin: 0;
@@ -630,40 +738,14 @@
 .sa-purchase-page-heading .primary-button {
   min-height: var(--control-height-md);
 }
-.sa-purchase-unified {
+.sa-purchase-layout {
   display: grid;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-}
-.sa-purchase-unified > .sa-surface {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: var(--dashboard-panel-padding);
-}
-.sa-purchase-unified > .sa-purchase-test {
-  display: grid;
-  gap: 0;
-  border-top: 1px solid var(--line);
-  padding: 0 var(--dashboard-panel-padding) var(--dashboard-panel-padding);
-}
-.sa-purchase-test > .sa-surface {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-}
-.sa-purchase-test > .sa-surface + .sa-surface {
-  margin-top: var(--dashboard-section-gap);
-  border-top: 1px solid var(--line);
-  padding-top: var(--dashboard-section-gap);
+  min-width: 0;
+  gap: var(--dashboard-section-gap);
 }
 .sa-purchase-rule-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   justify-content: space-between;
 }
@@ -671,15 +753,12 @@
   width: 100%;
   max-width: 560px;
 }
-.sa-purchase-rule-toolbar > small {
-  display: none;
-}
 .sa-purchase-rule-toolbar select {
   min-width: 170px;
   min-height: var(--control-height-md);
   background: var(--panel);
 }
-.sa-purchase-unified .sa-table-wrap th {
+.sa-purchase-layout .sa-table-wrap th {
   background: var(--table);
   color: var(--content);
   font-size: var(--text-label);
@@ -696,7 +775,10 @@
 }
 @media (max-width: 760px) {
   .sa-purchase-rule-toolbar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sa-purchase-rule-toolbar > .min-w-0 {
+    grid-column: 1 / -1;
   }
   .sa-purchase-rule-toolbar > .min-w-0,
   .sa-purchase-rule-toolbar select {

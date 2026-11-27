@@ -114,7 +114,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
           disabled={loading}
           onClick={() => setRevision((value) => value + 1)}
         >
-          <LuRefreshCw size={16} aria-hidden="true" /> Refresh performance
+          <LuRefreshCw size={16} aria-hidden="true" /> Refresh
         </button>
       </header>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

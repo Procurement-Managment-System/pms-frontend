@@ -2,21 +2,166 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## Supplier invitations
+
+- Closed manual and open supplier registration in the frontend. Invited suppliers now verify their email with a private invitation link.
+- Added invitation management, auditor read access and registration invitees beside the saved RFQ supplier selector.
+- Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
+
+## 2026-11-27
+
+### Contract Officer workspace
+
+- Expand the contracts repository and rename its sidebar group after removing redundant side panels.
+- Simplify the contracts repository and remove contract registration actions from the officer workspace.
+- Load contract records and registration options from the contract API instead of showing design-preview data.
+
+### Finance request history
+
+- Keep Finance's request review history separate from its pending approval queue and show approved, returned and rejected outcomes. Wait for each refresh to finish before scheduling the next one.
+
+### Approved request actions
+
+- Show a disabled Approved action and the correct status when an already-approved request is opened in the review dialog.
+
+### System Administrator organisation tree
+
+- Renamed the organisation panel heading to “Organisation”, matching the sidebar’s British spelling.
+- Kept the existing GreenHill Schools building icon, added a disclosure control for its school tree, and moved Add school beneath the organisation row.
+- Renamed the Schools & departments tab to “Organisations” and kept every school disclosure visible; schools without departments show an empty state when expanded.
+- Added GreenHill Holdings and GreenHill Services groups with separate icons, expand/collapse controls and Add actions. Backend persistence remains pending OrganizationUnit API support.
+- Connected the Document templates shortcut in purchase rules to the existing System services screen.
+- Validation: production build passed. Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. Backend integration testing could not complete because the local PostgreSQL test database was unavailable.
+
+### Supplier document preview
+
+- Widened the RFQ/RFP preview, improved document table contrast and made it clear that prepared documents remain saved when the preview is closed.
+
+### System Administrator table headings
+
+- Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
+- Removed the repeated “Define the scope and controls for this configuration.” subtitle from System Admin records tables; retained table-specific guidance where it is useful.
+- Updated configuration lists, document templates, archive views, alert templates and system parameters without changing their tab labels or table data. Kept distinct headings such as Configuration rules.
+
+### System Administrator Add rule toolbars
+
+- Moved Add rule actions beside the filters for configuration rule tables and purchase rule tables, matching the Compliance controls toolbar layout.
+- Kept rule-specific action labels such as Add approval level; replaced the purchase-rule toolbar refresh button with its Add rule action.
+
+### Organisation tree disclosure
+
+- Added an accessible expand/collapse control beside each school in the organisation tree. Its solid triangle points right when collapsed and down when expanded; selecting a school remains a separate action.
+
+### Supplier document preparation
+
+- Added RFQ/RFP selection and a styled supplier document preview using the approved request details.
+
 ## 2026-11-26
 
-<<<<<<< HEAD
+### Finance budget availability
+
+- Use a smaller Finance review queue response to reduce the data loaded before a request can be selected.
+- Load Finance's review queue and selected request budget details independently of reference data, and validate the selected request through the Finance budget check before approval.
+- Show available financial years, budget periods and departments as reference data, and explain which request details determine validation.
+
+### Organisation assignment button
+
+- Replaced the custom Save assignment button styling with the shared design-system primary button so its disabled, focus and enabled states match other actions.
+
+### System Administrator table column alignment
+
+- Aligned table headings with the corresponding row values across System Administrator modules, defaulting to left alignment while preserving explicit right and center alignment.
+- Added the column alignment rule to the design-system table guidance.
+
+### System Administrator table filter spacing
+
+- Added separation between table panel headings and their filter controls, with a smaller gap from the filters to the table headers.
+- Applied the spacing through the shared System Admin toolbar style and documented the pattern in the design system.
+
+### Archive table filters
+
+- Removed Apply filters from Eligibility review and Archive register; their existing filters reload records as values change, and Reset remains available.
+- Reorganized the controls into a wide search field, compact filter controls and a trailing Reset action, following the Records table toolbar layout without changing table content.
+
+### Supplier performance refresh label
+
+- Shortened the refresh action label to “Refresh” while keeping its icon and behavior.
+
+### Configuration rules heading
+
+- Moved the rule count beside the Configuration rules title to match the Saved drafts heading pattern.
+
+### System Administrator empty-table spacing
+
+- Matched empty table spacing to the Saved drafts reference with a taller centered empty state, clearer gap above the table toolbar, and a separated record-range footer.
+- Extended the same spacing to System Admin archive, financial settings and report history tables, while leaving other roles unchanged.
+
+### Reports format dropdown
+
+- Matched the Format selector to the Date range dropdown by removing its extra wrapper and using the same full-width design-system select styling.
+- Kept the available format options and selection behavior unchanged.
+- Validation: `npm run build` passed; tests not run.
+
+### Balanced Admin tables, forms and activity panels
+
+- Applied the design-system equal-height grid treatment to side-by-side System Admin tables, detail forms and guidance panels across configuration, organisation, catalogue and designer workspaces. Stacked layouts remain content-sized on narrow screens.
+- Balanced the System Admin report activity panels and changed the activity row to a two-column layout that uses the available content width.
+- Kept each panel's existing data, controls, actions and responsive overflow behavior.
+- Validation: `npm run build` passed; tests not run.
+
+### System Administrator table headings and filters
+
+- Applied the titled table-panel pattern across System Administrator lists, keeping existing headings in configuration, catalogue, organisation, support, reports, settings and request tables.
+- Added a titled, counted Archive register / Eligibility review table and placed its existing search and filter controls below the heading.
+- Added counts beside the Configuration rules, financial periods, alert templates, system parameters, staff access and report history headings.
+- Moved Users & Permissions search and filters into the Staff Access panel so its title, count, controls, table and pagination read as one list.
+- Reused the shared data-table heading styles and kept the existing rows, filtering, pagination, permissions and actions intact.
+- Validation: `npm run build` passed; tests not run.
+
+### Compliance controls table layout
+
+- Matched the Compliance controls table to the Saved drafts list layout, with a count beside its heading, search on the left and status filter beside Add rule on the right.
+- Added a clear empty state and zero-record footer while keeping the existing configuration rows, filtering and add-rule behavior.
+- Renamed the table heading to “Records” and applied that heading and count placement to Notification delivery, Documents & numbering, Archive & retention and Supplier performance.
+- Applied the same heading and count pattern to Cost centres, Financial years and Budget lines; added concise empty states to the financial tables.
+- Validation: `git diff --check` passed. The production build did not complete in the available shell session; tests not run.
+
+### Downloadable RFQ preparation
+
+- Procurement's sourcing workspace groups approved individual items by catalogue category. Items can move between groups or be set aside before generating an RFQ.
+- Saved RFQs download as Word or Excel, using school details, specifications, units and quantities. Supplier prices and commercial fields stay blank; Excel calculates totals. The backend reserves each requisition line once and audits file creation, download and removal. Supplier invitations and bidding remain separate later steps.
+- Reused shared tables and dialogs; retained the existing overview cards and sourcing registers. Added the public DataTable export used by the preparation screen.
+- Verified generated files, permissions, audit events and concurrent reservations with 14 isolated PostgreSQL tests; verified preparation, both downloads, light/dark themes and mobile layout with browser tests. Production build and targeted component checks pass.
+- Corrected test cleanup in budget navigation and normalised Windows line endings when checking the existing CSP hash. The UI metrics gate fails identically on unchanged `origin/dev` (`f964dcc`); this change adds none of its reported metric increases. Its baseline has not been weakened.
+- Final verification: all 462 component tests (101 files), 276 logic tests, both RFQ browser tests, the production build and strict import boundaries pass. Backend checks cover all 1,568 discovered tests across an interrupted run (1,367 confirmed successful test IDs) and a passing 201-test continuation; the final RFQ-focused 14 tests and migration consistency check also pass. No production database was used, and no push was made while the existing UI metrics gate remains red.
+
+### Procurement submodule header and catalogue label
+
+- Hide the Administration breadcrumb and Procurement configuration heading across all Procurement submodules while keeping each module's content and navigation available.
+- Remove the repeated rule-group heading above the Purchase rules table so configured rows sit directly beneath the selected filter.
+- Show the selected filter's configured rules, retain the empty-state table spacing, and provide a refresh action beside the status filter.
+- Use “Catalogue & categories” in the sidebar label.
+- Place a disabled “Document templates” action beside Add rule only for Contracts and Purchase orders & receipts, replacing the duplicate lower panel.
+- Validation not run.
+
+### Procurement sidebar modules
+
+- The System Administrator's Procurement accordion now contains Purchase rules, Catalog and categories, Approval matrix, and Supplier performance directly beneath it. Selecting a child opens the existing Procurement configuration page on its matching tab; the sidebar expands to the current module.
+- Increased active-tab contrast and underline weight using the shared accent tokens.
+
 ### Supplier dashboard visual refinement
 
 - Reworked the supplier dashboard presentation to match the supplied compact workspace reference: live summary cards, quotation trend, purchase-order status, current opportunities, recent quote/award updates and quick actions.
 - Kept the existing supplier dashboard API, live calculations, loading/error/retry behavior and filter state. Moved secondary supplier account, document and analytics panels into an expandable section. Quick actions use the existing supplier routes.
 - Kept the payment amount out of the summary because the dashboard data source does not provide payment totals; used the existing awards metric in that card instead.
 - Verification: frontend type-check and production build passed; no backend changes.
-=======
+
 ### Purchase rules workspace design
 
 - Added a Purchase rules page heading and moved the existing Add rule action beside it. The generic administration breadcrumb and heading are hidden only while viewing Purchase rules and its rule groups.
 - Kept the existing purchase stepper, rule-group filters, search/status filtering, API-backed rows and edit flows. The rules table and Test a purchase form now read as one shared panel, with the group name kept out of the table heading.
 - The simulation result panel is shown only after a simulation completes; the existing API result, exception reason and approval chain remain unchanged.
+- Removed the explanatory paragraph beneath Test a purchase while retaining all scenario fields and simulation behavior.
 
 ## 2026-11-25
 
@@ -179,7 +324,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Enabled the reference searchable dropdown on every report-page select, including report type, date range, scope, format, status and activity action, across the standard and budget-holder screens.
 - Preserved current filter values, options, permissions and report-generation behavior.
 - Validation not run in this step.
->>>>>>> 95f518f1a5978deb33b287e623bc13da309ec416
 
 ## 2026-11-24
 

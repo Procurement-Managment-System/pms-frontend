@@ -376,8 +376,12 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
       )}
       {activeTab === 'users' ? (
         <>
-          {/* Search and filters */}
-          <div className="rounded-xl border border-line bg-panel p-4">
+          <section className="overflow-hidden rounded-xl border border-line bg-panel">
+            <div className="flex flex-wrap items-baseline gap-3 border-b border-line p-5">
+              <h2 className="m-0 text-base font-semibold text-content">Staff Access</h2>
+              <span className="text-xs text-muted">{filteredStaff.length} matching staff</span>
+            </div>
+            <div className="border-b border-line p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_190px_170px]">
               <SearchInput
                 value={search}
@@ -467,17 +471,6 @@ export default function UsersPermissionsPage({ onAssignRole }: { onAssignRole: (
               </button>
             </div>
           </div>
-
-          {/* Staff access table */}
-          <section className="overflow-hidden rounded-xl border border-line bg-panel">
-            <div className="flex flex-col justify-between gap-3 border-b border-line p-5 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-base font-semibold text-content">Staff Access</h2>
-                <p className="mt-1 text-xs text-muted">
-                  Review staff roles, access scopes and account status.
-                </p>
-              </div>
-            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[850px] text-left">

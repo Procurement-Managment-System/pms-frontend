@@ -10,3 +10,4 @@ export {
 } from './dashboard/index.ts';
 export { dashboardContent } from './content.ts';
 export { ListTable, TableToolbar, type ListTableProps } from './data/ListTable.tsx';
+export { DataTable, type DataTableColumn, type DataTableProps } from './data/DataTable.tsx';

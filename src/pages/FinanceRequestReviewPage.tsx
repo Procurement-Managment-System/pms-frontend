@@ -20,9 +20,9 @@ import { requestAmount } from '../utils/approvalQueue.ts';
 
 type ReviewDecision = RequestDecision | 'exception';
 
-type ReviewState = 'In Review' | 'Verified' | 'Returned';
+type ReviewState = 'In Review' | 'Verified' | 'Returned' | 'Rejected';
 type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number | null; budget: string; state: ReviewState; date: string; requester: string };
-const tabs = ['All Requests', 'In Review', 'Verified', 'Returned'] as const;
+const tabs = ['All Requests', 'In Review', 'Verified', 'Returned', 'Rejected'] as const;
 const requestRef = (id: number, submittedAt?: string | null) => `REQ-${(kampalaDate(submittedAt) || todayInKampala()).slice(0, 4)}-${String(id).padStart(4, '0')}`;
 const reviewRow = (record: RequisitionRecord): RequestRow => ({
   record,
@@ -31,7 +31,7 @@ const reviewRow = (record: RequisitionRecord): RequestRow => ({
   department: record.department_name || '—',
   value: requestAmount(record),
   budget: record.department_budget ? (record.department_budget.exceeds_available ? 'Over Budget' : 'Within Budget') : 'Pending check',
-  state: record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'Verified' : 'In Review',
+  state: record.finance_outcome === 'Returned' || record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : record.finance_outcome === 'Rejected' || record.status === 'REJECTED' ? 'Rejected' : record.finance_outcome === 'Approved' || record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'Verified' : 'In Review',
   date: formatDate(record.submitted_at),
   requester: record.requester_name || '—',
 });
@@ -83,23 +83,20 @@ export function RequestReviewPage({
 
   useEffect(() => {
     const controller = new AbortController();
+    let poll: number | undefined;
       const timer = window.setTimeout(() => {
       setLoading(true); setError('');
       const requests = budgetHolder
         ? requisitionsApi.listReview('', 100, controller.signal)
-        : requisitionsApi.listForReview(controller.signal);
+        : requisitionsApi.listFinanceHistory(controller.signal);
       void requests.then((result) => {
         if (!controller.signal.aborted) setRecords(result);
       }).catch((reason: unknown) => {
         if (!controller.signal.aborted) { setRecords([]); setError(reason instanceof Error ? reason.message : budgetHolder ? 'Review requests could not be loaded.' : 'Finance review requests could not be loaded.'); }
-      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      }).finally(() => { if (!controller.signal.aborted) { setLoading(false); poll = window.setTimeout(() => setReloadKey((value) => value + 1), 30_000); } });
     }, 0);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => { window.clearTimeout(timer); window.clearTimeout(poll); controller.abort(); };
   }, [budgetHolder, reloadKey]);
-  useEffect(() => {
-    const timer = window.setInterval(() => setReloadKey((value) => value + 1), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const filtered = useMemo(() => rows.filter((request) => {
     const matchesTab = activeTab === 'All Requests' || request.state === activeTab;
@@ -117,6 +114,7 @@ export function RequestReviewPage({
     'In Review': rows.filter((row) => row.state === 'In Review').length,
     Verified: rows.filter((row) => row.state === 'Verified').length,
     Returned: rows.filter((row) => row.state === 'Returned').length,
+    Rejected: rows.filter((row) => row.state === 'Rejected').length,
   };
 
   const openRequest = useCallback(async (row: RequestRow) => {
@@ -183,10 +181,17 @@ export function RequestReviewPage({
   const canReject = detail?.available_actions
     ? detail.available_actions.includes('reject')
     : detail?.can_reject === true;
-  const approveUnavailable = budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve;
-  const blockedReason = approvalBlockedReason(detail, approveUnavailable);
-  const canRefer = detail?.status === 'SUBMITTED' && detail.can_review === true
-    && detail.department_budget?.requires_exception === true && !detail.budget_exception_requested_at;
+  const requestApproved = detail?.status === 'APPROVED';
+  const holderApproved = budgetHolder && detail?.status === 'SUBMITTED' && detail.approval_stages?.some((stage) =>
+    stage.role.trim().toLowerCase().replace(/[_-]/g, ' ') === 'budget holder' && stage.state === 'completed',
+  );
+  const isApproved = requestApproved || Boolean(holderApproved) || (!budgetHolder && detail?.finance_outcome === 'Approved');
+  const detailStatus = !budgetHolder && detail?.finance_outcome && detail.finance_outcome !== 'In Review'
+    ? detail.finance_outcome : requestApproved ? 'Approved' : 'For Review';
+  const approveUnavailable = isApproved || (budgetHolder ? !canApprove : !detail?.can_validate_budget && !detail?.can_approve);
+  const blockedReason = isApproved ? null : approvalBlockedReason(detail, approveUnavailable);
+  const canRefer = !isApproved && detail?.status === 'SUBMITTED' && detail.can_review === true
+    && !canApprove && detail.department_budget?.requires_exception === true && !detail.budget_exception_requested_at;
 
   useEffect(() => {
     if (!budgetHolder || !detail || !initialDecision || initialDecisionOpened.current) return;
@@ -249,11 +254,11 @@ export function RequestReviewPage({
     <div className="frr-summary" aria-label="Request summary">
       <article className="frr-summary-card frr-summary-purple"><span className="frr-summary-icon"><LuFileText/></span><div><strong>{loading ? '—' : financeCount}</strong><b>{budgetHolder ? 'Requests for Review' : 'Requests for Finance'}</b><small>{budgetHolder ? 'Requests on your budget lines' : 'Dept. approved & awaiting finance'}</small></div></article>
       <article className="frr-summary-card frr-summary-amber"><span className="frr-summary-icon"><LuClock3/></span><div><strong>{loading ? '—' : counts['In Review']}</strong><b>In Review</b><small>{budgetHolder ? 'Waiting for review' : 'Currently under verification'}</small></div></article>
-      <article className="frr-summary-card frr-summary-green"><span className="frr-summary-icon"><LuCircleCheck/></span><div><strong>{counts.Verified}</strong><b>{budgetHolder ? 'Approved' : 'Verified'}</b><small>{budgetHolder ? 'Budget decision recorded' : 'Financially verified'}</small></div></article>
+      <article className="frr-summary-card frr-summary-green"><span className="frr-summary-icon"><LuCircleCheck/></span><div><strong>{counts.Verified}</strong><b>Approved</b><small>{budgetHolder ? 'Budget decision recorded' : 'Finance approval recorded'}</small></div></article>
       <article className="frr-summary-card frr-summary-red"><span className="frr-summary-icon"><LuCircleX/></span><div><strong>{counts.Returned}</strong><b>Returned</b><small>Returned for clarification</small></div></article>
     </div>
     <div className="frr-tabs" role="tablist" aria-label="Request status">
-      {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{budgetHolder && tab === 'Verified' ? 'Approved' : tab} ({counts[tab]})</button>)}
+      {tabs.filter((tab) => !budgetHolder || tab !== 'Rejected').map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={activeTab === tab ? 'is-active' : ''} onClick={() => setActiveTab(tab)}>{tab === 'Verified' ? 'Approved' : tab} ({counts[tab]})</button>)}
     </div>
     <div className="frr-review-layout">
       <div className="frr-list-panel">
@@ -284,14 +289,14 @@ export function RequestReviewPage({
             { key: 'department', header: 'Department', cell: (row) => row.department },
             { key: 'value', header: 'Value (UGX)', align: 'end', cell: (row) => formatMoney(row.value) },
             { key: 'budget', header: 'Budget Status', cell: (row) => <WorkflowStatusBadge status={row.budget}/> },
-            { key: 'status', header: 'Status', cell: (row) => <WorkflowStatusBadge status={budgetHolder ? row.record.status_display : row.state}/> },
+            { key: 'status', header: 'Status', cell: (row) => <WorkflowStatusBadge status={budgetHolder ? row.record.status_display : row.state === 'Verified' ? 'Approved' : row.state}/> },
             { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: (row) => row.date },
           ]}
         />
       </div>
     </div>
     {selected && <div className="frr-modal-backdrop" onMouseDown={closeDetail}><aside className="frr-detail frr-detail-modal" role="dialog" aria-modal="true" aria-labelledby="frr-detail-title" onMouseDown={(event) => event.stopPropagation()}>
-        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status="In Review">{detailLoading ? 'Loading…' : 'For Review'}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={budgetHolder ? closeDetail : () => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
+        <header><div><h2 id="frr-detail-title">Request Details</h2><WorkflowStatusBadge status={detailStatus === 'For Review' ? 'In Review' : detailStatus}>{detailLoading ? 'Loading…' : detailStatus}</WorkflowStatusBadge></div><button type="button" aria-label="Close request details" onClick={budgetHolder ? closeDetail : () => { setSelected(null); setDetail(null); }}><LuX size={15}/></button></header>
         <strong className="frr-selected-id">{selected.id}</strong><p className="frr-selected-description">{detail?.title ?? selected.description}</p>
         {detailLoading ? <p className="frr-detail-loading">Loading request information…</p> : detailError ? <p className="frr-detail-loading" role="alert">{detailError} <button type="button" className="text-button" onClick={() => void openRequest(selected)}>Retry</button></p> : detail && <>
           <dl className="frr-request-facts"><div><dt><LuLandmark/>Department</dt><dd>{detail.department_name || '—'}</dd></div><div><dt><LuUserRound/>Requested by</dt><dd>{detail.requester_name || '—'}</dd></div><div><dt><LuCalendarDays/>Date Submitted</dt><dd>{formatDate(detail.submitted_at)}</dd></div>{budgetHolder
@@ -299,17 +304,17 @@ export function RequestReviewPage({
             : <div><dt><LuCheck/>Finance budget check</dt><dd>{detail.finance_budget_validation ? (detail.finance_budget_validation.is_sufficient ? 'Passed' : 'Insufficient funds') : 'Not checked'}</dd></div>}<div><dt><LuWallet/>Request Value</dt><dd>{formatMoney(detail.estimated_total ?? selected.value)}</dd></div></dl>
           <section className="frr-detail-section"><header><h3>Justification</h3></header><p className="whitespace-pre-wrap">{detail.justification || 'No justification was provided.'}</p></section>
           <section className="frr-detail-section"><header><h3>Budget Impact</h3></header><div className="frr-budget-stats"><div><small>Allocated</small><strong>{formatMoney(budget?.allocated)}</strong></div><div><small>Committed</small><strong>{formatMoney(budget?.committed)}</strong></div>{budgetHolder && <>
-            <div><small>Available balance</small><strong>{formatMoney(budget?.available)}</strong></div>
+            <div><small>Department available balance</small><strong>{formatMoney(budget?.available)}</strong></div>
             <div><small>Utilisation</small><strong>{budget?.has_budget && Number(budget.allocated) > 0 ? `${Math.round(Number(budget.spent) / Number(budget.allocated) * 100)}%` : 'Unavailable'}</strong></div>
-          </>}<div><small>Available after request</small><strong className="available">{formatMoney(budget?.available_after_request, { missing: 'Unavailable' })}</strong></div></div>{budget?.item_budget_issue && <p>{budget.item_budget_issue}</p>}{detail.finance_budget_validation && <p>{detail.finance_budget_validation.message}</p>}</section>
+          </>}<div><small>Available after request</small><strong className="available">{formatMoney(budget?.available_after_request, { missing: 'Unavailable' })}</strong></div></div>{budget?.item_budget_issue && budget.item_budget_issue !== blockedReason && <p>{budget.item_budget_issue}</p>}{detail.finance_budget_validation && <p>{detail.finance_budget_validation.message}</p>}</section>
           <section className="frr-detail-section"><header><h3>Supporting Documents ({documents.length})</h3></header>{budgetHolder && previews.length > 0 ? <AttachmentPreviewList files={previews} onDownload={downloadAttachment} /> : <ul className="frr-documents">{documents.map((document) => <li key={document.id}><button className="frr-document-open" type="button" onClick={() => setPreviewDocument(document)}><LuFileText size={15}/><span><strong>{document.original_name}</strong><small>{formatDate(document.uploaded_at)} · {document.original_name.split('.').pop()?.toUpperCase() || 'FILE'}</small></span></button><a className="frr-document-download" href={document.file} download={document.original_name} aria-label={`Download ${document.original_name}`}><LuArrowDownToLine size={13}/></a></li>)}{!documents.length && <li>No supporting documents attached.</li>}</ul>}
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
           {budgetHolder && <BudgetHolderApprovalHistory key={detail.id} requestId={detail.id} />}
-          <div className="frr-actions"><button type="button" className="return" disabled={busy || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button><button type="button" className="verify" disabled={busy || approveUnavailable} title={blockedReason ?? undefined} aria-describedby={blockedReason ? 'frr-approval-blocked-reason' : undefined} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button><button type="button" className="clarify" disabled={busy || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
+          <div className="frr-actions"><button type="button" className="return" disabled={busy || isApproved || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button>{!canRefer && <button type="button" className="verify" disabled={busy || approveUnavailable} title={blockedReason ?? undefined} aria-describedby={blockedReason ? 'frr-approval-blocked-reason' : undefined} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {isApproved ? 'Approved' : busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button>}<button type="button" className="clarify" disabled={busy || isApproved || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
             {budgetHolder && canRefer && <button type="button" className="clarify" disabled={busy} onClick={() => setReasonDialog('exception')}>Request exception</button>}
           </div>
-          {blockedReason ? <ApprovalBlockedNote id="frr-approval-blocked-reason" reason={blockedReason} className="frr-message" /> : budgetHolder && !canApprove && detail.status === 'SUBMITTED' && (
+          {blockedReason ? <ApprovalBlockedNote id="frr-approval-blocked-reason" reason={blockedReason} className="frr-message" /> : budgetHolder && !isApproved && !canApprove && detail.status === 'SUBMITTED' && (
             <p className="frr-message" role="status">{detail.budget_exception_requested_at ? 'An exception review has already been requested.' : 'Approval is unavailable for this request.'}</p>
           )}
         </>}

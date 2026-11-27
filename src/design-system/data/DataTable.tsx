@@ -2,6 +2,7 @@ import type { Key, ReactNode } from 'react';
 import { Button, Checkbox, EmptyState, Skeleton } from '../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
 import { Pagination } from './Pagination.tsx';
+import './dataTable.css';
 
 export interface DataTableColumn<Row> {
   key: string;
@@ -28,6 +29,10 @@ const visibility = (column: { hideBelow?: keyof typeof hidden }) =>
 export interface DataTableProps<Row> {
   /** Names the table for screen readers ("Purchase orders"). */
   label: string;
+  /** Optional visible heading for a standalone table panel. */
+  title?: ReactNode;
+  /** Optional record count shown beside the heading. */
+  countLabel?: ReactNode;
   columns: DataTableColumn<Row>[];
   rows: Row[];
   rowKey: (row: Row) => Key;
@@ -79,6 +84,8 @@ const cellPadding = 'px-3 py-2.5';
  */
 export function DataTable<Row>({
   label,
+  title,
+  countLabel,
   columns,
   rows,
   rowKey,
@@ -158,7 +165,9 @@ export function DataTable<Row>({
               className={framed ? undefined : 'py-6'}
             />
           ) : (
-            <p className="m-0 px-6 py-8 text-center text-sm text-muted">{empty.title}</p>
+            <p className="data-table-empty-message m-0 px-6 py-8 text-center text-sm text-muted">
+              {empty.title}
+            </p>
           )}
         </td>
       </tr>
@@ -229,7 +238,13 @@ export function DataTable<Row>({
         className,
       )}
     >
-      {toolbar && <div className="border-b border-line p-3">{toolbar}</div>}
+      {title && (
+        <div className="data-table-heading">
+          <h2>{title}</h2>
+          {countLabel != null && <span>{countLabel}</span>}
+        </div>
+      )}
+      {toolbar && <div className="data-table-toolbar border-b border-line p-3">{toolbar}</div>}
       {/* relative: keeps absolutely placed content (sr-only labels, menus) inside the scroll box */}
       <div className="relative overflow-x-auto">
         <table className={cx('w-full text-left text-xs', minWidthClass)}>

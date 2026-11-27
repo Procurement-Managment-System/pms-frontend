@@ -5,6 +5,7 @@ import { navigationForAccess, requestNavigationForAccess } from '../src/config/n
 import {
   CREATE_REQUISITION,
   destinationFor,
+  procurementConfigurationItems,
   referenceSidebarMenu,
 } from '../src/components/layout/sidebar/navGroups.ts';
 
@@ -27,7 +28,16 @@ for (const profile of Object.values(roleProfiles)) {
       ...(menu.overview ? [menu.overview] : []),
       ...menu.groups.flatMap((group) => group.items),
     ].map(({ label }) => destinationFor(label));
-    const expected = new Set([...items, ...requestItems].map(({ label }) => destinationFor(label)));
+    const expectedItems =
+      profile.id === 'system-admin'
+        ? [
+            ...items.filter(({ label }) => label !== 'Procurement configuration'),
+            ...procurementConfigurationItems,
+          ]
+        : items;
+    const expected = new Set(
+      [...expectedItems, ...requestItems].map(({ label }) => destinationFor(label)),
+    );
     if (showDashboard) expected.add('Dashboard');
     if (showCreateRequisition) expected.add(CREATE_REQUISITION);
     if (showUserDirectory) expected.add('Users & Permissions');

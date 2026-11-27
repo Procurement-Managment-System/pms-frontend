@@ -267,7 +267,7 @@ export interface AdminWorkspaceRecord {
   owner: string;
   value: string;
   status: string;
-  kind?: 'School' | 'Department';
+  kind?: 'School' | 'Department' | 'Holding' | 'Service';
   code?: string;
   budget?: number | null;
   reserved?: number | null;

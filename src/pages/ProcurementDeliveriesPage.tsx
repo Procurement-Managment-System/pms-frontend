@@ -53,10 +53,9 @@ export function ProcurementDeliveriesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     requisitionsApi.listAll(controller.signal)
       .then((items) => {
+        if (controller.signal.aborted) return;
         const deliveries = items.filter((record) => ['RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'].includes(record.status));
         setRecords(deliveries);
       }).catch((reason: unknown) => {
@@ -68,6 +67,12 @@ export function ProcurementDeliveriesPage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [revision]);
+
+  function retry() {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  }
 
   const counts = useMemo(() => {
     const grouped = records.map((record) => deliveryStatus(record));
@@ -110,7 +115,7 @@ export function ProcurementDeliveriesPage() {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
       {[['Expected Deliveries', counts.expected, 'Within next 30 days', 'text-violet-400'], ['In Transit', counts.transit, 'Items on the way', 'text-sky-400'], ['Partially Delivered', counts.partial, 'Pending balance', 'text-amber-400'], ['Delivered', counts.delivered, 'Receipt recorded', 'text-emerald-400'], ['Overdue', counts.overdue, 'Past expected date', 'text-rose-400']].map(([label, value, note, tone]) => <article key={String(label)} className="rounded-xl border border-line bg-panel p-3"><div className={`text-[11px] font-semibold ${tone}`}>{label}</div><div className="mt-1 text-2xl font-bold text-content">{value}</div><div className="mt-1 text-[10px] text-muted">{note}</div></article>)}
     </div>
-    {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-rose-500/10 p-3 text-xs text-rose-600"><span>{error}</span><button type="button" className="font-semibold underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>}
+    {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-rose-500/10 p-3 text-xs text-rose-600"><span>{error}</span><button type="button" className="font-semibold underline" onClick={retry}>Retry</button></div>}
     <div className="flex gap-2 overflow-x-auto border-b border-line" role="tablist" aria-label="Delivery status">
       {tabs.map((tab) => <button key={tab.label} type="button" role="tab" aria-selected={filter === tab.label} onClick={() => { setFilter(tab.label); setStatusFilter(tab.label); }} className={`flex shrink-0 items-center gap-2 rounded-t-lg px-3 py-2.5 text-[11px] font-semibold ${filter === tab.label ? 'bg-violet-600 text-white' : 'text-muted hover:bg-surface hover:text-content'}`}>{tab.label}{tab.count !== undefined && <span className="rounded-full bg-white/15 px-1.5 py-0.5">{tab.count}</span>}</button>)}
     </div>

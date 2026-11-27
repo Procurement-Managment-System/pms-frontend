@@ -16,6 +16,8 @@ const requiredDocumentTypes = [
   ['TRADING_LICENSE', 'Trading license'],
   ['BANK_LETTER', 'Bank letter'],
 ] as const;
+const emptyRfqs: SupplierDashboardData['rfqs'] = [];
+const emptyQuotations: SupplierDashboardData['quotations'] = [];
 
 function startDate() {
   return kampalaDate(Date.now() - 29 * 86_400_000);
@@ -73,8 +75,6 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     supplierDashboardApi.load(controller.signal)
       .then((result) => { if (!controller.signal.aborted) setData(result); })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Supplier dashboard data could not be loaded.'); })
@@ -82,8 +82,8 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
     return () => controller.abort();
   }, [revision]);
 
-  const rfqs = data?.rfqs ?? [];
-  const quotations = data?.quotations ?? [];
+  const rfqs = data?.rfqs ?? emptyRfqs;
+  const quotations = data?.quotations ?? emptyQuotations;
   const orders = data?.purchaseOrders ?? [];
   const awards = data?.awards ?? [];
   const openRFQs = rfqs.filter((rfq) => rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > Date.now()).length;
@@ -120,7 +120,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   }, [quotations]);
 
   const dataError = error && !data ? error : '';
-  const notice = loading ? <span role="status">Refreshing supplier data…</span> : error ? <span className="supplier-dashboard-retry"><span>{error}</span><button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></span> : <span>Live data</span>;
+  const notice = loading ? <span role="status">Refreshing supplier data…</span> : error ? <span className="supplier-dashboard-retry"><span>{error}</span><button type="button" onClick={() => { setLoading(true); setError(''); setRevision((value) => value + 1); }}>Retry</button></span> : <span>Live data</span>;
   const documentRows = requiredDocumentTypes.map(([type, label]) => {
     const document = data?.documents.find((item) => item.document_type === type);
     return { label, status: documentStatus(document), tone: document ? documentStatus(document).toLowerCase().replaceAll(' ', '-') : 'missing' };

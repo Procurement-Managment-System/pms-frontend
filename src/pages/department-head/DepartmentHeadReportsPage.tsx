@@ -157,7 +157,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
       const matchesCategory = categoryFilter === 'all' || item.filters.category === categoryFilter;
       return matchesSearch && matchesDepartment && matchesCategory && matchesPeriod(item, period);
     });
-  }, [categoryFilter, departmentFilter, departmentName, history, period, reportSearch]);
+  }, [categoryFilter, departmentFilter, history, period, reportSearch]);
   const pageCount = Math.max(1, Math.ceil(historyCount / 20));
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {

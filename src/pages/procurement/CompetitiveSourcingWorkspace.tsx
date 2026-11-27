@@ -1,3 +1,4 @@
+import { RfqSupplierInvitees } from '../../components/procurement/RfqSupplierInvitees.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
@@ -973,6 +974,12 @@ export function CompetitiveSourcingWorkspace({
                 )}
               </div>
             )}
+            {documents.filter((item) => item.kind === 'RFQ').map((item) => (
+              <div key={item.id} className="min-w-0">
+                {documents.length > 1 && <h3>{item.reference}</h3>}
+                <RfqSupplierInvitees solicitation={item.id} canInvite={item.effective_status !== 'CLOSED'} />
+              </div>
+            ))}
             {!published && (
               <div className="sourcing-footer">
                 <p>

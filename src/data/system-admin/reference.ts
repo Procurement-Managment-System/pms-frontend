@@ -101,4 +101,8 @@ export const procurementSteps = [
 ] as const;
 
 export const configurationTabLabel = (tab: string) =>
-  tab === 'Performance' ? 'Supplier performance' : tab;
+  tab === 'Performance'
+    ? 'Supplier performance'
+    : tab === 'Schools & departments'
+      ? 'Organisations'
+      : tab;

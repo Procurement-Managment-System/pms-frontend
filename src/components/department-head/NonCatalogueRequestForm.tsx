@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { LuSend, LuX } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
@@ -87,7 +87,11 @@ interface NonCatalogueRequestFormProps {
   userRole?: string;
 }
 
-export function NonCatalogueRequestForm({
+export function NonCatalogueRequestForm(props: NonCatalogueRequestFormProps) {
+  return props.open ? <OpenNonCatalogueRequestForm {...props} /> : null;
+}
+
+function OpenNonCatalogueRequestForm({
   open,
   ownerScoped = false,
   dark,
@@ -97,10 +101,6 @@ export function NonCatalogueRequestForm({
   requestItems = [],
 }: NonCatalogueRequestFormProps) {
   const [formValues, setValues] = useState<FormValues>(() => ({ ...emptyForm, ...initialValues }));
-  const values: FormValues = {
-    ...formValues,
-    priority: urgencyForDate(formValues.requiredBy) === 'emergency' ? 'Emergency' : 'Normal',
-  };
   const [step, setStep] = useState(1);
   const [furthestStep, setFurthestStep] = useState(1);
   const stepPanel = useRef<HTMLDivElement>(null);
@@ -120,6 +120,12 @@ export function NonCatalogueRequestForm({
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
   const { organisation, error: organisationError } = useRequesterOrganisation(open);
+  const values: FormValues = {
+    ...formValues,
+    campus: organisation?.campus ?? formValues.campus,
+    department: organisation?.department ?? formValues.department,
+    priority: urgencyForDate(formValues.requiredBy) === 'emergency' ? 'Emergency' : 'Normal',
+  };
   const users = useApiCollection<UserOption>('/api/requisition-lookups/people/', open);
   const userOptions = users.records.filter((user) => user.is_active);
   const customItemIndex = requestItems.findIndex(
@@ -140,40 +146,19 @@ export function NonCatalogueRequestForm({
     onClose();
   }
 
-  useEffect(() => {
-    if (open) {
-      setValues({ ...emptyForm, ...initialValues });
-      setStep(1);
-      setFurthestStep(1);
-      setSubmissionState('idle');
-      setSavedDraftId(null);
-      setNotice('');
-      setFiles([]);
-      setSavedDocuments([]);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    if (!organisation) return;
-    setValues((current) => ({
-      ...current,
-      campus: organisation.campus,
-      department: organisation.department,
-    }));
-  }, [open, organisation]);
+  const closeOnEscape = useEffectEvent(() => requestClose());
 
   useEffect(() => {
     if (!open) return;
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        requestClose();
+        closeOnEscape();
       }
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [open, values, files, initialValues, submissionState, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

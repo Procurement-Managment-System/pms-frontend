@@ -265,8 +265,19 @@ test('the shared shell ignores role-specific presentation flags for non-approver
       /app-sidebar--executive|app-sidebar--finance|app-sidebar--budget-holder|app-sidebar--procurement/,
     );
     assert.equal([...html.matchAll(/<span>Dashboard<\/span>/g)].length, 1, role);
-    for (const { label, displayLabel } of items)
-      assert.ok(html.includes((displayLabel || label).replaceAll('&', '&amp;')), label);
+    for (const { label, displayLabel } of items) {
+      if (role === 'system-admin' && label === 'Procurement configuration') {
+        for (const child of [
+          'Purchase rules',
+          'Catalogue & categories',
+          'Approval matrix',
+          'Supplier performance',
+        ])
+          assert.ok(html.includes(child.replaceAll('&', '&amp;')), child);
+      } else {
+        assert.ok(html.includes((displayLabel || label).replaceAll('&', '&amp;')), label);
+      }
+    }
   }
 });
 

@@ -5,7 +5,6 @@ import {
   LuArrowLeft,
   LuArrowRight,
   LuDownload,
-  LuChevronDown,
   LuEye,
   LuFileChartColumn,
   LuPencil,
@@ -59,7 +58,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
-  const formatSelectRef = useRef<HTMLSelectElement>(null);
   const [types, setTypes] = useState<ReportType[]>([]);
   const [overview, setOverview] = useState<ReportOverview | null>(null);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
@@ -73,6 +71,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [activityAction, setActivityAction] = useState('');
   const [scopeIds, setScopeIds] = useState({ department: '', campus: '' });
   const [assignedDepartments, setAssignedDepartments] = useState<{ id: number; name: string }[]>([]);
+  const [error, setError] = useState('');
   useEffect(() => {
     if (!budgetHolder) return;
     const controller = new AbortController();
@@ -90,7 +89,6 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   const [busy, setBusy] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [reportGenerated, setReportGenerated] = useState('');
   const [showBudgetAdvanced, setShowBudgetAdvanced] = useState(false);
 
@@ -378,7 +376,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
           </label>}
           <label className="report-label">Format
 
-            <span className="report-input cursor-pointer" onClick={(event) => { if (event.target !== formatSelectRef.current) formatSelectRef.current?.showPicker(); }}><SearchableSelect ref={formatSelectRef} aria-label="Report format" value={formatValue} onChange={(event) => setFormat(event.target.value as ExportFormat)}>{budgetHolder ? serverFormats.map((value) => <option key={value} value={value}>{serverFormatLabels[value]}</option>) : <><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></>}</SearchableSelect><LuChevronDown size={14} /></span>
+            <SearchableSelect searchThreshold={0} className="report-input" aria-label="Report format" value={formatValue} onChange={(event) => setFormat(event.target.value as ExportFormat)}>{budgetHolder ? serverFormats.map((value) => <option key={value} value={value}>{serverFormatLabels[value]}</option>) : <><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option><option value="csv">CSV spreadsheet</option></>}</SearchableSelect>
           </label>
           <div className="flex items-end"><button type="button" className="primary-button w-full xl:w-auto" onClick={() => void generate()} disabled={busy || !selectedType || (audience === 'finance' && selected?.audience !== 'finance') || (budgetHolder && !!selected?.filters.includes('department') && !scopeIds.department)}>{busy ? 'Generating…' : 'Generate report'}</button></div>
         </div>
@@ -400,7 +398,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
       </section>
 
 
-      {!financeLayout && <div className="grid gap-4 xl:grid-cols-[2fr_.9fr_.9fr]">
+      {!financeLayout && <div className="system-admin-activity-grid">
         <section className="card min-w-0">
           <div className="flex items-center justify-between gap-2"><h2 className="text-base">System activity</h2><span className="text-xs text-muted">Last 30 days</span></div>
           <div className="mt-3 grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3">
@@ -432,7 +430,10 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
 
       <section className="card report-history overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg">Report history</h2>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="text-lg">Report history</h2>
+            <span className="text-xs text-muted">{historyCount} {historyCount === 1 ? 'report' : 'reports'}</span>
+          </div>
           <p className="text-xs text-muted">Newest reports appear first.</p>
         </div>
         <div className="mt-4 overflow-x-auto">

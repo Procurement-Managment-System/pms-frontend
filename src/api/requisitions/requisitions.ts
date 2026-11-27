@@ -64,6 +64,7 @@ export interface RequisitionTracking {
   submitted_at: string | null;
   updated_at: string;
   needs_changes: boolean;
+  returned_level?: number | null;
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
   pending_approvers?: { id: number; name: string }[];
@@ -150,7 +151,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
-  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string } | null;
+  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string; issue?: string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
 }
@@ -186,6 +187,7 @@ export interface RequisitionRecord {
   can_edit?: boolean;
   can_approve?: boolean;
   can_validate_budget?: boolean;
+  finance_outcome?: 'In Review' | 'Approved' | 'Returned' | 'Rejected';
   reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
@@ -448,12 +450,18 @@ export const requisitionsApi = {
     return records.map(normalizeRequisition);
   },
 
+  listFinanceHistory: async (signal?: AbortSignal) =>
+    (await listRecords<RawRequisition>('/api/finance/review/?page_size=100&history=1', signal)).map(normalizeRequisition),
+
   listForReview: async (signal?: AbortSignal, withoutAuth = false, search = '') => {
     const query = new URLSearchParams({ page_size: '100' });
     if (search.trim()) query.set('search', search.trim());
     const records = await listRecords<RawRequisition>(`/api/finance/review/?${query}`, signal, withoutAuth);
     return records.map(normalizeRequisition);
   },
+
+  listFinanceBudgetQueue: async (signal?: AbortSignal) =>
+    (await listRecords<RawRequisition>('/api/finance/review/?page_size=100&summary=budget', signal)).map(normalizeRequisition),
 
   getFinanceReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
