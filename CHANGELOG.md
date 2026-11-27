@@ -12,6 +12,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Contract Officer workspace
 
+- Simplify the contracts repository and remove contract registration actions from the officer workspace.
 - Load contract records and registration options from the contract API instead of showing design-preview data.
 
 ### Finance request history

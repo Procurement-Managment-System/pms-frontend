@@ -28,4 +28,13 @@ describe('Contract Officer workspace', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Contract register unavailable');
     expect(screen.queryByText(/sample data/i)).not.toBeInTheDocument();
   });
+
+  it('shows the repository without registration controls or portfolio summary', async () => {
+    vi.mocked(request).mockResolvedValue([]);
+    render(<ContractOfficerWorkspace page="Contracts" navigate={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Contracts repository' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /new contract|register an agreement/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Contract portfolio')).not.toBeInTheDocument();
+    await waitFor(() => expect(request).toHaveBeenCalled());
+  });
 });

@@ -499,10 +499,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const current = approved.filter(
     (item) => !['Expired', 'Scheduled'].includes(item.display_status),
   );
-  const reviewCount = records.filter(
-    (item) => item.status === 'PENDING' || (item.pending_changes ?? 0) > 0,
-  ).length;
-  const evidenceCount = records.reduce((total, item) => total + (item.pending_evidence ?? 0), 0);
   const deadlines = records
     .filter((item) => ['Expiring soon', 'Expired'].includes(item.display_status))
     .sort((a, b) => a.end_date.localeCompare(b.end_date));
@@ -530,16 +526,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const complianceRate = records.length
     ? Math.round((approved.length / records.length) * 100)
     : null;
-  const newButton = (
-    <button
-      type="button"
-      className="operations-button operations-button--primary"
-      onClick={() => begin({ kind: 'new' })}
-    >
-      <LuPlus size={17} />
-      New contract
-    </button>
-  );
   const feedback = (
     <>
       {collection.loading && (
@@ -577,7 +563,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       eyebrow="Contract management"
       title="Overview"
       description="A clear view of your contracts, approvals and supplier commitments."
-      actions={newButton}
       metrics={[
         {
           label: 'Registered contracts',
@@ -755,74 +740,10 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       ) : (
         <DashboardPageLayout
           eyebrow="Contract management"
-          title="Contracts"
+          title="Contracts repository"
           description="Manage agreements, reviews and supplier follow-up in one workspace."
-          controls={newButton}
         >
           {feedback}
-          <section className="contract-workspace-hero" aria-label="Contract portfolio">
-            <div>
-              <span className="contract-hero-eyebrow">YOUR CONTRACT PORTFOLIO</span>
-              <h2>Keep every agreement on track.</h2>
-              <p>
-                Review decisions, follow delivery and plan renewals without leaving this workspace.
-              </p>
-            </div>
-            <div className="contract-hero-total">
-              <LuFolderOpen size={25} />
-              <strong>{records.length}</strong>
-              <span>registered contracts</span>
-            </div>
-          </section>
-          <div className="contract-focus-grid">
-            {[
-              {
-                title: 'Waiting for review',
-                count: reviewCount,
-                caption: 'Contracts and proposed changes',
-                view: 'Reviews',
-                icon: LuShieldCheck,
-                tone: 'violet',
-              },
-              {
-                title: 'Renewal & expiry',
-                count: deadlines.length,
-                caption: 'Agreements that need attention',
-                view: 'Alerts',
-                icon: LuCalendarClock,
-                tone: 'amber',
-              },
-              {
-                title: 'Service sign-off',
-                count: evidenceCount,
-                caption: 'Delivery evidence awaiting a decision',
-                view: 'Service sign-off',
-                icon: LuCircleCheck,
-                tone: 'green',
-              },
-            ].map(({ title, count, caption, view, icon: Icon, tone }) => (
-              <button
-                type="button"
-                key={view}
-                className={`contract-focus-card contract-focus-card--${tone}`}
-                onClick={() => {
-                  setWorkspaceView(view);
-                  setQuery('');
-                  setStatus('All statuses');
-                }}
-              >
-                <span className={`role-dashboard-icon role-dashboard-icon--${tone}`}>
-                  <Icon size={22} />
-                </span>
-                <span>
-                  <small>{title}</small>
-                  <strong>{count}</strong>
-                  <small>{caption}</small>
-                </span>
-                <LuChevronRight size={18} />
-              </button>
-            ))}
-          </div>
           <div className="contract-workspace-body">
             <Panel
               title="Your contracts"
@@ -1026,11 +947,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
               </Panel>
               <Panel title="Quick actions">
                 <div className="contract-quick-actions">
-                  <button type="button" onClick={() => begin({ kind: 'new' })}>
-                    <LuPlus size={18} />
-                    Register an agreement
-                    <LuChevronRight size={15} />
-                  </button>
                   <button type="button" onClick={() => setWorkspaceView('Documents')}>
                     <LuFolderOpen size={18} />
                     Manage documents
