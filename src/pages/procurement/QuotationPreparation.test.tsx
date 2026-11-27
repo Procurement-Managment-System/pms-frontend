@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within, waitFor } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuotationPreparation } from './QuotationPreparation.tsx';
 import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../../api/procurement/quotationFiles.ts';
+import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
 
 vi.mock('./CompetitiveSourcingWorkspace.tsx', () => ({
   CompetitiveSourcingWorkspace: ({ preparedQuotation, initialIds }: { preparedQuotation: QuotationFile; initialIds: number[] }) =>
@@ -32,6 +33,25 @@ describe('Quotation file preparation', () => {
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
     expect(screen.getByText('Sourcing GH/RFQ/2026/0001: 1,2')).toBeVisible();
+  });
+
+  it('offers an action for each saved RFQ and opens the selected one', async () => {
+    const second = { ...file, id: 2, reference: 'GH/RFQ/2026/0002', title: 'Books RFQ', content: { ...file.content, items: [items[2]] } };
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([file, second]);
+    render(<QuotationPreparation search="" />);
+    const buttons = await screen.findAllByRole('button', { name: 'Start sourcing' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    expect(await screen.findByText('Sourcing GH/RFQ/2026/0002: 2')).toBeVisible();
+  });
+
+  it('loads the existing sourcing record for a previously started RFQ', async () => {
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([{ ...file, sourcing_id: 42 }]);
+    const get = vi.spyOn(solicitationsApi, 'get').mockResolvedValue({ id: 42 } as SolicitationRecord);
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'View sourcing' }));
+    await waitFor(() => expect(get).toHaveBeenCalledWith(42));
+    expect(await screen.findByText('Sourcing GH/RFQ/2026/0001: 1,2')).toBeVisible();
   });
 
   it('keeps a generated document available after closing the preview without downloading', async () => {

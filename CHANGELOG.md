@@ -12,6 +12,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Sourcing
 
+- Remove the old create-sourcing menu; start from the action on each prepared RFQ or RFP.
 - Open or resume sourcing from a prepared RFQ and retain its selected request items.
 - Offer one RFQ document at a time in the sourcing interface.
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SingleSourceProcurementPage } from './SingleSourceProcurementPage.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -34,12 +34,10 @@ describe('Sourcing overview', () => {
     expect(screen.getAllByRole('heading', { name: 'Sourcing', exact: true })).toHaveLength(1);
   });
 
-  it('offers one RFQ at a time in the create menu', async () => {
+  it('does not offer the old create sourcing menu', async () => {
     render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
     await screen.findByText('RFQ item preparation');
-    fireEvent.click(screen.getByRole('button', { name: /create sourcing/i }));
-    expect(screen.getByRole('menuitem', { name: /one RFQ document/i })).toBeVisible();
-    expect(screen.queryByRole('menuitem', { name: /separate RFQs/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /create sourcing/i })).not.toBeInTheDocument();
   });
 
   it('refreshes document ownership and card counts after a save event', async () => {
