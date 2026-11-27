@@ -10,6 +10,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### Contract Officer workspace
+
+- Load contract records and registration options from the contract API instead of showing design-preview data.
+
 ### Finance request history
 
 - Keep Finance's request review history separate from its pending approval queue and show approved, returned and rejected outcomes. Wait for each refresh to finish before scheduling the next one.
