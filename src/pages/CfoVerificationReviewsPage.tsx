@@ -6,6 +6,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { DataTable } from '../components/data/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { UnderlineTabs } from '../components/shared/UnderlineTabs.tsx';
 import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
@@ -232,34 +233,23 @@ export function CfoVerificationReviewsPage() {
           </article>
         ))}
       </section>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Verification review stage">
-        {tabs.map((item) => {
-          const count =
+      <UnderlineTabs<Tab>
+        label="Verification review stage"
+        value={tab}
+        onChange={setTab}
+        items={tabs.map((item) => ({
+          value: item,
+          label: item,
+          count:
             item === 'All'
               ? rows.length
               : item === 'Verification queue'
                 ? verificationCount
                 : item === 'Finance review'
                   ? financeCount
-                  : exceptionCount;
-          return (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={tab === item}
-              onClick={() => setTab(item)}
-              className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${
-                tab === item
-                  ? 'border-accent bg-accent text-white'
-                  : 'border-line bg-panel text-content hover:border-accent hover:text-accent'
-              }`}
-            >
-              {item} ({count})
-            </button>
-          );
-        })}
-      </div>
+                  : exceptionCount,
+        }))}
+      />
       <DataTable
         label="Verification review requests"
         minWidthClass="min-w-212"

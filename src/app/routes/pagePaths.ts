@@ -109,6 +109,7 @@ export const RESERVED_PATH_PREFIXES = [
   '/static',
   '/external-approval',
   '/committee-evaluation',
+  '/board-invitation',
   '/department-head',
   '/budgets',
 ];

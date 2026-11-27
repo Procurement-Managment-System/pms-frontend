@@ -1,0 +1,37 @@
+/* Board approvals: underline status tabs, the same look as the auditor workspace tabs.
+   Scoped to the Board pages so the Department Head and Budget Holder queues keep their pills. */
+.board-approvals .approval-tabs {
+  gap: 0;
+  overflow-x: auto;
+  border: 0;
+  border-bottom: 1px solid var(--line, #e8eaf2);
+}
+
+.board-approvals .approval-tabs button {
+  min-height: 0;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 16px;
+  color: var(--muted, #76819c);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.board-approvals .approval-tabs button:hover {
+  color: var(--content, #202a45);
+}
+
+.board-approvals .approval-tabs button.is-active,
+.board-approvals.theme-dark .approval-tabs button.is-active {
+  border-color: transparent;
+  border-bottom-color: var(--color-brand-500);
+  background: transparent;
+  color: var(--color-brand-500);
+}
+
+.board-approvals .approval-tabs button.is-active::after {
+  display: none;
+}
