@@ -1,10 +1,20 @@
 /* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade.
    The page frame (sidebar, top bar) is drawn by DepartmentHeadFrame. */
 .dh-budget-page .purchase-main {
+  width: 100% !important;
+  max-width: none !important;
+  align-items: stretch;
   min-width: 0 !important;
   min-height: 0 !important;
   overflow: auto !important;
   padding-inline: 16px !important;
+}
+
+#root .app.app-shell .dh-budget-page main.dh-budget-preview > * {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  box-sizing: border-box;
 }
 
 .dh-budget-preview .dh-budget-preview-note {
