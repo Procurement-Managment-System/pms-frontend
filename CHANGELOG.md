@@ -136,6 +136,20 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Applied the same heading and count pattern to Cost centres, Financial years and Budget lines; added concise empty states to the financial tables.
 - Validation: `git diff --check` passed. The production build did not complete in the available shell session; tests not run.
 
+### Board queue shows paged results
+
+- The Board approval, exceptional approval, request review and audit trail pages read the Board queue through `boardApi.listQueue`, which expected a plain list. The backend sends it in pages (`{ count, next, results }`), so these pages could show no requests. `listQueue` now reads `results` and follows `next` until every page is loaded; a plain list is still accepted.
+- Verification: the changed file has no type errors on its own (the full type-check timed out in this session). In Chrome, with a paged reply as the backend sends it, the Board exceptional approvals page lists the request.
+
+### CFO invites board members to escalated requests
+
+- On an escalated request (exception route, emergency, budget exception or over budget), the CFO's approval screens show a Board review panel: Board members who already have access, people invited, and the Board decision once recorded. The CFO can invite people by name and email, then resend, copy a new link or revoke access from the same panel.
+- Frontend only. The panel, invite dialog and banner call `/api/evaluations/board/requisitions/<id>/invitations/` (and `/invitations/<id>/resend|revoke|link/`), `/api/evaluations/board/my-invitations/` and `/api/evaluations/board-invitations/<token>/`. These backend endpoints do not exist yet; until they do, the panel and banner stay hidden and existing screens are unchanged. An invited person's role is expected as the `Board Member (Invited)` group.
+- Invited people see a banner on the Board approval pages naming who invited them and the request.
+- CFO workspace and Board approval status filters now use underline tabs, the same look as the auditor workspace (approval queue, verification reviews, School/Configuration approvals, Board approvals). Department Head and Budget Holder queues keep their pills.
+- The account set-up page for invited people is waiting for design approval and is not built yet.
+- Verification: frontend type-check passes. Screens were checked in Chrome against sample data standing in for the backend.
+
 ### Downloadable RFQ preparation
 
 - Procurement's sourcing workspace groups approved individual items by catalogue category. Items can move between groups or be set aside before generating an RFQ.
