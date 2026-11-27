@@ -12,6 +12,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Sourcing
 
+- Open or resume sourcing from a prepared RFQ and retain its selected request items.
 - Offer one RFQ document at a time in the sourcing interface.
 
 ### Contract Officer workspace

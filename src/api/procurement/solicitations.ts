@@ -14,6 +14,7 @@ export type SourcingLot = {
   attachments: { id: number; name: string }[];
 };
 export type SolicitationPayload = {
+  prepared_quotation?: number;
   requisition?: number;
   requisitions?: number[];
   kind: SourcingKind;

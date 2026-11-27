@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuotationPreparation } from './QuotationPreparation.tsx';
 import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../../api/procurement/quotationFiles.ts';
 
+vi.mock('./CompetitiveSourcingWorkspace.tsx', () => ({
+  CompetitiveSourcingWorkspace: ({ preparedQuotation, initialIds }: { preparedQuotation: QuotationFile; initialIds: number[] }) =>
+    <p>Sourcing {preparedQuotation.reference}: {initialIds.join(',')}</p>,
+}));
+
 const items: QuotationItem[] = [
   { id: 11, requisition_id: 1, reference: 'REQ-0001', name: 'Soap', category: 'Cleaning', details: 'Bars', unit: 'Each', quantity: 10, school: 'Kibuli', department: 'Operations', required_date: '2026-12-11' },
   { id: 12, requisition_id: 1, reference: 'REQ-0001', name: 'Brooms', category: 'Cleaning', details: '', unit: 'Each', quantity: 5, school: 'Kibuli', department: 'Operations', required_date: null },
@@ -20,6 +25,13 @@ describe('Quotation file preparation', () => {
     vi.spyOn(quotationFilesApi, 'create').mockResolvedValue(file);
     vi.spyOn(quotationFilesApi, 'download').mockResolvedValue(undefined);
     vi.spyOn(quotationFilesApi, 'remove').mockResolvedValue(undefined);
+  });
+
+  it('starts sourcing using the selected saved document and its requests', async () => {
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([file]);
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
+    expect(screen.getByText('Sourcing GH/RFQ/2026/0001: 1,2')).toBeVisible();
   });
 
   it('keeps a generated document available after closing the preview without downloading', async () => {
