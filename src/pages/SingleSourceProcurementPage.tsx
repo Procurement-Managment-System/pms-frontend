@@ -4,7 +4,7 @@ import { solicitationsApi } from '../api/procurement/solicitations.ts';
 import { CompetitiveSourcingWorkspace, SourcingDocumentRegister } from './procurement/CompetitiveSourcingWorkspace.tsx';
 import type { SolicitationRecord, SourcingKind } from '../api/procurement/solicitations.ts';
 import { Fragment, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { LuArrowRight, LuChevronDown, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
+import { LuArrowRight, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { singleSourceApi } from '../api/procurement/singleSource.ts';
@@ -106,7 +106,6 @@ function RfqOverviewPanel({ onOpenDocument }: {
   onClear: () => void;
   onReview: () => void;
   onCloseReview: () => void;
-  onOpen: (record: RequisitionRecord) => void;
   onOpenDocument: (item: SolicitationRecord) => void;
 }) {
   return <SourcingDocumentRegister onOpen={onOpenDocument} filter="competitive" />;
@@ -418,7 +417,6 @@ export function SingleSourceProcurementPage({
   const [batchRfqOverrides, setBatchRfqOverrides] = useState<Record<number, BatchRfqOverride>>({});
   const [editingBatchRfqId, setEditingBatchRfqId] = useState<number | null>(null);
   const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
-  const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [rfqBatchMode, setRfqBatchMode] = useState<'single' | 'multiple' | null>(null);
   const [selectedRfqIds, setSelectedRfqIds] = useState<number[]>([]);
   const [rfqReviewOpen, setRfqReviewOpen] = useState(false);
@@ -805,33 +803,6 @@ export function SingleSourceProcurementPage({
       : current.filter((selectedId) => selectedId !== id));
   };
 
-  const openRfqRoute = (record: RequisitionRecord) => {
-    const isRfp = /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`);
-    const route = isRfp ? 'rfp' : 'rfq_rfp';
-    setRequisition(requestCode(record.id));
-    setLinkedRequisition(record);
-    setSourcingRoute(route);
-    setRouteChoice(route);
-    setRfqTitle(record.title);
-    setRfqDescription(record.justification || record.comments || '');
-    setRfqSpecifications(record.technical_specifications || '');
-    setRfqDeliveryLocation(record.campus || '');
-    setRfqItems(record.items.map((item, index) => ({
-      id: `requisition-${record.id}-${item.id || index}`,
-      description: item.item_name || item.custom_name || item.catalogue_item_name || '',
-      quantity: String(item.quantity ?? ''),
-      unit: item.unit || 'Each',
-      specification: item.custom_details || item.notes || '',
-    })));
-    setSelectedSuppliers([]);
-    setClosingAt('');
-    setRfqPreviewReady(false);
-    setErrors({});
-    setStatus('');
-    setRfqBuilderInitialIds([record.id]);
-    setPageView(isRfp ? 'rfp-create' : 'rfq-create');
-  };
-
   const lookupRfqRequisition = async () => {
     setStatus('');
     const id = requisitionId(requisition);
@@ -874,22 +845,6 @@ export function SingleSourceProcurementPage({
     }
   };
 
-  const startSourcingRoute = (mode: 'single' | 'other') => {
-    setCreateMenuOpen(false);
-    setErrors({});
-    setStatus('');
-    if (mode === 'other') {
-      setRouteChoice('');
-      setSourcingRoute('open_tender');
-      setRfqBatchMode(null);
-    } else {
-      setRouteChoice('rfq_rfp');
-      setSourcingRoute('rfq_rfp');
-      setRfqBatchMode(mode);
-    }
-    setPageView('route-select');
-  };
-
   if (openDocument) return <CompetitiveSourcingWorkspace existing={openDocument} onBack={() => setOpenDocument(null)} />;
   const competitiveViews = new Set(['rfq-create', 'rfp-create', 'multiple-rfq', 'restricted-tender-create', 'open-tender-create']);
   const isCompetitiveView = competitiveViews.has(pageView) || (pageView === 'form' && ['rfq_rfp', 'rfp', 'restricted_tender', 'open_tender'].includes(sourcingRoute));
@@ -904,38 +859,6 @@ export function SingleSourceProcurementPage({
         eyebrow="Home / Sourcing / Sourcing Overview"
         title="Sourcing & RFQs"
         description="Track sourcing from method assignment through supplier quotations and award."
-        controls={(
-          <div className="flex items-center gap-2">
-            <div
-              className="relative"
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCreateMenuOpen(false);
-              }}
-            >
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={createMenuOpen}
-                onClick={() => setCreateMenuOpen((open) => !open)}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#5d3de0]"
-              >
-                + Create Sourcing <LuChevronDown size={14} aria-hidden="true" />
-              </button>
-              {createMenuOpen && (
-                <div role="menu" aria-label="Create sourcing options" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-panel shadow-xl">
-                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                    <strong className="block text-sm text-content">One RFQ document</strong>
-                    <span className="mt-1 block text-xs text-muted">Combine one or more requisitions</span>
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
-                    <strong className="block text-sm text-content">Another route…</strong>
-                    <span className="mt-1 block text-xs text-muted">RFP, tender or single-source</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
         className="procurement-sourcing-overview"
       >
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
@@ -998,7 +921,6 @@ export function SingleSourceProcurementPage({
                 onClear={() => setSelectedRfqIds([])}
                 onReview={() => setRfqReviewOpen(true)}
                 onCloseReview={() => setRfqReviewOpen(false)}
-                onOpen={openRfqRoute}
               />
             )
           ) : overviewTab === 'Tenders' ? <SourcingDocumentRegister onOpen={setOpenDocument} filter="tender" /> : overviewLoading ? (
@@ -1006,12 +928,12 @@ export function SingleSourceProcurementPage({
           ) : overviewError ? (
             <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div>
           ) : visibleSourcingRecords.length === 0 ? (
-            <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start one with <strong>+ Create Sourcing</strong>.</p>
+            <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start sourcing from a prepared RFQ or RFP.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead className="bg-table text-muted">
-                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
+                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
                 </thead>
                 <tbody>
                   {visibleSourcingRecords.map((record) => (
@@ -1021,7 +943,6 @@ export function SingleSourceProcurementPage({
                       <td className="px-4 py-3">{record.procurement_method_display || (awaitingSourcingIds.has(record.id) ? 'Not assigned yet' : 'Method not specified')}</td>
                       <td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td>
                       <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{awaitingSourcingIds.has(record.id) ? 'Awaiting sourcing' : (record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td>
-                      <td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">{awaitingSourcingIds.has(record.id) ? 'Start sourcing' : 'Open route'} <LuArrowRight size={13} /></button></td>
                     </tr>
                   ))}
                 </tbody>
