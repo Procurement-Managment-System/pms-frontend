@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { RequestReviewPage } from './FinanceRequestReviewPage.tsx';
@@ -68,4 +68,21 @@ it('shows the budget holder decision as approved while another parallel stage is
   const dialog = await screen.findByRole('dialog', { name: 'Request Details' });
   expect(await within(dialog).findByRole('button', { name: 'Approved' })).toBeDisabled();
   expect(within(dialog).getByText('For Review')).toBeVisible();
+});
+
+it('shows Finance history with approved, returned and rejected outcomes', async () => {
+  const entries = [
+    { ...record, id: 1, title: 'Pending', finance_outcome: 'In Review' },
+    { ...record, id: 2, title: 'Approved request', finance_outcome: 'Approved', can_review: false },
+    { ...record, id: 3, title: 'Returned request', status: 'RETURNED_FOR_REVISION', finance_outcome: 'Returned', can_review: false },
+    { ...record, id: 4, title: 'Rejected request', status: 'REJECTED', finance_outcome: 'Rejected', can_review: false },
+  ] as RequisitionRecord[];
+  vi.spyOn(requisitionsApi, 'listFinanceHistory').mockResolvedValue(entries);
+  render(<RequestReviewPage />);
+  expect(await screen.findByRole('tab', { name: 'Approved (1)' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: 'Returned (1)' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: 'Rejected (1)' })).toBeVisible();
+  fireEvent.click(screen.getByRole('tab', { name: 'Rejected (1)' }));
+  expect(screen.getByText('Rejected request')).toBeVisible();
+  expect(screen.queryByText('Pending')).not.toBeInTheDocument();
 });
