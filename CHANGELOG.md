@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Closed manual and open supplier registration in the frontend. Invited suppliers now verify their email with a private invitation link.
 - Added invitation management, auditor read access and registration invitees beside the saved RFQ supplier selector.
+- Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
 
 ## 2026-11-27
 
