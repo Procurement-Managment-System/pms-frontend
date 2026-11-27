@@ -740,10 +740,6 @@ export function AdminApp({
                   setSourcingDraftRoute(null);
                   navigate('Sourcing & RFQs');
                 }}
-                onCreate={() => {
-                  setSourcingDraftRoute(null);
-                  navigate('Sourcing & RFQs');
-                }}
                 onContinue={(draftId) => {
                   setSourcingDraftId(draftId);
                   navigate('Sourcing & RFQs');

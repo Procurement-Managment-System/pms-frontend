@@ -106,7 +106,6 @@ function RfqOverviewPanel({ onOpenDocument }: {
   onClear: () => void;
   onReview: () => void;
   onCloseReview: () => void;
-  onOpen: (record: RequisitionRecord) => void;
   onOpenDocument: (item: SolicitationRecord) => void;
 }) {
   return <SourcingDocumentRegister onOpen={onOpenDocument} filter="competitive" />;
@@ -804,33 +803,6 @@ export function SingleSourceProcurementPage({
       : current.filter((selectedId) => selectedId !== id));
   };
 
-  const openRfqRoute = (record: RequisitionRecord) => {
-    const isRfp = /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`);
-    const route = isRfp ? 'rfp' : 'rfq_rfp';
-    setRequisition(requestCode(record.id));
-    setLinkedRequisition(record);
-    setSourcingRoute(route);
-    setRouteChoice(route);
-    setRfqTitle(record.title);
-    setRfqDescription(record.justification || record.comments || '');
-    setRfqSpecifications(record.technical_specifications || '');
-    setRfqDeliveryLocation(record.campus || '');
-    setRfqItems(record.items.map((item, index) => ({
-      id: `requisition-${record.id}-${item.id || index}`,
-      description: item.item_name || item.custom_name || item.catalogue_item_name || '',
-      quantity: String(item.quantity ?? ''),
-      unit: item.unit || 'Each',
-      specification: item.custom_details || item.notes || '',
-    })));
-    setSelectedSuppliers([]);
-    setClosingAt('');
-    setRfqPreviewReady(false);
-    setErrors({});
-    setStatus('');
-    setRfqBuilderInitialIds([record.id]);
-    setPageView(isRfp ? 'rfp-create' : 'rfq-create');
-  };
-
   const lookupRfqRequisition = async () => {
     setStatus('');
     const id = requisitionId(requisition);
@@ -949,7 +921,6 @@ export function SingleSourceProcurementPage({
                 onClear={() => setSelectedRfqIds([])}
                 onReview={() => setRfqReviewOpen(true)}
                 onCloseReview={() => setRfqReviewOpen(false)}
-                onOpen={openRfqRoute}
               />
             )
           ) : overviewTab === 'Tenders' ? <SourcingDocumentRegister onOpen={setOpenDocument} filter="tender" /> : overviewLoading ? (
@@ -962,7 +933,7 @@ export function SingleSourceProcurementPage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead className="bg-table text-muted">
-                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
+                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
                 </thead>
                 <tbody>
                   {visibleSourcingRecords.map((record) => (
@@ -972,7 +943,6 @@ export function SingleSourceProcurementPage({
                       <td className="px-4 py-3">{record.procurement_method_display || (awaitingSourcingIds.has(record.id) ? 'Not assigned yet' : 'Method not specified')}</td>
                       <td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td>
                       <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{awaitingSourcingIds.has(record.id) ? 'Awaiting sourcing' : (record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td>
-                      <td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">{awaitingSourcingIds.has(record.id) ? 'Start sourcing' : 'Open route'} <LuArrowRight size={13} /></button></td>
                     </tr>
                   ))}
                 </tbody>
