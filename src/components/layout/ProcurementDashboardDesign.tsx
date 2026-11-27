@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuWallet } from 'react-icons/lu';
+import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuWallet, LuInfo } from 'react-icons/lu';
 import { DepartmentSpendBars } from './DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
@@ -157,32 +157,33 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
   return <RoleDashboardLayout
     eyebrow={finance ? 'Finance workspace' : 'Department Head workspace'}
     title="Overview"
-    description="A quick look at your procurements, approvals and spend."
-    className="procurement-role-dashboard"
+    description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at your procurements, approvals and spend.'}
+    className={`procurement-role-dashboard${finance ? ' finance-overview' : ''}`}
+    actions={finance ? <></> : undefined}
       metrics={[
       { label: finance ? 'Requests for Finance' : 'Purchase Requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : departmentData?.department.name ?? (departmentError ? 'Unavailable' : 'Department requests'), icon: LuShoppingCart, tone: 'green' },
-      { label: finance ? 'Confirmed Payments' : 'Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Live payment records' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },
-      { label: finance ? 'Total Paid' : 'Rejected/Returned', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : formatMoney(totalPaid) : departmentLoading ? '…' : departmentData ? rejectedReturnedRequests : '—', detail: finance ? 'Sum of confirmed payments' : 'Rejected or returned requests', icon: finance ? LuCoins : LuCircleAlert, tone: 'amber' },
-      { label: finance ? 'Budget Remaining' : 'Pending Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Budget totals') ? '—' : formatMoney(amountValue(financeBudget?.summary.remaining)) : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Current all-years budget balance' : 'Awaiting your review', icon: finance ? LuWallet : LuClock3, tone: 'blue' },
+      { label: finance ? 'Confirmed payments' : 'Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Live payment records' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },
+      { label: finance ? 'Total paid' : 'Rejected/Returned', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : formatMoney(totalPaid) : departmentLoading ? '…' : departmentData ? rejectedReturnedRequests : '—', detail: finance ? 'Sum of confirmed payments' : 'Rejected or returned requests', icon: finance ? LuCoins : LuCircleAlert, tone: 'amber' },
+      { label: finance ? 'Budget remaining' : 'Pending Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Budget totals') ? '—' : formatMoney(amountValue(financeBudget?.summary.remaining)) : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Current all-years budget balance' : 'Awaiting your review', icon: finance ? LuWallet : LuClock3, tone: 'blue' },
     ]}
   >
     <div className="proc-dashboard-content">
       {finance && financeErrors.length > 0 && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>Could not load live Finance data for: {financeErrors.join(', ')}.</span><button type="button" className="font-semibold underline" onClick={() => setFinanceRevision((value) => value + 1)}>Retry</button></div></FinanceAlert>}
       <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <DashboardPanel title={finance ? 'Payment Status' : 'Request Status'} className="min-h-[250px]">
+        <DashboardPanel title={finance ? 'Payment status' : 'Request Status'} description={finance ? 'Confirmed payments by status' : undefined} className="min-h-[250px]">
           {financeLoading && finance ? <p className="p-5 text-center text-xs text-muted" role="status">Loading payment status…</p> : !finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : finance && financeErrors.includes('Confirmed payments') ? <p className="p-5 text-center text-xs text-muted">Payment status is unavailable.</p> : <OverviewStatusChart label={finance ? 'Payment settlement status' : 'Request status distribution'} value={finance ? financePayments.length : departmentData?.total_requests ?? 0} caption={finance ? 'payments' : 'requests'} neutral={!finance} items={finance ? settlementItems : departmentStatusItems} />}
         </DashboardPanel>
-        <DashboardPanel title={finance ? 'Spend by Department' : 'Department Spend'} className="min-h-[250px]">
+        <DashboardPanel title={finance ? 'Spend by department' : 'Department Spend'} description={finance ? 'Recorded spend by department' : undefined} className={`min-h-[250px]${finance ? ' finance-spend-panel' : ''}`}>
           {finance ? financeLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> : financeErrors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Department spend is unavailable.</p> : departmentSpend.length ? <DepartmentSpendBars departments={departmentSpend.map(({ id, name, spent }) => ({ id, name, spent: amountValue(spent) }))} /> : <p className="p-5 text-center text-xs text-muted">No department budget data is available.</p> : departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> : departmentError ? <p className="p-5 text-center text-xs text-muted">Department spend is unavailable.</p> : departmentData ? <DepartmentSpendChart departmentId={departmentData.department.id} /> : <p className="p-5 text-center text-xs text-muted">Department information is unavailable.</p>}
         </DashboardPanel>
-        <DashboardPanel title="Budget Utilization" className="min-h-[250px]">
+        <DashboardPanel title={finance ? 'Budget utilization' : 'Budget Utilization'} description={finance ? 'All-years allocation' : undefined} className="min-h-[250px]">
           {finance
             ? financeLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilization…</p> : financeErrors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Budget utilization is unavailable.</p> : <OverviewGauge percent={utilizationPercent} caption="Utilized" left={{ value: formatMoney(financeSpent), label: 'Spent' }} right={{ value: formatMoney(financeAllocated), label: 'Allocated' }} description={financeBudget?.calculation_basis} />
             : departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department budget…</p> : departmentError ? <p className="p-5 text-center text-xs text-muted">Department budget is unavailable.</p> : departmentData ? <DepartmentBudgetGauge departmentId={departmentData.department.id} /> : <p className="p-5 text-center text-xs text-muted">Department information is unavailable.</p>}
         </DashboardPanel>
       </div>
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-        <DashboardPanel title={finance ? 'Recent Payments' : 'Recent Requests'} action={<PanelLink onClick={finance ? onPurchaseOrders : onRequests} />}>
+        <DashboardPanel title={finance ? 'Recent payments' : 'Recent Requests'} className={finance ? 'finance-recent-payments xl:row-span-2' : ''} action={<PanelLink onClick={finance ? onPurchaseOrders : onRequests} />}>
           {finance ? (
             <DataTable
               label="Recent payments"
@@ -238,9 +239,13 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
             />
           )}
         </DashboardPanel>
-        <DashboardPanel title="My Tasks" action={<PanelLink onClick={onApprovals} />}>
+        <DashboardPanel title={finance ? 'My tasks' : 'My Tasks'} action={<PanelLink onClick={onApprovals} />}>
           <div className="divide-y divide-line">{finance ? financeLoading ? <p className="py-6 text-center text-xs text-muted">Loading Finance reviews…</p> : financeErrors.includes('Finance review queue') ? <p className="py-6 text-center text-xs text-muted">Finance reviews are unavailable.</p> : financeReviews.length ? financeReviews.slice(0, 5).map((request) => <button type="button" key={request.id} onClick={onApprovals} className="flex w-full items-center gap-3 py-3 text-left first:pt-1 hover:bg-surface/70"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent-ink">{String(request.id).slice(-2)}</span><span className="min-w-0 flex-1 truncate text-[11px] font-medium text-content">{request.title || `Request REQ-${String(request.id).padStart(4, '0')}`}<small className="mt-1 block text-[10px] font-normal text-muted">{request.department_name || 'Department not set'} · Submitted {request.submitted_at ? formatDate(request.submitted_at) : 'date unavailable'}</small></span><LuArrowUpRight size={13}/></button>) : <p className="py-6 text-center text-xs text-muted">No requests are currently awaiting Finance review.</p> : departmentLoading ? <p className="py-6 text-center text-xs text-muted">Loading approvals…</p> : departmentError ? <p className="py-6 text-center text-xs text-muted">Approvals unavailable.</p> : departmentData?.pending_approvals.length ? departmentData.pending_approvals.slice(0, 5).map((row) => <button type="button" key={row.id} onClick={onApprovals} className="flex w-full items-center gap-3 py-3 text-left first:pt-1 hover:bg-surface/70"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent-ink">{String(row.id).slice(-2)}</span><span className="min-w-0 flex-1 truncate text-[11px] font-medium text-content">{row.title}<small className="mt-1 block text-[10px] font-normal text-muted">Submitted {formatDate(row.created_at)}</small></span><LuArrowUpRight size={13}/></button>) : <p className="py-6 text-center text-xs text-muted">No pending approvals.</p>}</div>
         </DashboardPanel>
+        {finance && <aside className="finance-quick-note flex items-center gap-3 rounded-card border border-brand-100 bg-brand-50 p-3 dark:border-brand-800 dark:bg-brand-900/30 xl:col-start-2" aria-label="Budget note">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-800 dark:text-brand-200"><LuInfo size={15} aria-hidden="true" /></span>
+          <span className="min-w-0"><strong className="block text-xs font-semibold text-content">Quick note</strong><span className="mt-1 block text-xs text-muted">Budget figures update from approved allocations and payment records.</span></span>
+        </aside>}
       </div>
     </div>
   </RoleDashboardLayout>;
