@@ -6,7 +6,7 @@ Backend dev exposes the invitation and public lookup routes.
 
 | Task | Status | Commits | Notes |
 |---|---|---|---|
-| U1 | TODO | | Close old registration entry points |
+| U1 | DONE | `9ee9664` | No manual or locally generated links. 63 Node and 478 Vitest tests passed on a two-worker retry. Lint unchanged. |
 | U2 | TODO | | Public registration token |
 | U3 | TODO | | Procurement invitation management |
 | U4 | TODO | | RFQ invitees |
