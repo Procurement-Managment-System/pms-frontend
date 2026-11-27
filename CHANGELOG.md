@@ -10,6 +10,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### Sourcing
+
+- Offer one RFQ document at a time in the sourcing interface.
+
 ### Contract Officer workspace
 
 - Expand the contracts repository and rename its sidebar group after removing redundant side panels.

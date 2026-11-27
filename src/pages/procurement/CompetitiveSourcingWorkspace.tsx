@@ -357,7 +357,6 @@ export function SourcingDocumentRegister({
 export function CompetitiveSourcingWorkspace({
   initialKind = 'RFQ',
   initialIds = [],
-  separate = false,
   existing,
   onBack,
   variant = 'page',
@@ -365,7 +364,6 @@ export function CompetitiveSourcingWorkspace({
 }: {
   initialKind?: SourcingKind;
   initialIds?: number[];
-  separate?: boolean;
   existing?: SolicitationRecord;
   onBack: () => void;
   /** 'dialog' renders the composer without the page header so a dialog can host it. */
@@ -381,7 +379,6 @@ export function CompetitiveSourcingWorkspace({
   const [selected, setSelected] = useState<number[]>(
     existing?.requisition_ids || (existing ? [existing.requisition] : initialIds),
   );
-  const [mode, setMode] = useState<'combined' | 'separate'>(separate ? 'separate' : 'combined');
   const [title, setTitle] = useState(existing?.title || existing?.requisition_title || '');
   const [instructions, setInstructions] = useState(
     existing?.instructions ||
@@ -441,10 +438,7 @@ export function CompetitiveSourcingWorkspace({
     [selected, records],
   );
   const total = chosen.reduce((sum, r) => sum + (valueOf(r) || 0), 0);
-  const values =
-    mode === 'separate'
-      ? chosen.map(valueOf)
-      : [chosen.some((r) => valueOf(r) == null) ? null : total];
+  const values = [chosen.some((r) => valueOf(r) == null) ? null : total];
   const eligibleRules = rules.filter(
     (rule) =>
       rule.is_active &&
@@ -496,7 +490,7 @@ export function CompetitiveSourcingWorkspace({
         throw Error('The closing date must be in the future.');
       if (tender && (!opening || eatIso(opening) < eatIso(closing)))
         throw Error('Set the tender opening time at or after closing.');
-      const groups = mode === 'separate' ? chosen.map((r) => [r]) : [chosen];
+      const groups = [chosen];
       const payloads: SolicitationPayload[] = groups.map((group) => ({
         requisitions: group.map((r) => r.id),
         title:
@@ -692,13 +686,6 @@ export function CompetitiveSourcingWorkspace({
                   ))}
                 </SearchableSelect>
               </label>
-              <label>
-                Document grouping
-                <SearchableSelect value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                  <option value="combined">One combined document</option>
-                  <option value="separate">Separate document per request</option>
-                </SearchableSelect>
-              </label>
             </div>
             <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search reference, title or department" aria-label="Search approved requests" /></div>
             <div className="sourcing-table-scroll">
@@ -747,7 +734,7 @@ export function CompetitiveSourcingWorkspace({
             )}
             <div className="sourcing-footer">
               <span>
-                {mode === 'combined' ? 'One document' : `${selected.length} documents`} ·{' '}
+                One document ·{' '}
                 {selected.length} requests
               </span>
               <button

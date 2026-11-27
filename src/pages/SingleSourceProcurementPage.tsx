@@ -874,7 +874,7 @@ export function SingleSourceProcurementPage({
     }
   };
 
-  const startSourcingRoute = (mode: 'single' | 'multiple' | 'other') => {
+  const startSourcingRoute = (mode: 'single' | 'other') => {
     setCreateMenuOpen(false);
     setErrors({});
     setStatus('');
@@ -895,7 +895,7 @@ export function SingleSourceProcurementPage({
   const isCompetitiveView = competitiveViews.has(pageView) || (pageView === 'form' && ['rfq_rfp', 'rfp', 'restricted_tender', 'open_tender'].includes(sourcingRoute));
   if (isCompetitiveView) {
     const kind: SourcingKind = pageView === 'rfp-create' || sourcingRoute === 'rfp' ? 'RFP' : pageView === 'restricted-tender-create' || sourcingRoute === 'restricted_tender' ? 'RESTRICTED_TENDER' : pageView === 'open-tender-create' || sourcingRoute === 'open_tender' ? 'OPEN_TENDER' : 'RFQ';
-    return <CompetitiveSourcingWorkspace initialKind={kind} initialIds={rfqBuilderInitialIds} separate={pageView === 'multiple-rfq'} onBack={() => { setRouteChoice(''); setPageView('overview'); }} />;
+    return <CompetitiveSourcingWorkspace initialKind={kind} initialIds={rfqBuilderInitialIds} onBack={() => { setRouteChoice(''); setPageView('overview'); }} />;
   }
 
   if (pageView === 'overview') {
@@ -926,10 +926,6 @@ export function SingleSourceProcurementPage({
                   <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
                     <strong className="block text-sm text-content">One RFQ document</strong>
                     <span className="mt-1 block text-xs text-muted">Combine one or more requisitions</span>
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('multiple')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                    <strong className="block text-sm text-content">Separate RFQs</strong>
-                    <span className="mt-1 block text-xs text-muted">One per requisition, sent together</span>
                   </button>
                   <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
                     <strong className="block text-sm text-content">Another route…</strong>
@@ -1071,18 +1067,11 @@ export function SingleSourceProcurementPage({
       setPageView('form');
     };
 
-    const continueWithRfqCount = (mode: 'single' | 'multiple') => {
-      setRfqBatchMode(mode);
+    const continueWithRfqCount = () => {
+      setRfqBatchMode('single');
       setSourcingRoute('rfq_rfp');
       setRfqBuilderInitialIds([]);
-      if (mode === 'multiple') {
-        setSelectedRfqIds([]);
-        setMultipleRfqStep(1);
-        setStatus('');
-        setPageView('multiple-rfq');
-      } else {
-        setPageView('rfq-create');
-      }
+      setPageView('rfq-create');
     };
 
     return (
@@ -1130,23 +1119,18 @@ export function SingleSourceProcurementPage({
         {routeChoice === 'rfq_rfp' && (
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-method-selected-heading">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>
+              <h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">Prepare one RFQ</h2>
               <span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">RFQ selected</span>
             </div>
-            <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile requisitions into one RFQ document, or keep each requisition as its own RFQ and send them together.</p>
+            <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile approved requisitions into one RFQ document.</p>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <button type="button" onClick={() => continueWithRfqCount('single')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
+              <button type="button" onClick={continueWithRfqCount} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
                 <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">One RFQ document</strong>
                 <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
                 <span className="mt-3 block text-xs font-bold !text-accent-ink">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
               </button>
-              <button type="button" onClick={() => continueWithRfqCount('multiple')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
-                <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">Separate RFQs at once</strong>
-                <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Keep one RFQ per requisition, with shared dates and suppliers, then review and send them together.</span>
-                <span className="mt-3 block text-xs font-bold !text-accent-ink">Continue with separate RFQs <LuArrowRight className="ml-1 inline" size={14} /></span>
-              </button>
             </div>
-            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. This step only asks how many when RFQ is selected. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Open or restricted tender</button></p>
+            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Open or restricted tender</button></p>
           </section>
         )}
 
@@ -1482,12 +1466,11 @@ export function SingleSourceProcurementPage({
         controls={<><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">RFQ number assigned on save</span><button type="button" onClick={() => onViewDrafts(sourcingRoute === 'rfp' ? 'RFP' : 'RFQ')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}
       >
         <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-count-heading">
-          <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>
+          <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">RFQ document</h2>
           <div className="mt-3 inline-flex flex-wrap gap-1 rounded-xl bg-surface p-1">
             <button type="button" aria-pressed={rfqBatchMode !== 'multiple'} onClick={() => setRfqBatchMode('single')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode !== 'multiple' ? 'bg-panel text-accent-ink shadow-sm' : 'text-content hover:bg-panel/70'}`}>Single RFQ</button>
-            <button type="button" aria-pressed={rfqBatchMode === 'multiple'} onClick={() => setRfqBatchMode('multiple')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode === 'multiple' ? 'bg-panel text-accent-ink shadow-sm' : 'text-content hover:bg-panel/70'}`}>Multiple RFQs · send 2 or more at once</button>
           </div>
-          <p className="mb-0 mt-2 text-xs text-muted">Multiple RFQs lets you pick several approved requisitions and publish them together. Each one still becomes its own RFQ with its own number.</p>
+          <p className="mb-0 mt-2 text-xs text-muted">Send one RFQ at a time.</p>
         </section>
 
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(270px,0.75fr)]">
