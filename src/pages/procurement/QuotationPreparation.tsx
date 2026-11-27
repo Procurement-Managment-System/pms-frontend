@@ -4,7 +4,7 @@ import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../..
 import { formatDate } from '../../lib/format/index.ts';
 import '../../styles/procurement/quotationDocument.css';
 import { CompetitiveSourcingWorkspace } from './CompetitiveSourcingWorkspace.tsx';
-import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
+import { solicitationsApi, type SolicitationRecord, type SourcingKind } from '../../api/procurement/solicitations.ts';
 
 const ungrouped = '__ungrouped__';
 const categoryKey = (item: QuotationItem) => item.category.trim().toLocaleLowerCase() || 'other';
@@ -23,6 +23,8 @@ export function QuotationPreparation({ search }: { search: string }) {
   const [preview, setPreview] = useState<QuotationFile | null>(null);
   const [sourcing, setSourcing] = useState<QuotationFile | null>(null);
   const [existingSourcing, setExistingSourcing] = useState<SolicitationRecord | undefined>();
+  const [method, setMethod] = useState<SourcingKind | ''>('');
+  const [methodConfirmed, setMethodConfirmed] = useState(false);
   const [removing, setRemoving] = useState<QuotationFile | null>(null);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<'RFQ' | 'RFP'>('RFQ');
@@ -80,17 +82,36 @@ export function QuotationPreparation({ search }: { search: string }) {
   async function startSourcing(file: QuotationFile) {
     setBusy(true); setError('');
     try {
+      setMethod(''); setMethodConfirmed(false);
       setExistingSourcing(file.sourcing_id ? await solicitationsApi.get(file.sourcing_id) : undefined);
       setSourcing(file);
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
+  if (sourcing && !existingSourcing && !methodConfirmed) return <section className="p-4 sm:p-5">
+    <h2 className="text-xl font-semibold">Choose a sourcing method</h2>
+    <p className="mt-2 text-muted">Select how to send {sourcing.reference}. The prepared document and its items will be used for this sourcing.</p>
+    <fieldset className="my-5 grid gap-3">
+      <legend className="sr-only">Sourcing method</legend>
+      {([
+        ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers.'],
+        ['RESTRICTED_TENDER', 'Restricted tender', 'Choose the registered suppliers to invite.'],
+        ['DIRECT', 'Direct procurement', 'Choose one registered supplier.'],
+      ] as const).map(([value, label, description]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel p-4">
+        <input type="radio" name="sourcing-method" value={value} checked={method === value} onChange={() => setMethod(value)} />
+        <span><strong className="block">{label}</strong><span className="text-muted">{description}</span></span>
+      </label>)}
+    </fieldset>
+    {method === 'OPEN_TENDER' && <p className="mb-4 text-muted">Public tender links are not yet available; this route currently sends to registered suppliers only.</p>}
+    <div className="flex gap-3"><Button variant="ghost" onClick={() => setSourcing(null)}>Back</Button>
+      <Button disabled={!method} onClick={() => setMethodConfirmed(true)}>Continue</Button></div>
+  </section>;
   if (sourcing) return <CompetitiveSourcingWorkspace
-    initialKind={sourcing.content.kind || 'RFQ'}
+    initialKind={method || sourcing.content.kind || 'RFQ'}
     initialIds={[...new Set(sourcing.content.items.map((item) => item.requisition_id))]}
     preparedQuotation={sourcing}
     existing={existingSourcing}
-    onBack={() => { setSourcing(null); refresh(); }}
+    onBack={() => { if (!existingSourcing && methodConfirmed) setMethodConfirmed(false); else { setSourcing(null); refresh(); } }}
   />;
 
   return <div className="p-4 sm:p-5">

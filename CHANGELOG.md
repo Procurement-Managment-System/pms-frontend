@@ -12,6 +12,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Sourcing
 
+- Choose open, restricted or direct sourcing from each prepared RFQ; tailor the supplier selection and skip repeated request selection.
 - Remove remaining entry points to the old create-sourcing screens; prepared documents remain the starting point.
 - Keep file downloads in the RFQ preview and leave the sourcing action on each prepared document.
 - Remove the old create-sourcing menu; start from the action on each prepared RFQ or RFP.

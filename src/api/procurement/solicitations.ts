@@ -1,7 +1,7 @@
 import { request, requestWithoutAuth, download } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
-export type SourcingKind = 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER';
+export type SourcingKind = 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER' | 'DIRECT';
 export type SourcingLot = {
   number: number;
   requisition_id: number;

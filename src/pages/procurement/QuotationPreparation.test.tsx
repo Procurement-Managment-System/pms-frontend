@@ -5,8 +5,8 @@ import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../..
 import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
 
 vi.mock('./CompetitiveSourcingWorkspace.tsx', () => ({
-  CompetitiveSourcingWorkspace: ({ preparedQuotation, initialIds }: { preparedQuotation: QuotationFile; initialIds: number[] }) =>
-    <p>Sourcing {preparedQuotation.reference}: {initialIds.join(',')}</p>,
+  CompetitiveSourcingWorkspace: ({ preparedQuotation, initialIds, initialKind }: { preparedQuotation: QuotationFile; initialIds: number[]; initialKind: string }) =>
+    <p>Sourcing {preparedQuotation.reference}: {initialIds.join(',')} ({initialKind})</p>,
 }));
 
 const items: QuotationItem[] = [
@@ -32,7 +32,10 @@ describe('Quotation file preparation', () => {
     vi.mocked(quotationFilesApi.list).mockResolvedValue([file]);
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
-    expect(screen.getByText('Sourcing GH/RFQ/2026/0001: 1,2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: /Restricted tender/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Sourcing GH/RFQ/2026/0001: 1,2 (RESTRICTED_TENDER)')).toBeVisible();
   });
 
   it('offers an action for each saved RFQ and opens the selected one', async () => {
@@ -42,7 +45,9 @@ describe('Quotation file preparation', () => {
     const buttons = await screen.findAllByRole('button', { name: 'Start sourcing' });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]);
-    expect(await screen.findByText('Sourcing GH/RFQ/2026/0002: 2')).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: /Direct procurement/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Sourcing GH/RFQ/2026/0002: 2 (DIRECT)')).toBeVisible();
   });
 
   it('loads the existing sourcing record for a previously started RFQ', async () => {
@@ -51,7 +56,7 @@ describe('Quotation file preparation', () => {
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'View sourcing' }));
     await waitFor(() => expect(get).toHaveBeenCalledWith(42));
-    expect(await screen.findByText('Sourcing GH/RFQ/2026/0001: 1,2')).toBeVisible();
+    expect(await screen.findByText('Sourcing GH/RFQ/2026/0001: 1,2 (RFQ)')).toBeVisible();
   });
 
   it('keeps a generated document available after closing the preview without downloading', async () => {
