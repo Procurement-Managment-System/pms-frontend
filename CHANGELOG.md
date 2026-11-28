@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-28
 
+### System Administrator page headers
+
+- Removed the Administration breadcrumb, System administration eyebrow, area title and area description from shared System Admin configuration pages.
+- Hid the generic page title and description on all System Admin routes while preserving their existing page actions.
+- Verification: `git diff --check` passed. The production build caught and prompted removal of an unreachable type check; a follow-up build did not return before interruption.
+
 ### System Administrator organisation navigation
 
 - Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.
