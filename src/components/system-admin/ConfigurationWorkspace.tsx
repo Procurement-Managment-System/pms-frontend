@@ -24,12 +24,10 @@ import {
   LuFileText,
   LuGitBranch,
   LuLayers,
-  LuLandmark,
   LuPlus,
   LuServer,
   LuShield,
   LuSlidersHorizontal,
-  LuWrench,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -75,6 +73,8 @@ const areaPages: Record<Area, string> = {
   changes: 'Support & activity',
   access: 'Users & Permissions',
 };
+const organisationViews = ['Schools', 'Holdings', 'Services'] as const;
+type OrganisationView = (typeof organisationViews)[number];
 const balance = (value: number | null | undefined) => (value == null ? '—' : formatMoney(value));
 const emptyWorkspace: AdminWorkspace = {
   records: Object.fromEntries(
@@ -408,6 +408,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   });
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
+    if (page === 'Financial years') return 'Financial years';
+    if (page === 'Budget controls') return 'Budget controls';
+    if (page === 'Organisations') return 'Schools & departments';
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
       const savedTab = normalizeTab(saved.tab);
@@ -424,6 +427,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     }
     return section.tabs[0];
   });
+  const [organisationView, setOrganisationView] = useState<OrganisationView>('Schools');
   const scope = 'All schools';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
@@ -438,8 +442,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedCentre, setSelectedCentre] = useState('');
   const [collapsedSchools, setCollapsedSchools] = useState<Set<string>>(() => new Set());
   const [schoolsExpanded, setSchoolsExpanded] = useState(true);
-  const [holdingsExpanded, setHoldingsExpanded] = useState(true);
-  const [servicesExpanded, setServicesExpanded] = useState(true);
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -483,6 +485,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           ? nextTab
           : next.tabs[0],
       );
+      if (nextArea === 'organisation') {
+        setOrganisationView(
+          nextTab === 'Holdings' || nextTab === 'Services' ? nextTab : 'Schools',
+        );
+      }
       setSearch('');
       setStatus('All statuses');
     };
@@ -749,18 +756,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}
     >
       <ConfigurationStatus />
-      <nav aria-label="Breadcrumb" className="sa-breadcrumb">
-        <button onClick={() => navigate('Dashboard')}>Administration</button>
-        <LuChevronRight size={13} />
-        <span>{section.label}</span>
-      </nav>
       <div className="sa-page-heading">
-        <div>
-          <small className="sa-eyebrow">System administration</small>
-          <h1>{section.label}</h1>
-          <p>{section.description}</p>
-        </div>
-        <div className="sa-actions">
+        <div className="sa-actions ml-auto">
           <button className="sa-button" onClick={exportData}>
             <LuDownload />
             Export
@@ -776,23 +773,25 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       </div>
       {area === 'access' && <UserOrganisationAssignments />}
-      {area !== 'policies' && (
+      {area !== 'policies' && (page === 'Organisations' || area !== 'organisation') && (
         <div role="tablist" aria-label={section.label} className="sa-tabs">
-          {section.tabs
-            .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
-            .map((t) => (
-              <button
-                role="tab"
-                aria-selected={
-                  tab === t ||
-                  (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
-                }
-                key={t}
-                onClick={() => chooseTab(t)}
-              >
-                {configurationTabLabel(t)}
-              </button>
-            ))}
+          {(area === 'organisation' ? organisationViews : section.tabs).map((t) => (
+            <button
+              role="tab"
+              aria-selected={area === 'organisation' ? organisationView === t : tab === t}
+              key={t}
+              onClick={() => {
+                if (area === 'organisation') {
+                  setOrganisationView(t as OrganisationView);
+                  setTab('Schools & departments');
+                  setSearch('');
+                  setStatus('All statuses');
+                } else chooseTab(t);
+              }}
+            >
+              {area === 'organisation' ? t : configurationTabLabel(t)}
+            </button>
+          ))}
         </div>
       )}
       {notice && (
@@ -859,6 +858,37 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
+      ) : area === 'organisation' && tab === 'Schools & departments' && organisationView !== 'Schools' ? (
+        <Surface
+          title={organisationView}
+          count={
+            <small>
+              {organisationView === 'Holdings' ? holdingRows.length : serviceRows.length} records
+            </small>
+          }
+          action={
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() =>
+                addOrganisationRecord(
+                  'Schools & departments',
+                  organisationView === 'Holdings' ? 'Holding' : 'Service',
+                )
+              }
+            >
+              <LuPlus /> Add {organisationView === 'Holdings' ? 'holding' : 'service'}
+            </button>
+          }
+        >
+          <RecordTable
+            rows={organisationView === 'Holdings' ? holdingRows : serviceRows}
+            onEdit={(row) => edit(row, true, 'Schools & departments')}
+            editLabel={`Edit ${organisationView === 'Holdings' ? 'holding' : 'service'}`}
+            readOnly={false}
+            emptyMessage={`No ${organisationView.toLowerCase()} yet.`}
+          />
+        </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-grid">
           <Surface title="Organisation" note="Organisation structure">
@@ -956,86 +986,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     })}
                 </>
               )}
-              <div className="sa-tree-org-section">
-                <button
-                  type="button"
-                  className="sa-tree-root"
-                  aria-expanded={holdingsExpanded}
-                  onClick={() => setHoldingsExpanded((expanded) => !expanded)}
-                >
-                  <span
-                    className={`sa-tree-disclosure-indicator ${holdingsExpanded ? 'is-expanded' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <LuLandmark aria-hidden="true" />
-                  <span>GreenHill Holdings</span>
-                </button>
-                {holdingsExpanded && (
-                  <>
-                    <div className="sa-tree-organisation-action">
-                      <button
-                        type="button"
-                        className="sa-button"
-                        onClick={() => addOrganisationRecord('Schools & departments', 'Holding')}
-                      >
-                        <LuPlus /> Add holding
-                      </button>
-                    </div>
-                    {holdingRows.map((row) => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        className="sa-tree-organisation-unit"
-                        aria-label={`Edit holding ${row.name}`}
-                        onClick={() => edit(row, true, 'Schools & departments')}
-                      >
-                        <LuLandmark aria-hidden="true" />
-                        <span>{row.name}</span>
-                      </button>
-                    ))}
-                  </>
-                )}
-              </div>
-              <div className="sa-tree-org-section">
-                <button
-                  type="button"
-                  className="sa-tree-root"
-                  aria-expanded={servicesExpanded}
-                  onClick={() => setServicesExpanded((expanded) => !expanded)}
-                >
-                  <span
-                    className={`sa-tree-disclosure-indicator ${servicesExpanded ? 'is-expanded' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <LuWrench aria-hidden="true" />
-                  <span>GreenHill Services</span>
-                </button>
-                {servicesExpanded && (
-                  <>
-                    <div className="sa-tree-organisation-action">
-                      <button
-                        type="button"
-                        className="sa-button"
-                        onClick={() => addOrganisationRecord('Schools & departments', 'Service')}
-                      >
-                        <LuPlus /> Add service
-                      </button>
-                    </div>
-                    {serviceRows.map((row) => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        className="sa-tree-organisation-unit"
-                        aria-label={`Edit service ${row.name}`}
-                        onClick={() => edit(row, true, 'Schools & departments')}
-                      >
-                        <LuWrench aria-hidden="true" />
-                        <span>{row.name}</span>
-                      </button>
-                    ))}
-                  </>
-                )}
-              </div>
             </div>
           </Surface>
           <div className="sa-rail">
@@ -1391,94 +1341,25 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 {editorError}
               </p>
             )}
-            {tab === 'Document templates' && (
-              <label>
-                Word or PDF template
-                <input
-                  type="file"
-                  accept=".docx,.pdf"
-                  required={!editing.details?.file_id}
-                  onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
-                />
-                <small>
-                  {String(
-                    editing.details?.filename ||
-                      'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
-                  )}
-                </small>
-              </label>
-            )}
-            <fieldset className="sa-form-grid sa-automatic-fields">
-              <label>
-                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
-                <output className="sa-readonly-value">
-                  {data.current_user_name || 'Not signed in'}
-                </output>
-              </label>
-              <label>
-                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
-                <output className="sa-readonly-value">
-                  {data.approval_required_tabs?.includes(tab)
-                    ? 'Awaiting approval'
-                    : 'Ready to save'}
-                </output>
-              </label>
-              {editing.code !== undefined && (
-                <label>
-                  Code
-                  <output className="sa-readonly-value">{editing.code || ''}</output>
-                </label>
-              )}
-              {tab === 'Schools & departments' && editing.kind === 'Department' && (
-                <label>
-                  School
-                  <input readOnly value={editing.scope} />
-                </label>
-              )}
-              {tab === 'Cost centres' && (
-                <>
-                  <label>
-                    School
-                    <input readOnly value={editing.scope} />
-                  </label>
-                  <label>
-                    Department
-                    <input
-                      readOnly
-                      value={
-                        data.records['Schools & departments'].find(
-                          (row) => row.id === `department:${editing.details?.department_id}`,
-                        )?.name || 'Department unavailable'
-                      }
-                    />
-                  </label>
-                </>
-              )}
-              {tab === 'Budget lines' && (
-                <>
-                  <label>
-                    Budget allocation
-                    <input
-                      readOnly
-                      value={
-                        data.records['Cost centres'].find(
-                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
-                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
-                      }
-                    />
-                  </label>
-                  <label>
-                    Financial year
-                    <input
-                      readOnly
-                      value={data.financial_year?.name || 'No financial year selected'}
-                    />
-                  </label>
-                </>
-              )}
-            </fieldset>
             <div className="sa-form-grid">
               <h3 className="sa-wide">Details to fill in</h3>
+              {tab === 'Document templates' && (
+                <label className="sa-wide">
+                  Word or PDF template
+                  <input
+                    type="file"
+                    accept=".docx,.pdf"
+                    required={!editing.details?.file_id}
+                    onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
+                  />
+                  <small>
+                    {String(
+                      editing.details?.filename ||
+                        'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
+                    )}
+                  </small>
+                </label>
+              )}
               <label>
                 {tab === 'Schools & departments' ? `${editing.kind || 'Department'} name` : 'Name'}
                 <input
@@ -1610,6 +1491,75 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </label>
               )}
             </div>
+            <fieldset className="sa-form-grid sa-automatic-fields">
+              <label>
+                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
+                <output className="sa-readonly-value">
+                  {data.current_user_name || 'Not signed in'}
+                </output>
+              </label>
+              <label>
+                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
+                <output className="sa-readonly-value">
+                  {data.approval_required_tabs?.includes(tab)
+                    ? 'Awaiting approval'
+                    : 'Ready to save'}
+                </output>
+              </label>
+              {editing.code !== undefined && (
+                <label>
+                  Code
+                  <output className="sa-readonly-value">{editing.code || ''}</output>
+                </label>
+              )}
+              {tab === 'Schools & departments' && editing.kind === 'Department' && (
+                <label>
+                  School
+                  <input readOnly value={editing.scope} />
+                </label>
+              )}
+              {tab === 'Cost centres' && (
+                <>
+                  <label>
+                    School
+                    <input readOnly value={editing.scope} />
+                  </label>
+                  <label>
+                    Department
+                    <input
+                      readOnly
+                      value={
+                        data.records['Schools & departments'].find(
+                          (row) => row.id === `department:${editing.details?.department_id}`,
+                        )?.name || 'Department unavailable'
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {tab === 'Budget lines' && (
+                <>
+                  <label>
+                    Budget allocation
+                    <input
+                      readOnly
+                      value={
+                        data.records['Cost centres'].find(
+                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
+                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
+                      }
+                    />
+                  </label>
+                  <label>
+                    Financial year
+                    <input
+                      readOnly
+                      value={data.financial_year?.name || 'No financial year selected'}
+                    />
+                  </label>
+                </>
+              )}
+            </fieldset>
             <div className="sa-actions justify-end">
               <button type="button" className="sa-button" onClick={() => closeEditor()}>
                 Cancel

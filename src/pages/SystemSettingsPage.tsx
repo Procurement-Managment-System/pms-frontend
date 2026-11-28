@@ -809,11 +809,6 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                     <small>Use a clear name for this financial period.</small>
                     {periodFieldErrors.name && <small className="settings-field-error" role="alert">{periodFieldErrors.name}</small>}
                   </label>
-                  <label>Code
-                    <input name="code" required readOnly value={periodCode} />
-                    <small>Filled in automatically.</small>
-                    {periodFieldErrors.code && <small className="settings-field-error" role="alert">{periodFieldErrors.code}</small>}
-                  </label>
                   {periodKind === 'budget_period' && <label>Parent financial year
                     <SearchableSelect name="parentId" required defaultValue={editor.item && 'parentId' in editor.item ? editor.item.parentId ?? '' : ''}>
                       <option value="">Select a financial year</option>
@@ -834,6 +829,11 @@ export function SystemSettingsPage({ onSaved }: { onSaved: (message: string) => 
                       {periodFieldErrors.endDate && <small className="settings-field-error" role="alert">{periodFieldErrors.endDate}</small>}
                     </label>
                   </div>
+                  <label>Code
+                    <input name="code" required readOnly value={periodCode} />
+                    <small>Filled in automatically.</small>
+                    {periodFieldErrors.code && <small className="settings-field-error" role="alert">{periodFieldErrors.code}</small>}
+                  </label>
                 </>
               )}
               {editor.type === 'template' && (

@@ -39,7 +39,6 @@ async function render(patch: Partial<Props> = {}) {
   const props: Props = {
     allItems: items,
     items,
-    total: 1,
     category: 'All categories',
     query: '',
     type: 'Goods & services',
@@ -55,7 +54,6 @@ async function render(patch: Partial<Props> = {}) {
     onType: noop,
     onSort: noop,
     onRequest: noop,
-    onMore: noop,
     onRetry: noop,
     onReview: noop,
     ...patch,
@@ -76,14 +74,15 @@ test('loaded items remain usable while later catalogue pages are loading', async
   assert.doesNotMatch(html, /Loading approved items/);
 });
 
-test('shared catalogue item keeps one identity while both categories remain navigable', async () => {
+test('list view shows a shared item once while both categories remain navigable', async () => {
   const html = await render();
-  assert.equal((html.match(/<article /g) ?? []).length, 1);
+  assert.match(html, /<table/);
   assert.equal((html.match(/ITM-0007/g) ?? []).length, 1);
-  assert.match(html, /Classroom/);
-  assert.match(html, /Office/);
-  assert.match(html, /Find a catalogue category/);
-  assert.doesNotMatch(html, /<table|Next page|Previous page/);
+  assert.match(html, /Classroom \(1\)/);
+  assert.match(html, /Office \(1\)/);
+  assert.match(html, /aria-label="Categories for Shared pens"/);
+  assert.match(html, /1 request · 90 days|0 requests · 90 days/);
+  assert.match(html, /Not added/);
   assert.doesNotMatch(html, /aria-label="Delete Shared pens"/);
 });
 
