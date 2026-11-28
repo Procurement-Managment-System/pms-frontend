@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react';
-import { LuShoppingCart } from 'react-icons/lu';
+import { LuList, LuShoppingCart, LuSquareKanban } from 'react-icons/lu';
 import {
+  ALL_CATEGORIES,
+  ANY_USAGE,
   CatalogueBrowser,
+  IN_REQUISITION,
   type CatalogueBrowserItem,
+  type CatalogueView,
 } from '../components/procurement/CatalogueBrowser.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
+import { Toast, ToastRegion, type ToastTone } from '../design-system/index.ts';
 import '../styles/procurement/catalogueSelection.css';
 
 interface CatalogueApiItem {
@@ -31,7 +36,25 @@ interface CatalogueSelectionPageProps {
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
 }
-const PAGE_SIZE = 24;
+const VIEW_STORAGE_KEY = 'greenhill:catalogue-view';
+const MAX_TOASTS = 3;
+/** Confirmations close themselves; errors stay until the user closes them. */
+const SUCCESS_TOAST_MS = 4000;
+let toastSequence = 0;
+
+interface CatalogueToast {
+  id: number;
+  tone: ToastTone;
+  message: string;
+}
+
+function savedView(): CatalogueView {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === 'board' ? 'board' : 'list';
+  } catch {
+    return 'list';
+  }
+}
 
 export function CatalogueSelectionPage({
   canDelete = false,
@@ -51,12 +74,46 @@ export function CatalogueSelectionPage({
     { pageSize: 500, progressive: true },
   );
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All categories');
+  const [category, setCategory] = useState(ALL_CATEGORIES);
   const [type, setType] = useState('Goods & services');
+  const [usage, setUsage] = useState(ANY_USAGE);
   const [sort, setSort] = useState<SortOption>('Name A-Z');
-  const [page, setPage] = useState(1);
-  const [notice, setNotice] = useState('');
+  const [view, setView] = useState<CatalogueView>(savedView);
+  const [toasts, setToasts] = useState<CatalogueToast[]>([]);
   const { basket, setBasket, setOpen: openCart } = useCatalogueCart();
+  const quantities = useMemo(
+    () => new Map(basket.map((entry) => [entry.item.id, entry.quantity])),
+    [basket],
+  );
+  function showToast(message: string, tone: ToastTone = 'success') {
+    toastSequence += 1;
+    const toast = { id: toastSequence, tone, message };
+    // Repeating a message moves it to the front instead of stacking copies.
+    setToasts((current) =>
+      [...current.filter((entry) => entry.message !== message), toast].slice(-MAX_TOASTS),
+    );
+  }
+  function dismissToast(id: number) {
+    setToasts((current) => current.filter((entry) => entry.id !== id));
+  }
+  // Once items are on screen, a failed action or refresh is shown as a toast and the list stays.
+  // Only a catalogue that never loaded shows the in-panel error with Try again.
+  const loadError = catalogue.records.length ? '' : catalogue.error;
+  const actionError = (catalogue.records.length ? catalogue.error : '') || categoryApi.error;
+  function dismissActionError() {
+    if (catalogue.records.length) catalogue.setError('');
+    categoryApi.setError('');
+  }
+  function changeView(next: CatalogueView) {
+    setView(next);
+    // The board already groups by category, so it always shows every category.
+    if (next === 'board') setCategory(ALL_CATEGORIES);
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, next);
+    } catch {
+      // The choice still applies for this visit when storage is unavailable.
+    }
+  }
   const approvedItems = useMemo<CatalogueBrowserItem[]>(
     () =>
       catalogue.records
@@ -89,8 +146,10 @@ export function CatalogueSelectionPage({
             `${item.name} ${item.code} ${item.description} ${catalogueCategories(item).join(' ')}`
               .toLocaleLowerCase()
               .includes(term)) &&
-          (category === 'All categories' || catalogueCategories(item).includes(category)) &&
-          (type === 'Goods & services' || item.type === type),
+          (category === ALL_CATEGORIES || catalogueCategories(item).includes(category)) &&
+          (type === 'Goods & services' ||
+            (type === IN_REQUISITION ? quantities.has(item.id) : item.type === type)) &&
+          (usage === ANY_USAGE || item.usage === usage),
       )
       .sort((a, b) =>
         sort === 'Name Z-A'
@@ -99,12 +158,13 @@ export function CatalogueSelectionPage({
             ? (b.requestCount ?? 0) - (a.requestCount ?? 0) || a.name.localeCompare(b.name)
             : a.name.localeCompare(b.name),
       );
-  }, [approvedItems, query, category, type, sort]);
+  }, [approvedItems, query, category, type, usage, sort, quantities]);
   const totalSelectedQuantity = basket.reduce((total, entry) => total + entry.quantity, 0);
   function selectItem(item: CatalogueBrowserItem) {
     if (basket[0] && basket[0].item.type !== item.type) {
-      setNotice(
+      showToast(
         'Goods and services need separate requisitions. Complete this request before adding another type.',
+        'error',
       );
       return;
     }
@@ -116,16 +176,31 @@ export function CatalogueSelectionPage({
           )
         : [...current, { item, quantity: 1 }];
     });
-    setNotice(`${item.name} added to the requisition.`);
+    showToast(`${item.name} added to the requisition.`);
   }
   return (
-    <section className={`catalogue-selection-page ${variant === 'requester' ? 'catalogue-selection-page--requester' : ''}`} aria-labelledby="catalogue-heading">
+    <section
+      className={`catalogue-selection-page ${variant === 'requester' ? 'catalogue-selection-page--requester' : ''}`}
+      aria-labelledby="catalogue-heading"
+    >
       <header className="catalogue-selection-heading">
         <div>
           <h1 id="catalogue-heading">Item Categorization</h1>
           <p>Browse approved items and services.</p>
         </div>
         <div className="catalogue-selection-actions">
+          <div className="catalogue-view-switch" role="group" aria-label="Catalogue view">
+            <button
+              type="button"
+              aria-pressed={view === 'board'}
+              onClick={() => changeView('board')}
+            >
+              <LuSquareKanban size={16} aria-hidden="true" /> Board
+            </button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
+              <LuList size={16} aria-hidden="true" /> List
+            </button>
+          </div>
           <button type="button" className="catalogue-other-button" onClick={onOtherRequest}>
             Other
           </button>
@@ -139,48 +214,49 @@ export function CatalogueSelectionPage({
           </button>
         </div>
       </header>
-      {notice && (
-        <p className="catalogue-feedback" role="status">
-          {notice}
-        </p>
-      )}
+      <ToastRegion>
+        {actionError && (
+          <Toast tone="error" duration={null} onDismiss={dismissActionError}>
+            {actionError}
+          </Toast>
+        )}
+        {toasts.map((toast) => (
+          <Toast
+            key={toast.id}
+            tone={toast.tone}
+            duration={toast.tone === 'error' ? null : SUCCESS_TOAST_MS}
+            onDismiss={() => dismissToast(toast.id)}
+          >
+            {toast.message}
+          </Toast>
+        ))}
+      </ToastRegion>
       <CatalogueBrowser
         allItems={approvedItems}
-        items={filteredItems.slice(0, page * PAGE_SIZE)}
-        total={filteredItems.length}
+        items={filteredItems}
+        view={view}
         category={category}
         query={query}
         type={type}
+        usage={usage}
         sort={sort}
-        quantities={new Map(basket.map((entry) => [entry.item.id, entry.quantity]))}
+        quantities={quantities}
         demand={demandCounts}
         loading={catalogue.loading}
-        error={catalogue.error || categoryApi.error}
+        error={loadError}
         busy={catalogue.busy || categoryApi.busy}
         selectedCount={totalSelectedQuantity}
         showReviewAction={false}
-        onCategory={(value) => {
-          setCategory(value);
-          setPage(1);
-        }}
-        onQuery={(value) => {
-          setQuery(value);
-          setPage(1);
-        }}
-        onType={(value) => {
-          setType(value);
-          setPage(1);
-        }}
-        onSort={(value) => {
-          setSort(value as SortOption);
-          setPage(1);
-        }}
+        onCategory={setCategory}
+        onQuery={setQuery}
+        onType={setType}
+        onUsage={setUsage}
+        onSort={(value) => setSort(value as SortOption)}
         onRequest={selectItem}
         onReview={() => openCart(true)}
         onRemove={(item) =>
           setBasket((current) => current.filter((entry) => entry.item.id !== item.id))
         }
-        onMore={() => setPage((current) => current + 1)}
         onRetry={() => {
           catalogue.reload();
           categoryApi.reload();
@@ -215,9 +291,8 @@ export function CatalogueSelectionPage({
                     .map((item) => item.id),
                 );
                 setBasket((current) => current.filter((entry) => !removedIds.has(entry.item.id)));
-                setCategory('All categories');
-                setPage(1);
-                setNotice(
+                setCategory(ALL_CATEGORIES);
+                showToast(
                   `Category "${name}" deleted. Shared items remain in their other categories.`,
                 );
                 for (const path of [
@@ -243,7 +318,7 @@ export function CatalogueSelectionPage({
                   return;
                 if (await catalogue.remove(item.id)) {
                   setBasket((current) => current.filter((entry) => entry.item.id !== item.id));
-                  setNotice(`${item.name} was deleted from the catalogue.`);
+                  showToast(`${item.name} was deleted from the catalogue.`);
                 }
               }
             : undefined

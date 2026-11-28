@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SingleSourceProcurementPage } from './SingleSourceProcurementPage.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -32,6 +32,23 @@ describe('Sourcing overview', () => {
     expect(await screen.findByText('RFQ item preparation')).toBeVisible();
     expect(screen.queryByText('Ready to convert')).not.toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'Sourcing', exact: true })).toHaveLength(1);
+  });
+
+  it('does not offer the old create sourcing menu', async () => {
+    render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
+    await screen.findByText('RFQ item preparation');
+    expect(screen.queryByRole('button', { name: /create sourcing/i })).not.toBeInTheDocument();
+  });
+
+  it('shows existing direct procurement records without opening the old route selector', async () => {
+    vi.mocked(requisitionsApi.listApproved).mockResolvedValue([
+      { ...requests[0], procurement_method: 'direct', sourcing_status: 'DRAFT' },
+    ]);
+    render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
+    await screen.findByText('RFQ item preparation');
+    fireEvent.click(screen.getByRole('tab', { name: /Direct Procurement/ }));
+    expect(screen.getByText('Soap')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /open route|start sourcing/i })).not.toBeInTheDocument();
   });
 
   it('refreshes document ownership and card counts after a save event', async () => {

@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { BoardInvitationPage } from '../../pages/BoardInvitationPage.tsx';
 import { EvaluationCommitteeMemberPage } from '../../pages/EvaluationCommitteePages.tsx';
 import { ExternalApprovalReviewPage } from '../../pages/ExternalApprovalsPage.tsx';
 import { SupplierOnboarding } from '../../pages/SupplierOnboardingPage.tsx';
@@ -28,6 +29,9 @@ export function publicScreenFor(
   if (committeeEvaluationToken) {
     return <EvaluationCommitteeMemberPage token={decodeURIComponent(committeeEvaluationToken)} />;
   }
+
+  const boardInvitationToken = location.pathname.match(/^\/board-invitation\/([^/]+)\/?$/)?.[1];
+  if (boardInvitationToken) return <BoardInvitationPage token={decodeURIComponent(boardInvitationToken)} />;
 
   return null;
 }

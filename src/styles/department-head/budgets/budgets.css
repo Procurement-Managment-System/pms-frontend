@@ -1,10 +1,20 @@
 /* Budget layouts use Tailwind utilities; this keyframe supports a brief page entry fade.
    The page frame (sidebar, top bar) is drawn by DepartmentHeadFrame. */
 .dh-budget-page .purchase-main {
+  width: 100% !important;
+  max-width: none !important;
+  align-items: stretch;
   min-width: 0 !important;
   min-height: 0 !important;
   overflow: auto !important;
   padding-inline: 16px !important;
+}
+
+#root .app.app-shell .dh-budget-page main.dh-budget-preview > * {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  box-sizing: border-box;
 }
 
 .dh-budget-preview .dh-budget-preview-note {
@@ -20,16 +30,16 @@
 }
 .dh-budget-preview .dh-budget-preview-note strong { color: #345b91; }
 .dh-budget-preview .dh-budget-commitments-toolbar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
 }
 .dh-budget-preview .dh-budget-commitments-toolbar h2 { margin: 0; color: var(--content); font-size: 14px; font-weight: 700; }
 .dh-budget-preview .dh-budget-commitments-toolbar p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
-.dh-budget-preview .dh-budget-commitments-toolbar label {
+.dh-budget-preview .dh-budget-commitments-toolbar .module-search-frame {
   display: flex;
-  width: min(100%, 320px);
+  width: 100%;
   min-height: 36px;
   align-items: center;
   gap: 8px;
@@ -39,7 +49,7 @@
   padding: 0 10px;
   color: var(--muted);
 }
-.dh-budget-preview .dh-budget-commitments-toolbar label svg { width: 14px; flex: none; }
+.dh-budget-preview .dh-budget-commitments-toolbar .module-search-frame svg { width: 14px; flex: none; }
 .dh-budget-preview .dh-budget-commitments-toolbar input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--content); font-size: 10px; }
 .dh-budget-preview .dh-budget-commitments-toolbar input::placeholder { color: var(--muted); }
 .theme-dark .dh-budget-preview .dh-budget-preview-note { border-color: var(--line); background: var(--panel); color: var(--muted); }
@@ -93,8 +103,7 @@
   .budget-service-error { align-items: flex-start; flex-wrap: wrap; }
   .budget-service-error__copy { flex-basis: calc(100% - 52px); }
   .budget-service-error__retry { margin-left: 52px; }
-  .dh-budget-preview .dh-budget-commitments-toolbar { align-items: stretch; flex-direction: column; }
-  .dh-budget-preview .dh-budget-commitments-toolbar label { width: 100%; }
+  .dh-budget-preview .dh-budget-commitments-toolbar .module-search-frame { width: 100%; }
 }
 
 @keyframes budgetFadeIn {

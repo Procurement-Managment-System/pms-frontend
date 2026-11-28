@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
 import { BudgetEmptyState, BudgetPageHeader, BudgetSummaryCards } from '../../components/department-head/budgets/BudgetComponents.tsx';
-import type { BudgetMetric, DepartmentBudgetSnapshot } from '../../api/budgets/budgetTypes.ts';
+import type { DepartmentBudgetSnapshot } from '../../api/budgets/budgetTypes.ts';
 import '../../styles/department-head/budgets/budgets.css';
 import '../../styles/department-head/compactWorkspaceTypography.css';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
@@ -27,12 +27,10 @@ export function DepartmentHeadBudgetsPage({
   dark,
   toggleTheme,
   onBack,
-  onOpenDetails,
 }: {
   dark: boolean;
   toggleTheme: () => void;
   onBack: () => void;
-  onOpenDetails: (metric: BudgetMetric) => void;
 }) {
   const [search, setSearch] = useState('');
   const { data: budget, loading, error, reload } = useDepartmentBudget();
@@ -48,9 +46,9 @@ export function DepartmentHeadBudgetsPage({
     className="dh-budget-page"
     mainClassName="purchase-main department-head-requests dh-budget-preview flex min-w-0 animate-[budgetFadeIn_.28s_ease-out_both] flex-col gap-4"
   >
-        <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Overview" />
+        <BudgetPageHeader title="Department budgets" departmentName={budget ? `${budget.department.name} · ${budget.financialYear?.name ?? 'Current financial year'}` : undefined} onBack={onBack} backLabel="Back" />
         <section className="dh-budget-preview-note" role={error ? "alert" : "status"}><span>{loading ? "Loading department budget..." : error ? error.message : budget?.allocationUnavailableReason || "Live approved department budget"}</span><button type="button" onClick={reload} disabled={loading}>Refresh</button></section>
-        <BudgetSummaryCards allocation={budget?.allocation ?? null} available={available} commitments={commitmentTotal} utilization={utilization} onOpen={onOpenDetails} interactive={Boolean(budget)} />
+        <BudgetSummaryCards allocation={budget?.allocation ?? null} available={available} commitments={commitmentTotal} utilization={utilization} />
         <div className="dh-budget-commitments-toolbar"><div><h2>Commitment activity</h2><p>{budget ? `${budget.commitments.length} budget reservations and requests` : 'Budget activity unavailable'}</p></div><SearchInput value={search} onValueChange={setSearch} placeholder="Search request, requester or cost centre" aria-label="Search commitments" /></div>
         {filteredCommitments.length ? <BudgetCommitmentsTable items={filteredCommitments} /> : <BudgetEmptyState title="No matching commitments" detail="Try a different request, requester or cost centre search." />}
   </DepartmentHeadFrame>;

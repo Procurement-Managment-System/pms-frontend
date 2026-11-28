@@ -192,7 +192,7 @@ export function referenceSidebarMenu({
       },
       { title: 'Goods receiving', items: receiving },
       { title: 'Suppliers', items: vendors },
-      { title: 'Orders & delivery', items: fulfilment },
+      { title: role === 'contract-officer' ? 'Contracts repository' : 'Orders & delivery', items: fulfilment },
       { title: 'Finance', items: finance },
       { title: 'Reports & activity', items: reports },
       { title: 'My requests', items: requests },

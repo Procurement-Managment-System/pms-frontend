@@ -1,25 +1,31 @@
-import { RequestDecisionDialog } from '../components/approvals/RequestDecisionDialog.tsx';
-import { CatalogueManagement } from '../components/system-admin/CatalogueManagement.tsx';
-import { OrganisationApprovalRequests } from './NotificationsPage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuCheck, LuChevronDown, LuChevronRight, LuFileText, LuRefreshCw, LuSlidersHorizontal } from 'react-icons/lu';
+import { LuArrowDownToLine, LuCalendarDays, LuChevronDown, LuFileText, LuFilter, LuRefreshCw } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
-import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
-import { formatDateTime, formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
 import { SearchInput } from '../design-system/ui/index.ts';
+import { downloadCsv } from '../api/reports/tabularExport.ts';
 
-type Decision = 'approve' | 'reject' | 'return';
+type FinanceFilter = 'Pending' | 'All requests' | 'Approved' | 'Returned' | 'Rejected';
 type FinanceOutcome = 'Approved' | 'Rejected' | 'Returned';
-type FinanceFilter = 'Pending' | 'Approved' | 'Rejected' | 'Returned' | 'All';
+type BudgetFilter = 'all' | 'over' | 'within' | 'pending';
+type BudgetInfo = { key: BudgetFilter | 'none' | 'unavailable'; label: string };
 
+const tabs: FinanceFilter[] = ['Pending', 'All requests', 'Approved', 'Returned', 'Rejected'];
+const requestCode = (id: number) => 'REQ-' + String(id).padStart(4, '0');
 
-function requestCode(id: number) { return `REQ-${String(id).padStart(4, '0')}`; }
-export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }: { includeSupplementalApprovals?: boolean } = {}) {
+function serverOutcome(record: RequisitionRecord): FinanceOutcome | null {
+  if (record.status === 'APPROVED' || record.status === 'VERIFIED') return 'Approved';
+  if (record.status === 'REJECTED') return 'Rejected';
+  if (record.status === 'RETURNED' || record.status === 'RETURNED_FOR_REVISION') return 'Returned';
+  return null;
+}
+
+export function FinanceApprovalQueuePage() {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
   const [budgetDetailErrors, setBudgetDetailErrors] = useState<Record<number, string>>({});
@@ -29,10 +35,13 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
   const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<FinanceFilter>('Pending');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all');
   const [oldestFirst, setOldestFirst] = useState(false);
-  const [savingId, setSavingId] = useState<number | null>(null);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const [receivedFrom, setReceivedFrom] = useState('');
+  const [receivedTo, setReceivedTo] = useState('');
   const [detailId, setDetailId] = useState<number | null>(null);
-  const [confirmation, setConfirmation] = useState<{ record: RequisitionRecord; decision: Decision } | null>(null);
   const [notice, setNotice] = useState('');
   const [outcomes, setOutcomes] = useState<Record<number, FinanceOutcome>>({});
   const [votedIds, setVotedIds] = useState<number[]>([]);
@@ -48,7 +57,9 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
           setRecords(items);
         }
       })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Finance approvals could not be loaded.'); })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Finance approvals could not be loaded.');
+      })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [revision]);
@@ -66,17 +77,13 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       && !requestedBudgetDetails.current.has(record.id),
     );
     if (!missing.length) return;
-
     const controller = new AbortController();
     missing.forEach((record) => requestedBudgetDetails.current.add(record.id));
     void Promise.all(missing.map(async (record) => {
       try {
         return { id: record.id, detail: await requisitionsApi.getFinanceReview(record.id, controller.signal) };
       } catch (cause: unknown) {
-        return {
-          id: record.id,
-          error: cause instanceof Error ? cause.message : 'Department budget details could not be loaded.',
-        };
+        return { id: record.id, error: cause instanceof Error ? cause.message : 'Department budget details could not be loaded.' };
       }
     })).then((results) => {
       if (controller.signal.aborted) return;
@@ -84,7 +91,7 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
       const nextErrors: Record<number, string> = {};
       results.forEach((result) => {
         if (result.detail) nextDetails[result.id] = result.detail;
-        else nextErrors[result.id] = result.error ?? 'Department budget details could not be loaded.';
+        else nextErrors[result.id] = result.error || 'Department budget details could not be loaded.';
       });
       setReviewDetails((current) => ({ ...current, ...nextDetails }));
       setBudgetDetailErrors((current) => ({ ...current, ...nextErrors }));
@@ -92,73 +99,73 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
     return () => controller.abort();
   }, [records, reviewDetails]);
 
-  const pending = useMemo(() => records.filter((record) => record.status === 'SUBMITTED' && record.can_review && !outcomes[record.id] && !votedIds.includes(record.id)), [records, outcomes, votedIds]);
-  const inProgressCount = records.filter((record) => !outcomes[record.id] && record.status === 'SUBMITTED' && (!record.can_review || votedIds.includes(record.id))).length;
-  const completeCount = Object.keys(outcomes).length;
-  const statusTotal = pending.length + inProgressCount + completeCount;
-  const pendingShare = statusTotal ? (pending.length / statusTotal) * 100 : 0;
-  const inProgressShare = statusTotal ? (inProgressCount / statusTotal) * 100 : 0;
-  const completionShare = statusTotal ? (completeCount / statusTotal) * 100 : 0;
-  const pendingAmounts = pending.map(requisitionLinesTotal);
-  const pendingValue = pendingAmounts.every((value) => value != null)
-    ? pendingAmounts.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+  const getOutcome = (record: RequisitionRecord) => outcomes[record.id] || serverOutcome(record);
+  const getBudgetInfo = (record: RequisitionRecord): BudgetInfo => {
+    const details = reviewDetails[record.id] || record;
+    const budget = details.department_budget;
+    if (!budget) {
+      if (budgetDetailErrors[record.id]) return { key: 'unavailable', label: 'Unavailable' };
+      return { key: 'pending', label: record.status === 'SUBMITTED' ? 'Checking budget' : 'Pending check' };
+    }
+    if (!budget.has_budget) return { key: 'none', label: 'No allocation' };
+    if (budget.exceeds_available) return { key: 'over', label: 'Over budget' };
+    if (budget.available_after_request == null) return { key: 'pending', label: 'Pending check' };
+    return { key: 'within', label: 'Within budget' };
+  };
+
+  const pending = useMemo(() => records.filter((record) =>
+    record.status === 'SUBMITTED' && !getOutcome(record),
+  ), [records, outcomes]);
+  const pendingValueItems = pending.map(requisitionLinesTotal);
+  const pendingValue = pendingValueItems.every((value) => value != null)
+    ? pendingValueItems.reduce<number>((sum, value) => sum + (value || 0), 0)
     : null;
+  const pendingDepartments = new Set(pending.map((record) => record.department_name).filter(Boolean));
+  const departments = useMemo(() => [...new Set(records.map((record) => record.department_name || '').filter(Boolean))].sort((a, b) => a.localeCompare(b)), [records]);
+
+  const counts = useMemo(() => ({
+    Pending: pending.length,
+    'All requests': records.length,
+    Approved: records.filter((record) => getOutcome(record) === 'Approved').length,
+    Returned: records.filter((record) => getOutcome(record) === 'Returned').length,
+    Rejected: records.filter((record) => getOutcome(record) === 'Rejected').length,
+  }), [records, pending.length, outcomes]);
+
   const displayed = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    const filtered = records.filter((record) => {
-      const outcome = outcomes[record.id];
-      if (statusFilter === 'Pending') return pending.some((item) => item.id === record.id);
-      if (statusFilter === 'Approved') return outcome === 'Approved';
-      if (statusFilter === 'Rejected') return outcome === 'Rejected';
-      if (statusFilter === 'Returned') return outcome === 'Returned';
-      return true;
+    return records.filter((record) => {
+      const outcome = getOutcome(record);
+      const isPending = record.status === 'SUBMITTED' && !outcome;
+      if (statusFilter === 'Pending' && !isPending) return false;
+      if (statusFilter === 'Approved' && outcome !== 'Approved') return false;
+      if (statusFilter === 'Returned' && outcome !== 'Returned') return false;
+      if (statusFilter === 'Rejected' && outcome !== 'Rejected') return false;
+      if (departmentFilter !== 'all' && (record.department_name || '') !== departmentFilter) return false;
+      const budget = getBudgetInfo(record);
+      if (budgetFilter === 'over' && budget.key !== 'over') return false;
+      if (budgetFilter === 'within' && budget.key !== 'within') return false;
+      if (budgetFilter === 'pending' && !['pending', 'none', 'unavailable'].includes(budget.key)) return false;
+      const received = (record.submitted_at || record.created_at || '').slice(0, 10);
+      if (receivedFrom && received < receivedFrom) return false;
+      if (receivedTo && received > receivedTo) return false;
+      const searchable = [requestCode(record.id), record.title, record.department_name, record.requester_name, record.cost_centre]
+        .filter(Boolean).join(' ').toLocaleLowerCase();
+      return !query || searchable.includes(query);
+    }).sort((left, right) => {
+      const leftDate = new Date(left.submitted_at || left.created_at).getTime();
+      const rightDate = new Date(right.submitted_at || right.created_at).getTime();
+      return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-    return filtered.filter((record) => [requestCode(record.id), record.title, record.department_name, record.requester_name, record.cost_centre].filter(Boolean).join(' ').toLocaleLowerCase().includes(query))
-      .sort((a, b) => {
-        const left = new Date(a.submitted_at || a.created_at).getTime();
-        const right = new Date(b.submitted_at || b.created_at).getTime();
-        return oldestFirst ? left - right : right - left;
-      });
-  }, [oldestFirst, outcomes, pending, records, search, statusFilter]);
-
-  async function decide(record: RequisitionRecord, decision: Decision, note: string) {
-    setSavingId(record.id);
-    setNotice('');
-    try {
-      let updated: RequisitionRecord;
-      if (decision === 'approve') {
-        const validation = await requisitionsApi.validateFinanceBudget(record.id);
-        setReviewDetails((current) => {
-          const detail = current[record.id];
-          return detail
-            ? { ...current, [record.id]: { ...detail, finance_budget_validation: validation } }
-            : current;
-        });
-        if (!validation.is_sufficient) {
-          throw new Error(validation.message || 'Available department funds are insufficient for this request.');
-        }
-        updated = await requisitionsApi.approve(record.id);
-      } else if (decision === 'reject') {
-        updated = await requisitionsApi.reject(record.id, note);
-      } else {
-        updated = await requisitionsApi.returnForRevision(record.id, note);
-      }
-      const outcome: FinanceOutcome = decision === 'approve' ? 'Approved' : decision === 'reject' ? 'Rejected' : 'Returned';
-      setRecords((current) => current.map((item) => item.id === record.id ? updated : item));
-      const stageCompleted = decision !== 'approve' || updated.status !== 'SUBMITTED' || updated.current_level !== record.current_level;
-      if (decision === 'approve' && !stageCompleted) setVotedIds((current) => current.includes(record.id) ? current : [...current, record.id]);
-      if (stageCompleted) setOutcomes((current) => ({ ...current, [record.id]: outcome }));
-      setNotice(stageCompleted
-        ? `${requestCode(record.id)} ${outcome.toLowerCase()} successfully.`
-        : `${requestCode(record.id)} approval recorded. Further Finance review is still needed.`);
-      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
-    } finally {
-      setSavingId(null);
-    }
-  }
+  }, [records, outcomes, statusFilter, departmentFilter, budgetFilter, receivedFrom, receivedTo, search, oldestFirst, reviewDetails, budgetDetailErrors]);
 
   if (detailId !== null) {
-    return <DashboardPageLayout eyebrow="Finance / Approval queue / Review" title="Review request" description="Review request information, workflow progress, budget details, items and supporting documents." className="finance-dashboard" controls={<button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={refresh}><LuRefreshCw size={14}/>Refresh queue</button>}>
+    return <DashboardPageLayout
+      eyebrow="Finance / Approvals / Review"
+      title="Review request"
+      description="Review request information, workflow progress, budget details, items and supporting documents."
+      className="finance-dashboard"
+      controls={<button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={refresh}><LuRefreshCw size={14} />Refresh queue</button>}
+    >
       <RequestDetailsPage
         requestId={String(detailId)}
         onBack={() => { setDetailId(null); refresh(); }}
@@ -170,84 +177,159 @@ export function FinanceApprovalQueuePage({ includeSupplementalApprovals = true }
         showTrackingApprovalHistory
         withoutAuth={false}
         onDecisionSaved={(decision, id) => {
-          if (decision === 'APPROVED') setVotedIds((current) => current.includes(id) ? current : [...current, id]);
-          else setOutcomes((current) => ({ ...current, [id]: decision === 'REJECTED' ? 'Rejected' : 'Returned' }));
+          if (decision === 'APPROVED') {
+            setVotedIds((current) => current.includes(id) ? current : [...current, id]);
+            setNotice(requestCode(id) + ' approval recorded. The workflow has been updated.');
+          } else {
+            const outcome = decision === 'REJECTED' ? 'Rejected' : 'Returned';
+            setOutcomes((current) => ({ ...current, [id]: outcome }));
+            setNotice(requestCode(id) + ' ' + outcome.toLowerCase() + ' successfully.');
+          }
           refresh();
         }}
         approvalReviewDesign
       />
     </DashboardPageLayout>;
   }
+
   return <DashboardPageLayout
-    eyebrow="Finance / Approval queue"
-    title="Finance approvals"
-    description="Review requests currently assigned to Finance, then record an approval or rejection."
-    className="finance-dashboard"
-    controls={<>
-      <div className="w-56 min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title or ID" aria-label="Search approvals" /></div>
-      <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={refresh} disabled={loading}><LuRefreshCw className={loading ? 'animate-spin' : ''} size={14}/>{loading ? 'Refreshing' : 'Refresh'}</button>
-    </>}
+    eyebrow="Finance workspace"
+    title="Approvals"
+    description="Review requests assigned to Finance."
+    className="finance-dashboard finance-approval-page"
+    controls={<button type="button" className="faq-export" onClick={() => downloadCsv(
+      'finance-request-approvals',
+      ['Request', 'Department', 'Requester', 'Amount', 'Budget check', 'Received'],
+      displayed.map((record) => [
+        requestCode(record.id),
+        record.department_name || '',
+        record.requester_name || '',
+        requisitionLinesTotal(record) ?? '',
+        getBudgetInfo(record).label,
+        formatDate(record.submitted_at || record.created_at),
+      ]),
+    )}><LuArrowDownToLine size={14} />Export list</button>}
   >
-    {includeSupplementalApprovals && <CatalogueManagement review />}
-    {includeSupplementalApprovals && <OrganisationApprovalRequests />}
-    {error && <FinanceAlert tone="error">{error}</FinanceAlert>}
+    {error && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>{error}</span><button type="button" className="font-semibold underline" onClick={refresh}>Retry</button></div></FinanceAlert>}
     {notice && <FinanceAlert tone="success">{notice}</FinanceAlert>}
-    <div className="flex flex-wrap items-center justify-between gap-3" aria-label="Filter finance approvals">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Approval status">
-        {(['All', 'Pending', 'Approved', 'Rejected', 'Returned'] as FinanceFilter[]).map((tab) => {
-          const count = tab === 'Pending' ? pending.length : tab === 'Approved' ? Object.values(outcomes).filter((value) => value === 'Approved').length : tab === 'Rejected' ? Object.values(outcomes).filter((value) => value === 'Rejected').length : tab === 'Returned' ? Object.values(outcomes).filter((value) => value === 'Returned').length : records.length;
-          return <button key={tab} type="button" role="tab" aria-selected={statusFilter === tab} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${statusFilter === tab ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content hover:bg-surface'}`} onClick={() => setStatusFilter(tab)}>{tab} ({count})</button>;
-        })}
+
+    <section className="faq-summary" aria-label="Finance approval summary">
+      <span className="faq-summary-icon"><LuFileText size={22} aria-hidden="true" /></span>
+      <div className="faq-summary-pending">
+        <span className="faq-label">Pending requests</span>
+        <strong>{loading ? '…' : pending.length}</strong>
+        <span className="faq-caption">request{pending.length === 1 ? '' : 's'} awaiting a Finance decision</span>
       </div>
-      <span className="text-[10px] text-muted">{loading ? 'Loading Finance queue…' : `${displayed.length} request${displayed.length === 1 ? '' : 's'} · ${oldestFirst ? 'Oldest' : 'Newest'} first`}</span>
-    </div>
-    <section className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(230px,0.8fr)_minmax(280px,1.1fr)_minmax(230px,0.9fr)]" aria-label="Finance approval summary">
-      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-3 text-xs font-semibold">Pending status</h2><div className="flex items-center justify-center gap-4"><div className="grid size-24 shrink-0 place-items-center rounded-full" style={{background:`conic-gradient(#9a72dd 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + inProgressShare}%, #b8becb ${pendingShare + inProgressShare}% 100%)`}} role="img" aria-label={`${Math.round(completionShare)}% complete`}><span className="grid size-[58px] place-items-center rounded-full bg-panel text-sm font-bold">{Math.round(completionShare)}%</span></div><ul className="m-0 grid list-none gap-2 p-0 text-xs"><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-violet-400"/>Pending</span><strong>{loading ? '…' : pending.length}</strong></li><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-orange-400"/>In progress</span><strong>{inProgressCount}</strong></li><li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-slate-400"/>Complete</span><strong>{completeCount}</strong></li></ul></div></article>
-      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">Pending value</h2><p className="m-0 text-xl font-bold">{pendingValue == null ? 'Pricing incomplete' : formatMoney(pendingValue)}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full bg-accent transition-all" style={{width: pending.length ? `${Math.max(6, pendingShare)}%` : '0%'}}/></div><p className="mb-0 mt-3 text-[10px] text-muted">{pendingValue == null ? 'Some request item prices are missing.' : 'Total of priced requests awaiting Finance review.'}</p><p className="mb-0 mt-2 text-[10px] text-muted">{pending.length} pending request{pending.length === 1 ? '' : 's'} across {new Set(pending.map((record) => record.department_name).filter(Boolean)).size} departments</p></article>
-      <article className="rounded-xl border border-line bg-panel p-4"><h2 className="mb-2 text-xs font-semibold">This session</h2><div className="mt-1 grid min-h-[116px] grid-rows-[auto_1fr_auto]"><div className="flex justify-between text-[10px] text-muted"><span>Approved</span><span>Remaining</span></div><svg className="mx-auto block h-[92px] w-full max-w-[190px] overflow-visible" viewBox="0 0 100 74" role="img" aria-label={`${Math.round(completionShare)}% resolved; ${completeCount} completed of ${statusTotal} assigned`}>{Array.from({length:11},(_,index)=>{const angle=((-160+index*14)*Math.PI)/180;const done=index<Math.round((completionShare/100)*11);return <line key={index} x1={50+30*Math.cos(angle)} y1={49+30*Math.sin(angle)} x2={50+39*Math.cos(angle)} y2={49+39*Math.sin(angle)} stroke={done?'#526b57':'#e7ecea'} strokeLinecap="round" strokeWidth="6"/>})}<text x="50" y="53" fill="var(--content)" fontSize="10" fontWeight="700" textAnchor="middle">{Math.round(completionShare)}%</text><text x="50" y="61" fill="var(--muted)" fontSize="5.5" textAnchor="middle">resolved</text></svg><div className="flex justify-between px-[18%] text-[9px] text-muted"><span>{completeCount}</span><span>{statusTotal}</span></div></div></article>
-    </section>
-    <section className="executive-panel finance-approval-queue overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div><h2 className="m-0 text-sm font-bold">Finance Request review</h2><p className="mb-0 mt-1 text-xs text-muted">Queue data is loaded from the approvals.</p></div>
-        <WorkflowStatusBadge status="Pending">{pending.length} pending</WorkflowStatusBadge>
-      </div>
-      <div className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-2 text-[10px] text-muted"><span>Showing {statusFilter.toLowerCase()} requests</span><button type="button" className="inline-flex items-center gap-1 font-semibold" onClick={() => setOldestFirst((value) => !value)}><LuSlidersHorizontal size={12}/>{oldestFirst ? 'Oldest first' : 'Newest first'}<LuChevronDown size={12}/></button></div>
-      <div className="divide-y divide-line">
-        {displayed.map((record) => {
-          const total = requisitionLinesTotal(record);
-          const budgetRecord = reviewDetails[record.id] ?? record;
-          const budget = budgetRecord.department_budget;
-          const outcome = outcomes[record.id];
-          const available = budget?.available == null ? null : Number(budget.available);
-          const availableAfterRequest = budget?.available_after_request == null ? null : Number(budget.available_after_request);
-          const allocated = budget?.allocated == null ? null : Number(budget.allocated);
-          const utilization = allocated != null && Number.isFinite(allocated) && allocated > 0 && available != null && Number.isFinite(available) ? Math.max(0, Math.min(100, Math.round(((allocated - available) / allocated) * 100))) : null;
-          const budgetStatus = !budget
-            ? budgetDetailErrors[record.id] ? 'Budget details unavailable' : 'Loading department budget'
-            : !budget.has_budget ? 'No department allocation'
-              : budget.exceeds_available ? 'Over Budget' : availableAfterRequest == null ? 'Budget price unavailable' : 'Within Budget';
-          return <article key={record.id} className="finance-approval-item p-4">
-            <div className="finance-approval-item-header flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3"><span className="rounded-lg bg-surface p-2 text-muted"><LuFileText size={17}/></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="m-0 text-sm font-bold">{record.title || 'Purchase request'}</h3><WorkflowStatusBadge status={outcome || 'Pending'} /></div><p className="mb-0 mt-1 text-[11px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not set'} · Requested by {record.requester_name || `User ${record.requester}`} · {formatDateTime(record.submitted_at)}</p></div></div>
-              <strong className="text-sm">{total == null ? 'Amount incomplete' : formatMoney(total)}</strong>
-            </div>
-            <div className="mt-3 rounded-lg border border-line bg-surface/50 p-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[10px]"><strong className="text-content">Department budget · {record.department_name || 'Department not provided'}</strong><span className="text-muted">{availableAfterRequest == null ? budget ? 'After-request balance unavailable' : budgetDetailErrors[record.id] ? 'Budget details could not be loaded' : 'Loading department budget…' : `${formatMoney(availableAfterRequest)} available after request`}</span></div>
-              {allocated != null && <p className="mb-2 text-[10px] text-muted">Allocated {formatMoney(allocated)}</p>}
-              <div className="flex flex-wrap gap-2"><WorkflowStatusBadge status={budgetStatus}>{budgetStatus}</WorkflowStatusBadge><WorkflowStatusBadge status={record.current_level_name || 'Finance approval stage'} /> <WorkflowStatusBadge status={total == null ? 'Pending' : 'Priced'}>{total == null ? 'Item pricing incomplete' : `${record.items.length} priced item${record.items.length === 1 ? '' : 's'}`}</WorkflowStatusBadge></div>
-              {utilization != null && <><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${utilization}%` }}/></div><p className="mb-0 mt-1 text-right text-[9px] text-muted">{utilization}% budget committed or spent</p></>}
-            </div>
-            <div className="finance-approval-item-footer mt-3 flex flex-wrap items-center justify-between gap-2"><button type="button" className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent hover:underline" onClick={() => { setDetailId(record.id); }}>Review request <LuChevronRight size={12}/></button>{outcome ? <span className="text-[10px] font-semibold text-muted">Finance stage decision: {outcome}</span> : votedIds.includes(record.id) ? <span className="text-[10px] text-muted">Your approval was recorded; awaiting the next workflow stage.</span> : !record.can_review ? <span className="text-[10px] text-muted">Awaiting an eligible Finance approver</span> : <div className="flex flex-wrap gap-2"><button type="button" disabled={savingId !== null || total == null} onClick={() => setConfirmation({ record, decision: 'approve' })} className="inline-flex items-center gap-1 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"><LuCheck size={12}/>Approve request</button>
-              <button type="button" disabled={savingId !== null || record.can_return === false} onClick={() => setConfirmation({ record, decision: 'return' })} className="rounded-md border border-line bg-panel px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Send back for changes</button>
-              <button type="button" disabled={savingId !== null || record.can_reject === false} onClick={() => setConfirmation({ record, decision: 'reject' })} className="rounded-md border border-line bg-panel px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Reject request</button></div>}</div>
-          </article>;
-        })}
-        {!loading && !error && !displayed.length && <p className="p-8 text-center text-xs text-muted">No Finance approvals match this view.</p>}
+      <div className="faq-summary-value">
+        <span className="faq-label">Total value in review</span>
+        <strong>{loading ? '…' : pendingValue == null ? 'Pricing incomplete' : formatMoney(pendingValue)}</strong>
+        <span className="faq-caption">Across {pendingDepartments.size} department{pendingDepartments.size === 1 ? '' : 's'}</span>
       </div>
     </section>
-    {confirmation && <RequestDecisionDialog decision={confirmation.decision}
-      onClose={() => setConfirmation(null)}
-      onConfirm={(reason) => decide(confirmation.record, confirmation.decision, reason)} />}
+
+    <section className="faq-card" aria-label="Request approvals">
+      <div className="faq-card-heading">
+        <div>
+          <h2>Request approvals</h2>
+          <p>Check each request’s supporting documents, budget impact and financial coding before deciding.</p>
+        </div>
+        <button type="button" className="faq-sort" onClick={() => setOldestFirst((value) => !value)} aria-label="Change request sorting">
+          {oldestFirst ? 'Oldest first' : 'Newest first'} <LuChevronDown size={14} />
+        </button>
+      </div>
+
+      <div className="faq-tabs" role="tablist" aria-label="Request approval status">
+        {tabs.map((tab) => <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === tab}
+          className={statusFilter === tab ? 'is-active' : ''}
+          onClick={() => setStatusFilter(tab)}
+        >{tab} ({loading ? '…' : counts[tab]})</button>)}
+      </div>
+
+      <div className="faq-filters" aria-label="Filter requests">
+        <SearchInput value={search} onValueChange={setSearch} placeholder="Search by request, ID or requester" aria-label="Search by request, ID or requester" />
+        <label className="faq-select-wrap"><span className="sr-only">Department</span>
+          <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} aria-label="Filter by department">
+            <option value="all">All departments</option>
+            {departments.map((department) => <option key={department} value={department}>{department}</option>)}
+          </select><LuChevronDown size={14} aria-hidden="true" />
+        </label>
+        <label className="faq-select-wrap"><span className="sr-only">Budget status</span>
+          <select value={budgetFilter} onChange={(event) => setBudgetFilter(event.target.value as BudgetFilter)} aria-label="Filter by budget status">
+            <option value="all">All budget statuses</option>
+            <option value="over">Over budget</option>
+            <option value="within">Within budget</option>
+            <option value="pending">Pending check</option>
+          </select><LuChevronDown size={14} aria-hidden="true" />
+        </label>
+        <button type="button" className={'faq-more-filters' + (showMoreFilters ? ' is-open' : '')} onClick={() => setShowMoreFilters((value) => !value)} aria-expanded={showMoreFilters}>
+          <LuFilter size={14} />More filters
+        </button>
+      </div>
+
+      {showMoreFilters && <div className="faq-date-filters">
+        <label><span>Received from</span><span className="faq-date-input"><LuCalendarDays size={14} /><input type="date" value={receivedFrom} onChange={(event) => setReceivedFrom(event.target.value)} /></span></label>
+        <label><span>Received to</span><span className="faq-date-input"><LuCalendarDays size={14} /><input type="date" value={receivedTo} onChange={(event) => setReceivedTo(event.target.value)} /></span></label>
+        <button type="button" onClick={() => { setReceivedFrom(''); setReceivedTo(''); }}>Clear dates</button>
+      </div>}
+
+      <div className="faq-result-count" aria-live="polite">{loading ? 'Loading requests…' : displayed.length + ' request' + (displayed.length === 1 ? '' : 's')}</div>
+      <div className="faq-table-wrap">
+        <table className="faq-table">
+          <colgroup>
+            <col className="faq-col-request" />
+            <col className="faq-col-department" />
+            <col className="faq-col-amount" />
+            <col className="faq-col-budget" />
+            <col className="faq-col-received" />
+            <col className="faq-col-action" />
+          </colgroup>
+          <thead><tr>
+            <th scope="col">Request</th>
+            <th scope="col">Department / requester</th>
+            <th scope="col" className="is-amount">Amount</th>
+            <th scope="col">Budget check</th>
+            <th scope="col">Received</th>
+            <th scope="col" className="is-action">Action</th>
+          </tr></thead>
+          <tbody>
+            {displayed.map((record) => {
+              const total = requisitionLinesTotal(record);
+              const budgetInfo = getBudgetInfo(record);
+              const submitted = record.submitted_at || record.created_at;
+              return <tr key={record.id}>
+                <td>
+                  <span className="faq-request-code">{requestCode(record.id)}</span>
+                  <strong className="faq-request-title">{record.title || 'Purchase request'}</strong>
+                  <span className="faq-request-meta">{record.items.length} item{record.items.length === 1 ? '' : 's'} · {record.current_level_name || 'Finance review'}</span>
+                </td>
+                <td>
+                  <strong className="faq-cell-primary">{record.department_name || 'Department not set'}</strong>
+                  <span className="faq-cell-secondary">Requested by {record.requester_name || 'Requester unavailable'}</span>
+                </td>
+                <td className="is-amount">{total == null ? 'Price pending' : formatMoney(total)}</td>
+                <td>
+                  <span className={'faq-budget-status faq-budget-' + budgetInfo.key}>{budgetInfo.label}</span>
+                  {budgetInfo.key === 'over' && <button type="button" className="faq-impact-link" onClick={() => setDetailId(record.id)}>Check impact</button>}
+                </td>
+                <td className="faq-received">{submitted ? formatDate(submitted) : '—'}</td>
+                <td className="is-action"><button type="button" className="faq-review-button" onClick={() => setDetailId(record.id)} aria-label={'Review ' + requestCode(record.id)}>Review</button></td>
+              </tr>;
+            })}
+            {!loading && !error && displayed.length === 0 && <tr><td colSpan={6} className="faq-empty">No Finance requests match these filters.</td></tr>}
+            {loading && records.length === 0 && <tr><td colSpan={6} className="faq-empty">Loading Finance requests…</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="faq-table-footer">Showing {displayed.length ? '1–' + displayed.length : '0'} of {displayed.length} request{displayed.length === 1 ? '' : 's'}</p>
+      <div className="faq-reminder">
+        <span className="faq-reminder-icon" aria-hidden="true">!</span>
+        <span><strong>Finance review reminder</strong><small>Review attachments and validate budget and cost centre details before approving.</small></span>
+        <a href="/budget-availability">Open budget availability <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
   </DashboardPageLayout>;
 }
-

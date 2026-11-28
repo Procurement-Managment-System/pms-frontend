@@ -3,6 +3,8 @@ import { Button, DataTable, Dialog, FormField, Input, SearchableSelect, Select, 
 import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../../api/procurement/quotationFiles.ts';
 import { formatDate } from '../../lib/format/index.ts';
 import '../../styles/procurement/quotationDocument.css';
+import { CompetitiveSourcingWorkspace } from './CompetitiveSourcingWorkspace.tsx';
+import { solicitationsApi, type SolicitationRecord, type SourcingKind } from '../../api/procurement/solicitations.ts';
 
 const ungrouped = '__ungrouped__';
 const categoryKey = (item: QuotationItem) => item.category.trim().toLocaleLowerCase() || 'other';
@@ -19,6 +21,10 @@ export function QuotationPreparation({ search }: { search: string }) {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState<QuotationFile | null>(null);
+  const [sourcing, setSourcing] = useState<QuotationFile | null>(null);
+  const [existingSourcing, setExistingSourcing] = useState<SolicitationRecord | undefined>();
+  const [method, setMethod] = useState<SourcingKind | ''>('');
+  const [methodConfirmed, setMethodConfirmed] = useState(false);
   const [removing, setRemoving] = useState<QuotationFile | null>(null);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<'RFQ' | 'RFP'>('RFQ');
@@ -73,6 +79,41 @@ export function QuotationPreparation({ search }: { search: string }) {
     catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
+  async function startSourcing(file: QuotationFile) {
+    setBusy(true); setError('');
+    try {
+      setMethod(''); setMethodConfirmed(false);
+      setExistingSourcing(file.sourcing_id ? await solicitationsApi.get(file.sourcing_id) : undefined);
+      setSourcing(file);
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+  if (sourcing && !existingSourcing && !methodConfirmed) return <section className="p-4 sm:p-5">
+    <h2 className="text-xl font-semibold">Choose a sourcing method</h2>
+    <p className="mt-2 text-muted">Select how to send {sourcing.reference}. The prepared document and its items will be used for this sourcing.</p>
+    <fieldset className="my-5 grid gap-3">
+      <legend className="sr-only">Sourcing method</legend>
+      {([
+        ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers.'],
+        ['RESTRICTED_TENDER', 'Restricted tender', 'Choose the registered suppliers to invite.'],
+        ['DIRECT', 'Direct procurement', 'Choose one registered supplier.'],
+      ] as const).map(([value, label, description]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel p-4">
+        <input type="radio" name="sourcing-method" value={value} checked={method === value} onChange={() => setMethod(value)} />
+        <span><strong className="block">{label}</strong><span className="text-muted">{description}</span></span>
+      </label>)}
+    </fieldset>
+    {method === 'OPEN_TENDER' && <p className="mb-4 text-muted">Public tender links are not yet available; this route currently sends to registered suppliers only.</p>}
+    <div className="flex gap-3"><Button variant="ghost" onClick={() => setSourcing(null)}>Back</Button>
+      <Button disabled={!method} onClick={() => setMethodConfirmed(true)}>Continue</Button></div>
+  </section>;
+  if (sourcing) return <CompetitiveSourcingWorkspace
+    initialKind={method || sourcing.content.kind || 'RFQ'}
+    initialIds={[...new Set(sourcing.content.items.map((item) => item.requisition_id))]}
+    preparedQuotation={sourcing}
+    existing={existingSourcing}
+    onBack={() => { if (!existingSourcing && methodConfirmed) setMethodConfirmed(false); else { setSourcing(null); refresh(); } }}
+  />;
+
   return <div className="p-4 sm:p-5">
     {error && <p role="alert" className="text-danger">{error} <Button variant="ghost" onClick={refresh}>Retry</Button></p>}
     {loading ? <p role="status" className="text-xs text-muted">Loading items...</p> : (!error || items.length > 0) && <>
@@ -105,7 +146,7 @@ export function QuotationPreparation({ search }: { search: string }) {
     {!!files.length && <div className="mt-5 border-t border-line pt-4"><h3 className="text-base font-semibold">Prepared documents</h3>
       {files.map((file) => <div key={file.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 text-xs">
         <button type="button" onClick={() => setPreview(file)} className="text-left font-semibold text-brand-700">{file.title}<span className="block font-normal text-muted">{file.reference} · {file.content.items.length} items</span></button>
-        <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => void download(file, 'pdf')}>PDF</Button><Button variant="outline" disabled={busy} onClick={() => void download(file, 'docx')}>Word</Button><Button variant="outline" disabled={busy} onClick={() => void download(file, 'xlsx')}>Excel</Button><Button variant="ghost" disabled={busy} onClick={() => setRemoving(file)}>Remove</Button></div>
+        <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void startSourcing(file)}>{file.sourcing_id ? 'View sourcing' : 'Start sourcing'}</Button><Button variant="ghost" disabled={busy || Boolean(file.sourcing_id)} onClick={() => setRemoving(file)}>Remove</Button></div>
       </div>)}
     </div>}
     <Dialog open={editing} onClose={() => { if (!busy) setEditing(false); }} title="Prepare a supplier document" description={`${members.length} items · Supplier prices stay blank.`}

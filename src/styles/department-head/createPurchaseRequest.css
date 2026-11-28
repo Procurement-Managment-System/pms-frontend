@@ -2152,7 +2152,8 @@
 }
 
 /* Department Reports: compact heading, export actions, and responsive filters */
-.dh-reports-main { gap: 12px !important; }
+.dh-reports-main { width:100%; max-width:none; align-items:stretch; gap:12px !important; }
+#root .app.app-shell .dh-reports-screen main.dh-reports-main > :is(.dh-reports-page-heading,.dh-reports-toolbar,.dh-report-generator,.dh-reports-message,.dh-reports-summary-grid,.dh-reports-table-section) { width:100%; max-width:none; margin-inline:0; box-sizing:border-box; }
 .dh-reports-page-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .dh-reports-page-heading .department-head-breadcrumb { margin:0 0 7px; color:var(--purchase-muted); font-size:13px; }
 .dh-reports-page-heading h1 { margin:0; color:var(--purchase-ink); font-size:20px; font-weight:700; line-height:1.25; }
@@ -2178,6 +2179,9 @@
   .dh-reports-export-actions { padding-top:0; }
   .dh-reports-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .dh-reports-filter-button { grid-column:1/-1; }
+}
+@media(max-width:760px) {
+  .dh-reports-summary-grid { grid-template-columns:minmax(0,1fr); }
 }
 
 .dh-reports-screen { --purchase-panel:#fff; }

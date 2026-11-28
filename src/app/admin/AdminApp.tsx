@@ -535,7 +535,7 @@ export function AdminApp({
               showTrackingApprovalHistory={access.id === 'finance'}
             />
           ) : access.id === 'board-member' && (page === 'Board approvals' || page === 'Board exceptions') ? (
-            <BoardApprovalsPage onReviewRequest={openRequest} exceptionsOnly={page === 'Board exceptions'} />
+            <BoardApprovalsPage onReviewRequest={openRequest} exceptionsOnly={page === 'Board exceptions'} dark={dark} />
           ) : access.id === 'board-member' && page === 'Audit trail' ? (
             <BoardAuditTrailPage onOpenRequest={openRequest} />
           ) : page === 'Requests' ? (
@@ -741,10 +741,6 @@ export function AdminApp({
               <SourcingDraftsPage
                 initialRoute={sourcingDraftRoute}
                 onBack={() => {
-                  setSourcingDraftRoute(null);
-                  navigate('Sourcing & RFQs');
-                }}
-                onCreate={() => {
                   setSourcingDraftRoute(null);
                   navigate('Sourcing & RFQs');
                 }}

@@ -31,7 +31,6 @@ import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
-import { contractPreviewData } from '../data/contractPreviewData.ts';
 import { formatMoney } from '../lib/format/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
@@ -264,13 +263,7 @@ function ContractTable({
 }
 
 export function ContractOfficerWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const [preview, setPreview] = useState(
-    () => new URLSearchParams(window.location.search).get('contractPreview') !== 'off',
-  );
-  const liveCollection = useApiCollection<ContractRecord>('/api/contracts/', !preview);
-  const collection = preview
-    ? { ...liveCollection, records: contractPreviewData, loading: false, error: '' }
-    : liveCollection;
+  const collection = useApiCollection<ContractRecord>('/api/contracts/');
   const [selected, setSelected] = useState<number | null>(() => {
     const value =
       typeof window === 'undefined'
@@ -285,12 +278,8 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   }>({ key: '', data: null, error: '' });
   const [revision, setRevision] = useState(0);
   const detailKey = `${selected}:${revision}`;
-  const detail = preview
-    ? (contractPreviewData.find((item) => item.id === selected) ?? null)
-    : detailResult.key === detailKey
-      ? detailResult.data
-      : null;
-  const detailError = preview ? '' : detailResult.key === detailKey ? detailResult.error : '';
+  const detail = detailResult.key === detailKey ? detailResult.data : null;
+  const detailError = detailResult.key === detailKey ? detailResult.error : '';
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [workspaceView, setWorkspaceView] = useState(
@@ -324,34 +313,14 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
     if (selected !== null) detailDialog.current?.showModal();
     else detailDialog.current?.close();
   }, [selected]);
-  const liveSuppliers = useApiCollection<{ id: number; name: string }>(
-    '/api/suppliers/',
-    !preview && (editor?.kind === 'new' || editor?.kind === 'edit'),
+  const suppliers = useApiCollection<{ id: number; name: string }>(
+    '/api/contracts/lookups/suppliers/',
+    editor?.kind === 'new' || editor?.kind === 'edit',
   );
-  const liveDepartments = useApiCollection<{ id: number; name: string }>(
-    '/api/departments/',
-    !preview && (editor?.kind === 'new' || editor?.kind === 'edit'),
+  const departments = useApiCollection<{ id: number; name: string }>(
+    '/api/contracts/lookups/departments/',
+    editor?.kind === 'new' || editor?.kind === 'edit',
   );
-  const suppliers = preview
-    ? {
-        records: contractPreviewData.map((item) => ({
-          id: item.supplier,
-          name: item.supplier_name,
-        })),
-        loading: false,
-        error: '',
-      }
-    : liveSuppliers;
-  const departments = preview
-    ? {
-        records: contractPreviewData.map((item) => ({
-          id: item.department,
-          name: item.department_name,
-        })),
-        loading: false,
-        error: '',
-      }
-    : liveDepartments;
   useEffect(() => {
     if (editor) dialog.current?.showModal();
     else {
@@ -361,7 +330,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   }, [editor]);
   useEffect(() => () => extractionRequest.current?.abort(), []);
   useEffect(() => {
-    if (selected === null || preview) return;
+    if (selected === null) return;
     const controller = new AbortController();
     void contractsApi
       .detail(selected, controller.signal)
@@ -374,7 +343,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           setDetailResult({ key: detailKey, data: null, error: errorMessage(reason) });
       });
     return () => controller.abort();
-  }, [selected, detailKey, preview]);
+  }, [selected, detailKey]);
   useEffect(() => {
     const onHistory = () => {
       const value = new URLSearchParams(location.search).get('contractId');
@@ -435,19 +404,13 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
     }
   }
   function refresh() {
-    if (!preview) collection.reload();
+    collection.reload();
     setRevision((value) => value + 1);
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editor || saving) return;
     if (editor.kind === 'new' && registrationStep === 'upload') return;
-    if (preview) {
-      setFormError(
-        'This is sample data for the design preview. Switch to Live data to save a real contract.',
-      );
-      return;
-    }
     const data = new FormData(event.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(data.entries());
     setSaving(true);
@@ -536,13 +499,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const current = approved.filter(
     (item) => !['Expired', 'Scheduled'].includes(item.display_status),
   );
-  const reviewCount = records.filter(
-    (item) => item.status === 'PENDING' || (item.pending_changes ?? 0) > 0,
-  ).length;
-  const evidenceCount = records.reduce((total, item) => total + (item.pending_evidence ?? 0), 0);
-  const deadlines = records
-    .filter((item) => ['Expiring soon', 'Expired'].includes(item.display_status))
-    .sort((a, b) => a.end_date.localeCompare(b.end_date));
   const workspaceRecords = filtered.filter((item) =>
     workspaceView === 'Reviews'
       ? item.status === 'PENDING' || (item.pending_changes ?? 0) > 0
@@ -567,16 +523,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   const complianceRate = records.length
     ? Math.round((approved.length / records.length) * 100)
     : null;
-  const newButton = (
-    <button
-      type="button"
-      className="operations-button operations-button--primary"
-      onClick={() => begin({ kind: 'new' })}
-    >
-      <LuPlus size={17} />
-      New contract
-    </button>
-  );
   const feedback = (
     <>
       {collection.loading && (
@@ -614,7 +560,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       eyebrow="Contract management"
       title="Overview"
       description="A clear view of your contracts, approvals and supplier commitments."
-      actions={newButton}
       metrics={[
         {
           label: 'Registered contracts',
@@ -652,7 +597,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       <div className="operations-chart-grid">
         <Panel title="Contract status">
           {records.length ? (
-            <OverviewStatusChart label="Contract status distribution" value={records.length} caption="Contracts" items={outcomeData} />
+            <OverviewStatusChart
+              label="Contract status distribution"
+              value={records.length}
+              caption="Contracts"
+              items={outcomeData}
+            />
           ) : (
             <Empty>No contracts recorded yet.</Empty>
           )}
@@ -675,7 +625,10 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     }
                     tick={{ fontSize: 11, fill: 'var(--muted)' }}
                   />
-                  <Tooltip {...chartTooltipProps} formatter={(value) => formatMoney(Number(value))} />
+                  <Tooltip
+                    {...chartTooltipProps}
+                    formatter={(value) => formatMoney(Number(value))}
+                  />
                   <Bar dataKey="value" name="Approved value" radius={[6, 6, 0, 0]}>
                     {departmentData.map((item, index) => (
                       <Cell key={item.name} fill={colours[index % colours.length]} />
@@ -689,9 +642,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           )}
         </Panel>
         <Panel title="Approval coverage">
-          <OverviewGauge percent={complianceRate} caption="Contracts approved"
+          <OverviewGauge
+            percent={complianceRate}
+            caption="Contracts approved"
             left={{ value: approved.length, label: 'Approved' }}
-            right={{ value: records.length, label: 'Registered' }} />
+            right={{ value: records.length, label: 'Registered' }}
+          />
         </Panel>
       </div>
       <div className="operations-bottom-grid">
@@ -776,99 +732,15 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
 
   return (
     <div className="contract-workspace">
-      <div className="operations-preview-bar">
-        <span>{preview ? 'Sample data · Design preview' : 'Live data'}</span>
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() => {
-            const next = !preview;
-            const url = new URL(window.location.href);
-            url.searchParams.set('contractPreview', next ? 'on' : 'off');
-            url.searchParams.delete('contractId');
-            window.history.replaceState(window.history.state, '', url.pathname + url.search);
-            setSelected(null);
-            setEditor(null);
-            setNotice('');
-            setPreview(next);
-          }}
-        >
-          {preview ? 'Use live data' : 'Show sample data'}
-        </button>
-      </div>
       {page === 'Contract Overview' ? (
         overview
       ) : (
         <DashboardPageLayout
           eyebrow="Contract management"
-          title="Contracts"
+          title="Contracts repository"
           description="Manage agreements, reviews and supplier follow-up in one workspace."
-          controls={newButton}
         >
           {feedback}
-          <section className="contract-workspace-hero" aria-label="Contract portfolio">
-            <div>
-              <span className="contract-hero-eyebrow">YOUR CONTRACT PORTFOLIO</span>
-              <h2>Keep every agreement on track.</h2>
-              <p>
-                Review decisions, follow delivery and plan renewals without leaving this workspace.
-              </p>
-            </div>
-            <div className="contract-hero-total">
-              <LuFolderOpen size={25} />
-              <strong>{records.length}</strong>
-              <span>registered contracts</span>
-            </div>
-          </section>
-          <div className="contract-focus-grid">
-            {[
-              {
-                title: 'Waiting for review',
-                count: reviewCount,
-                caption: 'Contracts and proposed changes',
-                view: 'Reviews',
-                icon: LuShieldCheck,
-                tone: 'violet',
-              },
-              {
-                title: 'Renewal & expiry',
-                count: deadlines.length,
-                caption: 'Agreements that need attention',
-                view: 'Alerts',
-                icon: LuCalendarClock,
-                tone: 'amber',
-              },
-              {
-                title: 'Service sign-off',
-                count: evidenceCount,
-                caption: 'Delivery evidence awaiting a decision',
-                view: 'Service sign-off',
-                icon: LuCircleCheck,
-                tone: 'green',
-              },
-            ].map(({ title, count, caption, view, icon: Icon, tone }) => (
-              <button
-                type="button"
-                key={view}
-                className={`contract-focus-card contract-focus-card--${tone}`}
-                onClick={() => {
-                  setWorkspaceView(view);
-                  setQuery('');
-                  setStatus('All statuses');
-                }}
-              >
-                <span className={`role-dashboard-icon role-dashboard-icon--${tone}`}>
-                  <Icon size={22} />
-                </span>
-                <span>
-                  <small>{title}</small>
-                  <strong>{count}</strong>
-                  <small>{caption}</small>
-                </span>
-                <LuChevronRight size={18} />
-              </button>
-            ))}
-          </div>
           <div className="contract-workspace-body">
             <Panel
               title="Your contracts"
@@ -902,7 +774,14 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 ))}
               </nav>
               <div className="operations-toolbar">
-                <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Find a contract, supplier or department" aria-label="Search contracts" /></div>
+                <div className="min-w-0">
+                  <SearchInput
+                    value={query}
+                    onValueChange={setQuery}
+                    placeholder="Find a contract, supplier or department"
+                    aria-label="Search contracts"
+                  />
+                </div>
                 <SearchableSelect
                   aria-label="Filter contract status"
                   value={status}
@@ -1033,56 +912,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 <Empty>No contracts match this view.</Empty>
               )}
             </Panel>
-            <div className="contract-workspace-rail">
-              <Panel title="Coming up">
-                {deadlines.slice(0, 4).map((item) => (
-                  <button
-                    type="button"
-                    className="contract-deadline-item"
-                    key={item.id}
-                    onClick={() => open(item.id, 'Changes')}
-                  >
-                    <span className="contract-deadline-date">
-                      <strong>{new Date(item.end_date + 'T12:00:00Z').getUTCDate()}</strong>
-                      <small>
-                        {new Date(item.end_date + 'T12:00:00Z').toLocaleDateString('en-GB', {
-                          month: 'short',
-                          timeZone: 'UTC',
-                        })}
-                      </small>
-                    </span>
-                    <span>
-                      <strong>{item.title}</strong>
-                      <small>
-                        {daysLeft(item.end_date) < 0
-                          ? 'Expired'
-                          : `${daysLeft(item.end_date)} days remaining`}
-                      </small>
-                    </span>
-                  </button>
-                ))}
-                {!deadlines.length && <Empty>No renewal deadlines need attention.</Empty>}
-              </Panel>
-              <Panel title="Quick actions">
-                <div className="contract-quick-actions">
-                  <button type="button" onClick={() => begin({ kind: 'new' })}>
-                    <LuPlus size={18} />
-                    Register an agreement
-                    <LuChevronRight size={15} />
-                  </button>
-                  <button type="button" onClick={() => setWorkspaceView('Documents')}>
-                    <LuFolderOpen size={18} />
-                    Manage documents
-                    <LuChevronRight size={15} />
-                  </button>
-                  <button type="button" onClick={() => setWorkspaceView('Lifecycle')}>
-                    <LuClock3 size={18} />
-                    Track milestones
-                    <LuChevronRight size={15} />
-                  </button>
-                </div>
-              </Panel>
-            </div>
           </div>
         </DashboardPageLayout>
       )}
@@ -1320,12 +1149,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                           type="button"
                           className={buttonClass}
                           onClick={() => {
-                            if (preview) {
-                              setNotice(
-                                'This sample agreement is for the design preview; no file has been uploaded.',
-                              );
-                              return;
-                            }
                             void download(
                               `/api/contracts/${detail.id}/documents/${item.id}/download/`,
                               item.file.split('/').pop() || item.title,
@@ -1433,12 +1256,6 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                             type="button"
                             className={buttonClass}
                             onClick={() => {
-                              if (preview) {
-                                setNotice(
-                                  'This sample evidence is for the design preview; no file has been uploaded.',
-                                );
-                                return;
-                              }
                               void download(
                                 `/api/contracts/${detail.id}/evidence/${item.id}/download/`,
                                 item.file.split('/').pop() || 'Service evidence',

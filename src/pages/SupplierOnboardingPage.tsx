@@ -12,7 +12,13 @@ import {
   LuShieldCheck,
   LuUserRound,
 } from 'react-icons/lu';
-import { ApiError, requestWithoutAuth } from '../api/client.ts';
+import { ApiError } from '../api/client.ts';
+import {
+  lookupSupplierRegistration,
+  requestSupplierRegistrationCode,
+  verifySupplierRegistration,
+  type SupplierRegistrationDetails,
+} from '../api/supplierRegistration.ts';
 import { BrandLogo } from '../components/brand/BrandLogo.tsx';
 import { Button, FormField, Input, buttonClasses } from '../design-system/index.ts';
 import '../styles/supplierOnboarding.css';
@@ -65,8 +71,14 @@ const securityFields: DetailField[] = [
 
 type Step = 'email' | 'details' | 'done';
 
-function linkParam(name: string) {
-  return new URLSearchParams(window.location.search).get(name)?.trim() ?? '';
+const invitationOnly = 'Supplier registration is by invitation only. Ask the procurement office to send you an invitation link.';
+const invalidInvitation = 'This invitation link has expired, was already used, or is invalid. Ask the procurement office for a new link.';
+const throttledInvitation = 'Too many requests. Wait a few minutes and try again.';
+
+function clearInvitationAddress() {
+  const url = new URL(window.location.href);
+  url.searchParams.set('supplierOnboarding', '');
+  window.history.replaceState(window.history.state, '', url);
 }
 
 function clock(seconds: number) {
@@ -120,6 +132,7 @@ function FieldGrid({
             size="sm"
             autoComplete={autoComplete}
             defaultValue={name === 'name' ? invitedName : undefined}
+            readOnly={name === 'name' && Boolean(invitedName)}
           />
         </FormField>
       ))}
@@ -130,14 +143,35 @@ function FieldGrid({
 export function SupplierOnboarding() {
   const submitting = useRef(false);
   const [step, setStep] = useState<Step>('email');
-  const [email, setEmail] = useState(() => linkParam('email'));
-  const [invitedName] = useState(() => linkParam('name'));
+  const [token] = useState(() => new URLSearchParams(window.location.search).get('supplierOnboarding')?.trim() ?? '');
+  const [lookup, setLookup] = useState<SupplierRegistrationDetails | string | null>(token ? null : invitationOnly);
+  const lookupRequest = useRef<Promise<SupplierRegistrationDetails> | null>(null);
+  const email = typeof lookup === 'object' ? lookup?.email ?? '' : '';
+  const invitedName = typeof lookup === 'object' ? lookup?.company_name ?? '' : '';
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    clearInvitationAddress();
+    lookupRequest.current ??= lookupSupplierRegistration(token);
+    let current = true;
+    void lookupRequest.current.then(
+      (details) => { if (current) setLookup(details); },
+      (reason: unknown) => {
+        if (!current) return;
+        const status = reason instanceof ApiError ? reason.status : undefined;
+        setLookup(status === 404 ? invalidInvitation : status === 429
+          ? 'Too many requests. Wait a few minutes, then reopen your invitation link.'
+          : 'Could not check your invitation. Reopen the link to try again.');
+      },
+    );
+    return () => { current = false; };
+  }, [token]);
 
   useEffect(() => {
     if (step !== 'details') return undefined;
@@ -160,8 +194,12 @@ export function SupplierOnboarding() {
       await action();
     } catch (reason) {
       if (reason instanceof ApiError) {
-        setFieldErrors(reason.fieldErrors);
-        if (Object.keys(reason.fieldErrors).length === 0) setError(reason.message);
+        if (reason.status === 429) setError(throttledInvitation);
+        else if (reason.fieldErrors.invitation_token) setError(invalidInvitation);
+        else {
+          setFieldErrors(reason.fieldErrors);
+          if (Object.keys(reason.fieldErrors).length === 0) setError(reason.message);
+        }
       } else {
         setError(reason instanceof Error ? reason.message : 'Something went wrong. Try again.');
       }
@@ -173,10 +211,7 @@ export function SupplierOnboarding() {
 
   function sendCode(resend: boolean) {
     return run(async () => {
-      await requestWithoutAuth('/api/suppliers/register/request-code/', {
-        method: 'POST',
-        body: JSON.stringify({ email: email.trim() }),
-      });
+      await requestSupplierRegistrationCode(email, token);
       const sentAt = Date.now();
       setCodeSentAt(sentAt);
       setNow(sentAt);
@@ -192,17 +227,14 @@ export function SupplierOnboarding() {
 
   function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const body = { ...Object.fromEntries(new FormData(event.currentTarget)), email: email.trim() };
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
     void run(async () => {
-      await requestWithoutAuth('/api/suppliers/register/verify/', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
+      await verifySupplierRegistration(fields, email, token);
       setStep('done');
     });
   }
 
-  function changeEmail() {
+  function backToEmail() {
     setStep('email');
     setCodeSentAt(null);
     setError('');
@@ -234,33 +266,37 @@ export function SupplierOnboarding() {
           data-step={step}
           aria-labelledby="supplier-onboarding-title"
         >
-          <RegistrationSteps step={step} />
+          {lookup && typeof lookup !== 'string' && <RegistrationSteps step={step} />}
 
-          {step === 'done' ? (
+          {!lookup || typeof lookup === 'string' ? (
+            <div className="supplier-onboarding-intro">
+              <h1 id="supplier-onboarding-title">Register as a supplier</h1>
+              <p role="status">{lookup ?? 'Checking your invitation…'}</p>
+            </div>
+          ) : step === 'done' ? (
             <div role="status" className="supplier-submission">
               <span className="supplier-success-icon">
                 <LuCheck aria-hidden="true" />
               </span>
               <h1 id="supplier-onboarding-title">Registration submitted</h1>
               <span className="supplier-pending-badge">Pending review</span>
-              <p>Your supplier profile has been sent to GreenHill Procurement for review.</p>
+              <p>Your supplier account is ready to use.</p>
 
               <section className="supplier-next-steps" aria-labelledby="supplier-next-title">
                 <h2 id="supplier-next-title">What happens next?</h2>
                 <ul>
                   <li>
                     <LuBuilding2 aria-hidden="true" />
-                    <span>Our procurement team reviews your company information.</span>
+                    <span>Sign in now to complete your profile and upload documents.</span>
                   </li>
                   <li>
                     <LuMail aria-hidden="true" />
-                    <span>You’ll receive an email when your account is approved.</span>
+                    <span>Procurement will review your details and documents. You’ll see a notice in the app when they decide.</span>
                   </li>
                   <li>
                     <LuLogIn aria-hidden="true" />
                     <span>
-                      After approval, sign in to view procurement opportunities. You can take part
-                      in requests once you are approved.
+                      You can respond to requests once Procurement approves your registration.
                     </span>
                   </li>
                 </ul>
@@ -275,7 +311,7 @@ export function SupplierOnboarding() {
             <>
               <div className="supplier-onboarding-intro">
                 <h1 id="supplier-onboarding-title">Register as a supplier</h1>
-                <p>Enter your business email to receive a 6-digit verification code.</p>
+                <p>Send a 6-digit verification code to your invited business email.</p>
               </div>
               {error && (
                 <p role="alert" className="supplier-form-alert">
@@ -291,7 +327,7 @@ export function SupplierOnboarding() {
                     autoComplete="email"
                     disabled={busy}
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    readOnly
                     iconStart={<LuMail aria-hidden="true" />}
                     placeholder="supplier@company.com"
                   />
@@ -365,9 +401,6 @@ export function SupplierOnboarding() {
                     >
                       {resendIn > 0 ? `Resend in ${clock(resendIn)}` : 'Resend code'}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={changeEmail} disabled={busy}>
-                      Change email
-                    </Button>
                   </div>
                 </section>
 
@@ -439,7 +472,7 @@ export function SupplierOnboarding() {
                     variant="outline"
                     size="sm"
                     iconStart={<LuArrowLeft aria-hidden="true" />}
-                    onClick={changeEmail}
+                    onClick={backToEmail}
                     disabled={busy}
                   >
                     Back

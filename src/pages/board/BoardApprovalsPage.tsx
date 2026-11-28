@@ -1,5 +1,7 @@
 import { DepartmentHeadApprovalsPage } from '../DepartmentHeadApprovalsPage.tsx';
 import type { ApprovalQueueLabels } from '../../utils/approvalQueue.ts';
+import { BoardInvitationBanner } from './BoardInvitationBanner.tsx';
+import './boardApprovals.css';
 import {
   BOARD_RETURN_UNAVAILABLE,
   boardApprovalSource,
@@ -27,9 +29,12 @@ const exceptionLabels: ApprovalQueueLabels = {
 export function BoardApprovalsPage({
   onReviewRequest,
   exceptionsOnly = false,
+  dark = false,
 }: {
   onReviewRequest: (requestId: number) => void;
   exceptionsOnly?: boolean;
+  /** Dark mode: uses the approval screen's existing dark version. */
+  dark?: boolean;
 }) {
   return (
     <DepartmentHeadApprovalsPage
@@ -39,8 +44,11 @@ export function BoardApprovalsPage({
       labels={exceptionsOnly ? exceptionLabels : boardLabels}
       returnUnavailableHint={BOARD_RETURN_UNAVAILABLE}
       renderFrame={(content) => (
-        <div className="approvals-workspace">
-          <div className="approval-main">{content}</div>
+        <div className={`approvals-workspace board-approvals${dark ? ' theme-dark' : ''}`}>
+          <div className="approval-main">
+            <BoardInvitationBanner onReviewRequest={onReviewRequest} />
+            {content}
+          </div>
         </div>
       )}
     />

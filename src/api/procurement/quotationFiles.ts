@@ -19,6 +19,7 @@ export interface QuotationFile {
   reference: string;
   title: string;
   created_at: string;
+  sourcing_id?: number | null;
   content: {
     kind?: 'RFQ' | 'RFP';
     schools: { name: string; address: string; phone: string }[];

@@ -285,7 +285,8 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
   )
     return roleProfiles['internal-auditor'];
   if (
-    ['board member', 'board members', 'board-member', 'board_member', 'board'].some((name) =>
+    // "Board member (invited)": someone the CFO invited to review specific requests.
+    ['board member', 'board members', 'board-member', 'board_member', 'board', 'board member (invited)'].some((name) =>
       names.has(name),
     )
   )

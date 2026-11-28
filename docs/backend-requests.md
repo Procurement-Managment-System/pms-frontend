@@ -192,3 +192,8 @@ The Stores page shows that goods return notes are unavailable.
 - Search done: `suppliers/me/documents/{id}/` supports `GET` and `DELETE` only.
 - Proposed route: `PATCH /api/suppliers/me/documents/{id}/` for expiry date and an optional replacement file while the document is still pending review.
 - Expected permission: `IsSupplier` and ownership of the document.
+
+### Supplier registration invitation integration
+
+- Available: GET and POST `/api/suppliers/invitations/`, POST resend and revoke actions, and public GET `/api/suppliers/register/invitation/{token}/`. Public code request and verification include `invitation_token`. The retired manual supplier POST is no longer called by the frontend.
+- Invitation lists provide `registered_supplier_status` and `rfq_invitation_status` for each RFQ invitee. No additional field is needed to distinguish approval from delivery.

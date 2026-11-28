@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { RequestReviewPage } from './FinanceRequestReviewPage.tsx';
@@ -40,4 +40,53 @@ it.each([
   expect(Boolean(screen.queryByRole('button', { name: 'Approve' }))).toBe(canApprove);
   expect(Boolean(screen.queryByRole('button', { name: 'Request exception' }))).toBe(needsException && !canApprove);
   if (needsException) expect(screen.getAllByText('Item quantity exceeds the approved budget.')).toHaveLength(1);
+});
+
+it('shows an approved request as approved and disables its decision actions', async () => {
+  const detail = { ...record, status: 'APPROVED', status_display: 'Approved',
+    can_review: false, can_approve: false, can_return: false, can_reject: false,
+    available_actions: [], approval_blocked_reason: 'This request is not at your approval stage.',
+  } as RequisitionRecord;
+  vi.spyOn(requisitionsApi, 'listReview').mockResolvedValue([detail]);
+  vi.spyOn(requisitionsApi, 'getReview').mockResolvedValue(detail);
+  render(<RequestReviewPage budgetHolder focusRequestId={12} />);
+  const dialog = await screen.findByRole('dialog', { name: 'Request Details' });
+  expect(await within(dialog).findByRole('button', { name: 'Approved' })).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Send back for changes' })).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Reject' })).toBeDisabled();
+  expect(within(dialog).queryByText('This request is not at your approval stage.')).not.toBeInTheDocument();
+});
+
+it('shows the budget holder decision as approved while another parallel stage is pending', async () => {
+  const detail = { ...record, can_review: false, can_approve: false, can_return: false, can_reject: false,
+    available_actions: [], approval_blocked_reason: 'This request is not at your approval stage.',
+    approval_stages: [{ id: 1, role: 'Budget Holder', state: 'completed' }, { id: 2, role: 'Finance', state: 'current' }],
+  } as RequisitionRecord;
+  vi.spyOn(requisitionsApi, 'listReview').mockResolvedValue([detail]);
+  vi.spyOn(requisitionsApi, 'getReview').mockResolvedValue(detail);
+  render(<RequestReviewPage budgetHolder focusRequestId={12} />);
+  const dialog = await screen.findByRole('dialog', { name: 'Request Details' });
+  expect(await within(dialog).findByRole('button', { name: 'Approved' })).toBeDisabled();
+  expect(within(dialog).getByText('For Review')).toBeVisible();
+});
+
+it('shows Finance history with approved, returned and rejected outcomes', async () => {
+  const entries = [
+    { ...record, id: 1, title: 'Pending', finance_outcome: 'In Review' },
+    { ...record, id: 2, title: 'Approved request', finance_outcome: 'Approved', can_review: false },
+    { ...record, id: 3, title: 'Returned request', status: 'RETURNED_FOR_REVISION', finance_outcome: 'Returned', can_review: false },
+    { ...record, id: 4, title: 'Rejected request', status: 'REJECTED', finance_outcome: 'Rejected', can_review: false },
+  ] as RequisitionRecord[];
+  vi.spyOn(requisitionsApi, 'listFinanceHistory').mockResolvedValue(entries);
+  vi.spyOn(requisitionsApi, 'getFinanceReview').mockResolvedValue(entries[3]);
+  render(<RequestReviewPage />);
+  expect(await screen.findByRole('tab', { name: 'Approved (1)' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: 'Returned (1)' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: 'Rejected (1)' })).toBeVisible();
+  fireEvent.click(screen.getByRole('tab', { name: 'Rejected (1)' }));
+  expect(screen.getByText('Rejected request')).toBeVisible();
+  expect(screen.queryByText('Pending')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Rejected request'));
+  const dialog = await screen.findByRole('dialog', { name: 'Request Details' });
+  expect(await within(dialog).findByText('Rejected')).toBeVisible();
 });

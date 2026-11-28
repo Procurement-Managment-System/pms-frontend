@@ -6,10 +6,8 @@ import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
 import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
 import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudgetsPage.tsx';
-import { DepartmentHeadBudgetDetailsPage } from './department-head/DepartmentHeadBudgetDetailsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
-import type { BudgetMetric } from '../api/budgets/budgetTypes.ts';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
 import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
@@ -33,7 +31,6 @@ type WorkspaceView =
   | 'create'
   | 'delegated'
   | 'budgets'
-  | 'budget-details'
   | 'reports'
   | 'purchase-orders'
   | 'profile'
@@ -42,13 +39,11 @@ type WorkspaceView =
   | 'item-categorization'
   | 'drafts'
   | 'my-requests';
-const budgetMetrics: BudgetMetric[] = ['allocation', 'available', 'commitments', 'utilization'];
-
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
   const params = new URLSearchParams(search);
   if (pathname === '/budgets') return 'budgets';
-  if (pathname.startsWith('/budgets/')) return 'budget-details';
+  if (pathname.startsWith('/budgets/')) return 'budgets';
   if (pathname === '/department-head/approvals')
     return params.get('view') === 'approval-detail' ? 'approval-detail' : 'approvals';
   if (pathname === '/department-head/purchase-requests') return 'dashboard';
@@ -73,7 +68,6 @@ function readViewFromUrl(): WorkspaceView {
     view === 'requests' ||
     view === 'dashboard' ||
     view === 'budgets' ||
-    view === 'budget-details' ||
     view === 'reports' ||
     view === 'profile' ||
     view === 'help-support'
@@ -107,20 +101,13 @@ function clearLegacyDemoRequestUrl() {
   );
 }
 
-function readBudgetMetric(): BudgetMetric {
-  const pathMatch = window.location.pathname.match(/^\/budgets\/([^/]+)$/);
-  const value = pathMatch?.[1] ?? new URLSearchParams(window.location.search).get('budgetMetric');
-  return budgetMetrics.includes(value as BudgetMetric) ? (value as BudgetMetric) : 'allocation';
-}
-
-function workspaceUrl(pathname: string, options: { budgetMetric?: BudgetMetric } = {}) {
+function workspaceUrl(pathname: string) {
   const url = new URL(window.location.href);
   url.pathname = pathname;
   url.searchParams.delete('view');
   url.searchParams.delete('request');
   url.searchParams.delete('demo');
   url.searchParams.delete('budgetMetric');
-  if (options.budgetMetric) url.searchParams.set('budgetMetric', options.budgetMetric);
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -140,7 +127,6 @@ const viewPath: Record<WorkspaceView, string> = {
   drafts: '/department-head/drafts',
   'my-requests': '/department-head/my-requests',
   budgets: '/budgets',
-  'budget-details': '/budgets',
 };
 
 function DepartmentHeadWorkspaceTool({
@@ -168,6 +154,7 @@ function DepartmentHeadWorkspaceTool({
       toggleTheme={toggleTheme}
       activePage="requests"
       activeRequestItem={activeRequestItem}
+      className={draftsWorkspace ? 'dh-drafts-workspace' : undefined}
       onNavigate={onNavigate}
       mainClassName={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}
     >
@@ -192,7 +179,6 @@ function DepartmentHeadWorkspaceContent() {
     return value > 0 ? value : undefined;
   });
   const [detailId, setDetailId] = useState<number | null>(readRequestId);
-  const [budgetMetric, setBudgetMetric] = useState<BudgetMetric>(readBudgetMetric);
   const [, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -206,7 +192,6 @@ function DepartmentHeadWorkspaceContent() {
       const nextView = readViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
-      setBudgetMetric(readBudgetMetric());
       setCreateRequestOpen(nextView === 'create');
       const draftId = Number(new URLSearchParams(window.location.search).get('draft'));
       setDraftToEditId(draftId > 0 ? draftId : undefined);
@@ -280,16 +265,6 @@ function DepartmentHeadWorkspaceContent() {
     setDetailId(null);
     setDraftToEditId(draftId);
     setCreateRequestOpen(true);
-  }
-
-  function openBudgetDetails(metric: BudgetMetric) {
-    window.history.pushState(
-      { departmentHeadView: 'budget-details' },
-      '',
-      workspaceUrl(`/budgets/${metric}`),
-    );
-    setBudgetMetric(metric);
-    setView('budget-details');
   }
 
   function navigateFromSidebar(page: DepartmentHeadNavPage) {
@@ -435,14 +410,6 @@ function DepartmentHeadWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onBack={() => navigateTo('dashboard')}
-          onOpenDetails={openBudgetDetails}
-        />
-      ) : view === 'budget-details' ? (
-        <DepartmentHeadBudgetDetailsPage
-          metric={budgetMetric}
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onBack={() => navigateTo('budgets')}
         />
       ) : detailId ? (
         <DepartmentHeadRequestDetailsPage
