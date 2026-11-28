@@ -11,6 +11,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Board view shows one column per category with an item count, cards with request count and usage, and "Show more" after eight items. The Board / List choice is remembered per browser.
 - Preserved Request, Add another, Remove, the separate goods/services requisition rule, Other, the requisition cart, and administrator item and category deletion (category delete sits in each board column header).
 - Split the browser into `CatalogueBrowser`, `CatalogueBoard` and `CatalogueItemParts`; removed the old sidebar and card styles. No backend changes.
+- Catalogue messages now appear as toasts in the bottom-right corner, visible at any scroll position, with a close button. Errors (such as mixing goods and services in one requisition) are red and stay until closed; confirmations close after four seconds. A failed delete or background refresh no longer replaces the list with the load error; only a catalogue that never loaded shows the in-panel error with Try again.
 - Validation: `tsc -b`, Prettier and `git diff --check` passed; UI metrics improved (raw colours and raw form controls down). Vite and Vitest could not run in the assistant's environment (no Linux native bindings), so the updated Node and Vitest tests are unrun; the components were instead bundled with esbuild and 27 browser checks passed (filters, pagination, cart rules, board persistence, admin deletes, error and empty states, 760px width, light and dark themes).
 
 ## Supplier invitations

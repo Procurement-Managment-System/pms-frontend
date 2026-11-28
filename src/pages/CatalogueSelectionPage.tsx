@@ -12,6 +12,7 @@ import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
+import { Toast, ToastRegion, type ToastTone } from '../design-system/index.ts';
 import '../styles/procurement/catalogueSelection.css';
 
 interface CatalogueApiItem {
@@ -36,6 +37,16 @@ interface CatalogueSelectionPageProps {
   onEditDraft: (draftId: number) => void;
 }
 const VIEW_STORAGE_KEY = 'greenhill:catalogue-view';
+const MAX_TOASTS = 3;
+/** Confirmations close themselves; errors stay until the user closes them. */
+const SUCCESS_TOAST_MS = 4000;
+let toastSequence = 0;
+
+interface CatalogueToast {
+  id: number;
+  tone: ToastTone;
+  message: string;
+}
 
 function savedView(): CatalogueView {
   try {
@@ -68,12 +79,31 @@ export function CatalogueSelectionPage({
   const [usage, setUsage] = useState(ANY_USAGE);
   const [sort, setSort] = useState<SortOption>('Name A-Z');
   const [view, setView] = useState<CatalogueView>(savedView);
-  const [notice, setNotice] = useState('');
+  const [toasts, setToasts] = useState<CatalogueToast[]>([]);
   const { basket, setBasket, setOpen: openCart } = useCatalogueCart();
   const quantities = useMemo(
     () => new Map(basket.map((entry) => [entry.item.id, entry.quantity])),
     [basket],
   );
+  function showToast(message: string, tone: ToastTone = 'success') {
+    toastSequence += 1;
+    const toast = { id: toastSequence, tone, message };
+    // Repeating a message moves it to the front instead of stacking copies.
+    setToasts((current) =>
+      [...current.filter((entry) => entry.message !== message), toast].slice(-MAX_TOASTS),
+    );
+  }
+  function dismissToast(id: number) {
+    setToasts((current) => current.filter((entry) => entry.id !== id));
+  }
+  // Once items are on screen, a failed action or refresh is shown as a toast and the list stays.
+  // Only a catalogue that never loaded shows the in-panel error with Try again.
+  const loadError = catalogue.records.length ? '' : catalogue.error;
+  const actionError = (catalogue.records.length ? catalogue.error : '') || categoryApi.error;
+  function dismissActionError() {
+    if (catalogue.records.length) catalogue.setError('');
+    categoryApi.setError('');
+  }
   function changeView(next: CatalogueView) {
     setView(next);
     // The board already groups by category, so it always shows every category.
@@ -132,8 +162,9 @@ export function CatalogueSelectionPage({
   const totalSelectedQuantity = basket.reduce((total, entry) => total + entry.quantity, 0);
   function selectItem(item: CatalogueBrowserItem) {
     if (basket[0] && basket[0].item.type !== item.type) {
-      setNotice(
+      showToast(
         'Goods and services need separate requisitions. Complete this request before adding another type.',
+        'error',
       );
       return;
     }
@@ -145,7 +176,7 @@ export function CatalogueSelectionPage({
           )
         : [...current, { item, quantity: 1 }];
     });
-    setNotice(`${item.name} added to the requisition.`);
+    showToast(`${item.name} added to the requisition.`);
   }
   return (
     <section
@@ -183,11 +214,23 @@ export function CatalogueSelectionPage({
           </button>
         </div>
       </header>
-      {notice && (
-        <p className="catalogue-feedback" role="status">
-          {notice}
-        </p>
-      )}
+      <ToastRegion>
+        {actionError && (
+          <Toast tone="error" duration={null} onDismiss={dismissActionError}>
+            {actionError}
+          </Toast>
+        )}
+        {toasts.map((toast) => (
+          <Toast
+            key={toast.id}
+            tone={toast.tone}
+            duration={toast.tone === 'error' ? null : SUCCESS_TOAST_MS}
+            onDismiss={() => dismissToast(toast.id)}
+          >
+            {toast.message}
+          </Toast>
+        ))}
+      </ToastRegion>
       <CatalogueBrowser
         allItems={approvedItems}
         items={filteredItems}
@@ -200,7 +243,7 @@ export function CatalogueSelectionPage({
         quantities={quantities}
         demand={demandCounts}
         loading={catalogue.loading}
-        error={catalogue.error || categoryApi.error}
+        error={loadError}
         busy={catalogue.busy || categoryApi.busy}
         selectedCount={totalSelectedQuantity}
         showReviewAction={false}
@@ -249,7 +292,7 @@ export function CatalogueSelectionPage({
                 );
                 setBasket((current) => current.filter((entry) => !removedIds.has(entry.item.id)));
                 setCategory(ALL_CATEGORIES);
-                setNotice(
+                showToast(
                   `Category "${name}" deleted. Shared items remain in their other categories.`,
                 );
                 for (const path of [
@@ -275,7 +318,7 @@ export function CatalogueSelectionPage({
                   return;
                 if (await catalogue.remove(item.id)) {
                   setBasket((current) => current.filter((entry) => entry.item.id !== item.id));
-                  setNotice(`${item.name} was deleted from the catalogue.`);
+                  showToast(`${item.name} was deleted from the catalogue.`);
                 }
               }
             : undefined
