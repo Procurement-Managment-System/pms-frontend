@@ -5,7 +5,9 @@ import { EmergencyApprovalBanner } from '../components/approvals/EmergencyApprov
 import { EmergencyDueChip } from '../components/approvals/EmergencyDueChip.tsx';
 import { DataTable } from '../components/data/index.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
+import { BoardReviewPanel } from '../components/board/BoardReviewPanel.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { UnderlineTabs } from '../components/shared/UnderlineTabs.tsx';
 import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
 import { SearchInput, Select } from '../design-system/ui/index.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
@@ -179,6 +181,7 @@ export function CfoApprovalQueuePage({
           </button>
         }
       >
+        <BoardReviewPanel requestId={detailId} />
         <RequestDetailsPage
           requestId={String(detailId)}
           onBack={() => {
@@ -257,24 +260,12 @@ export function CfoApprovalQueuePage({
         requests={emergencyAwaiting}
         onReview={(record) => setDetailId(record.id)}
       />
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Executive approval queue status">
-        {tabs.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={tab === item}
-            onClick={() => setTab(item)}
-            className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold ${
-              tab === item
-                ? 'border-accent bg-accent text-white'
-                : 'border-line bg-panel text-content hover:border-accent'
-            }`}
-          >
-            {item} ({loading ? '—' : counts[item]})
-          </button>
-        ))}
-      </div>
+      <UnderlineTabs<QueueTab>
+        label="Executive approval queue status"
+        value={tab}
+        onChange={setTab}
+        items={tabs.map((item) => ({ value: item, label: item, count: loading ? '—' : counts[item] }))}
+      />
       <DataTable
         label="Executive approval requests"
         minWidthClass="min-w-230"
@@ -557,6 +548,7 @@ function CfoExceptionReviewScreen({
           </dl>
         </section>
         <div className="grid content-start gap-3">
+          <BoardReviewPanel requestId={record.id} />
           <section className="rounded-xl border border-line bg-panel p-4">
             <h2 className="mb-2 mt-0 text-sm font-bold">Exception handling</h2>
             <label className="flex items-start gap-2 text-xs">

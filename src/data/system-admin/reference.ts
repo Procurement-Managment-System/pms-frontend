@@ -80,8 +80,6 @@ export const procurementSteps = [
     name: 'Sourcing',
     description: 'How suppliers are selected, compared and qualified.',
     groups: [
-      { tab: 'Sourcing thresholds', name: 'Purchase amounts & methods' },
-      { tab: 'RFQ rules', name: 'Quotation rules' },
       { tab: 'Qualification', name: 'Supplier qualification' },
       { tab: 'Evaluation criteria', name: 'Evaluation criteria' },
     ],

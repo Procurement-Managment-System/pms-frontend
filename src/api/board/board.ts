@@ -22,6 +22,19 @@ export interface BoardQueueItem {
   requires_board_attention: boolean;
 }
 
+/** One page of the Board queue, as the backend paginates it. */
+interface BoardQueuePage {
+  count?: number;
+  next?: string | null;
+  results?: BoardQueueItem[];
+}
+
+/** The backend's "next" link is a full address; requests need only its path and query. */
+function pathOfNextPage(next: string) {
+  const url = new URL(next, 'http://placeholder.invalid');
+  return `${url.pathname}${url.search}`;
+}
+
 export type BoardDecision = 'approved' | 'rejected';
 
 export interface BoardDecisionResult {
@@ -35,8 +48,21 @@ export const BOARD_STAGE_PATTERN = /board|committee/i;
 
 export const boardApi = {
   /** Requests whose current approval stage is a Board/Committee stage. Board members only. */
-  listQueue: (signal?: AbortSignal) =>
-    request<BoardQueueItem[]>('/api/evaluations/board/requisitions-for-review/', { signal }),
+  listQueue: async (signal?: AbortSignal): Promise<BoardQueueItem[]> => {
+    // The backend sends the queue in pages ({ count, next, results }); collect every page.
+    // A plain list is still accepted.
+    const items: BoardQueueItem[] = [];
+    let path: string | null = '/api/evaluations/board/requisitions-for-review/?page_size=100';
+    for (let pages = 0; path && pages < 50; pages += 1) {
+      const page: BoardQueuePage | BoardQueueItem[] = await request<BoardQueuePage | BoardQueueItem[]>(path, {
+        signal,
+      });
+      if (Array.isArray(page)) return page;
+      items.push(...(page.results ?? []));
+      path = page.next ? pathOfNextPage(page.next) : null;
+    }
+    return items;
+  },
 
   /** Records the Board's decision; the backend requires a comment when rejecting. */
   decide: (id: number, decision: BoardDecision, comment = '') =>

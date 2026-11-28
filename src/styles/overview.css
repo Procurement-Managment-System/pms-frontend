@@ -41,7 +41,8 @@
   display: grid;
   gap: 28px;
   max-width: none;
-  margin: 0;
+  /* Centred like every other page when the window is wide or zoomed out. */
+  margin: 0 auto;
   padding: 20px 24px 28px;
   font-family: Montserrat, Arial, sans-serif;
   container-type: inline-size;

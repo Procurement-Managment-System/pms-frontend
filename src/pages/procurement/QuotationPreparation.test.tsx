@@ -2,6 +2,12 @@ import { fireEvent, render, screen, within, waitFor } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuotationPreparation } from './QuotationPreparation.tsx';
 import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../../api/procurement/quotationFiles.ts';
+import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
+
+vi.mock('./CompetitiveSourcingWorkspace.tsx', () => ({
+  CompetitiveSourcingWorkspace: ({ preparedQuotation, initialIds, initialKind }: { preparedQuotation: QuotationFile; initialIds: number[]; initialKind: string }) =>
+    <p>Sourcing {preparedQuotation.reference}: {initialIds.join(',')} ({initialKind})</p>,
+}));
 
 const items: QuotationItem[] = [
   { id: 11, requisition_id: 1, reference: 'REQ-0001', name: 'Soap', category: 'Cleaning', details: 'Bars', unit: 'Each', quantity: 10, school: 'Kibuli', department: 'Operations', required_date: '2026-12-11' },
@@ -22,6 +28,37 @@ describe('Quotation file preparation', () => {
     vi.spyOn(quotationFilesApi, 'remove').mockResolvedValue(undefined);
   });
 
+  it('starts sourcing using the selected saved document and its requests', async () => {
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([file]);
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: /Restricted tender/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Sourcing GH/RFQ/2026/0001: 1,2 (RESTRICTED_TENDER)')).toBeVisible();
+  });
+
+  it('offers an action for each saved RFQ and opens the selected one', async () => {
+    const second = { ...file, id: 2, reference: 'GH/RFQ/2026/0002', title: 'Books RFQ', content: { ...file.content, items: [items[2]] } };
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([file, second]);
+    render(<QuotationPreparation search="" />);
+    const buttons = await screen.findAllByRole('button', { name: 'Start sourcing' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    fireEvent.click(screen.getByRole('radio', { name: /Direct procurement/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Sourcing GH/RFQ/2026/0002: 2 (DIRECT)')).toBeVisible();
+  });
+
+  it('loads the existing sourcing record for a previously started RFQ', async () => {
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([{ ...file, sourcing_id: 42 }]);
+    const get = vi.spyOn(solicitationsApi, 'get').mockResolvedValue({ id: 42 } as SolicitationRecord);
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'View sourcing' }));
+    await waitFor(() => expect(get).toHaveBeenCalledWith(42));
+    expect(await screen.findByText('Sourcing GH/RFQ/2026/0001: 1,2 (RFQ)')).toBeVisible();
+  });
+
   it('keeps a generated document available after closing the preview without downloading', async () => {
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ / RFP' }));
@@ -31,10 +68,15 @@ describe('Quotation file preparation', () => {
     expect(within(preview).getByText('Saved under Prepared documents. Download a copy whenever you need it.')).toBeVisible();
     fireEvent.click(within(preview).getByRole('button', { name: 'Done' }));
     expect(quotationFilesApi.download).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'PDF', exact: true }));
-    await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(file, 'pdf'));
+    expect(screen.queryByRole('button', { name: /^(PDF|Word|Excel)$/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Cleaning RFQ/ }));
-    expect(await screen.findByRole('dialog', { name: 'Request for quotation' })).toBeVisible();
+    const reopened = await screen.findByRole('dialog', { name: 'Request for quotation' });
+    expect(reopened).toBeVisible();
+    for (const format of ['PDF', 'Word', 'Excel']) {
+      expect(within(reopened).getByRole('button', { name: `Download ${format}` })).toBeVisible();
+    }
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(file, 'pdf'));
   });
 
   it('moves individual items, generates exactly the edited group, and downloads a supplier file', async () => {
