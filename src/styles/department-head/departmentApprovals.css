@@ -576,4 +576,73 @@
   .approvals-workspace .approval-summary-card > div > strong { font-size:23px; }
 }
 
+/* Keep approval text close to the Department Head dashboard scale. */
+.approvals-workspace .approval-main :is(p, label, input, select, textarea, button, small, span, li, th, td) {
+  font-size: 12px !important;
+}
+.approvals-workspace .approval-main .approval-page-heading h1 { font-size: 20px !important; }
+.approvals-workspace .approval-main .approval-summary-card h2 { font-size: 12px !important; }
+.approvals-workspace .approval-main .approval-summary-card > div > strong { font-size: 24px !important; }
+.approvals-workspace .approval-tabs button { font-size: 12px !important; font-weight: 550; }
+.approvals-workspace .approval-tabs button.is-active { font-weight: 600; }
+@media (max-width: 520px) {
+  .approvals-workspace .approval-main .approval-summary-card > div > strong { font-size: 21px !important; }
+}
+.approvals-workspace.theme-dark .approval-summary-card .approval-metric-icon { border:1px solid #59647e; }
+.approvals-workspace.theme-dark .approval-metric-pending .approval-metric-icon { background:#273852; color:#91caff; }
+.approvals-workspace.theme-dark .approval-metric-approved .approval-metric-icon { background:#234439; color:#73e0a8; }
+.approvals-workspace.theme-dark .approval-metric-rejected .approval-metric-icon { background:#4b3039; color:#ff9aa7; }
+.approvals-workspace.theme-dark .approval-metric-returned .approval-metric-icon { background:#4b402b; color:#ffd27a; }
+.approvals-workspace.theme-dark .approval-empty > svg { background:#244b3c; color:#7be2a8; }
+
+/* Final Department Head overrides: dashboard-sized text and dark-mode table contrast. */
+#root .app.app-shell .approvals-workspace main.approval-main :is(p, label, input, select, textarea, button, small, span, li, th, td) {
+  font-size: 13px !important;
+}
+#root .app.app-shell .approvals-workspace main.approval-main { font-size: 13px !important; }
+#root .app.app-shell .approvals-workspace main.approval-main .approval-page-heading h1 { font-size: 20px !important; }
+#root .app.app-shell .approvals-workspace main.approval-main .approval-summary-card h2 { font-size: 13px !important; }
+#root .app.app-shell .approvals-workspace main.approval-main .approval-summary-card > div > strong { font-size: 27px !important; }
+#root .app.app-shell .approvals-workspace main.approval-main .approval-tabs button { font-size: 13px !important; font-weight: 600; }
+@media (max-width: 520px) {
+  #root .app.app-shell .approvals-workspace main.approval-main .approval-summary-card > div > strong { font-size: 23px !important; }
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-table-card {
+  border-color: var(--approval-border);
+  background: var(--approval-panel) !important;
+  color: var(--approval-text);
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-table-heading {
+  border-color: var(--approval-border);
+  background: var(--table) !important;
+  color: var(--content) !important;
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-row {
+  border-color: var(--approval-border);
+  background: var(--approval-panel);
+  color: var(--approval-text);
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-empty > svg {
+  background: #244b3c !important;
+  color: #7be2a8 !important;
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-summary-card .approval-metric-icon {
+  border-color: #59647e;
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-metric-pending .approval-metric-icon { background: #273852; color: #91caff; }
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-metric-approved .approval-metric-icon { background: #234439; color: #73e0a8; }
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-metric-rejected .approval-metric-icon { background: #4b3039; color: #ff9aa7; }
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-metric-returned .approval-metric-icon { background: #4b402b; color: #ffd27a; }
+
+/* Keep row action hover/focus surfaces dark in Department Head dark mode. */
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-actions button:is(:hover, :focus-visible, :active) {
+  border-color: var(--line) !important;
+  background-color: var(--table) !important;
+}
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-actions [role="tooltip"] {
+  border: 1px solid var(--line);
+  background-color: var(--panel) !important;
+  color: var(--content) !important;
+}
+
 

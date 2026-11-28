@@ -23,6 +23,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Sourcing
 
+- Let procurement choose a sourcing method without an administrator-configured sourcing rule; remove the sourcing-rule controls from administration.
 - Choose open, restricted or direct sourcing from each prepared RFQ; tailor the supplier selection and skip repeated request selection.
 - Remove remaining entry points to the old create-sourcing screens; prepared documents remain the starting point.
 - Keep file downloads in the RFQ preview and leave the sourcing action on each prepared document.

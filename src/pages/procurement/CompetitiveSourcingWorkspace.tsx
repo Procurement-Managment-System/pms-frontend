@@ -10,14 +10,9 @@ import {
   type SourcingLot,
 } from '../../api/procurement/solicitations.ts';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
-import {
-  procurementRulesApi,
-  type ProcurementRuleRecord,
-} from '../../api/configuration/procurementRules.ts';
 import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
-import { requisitionAmount } from '../../lib/requisitions/index.ts';
 import { formatMoney } from '../../lib/format/index.ts';
 import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
@@ -30,13 +25,6 @@ export const sourcingLabels: Record<SourcingKind, string> = {
   RESTRICTED_TENDER: 'Restricted tender',
   DIRECT: 'Direct procurement',
 };
-const methods: Record<SourcingKind, string> = {
-  RFQ: 'rfq',
-  RFP: 'rfp',
-  OPEN_TENDER: 'open_tender',
-  RESTRICTED_TENDER: 'restricted_tender',
-  DIRECT: 'direct',
-};
 const errorText = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'The sourcing document could not be saved.';
 const changed = () =>
@@ -45,7 +33,6 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
-const valueOf = requisitionAmount;
 const eatIso = (value: string) => new Date(`${value}:00+03:00`).toISOString();
 const eatInput = (value?: string | null) => {
   if (!value) return '';
@@ -376,7 +363,6 @@ export function CompetitiveSourcingWorkspace({
   onPublished?: (documents: SolicitationRecord[]) => void;
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [allDocuments, setAllDocuments] = useState<SolicitationRecord[]>([]);
   const [documents, setDocuments] = useState<SolicitationRecord[]>(existing ? [existing] : []);
@@ -391,7 +377,6 @@ export function CompetitiveSourcingWorkspace({
   );
   const [closing, setClosing] = useState(eatInput(existing?.closing_at));
   const [opening, setOpening] = useState(eatInput(existing?.opening_at));
-  const [ruleId, setRuleId] = useState(String(existing?.procurement_rule || ''));
   const [shared, setShared] = useState<number[]>(existing?.shared_attachment_ids || []);
   const [supplierIds, setSupplierIds] = useState<number[]>([]);
   const [step, setStep] = useState(existing ? 3 : preparedQuotation ? 2 : 1);
@@ -401,7 +386,6 @@ export function CompetitiveSourcingWorkspace({
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [revision, setRevision] = useState(0);
-  const [baseMinimum, setBaseMinimum] = useState(3);
   const [supplierSearch, setSupplierSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [changingSuppliers, setChangingSuppliers] = useState(false);
@@ -413,18 +397,14 @@ export function CompetitiveSourcingWorkspace({
     setError('');
     void Promise.all([
       requisitionsApi.listAll(controller.signal),
-      procurementRulesApi.listActive(controller.signal),
       suppliersApi.listActive(controller.signal),
       solicitationsApi.list(controller.signal),
-      solicitationsApi.options(controller.signal),
     ])
-      .then(([requests, policies, vendors, issued, options]) => {
+      .then(([requests, vendors, issued]) => {
         if (!controller.signal.aborted) {
           setRecords(requests);
-          setRules(policies);
           setSuppliers(vendors);
           setAllDocuments(issued);
-          setBaseMinimum(options.minimum_suppliers);
         }
       })
       .catch((reason) => {
@@ -442,26 +422,7 @@ export function CompetitiveSourcingWorkspace({
         .filter((r): r is RequisitionRecord => Boolean(r)),
     [selected, records],
   );
-  const preparedIds = new Set(preparedQuotation?.content.items.map((item) => item.id) || []);
-  const preparedItems = chosen.flatMap((record) => record.items.filter((item) => preparedIds.has(item.id)));
-  const preparedMissing = Boolean(preparedQuotation) && (preparedItems.length !== preparedIds.size || preparedItems.some((item) => item.estimated_unit_cost == null || Number(item.estimated_unit_cost) <= 0));
-  const total = preparedQuotation
-    ? preparedItems.reduce((sum, item) => sum + Number(item.estimated_unit_cost || 0) * item.quantity, 0)
-    : chosen.reduce((sum, r) => sum + (valueOf(r) || 0), 0);
-  const values = [preparedQuotation ? (preparedMissing ? null : total) : (chosen.some((r) => valueOf(r) == null) ? null : total)];
-  const eligibleRules = rules.filter(
-    (rule) =>
-      rule.is_active &&
-      rule.procurement_method === methods[kind] &&
-      values.every(
-        (value) =>
-          value != null &&
-          value >= Number(rule.min_amount) &&
-          (rule.max_amount == null || value <= Number(rule.max_amount)),
-      ),
-  );
-  const selectedRule = eligibleRules.find((r) => String(r.id) === ruleId);
-  const minimum = Math.max(kind === 'DIRECT' ? 1 : baseMinimum, selectedRule?.minimum_quotes || 0);
+  const minimum = kind === 'DIRECT' ? 1 : 3;
   const occupied = new Set(
     allDocuments
       .filter((d) => !documents.some((current) => current.id === d.id))
@@ -490,11 +451,10 @@ export function CompetitiveSourcingWorkspace({
         chosen.length !== selected.length ||
         !title.trim() ||
         (!preparedQuotation && !instructions.trim()) ||
-        !closing ||
-        !selectedRule
+        !closing
       )
         throw Error(
-          'Choose approved requests, a matching active sourcing rule, a title, instructions and a future closing date.',
+          'Choose approved requests, a title, instructions and a future closing date.',
         );
       if (new Date(eatIso(closing)).getTime() <= Date.now())
         throw Error('The closing date must be in the future.');
@@ -509,7 +469,6 @@ export function CompetitiveSourcingWorkspace({
             ? `${title.trim()} - ${requestCode(group[0].id)}`.slice(0, 150)
             : title.trim(),
         kind,
-        procurement_rule: Number(ruleId),
         instructions: instructions.trim() || 'Refer to the prepared supplier document.',
         closing_at: eatIso(closing),
         opening_at: tender ? eatIso(opening) : null,
@@ -627,7 +586,7 @@ export function CompetitiveSourcingWorkspace({
             {notice}
           </p>
         )}
-        {loading && <p role="status">Loading approved requests, sourcing rules and suppliers…</p>}
+        {loading && <p role="status">Loading approved requests and suppliers…</p>}
         {!loading && error && !records.length && (
           <button type="button" onClick={() => setRevision((v) => v + 1)}>
             Retry loading
@@ -689,7 +648,6 @@ export function CompetitiveSourcingWorkspace({
                   value={kind}
                   onChange={(e) => {
                     setKind(e.target.value as SourcingKind);
-                    setRuleId('');
                   }}
                 >
                   {Object.entries(sourcingLabels).map(([value, label]) => (
@@ -786,17 +744,6 @@ export function CompetitiveSourcingWorkspace({
                 />
               </label>
               <label>
-                Sourcing rule
-                <SearchableSelect required value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
-                  <option value="">Select a matching rule</option>
-                  {eligibleRules.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} · {r.minimum_quotes} supplier(s)
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </label>
-              <label>
                 Closing date and time (EAT)
                 <input
                   required
@@ -817,16 +764,6 @@ export function CompetitiveSourcingWorkspace({
                 </label>
               )}
             </div>
-            <p className="sourcing-note">
-              Internal combined estimate: {formatMoney(total)}. This checks the
-              applicable sourcing rule and is excluded from supplier documents.
-            </p>
-            {!eligibleRules.length && (
-              <p className="sourcing-error">
-                No active {sourcingLabels[kind].toLowerCase()} rule matches the selected value. Ask
-                the System Administrator to configure the appropriate rule.
-              </p>
-            )}
             <label>
               Instructions, delivery requirements and payment terms
               <textarea

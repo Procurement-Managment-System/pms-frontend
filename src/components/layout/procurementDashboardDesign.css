@@ -5,7 +5,7 @@
 #root .department-head-screen.theme-light:not(.non-catalogue-dialog) .purchase-main.department-overview{background:var(--requester-background)}
 #root .department-head-screen.theme-light .purchase-main.department-overview .procurement-role-dashboard{background:transparent}
 #root .department-head-screen .workspace-dashboard.procurement-role-dashboard .overview-metrics>article{min-height:88px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px;color:var(--content);box-shadow:var(--shadow-card)}
-#root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-label{color:var(--muted)!important;font-size:13px!important;font-weight:500}
+#root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-label{color:var(--muted)!important;font-size:13px!important;font-weight:600!important}
 #root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-value{color:var(--content)!important;font-size:27px!important;font-weight:700;line-height:1}
 #root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-detail{color:var(--muted)!important;font-size:11px!important}
 #root .department-head-screen .workspace-dashboard.procurement-role-dashboard .overview-metrics .role-dashboard-icon{width:34px;height:34px;flex-basis:34px;border-radius:50%;background:var(--table);color:var(--muted)}
