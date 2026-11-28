@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { LuList, LuShoppingCart, LuSquareKanban } from 'react-icons/lu';
+import { LuShoppingCart } from 'react-icons/lu';
 import {
   ALL_CATEGORIES,
   ANY_USAGE,
   CatalogueBrowser,
   IN_REQUISITION,
   type CatalogueBrowserItem,
-  type CatalogueView,
 } from '../components/procurement/CatalogueBrowser.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
@@ -36,7 +35,6 @@ interface CatalogueSelectionPageProps {
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
 }
-const VIEW_STORAGE_KEY = 'greenhill:catalogue-view';
 const MAX_TOASTS = 3;
 /** Confirmations close themselves; errors stay until the user closes them. */
 const SUCCESS_TOAST_MS = 4000;
@@ -46,14 +44,6 @@ interface CatalogueToast {
   id: number;
   tone: ToastTone;
   message: string;
-}
-
-function savedView(): CatalogueView {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === 'board' ? 'board' : 'list';
-  } catch {
-    return 'list';
-  }
 }
 
 export function CatalogueSelectionPage({
@@ -78,7 +68,6 @@ export function CatalogueSelectionPage({
   const [type, setType] = useState('Goods & services');
   const [usage, setUsage] = useState(ANY_USAGE);
   const [sort, setSort] = useState<SortOption>('Name A-Z');
-  const [view, setView] = useState<CatalogueView>(savedView);
   const [toasts, setToasts] = useState<CatalogueToast[]>([]);
   const { basket, setBasket, setOpen: openCart } = useCatalogueCart();
   const quantities = useMemo(
@@ -103,16 +92,6 @@ export function CatalogueSelectionPage({
   function dismissActionError() {
     if (catalogue.records.length) catalogue.setError('');
     categoryApi.setError('');
-  }
-  function changeView(next: CatalogueView) {
-    setView(next);
-    // The board already groups by category, so it always shows every category.
-    if (next === 'board') setCategory(ALL_CATEGORIES);
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // The choice still applies for this visit when storage is unavailable.
-    }
   }
   const approvedItems = useMemo<CatalogueBrowserItem[]>(
     () =>
@@ -189,18 +168,6 @@ export function CatalogueSelectionPage({
           <p>Browse approved items and services.</p>
         </div>
         <div className="catalogue-selection-actions">
-          <div className="catalogue-view-switch" role="group" aria-label="Catalogue view">
-            <button
-              type="button"
-              aria-pressed={view === 'board'}
-              onClick={() => changeView('board')}
-            >
-              <LuSquareKanban size={16} aria-hidden="true" /> Board
-            </button>
-            <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
-              <LuList size={16} aria-hidden="true" /> List
-            </button>
-          </div>
           <button type="button" className="catalogue-other-button" onClick={onOtherRequest}>
             Other
           </button>
@@ -234,7 +201,6 @@ export function CatalogueSelectionPage({
       <CatalogueBrowser
         allItems={approvedItems}
         items={filteredItems}
-        view={view}
         category={category}
         query={query}
         type={type}

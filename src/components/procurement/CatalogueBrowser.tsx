@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { LuShoppingCart, LuTrash2 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
-import { CatalogueBoard } from './CatalogueBoard.tsx';
 import { CatalogueItemActions, DemandMeter, TypeLabel } from './CatalogueItemParts.tsx';
 import './catalogueBrowser.css';
 import {
@@ -29,7 +28,6 @@ export interface CatalogueBrowserItem {
   requestedQuantity?: number;
 }
 
-export type CatalogueView = 'list' | 'board';
 export const ALL_CATEGORIES = 'All categories';
 export const ANY_USAGE = 'Any usage';
 /** Type pill that narrows the catalogue to items already in the requisition. */
@@ -40,7 +38,6 @@ interface CatalogueBrowserProps {
   allItems: CatalogueBrowserItem[];
   /** Every item that matches the current filters, already sorted. */
   items: CatalogueBrowserItem[];
-  view?: CatalogueView;
   category: string;
   query: string;
   /** 'Goods & services', 'Goods', 'Service' or IN_REQUISITION. */
@@ -67,11 +64,10 @@ interface CatalogueBrowserProps {
   showReviewAction?: boolean;
 }
 
-/** Approved catalogue as a paginated list or a category board, with one shared filter bar. */
+/** Approved catalogue as a paginated list with search, filters and type pills. */
 export function CatalogueBrowser({
   allItems,
   items,
-  view = 'list',
   category,
   query,
   type,
@@ -154,23 +150,21 @@ export function CatalogueBrowser({
         }
         filters={
           <>
-            {view === 'list' && (
-              <div>
-                <SearchableSelect
-                  aria-label="Catalogue category"
-                  searchPlaceholder="Find a category"
-                  value={category}
-                  onChange={(event) => onCategory(event.target.value)}
-                >
-                  <option value={ALL_CATEGORIES}>{ALL_CATEGORIES}</option>
-                  {groups.map(([name, count]) => (
-                    <option key={name} value={name}>
-                      {`${name} (${count})`}
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </div>
-            )}
+            <div>
+              <SearchableSelect
+                aria-label="Catalogue category"
+                searchPlaceholder="Find a category"
+                value={category}
+                onChange={(event) => onCategory(event.target.value)}
+              >
+                <option value={ALL_CATEGORIES}>{ALL_CATEGORIES}</option>
+                {groups.map(([name, count]) => (
+                  <option key={name} value={name}>
+                    {`${name} (${count})`}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </div>
             <div>
               <SearchableSelect
                 aria-label="Catalogue usage"
@@ -222,7 +216,7 @@ export function CatalogueBrowser({
               Loading more items…
             </p>
           )}
-          {onDeleteCategory && view === 'list' && category !== ALL_CATEGORIES && (
+          {onDeleteCategory && category !== ALL_CATEGORIES && (
             <Button
               variant="outline"
               size="sm"
@@ -248,43 +242,6 @@ export function CatalogueBrowser({
       </div>
     </>
   );
-
-  if (view === 'board') {
-    return (
-      <section className="catalogue-browser list-table-panel" aria-label="Catalogue board">
-        <div className="list-table-heading">
-          <h2>{ALL_CATEGORIES}</h2>
-          <span className="text-xs text-muted">
-            {firstLoad ? 'Loading…' : `${items.length.toLocaleString()} items`}
-          </span>
-        </div>
-        {toolbar}
-        {loadError ? (
-          <div role="alert" className="catalogue-browser-alert">
-            <p>{loadError}</p>
-            <Button variant="outline" size="sm" onClick={onRetry}>
-              Try again
-            </Button>
-          </div>
-        ) : firstLoad ? (
-          <p role="status" className="catalogue-browser-alert">
-            Loading approved items…
-          </p>
-        ) : !items.length ? (
-          <EmptyState {...empty} />
-        ) : (
-          <CatalogueBoard
-            items={items}
-            quantityOf={quantityOf}
-            requestsFor={requestsFor}
-            actions={actions}
-            busy={busy}
-            onDeleteCategory={onDeleteCategory}
-          />
-        )}
-      </section>
-    );
-  }
 
   const columns: DataTableColumn<CatalogueBrowserItem>[] = [
     {

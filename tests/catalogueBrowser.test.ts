@@ -86,29 +86,16 @@ test('list view shows a shared item once while both categories remain navigable'
   assert.doesNotMatch(html, /aria-label="Delete Shared pens"/);
 });
 
-test('board view groups items into one column per category', async () => {
-  const html = await render({ view: 'board' });
-  assert.doesNotMatch(html, /<table/);
-  assert.match(html, /aria-label="Catalogue board"/);
-  assert.match(html, /<section[^>]*aria-label="Classroom"/);
-  assert.match(html, /<section[^>]*aria-label="Office"/);
-  // A shared item is listed under each of its categories.
-  assert.equal((html.match(/<article /g) ?? []).length, 2);
-  assert.doesNotMatch(html, /aria-label="Catalogue category"/);
-});
-
-for (const view of ['list', 'board'] as const)
-  test(`selected items and admin deletion controls survive the ${view} view`, async () => {
-    const html = await render({
-      view,
-      quantities: new Map([[7, 2]]),
-      selectedCount: 2,
-      onDelete: () => {},
-      onRemove: () => {},
-    });
-    assert.match(html, /2 in requisition/);
-    assert.match(html, /Add another Shared pens/);
-    assert.match(html, /Review requisition \(2\)/);
-    assert.match(html, /aria-label="Delete Shared pens"/);
-    assert.match(html, /aria-label="Remove Shared pens from cart"/);
+test('selected items and admin deletion controls survive the catalogue redesign', async () => {
+  const html = await render({
+    quantities: new Map([[7, 2]]),
+    selectedCount: 2,
+    onDelete: () => {},
+    onRemove: () => {},
   });
+  assert.match(html, /2 in requisition/);
+  assert.match(html, /Add another Shared pens/);
+  assert.match(html, /Review requisition \(2\)/);
+  assert.match(html, /aria-label="Delete Shared pens"/);
+  assert.match(html, /aria-label="Remove Shared pens from cart"/);
+});

@@ -40,7 +40,6 @@ vi.mock('../hooks/useApiCollection.ts', () => ({
 
 beforeEach(() => {
   sessionStorage.clear();
-  localStorage.clear();
 });
 function setup() {
   const other = vi.fn(),
@@ -76,18 +75,12 @@ it('keeps catalogue search and categories without the removed scope filters or d
   expect(screen.queryByText('Cleaning service')).not.toBeInTheDocument();
 });
 
-it('opens as a list and remembers the board view', async () => {
+it('shows the catalogue as a list without a board option', () => {
   setup();
-  expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('region', { name: 'Approved catalogue items' })).toContainElement(
     screen.getByRole('table'),
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Board' }));
-  expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  expect(screen.getByRole('region', { name: 'Medical' })).toBeVisible();
-  expect(screen.getByRole('region', { name: 'Services' })).toBeVisible();
-  expect(screen.getByRole('heading', { name: 'Adhesive tape' })).toBeVisible();
-  expect(localStorage.getItem('greenhill:catalogue-view')).toBe('board');
+  expect(screen.queryByRole('button', { name: 'Board' })).not.toBeInTheDocument();
 });
 
 it('narrows the catalogue to items already in the requisition', async () => {

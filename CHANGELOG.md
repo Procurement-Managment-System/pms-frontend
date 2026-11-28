@@ -6,6 +6,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Item Categorization list and board
 
+- Removed the Board view and the Board / List switch at the user's request; Item Categorization is list-only. Deleted `CatalogueBoard` and its styles.
+
 - Replaced the category sidebar and card grid with one panel: search, category, usage and sort controls, plus All / Goods / Services / In requisition filter pills with counts.
 - List view (default) uses the shared `ListTable`: code, item and description, categories, type, unit, demand (usage badge, bar and 90-day request count), requisition quantity and actions; 10 rows per page.
 - Board view shows one column per category with an item count, cards with request count and usage, and "Show more" after eight items. The Board / List choice is remembered per browser.

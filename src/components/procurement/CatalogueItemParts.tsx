@@ -9,7 +9,7 @@ import {
 import { Badge, Button } from '../../design-system/index.ts';
 import type { CatalogueBrowserItem } from './CatalogueBrowser.tsx';
 
-/** Shared item pieces used by both the catalogue list and board. */
+/** Item pieces used by the catalogue list rows. */
 export function CatalogueItemActions({
   item,
   quantity,
