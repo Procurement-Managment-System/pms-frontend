@@ -144,7 +144,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   ];
   const orderTotal = orders.length;
   const statusDegrees = orderStatusCounts.map(({ value }) => orderTotal ? value / orderTotal * 360 : 0);
-  const orderRing = `conic-gradient(var(--supplier-chart-green) 0deg ${statusDegrees[0]}deg, var(--supplier-chart-yellow) ${statusDegrees[0]}deg ${statusDegrees[0] + statusDegrees[1]}deg, var(--supplier-chart-gray) ${statusDegrees[0] + statusDegrees[1]}deg 360deg)`;
+  const orderRing = `conic-gradient(var(--supplier-chart-green) 0deg ${statusDegrees[0]}deg, var(--supplier-chart-yellow) ${statusDegrees[0]}deg ${statusDegrees[0] + statusDegrees[1]}deg, var(--supplier-chart-blue) ${statusDegrees[0] + statusDegrees[1]}deg 360deg)`;
   const recentEvents = [
     ...quotations.map((quote) => ({ key: `quote-${quote.id}`, icon: LuFileText, tone: 'purple', title: 'Quotation submitted', detail: `${quote.reference} · ${quote.solicitation_title}`, date: quote.submitted_at })),
     ...awards.filter((award) => award.finalized_at).map((award) => ({ key: `award-${award.id}`, icon: LuCheck, tone: 'green', title: 'Award update', detail: `${award.reference} · ${quoteStatusLabel(award.outcome || award.status)}`, date: award.finalized_at as string })),
@@ -157,7 +157,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   return (
     <DashboardFrame
       title={`${getGreeting()}, ${data?.profile.name ?? (isLoading ? "Supplier" : "")}`}
-      eyebrow={<span className="supplier-eyebrow">Supplier workspace <i /></span>}
+      // eyebrow={<span className="supplier-eyebrow"> <i /></span>}
       description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
       className="supplier-dashboard supplier-dashboard-refined"
     >
@@ -196,7 +196,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
           </div></DashboardPanel>
         </div>
       </div>
-      {/* <details className="supplier-dashboard-more"><summary><LuLayers aria-hidden="true" /> Supplier account and more analytics</summary>
+      <details className="supplier-dashboard-more"><summary><LuLayers aria-hidden="true" /> Supplier account and more analytics</summary>
         <div className="supplier-dashboard-notice">{notice}</div>
         <div className="supplier-dashboard-grid supplier-dashboard-grid--details">
           <DashboardPanel title="RFQs by type">{data ? <AdminActivityCharts records={[]} points={[]} total={rfqs.length} variant="procurement-module" title="RFQs by type" metricLabel="RFQs" groupsOverride={rfqTypeCounts} /> : <SummaryState message={isLoading ? 'Loading RFQ data…' : dataError} />}</DashboardPanel>
@@ -206,7 +206,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
           <DashboardPanel title="Required Documents">{data ? <div className="supplier-document-checklist">{documentRows.map(({ label, status, tone }) => <div key={label}><span><LuFileCheck2 />{label}</span><b className={tone}>{status}</b></div>)}<small>{data.documents.length} document records on the supplier account</small></div> : <SummaryState message={isLoading ? 'Loading document status…' : dataError} />}</DashboardPanel>
           <DashboardPanel title="Supplier Summary" action={<button type="button" className="supplier-summary-refresh" aria-label="Refresh supplier summary" onClick={() => setRevision((value) => value + 1)}>Refresh</button>}>{data ? <SupplierSummary data={data} openRFQs={openRFQs} activeOrders={activeOrders} awaitingQuotes={awaitingQuotes} /> : <SummaryState message={isLoading ? 'Loading supplier summary…' : dataError} />}</DashboardPanel>
         </div>
-      </details> */}
+      </details>
     </DashboardFrame>
   );
 

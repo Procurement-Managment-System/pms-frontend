@@ -2,6 +2,7 @@
   --supplier-chart-green: rgb(30 191 76);
   --supplier-chart-yellow: rgb(255 197 0);
   --supplier-chart-gray: rgb(217 222 231);
+  --supplier-chart-blue: rgb(59 130 246);
   --supplier-panel-shadow: 0 3px 12px rgb(24 39 75 / 8%);
   display: grid;
   gap: 13px;
@@ -73,7 +74,7 @@
 .supplier-order-dot { width: 8px; height: 8px; border-radius: 50%; }
 .supplier-order-dot.complete { background: var(--supplier-chart-green); }
 .supplier-order-dot.progress { background: var(--supplier-chart-yellow); }
-.supplier-order-dot.pending { background: var(--supplier-chart-gray); }
+.supplier-order-dot.pending { background: var(--supplier-chart-blue); }
 
 .supplier-dashboard-refined .supplier-opportunities-panel { min-height: 190px; }
 .supplier-dashboard-link { display: inline-flex; align-items: center; gap: 3px; padding: 2px; border: 0; background: transparent; color: rgb(25 126 55); font-size: 9px !important; font-weight: 700; cursor: pointer; }
@@ -258,6 +259,16 @@
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-legend strong { font-size: 11px !important; }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .card-heading h2 { font-size: 16px !important; }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-link { font-size: 12px !important; }
+
+/* Give the quotation trend and order status panels more room on the supplier dashboard. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+  height: 220px !important;
+}
+@media (max-width: 680px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+    height: 200px !important;
+  }
+}
 
 .supplier-dashboard-refined .dashboard-metric-card:nth-child(n) {
   border-top: 0 !important;
