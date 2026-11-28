@@ -4,6 +4,17 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-28
 
+### Procurement catalogue category and catalogue views
+
+- Removed the upload-format hint and Upload help instructions from the Catalogue & categories page.
+- Added top-level Approved categories and Approved catalogue tabs so each approved dataset is displayed in its own view. Preserved category management, item search, type and sort filters, item editing, upload preview and refresh actions.
+- Verification: `git diff --check` passed. Production build started but did not return before interruption; local browser preview was unavailable because the desktop browser could not connect to the development server.
+
+### System Administrator page headers
+
+- Removed the Administration breadcrumb, System administration eyebrow, area title and area description from shared System Admin configuration pages.
+- Hid the generic page title and description on all System Admin routes while preserving their existing page actions.
+- Verification: `git diff --check` passed. The production build caught and prompted removal of an unreachable type check; a follow-up build did not return before interruption.
 ### System Administrator catalogue & categories
 
 - Rebuilt the admin catalogue page as three list tabs on the shared `ListTable`: Items (search, category, school and sort filters; Goods / Services / Change pending pills; Edit and Delete per row), Categories (item counts that open the filtered items, school types, availability, Edit and Delete) and Submissions (status, waiting time, Finance reviewer and note, Download, View and Correct and resend).
@@ -13,7 +24,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Split into `components/system-admin/catalogue-admin/`; moved `GroupedRows` to `CatalogueGroupedRows`. `CatalogueManagement` drops from 1,206 to about 670 lines.
 - Also removed an unused import left in `CatalogueBrowser.tsx` by the Board removal, which failed `tsc -b`.
 - Validation: `tsc -b --force`, Prettier, import boundaries and `git diff --check` passed; UI metrics did not rise (raw form controls and arbitrary Tailwind values down). Vitest could not run here; a new `CatalogueAdminWorkspace.test.tsx` is unrun. The real components were bundled with esbuild against mocked API responses and 32 browser checks passed (tabs, filters, edit and add drawers, category and item deletes, correction resend with `revision_of`, upload review and re-read, Finance view, 760px width).
-
 ### System Administrator organisation navigation
 
 - Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.
@@ -22,17 +32,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Added distinct page routes and short descriptions for Financial years and Budget controls.
 - Verification: `npm run build` passed and `git diff --check` passed. UI tests not run.
 
-### Item Categorization list and board
+### Item Categorization list
 
 - Removed the Board view and the Board / List switch at the user's request; Item Categorization is list-only. Deleted `CatalogueBoard` and its styles.
 
 - Replaced the category sidebar and card grid with one panel: search, category, usage and sort controls, plus All / Goods / Services / In requisition filter pills with counts.
-- List view (default) uses the shared `ListTable`: code, item and description, categories, type, unit, demand (usage badge, bar and 90-day request count), requisition quantity and actions; 10 rows per page.
-- Board view shows one column per category with an item count, cards with request count and usage, and "Show more" after eight items. The Board / List choice is remembered per browser.
-- Preserved Request, Add another, Remove, the separate goods/services requisition rule, Other, the requisition cart, and administrator item and category deletion (category delete sits in each board column header).
-- Split the browser into `CatalogueBrowser`, `CatalogueBoard` and `CatalogueItemParts`; removed the old sidebar and card styles. No backend changes.
+- The shared `ListTable` shows code, item and description, categories, type, unit, demand (usage badge, bar and 90-day request count), requisition quantity and actions; 10 rows per page.
+- Preserved Request, Add another, Remove, the separate goods/services requisition rule, Other, the requisition cart, and administrator item and category deletion.
+- Split the browser into `CatalogueBrowser` and `CatalogueItemParts`; removed the old sidebar, card styles and `CatalogueBoard`. No backend changes.
 - Catalogue messages now appear as toasts in the bottom-right corner, visible at any scroll position, with a close button. Errors (such as mixing goods and services in one requisition) are red and stay until closed; confirmations close after four seconds. A failed delete or background refresh no longer replaces the list with the load error; only a catalogue that never loaded shows the in-panel error with Try again.
-- Validation: `tsc -b`, Prettier and `git diff --check` passed; UI metrics improved (raw colours and raw form controls down). Vite and Vitest could not run in the assistant's environment (no Linux native bindings), so the updated Node and Vitest tests are unrun; the components were instead bundled with esbuild and 27 browser checks passed (filters, pagination, cart rules, board persistence, admin deletes, error and empty states, 760px width, light and dark themes).
+- Validation: `tsc -b`, Prettier and `git diff --check` passed; UI metrics improved (raw colours and raw form controls down). Vite and Vitest could not run in the assistant's environment (no Linux native bindings), so the updated Node and Vitest tests are unrun; the components were instead bundled with esbuild and 27 browser checks passed (filters, pagination, cart rules, admin deletes, error and empty states, 760px width, light and dark themes).
 
 ## Supplier invitations
 

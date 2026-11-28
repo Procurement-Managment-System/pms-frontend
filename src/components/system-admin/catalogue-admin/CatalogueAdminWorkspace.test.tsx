@@ -112,8 +112,8 @@ describe('CatalogueAdminWorkspace', () => {
     const props = setup();
     expect(screen.queryByText('Published items')).not.toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      expect.stringContaining('Items'),
-      expect.stringContaining('Categories'),
+      expect.stringContaining('Approved catalogue'),
+      expect.stringContaining('Approved categories'),
       expect.stringContaining('Submissions'),
     ]);
     expect(screen.getByText('Change pending')).toBeVisible();
@@ -125,11 +125,11 @@ describe('CatalogueAdminWorkspace', () => {
 
   it('shows categories with item counts and opens their items', async () => {
     const props = setup();
-    await userEvent.click(screen.getByRole('tab', { name: /Categories/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Approved categories/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Edit category Medical' }));
     expect(props.onEditCategory).toHaveBeenCalledWith('Medical');
     await userEvent.click(screen.getByRole('button', { name: 'Show 1 items in Stationery' }));
-    expect(screen.getByRole('tab', { name: /Items/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Approved catalogue/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('A4 printing paper')).toBeVisible();
     expect(screen.queryByText('Adhesive tape')).not.toBeInTheDocument();
   });

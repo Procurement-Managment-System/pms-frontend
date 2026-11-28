@@ -29,7 +29,6 @@ export function CatalogueImportMenu({
           <LuUpload size={16} aria-hidden="true" />
           <span>
             <strong>Upload a file</strong>
-            Excel, CSV, Word or PDF · up to 10 MB and 2,000 rows
           </span>
           <input
             className="sr-only"

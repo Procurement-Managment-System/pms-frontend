@@ -191,7 +191,7 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
           items={[
             {
               value: 'items',
-              label: 'Items',
+              label: 'Approved catalogue',
               count: items.length,
               content: (
                 <CatalogueItemsTab
@@ -209,7 +209,7 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
             },
             {
               value: 'categories',
-              label: 'Categories',
+              label: 'Approved categories',
               count: categories.length,
               content: (
                 <CatalogueCategoriesTab

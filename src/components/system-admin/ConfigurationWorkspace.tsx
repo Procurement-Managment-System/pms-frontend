@@ -756,18 +756,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}
     >
       <ConfigurationStatus />
-      <nav aria-label="Breadcrumb" className="sa-breadcrumb">
-        <button onClick={() => navigate('Dashboard')}>Administration</button>
-        <LuChevronRight size={13} />
-        <span>{section.label}</span>
-      </nav>
       <div className="sa-page-heading">
-        <div>
-          <small className="sa-eyebrow">System administration</small>
-          <h1>{section.label}</h1>
-          <p>{section.description}</p>
-        </div>
-        <div className="sa-actions">
+        <div className="sa-actions ml-auto">
           <button className="sa-button" onClick={exportData}>
             <LuDownload />
             Export
