@@ -170,6 +170,12 @@ export function FinanceApprovalQueuePage() {
         requestId={String(detailId)}
         onBack={() => { setDetailId(null); refresh(); }}
         onEditReturned={() => undefined}
+        beforeApprove={async (requestId) => {
+          const validation = await requisitionsApi.validateFinanceBudget(requestId);
+          if (!validation.is_sufficient) {
+            throw new Error(validation.message || 'Available budget is insufficient for this request.');
+          }
+        }}
         canReview={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         canReturn={records.find((record) => record.id === detailId)?.can_review === true && !votedIds.includes(detailId)}
         sharedRequestAccess
