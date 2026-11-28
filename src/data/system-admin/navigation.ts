@@ -3,6 +3,8 @@ export const configurationPageAreas: Record<
   'organisation' | 'policies' | 'services' | 'changes' | 'access'
 > = {
   Organisations: 'organisation',
+  'Financial years': 'organisation',
+  'Budget controls': 'organisation',
   'Procurement configuration': 'policies',
   'System settings': 'services',
   'Support & activity': 'changes',

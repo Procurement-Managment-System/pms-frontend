@@ -14,6 +14,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Also removed an unused import left in `CatalogueBrowser.tsx` by the Board removal, which failed `tsc -b`.
 - Validation: `tsc -b --force`, Prettier, import boundaries and `git diff --check` passed; UI metrics did not rise (raw form controls and arbitrary Tailwind values down). Vitest could not run here; a new `CatalogueAdminWorkspace.test.tsx` is unrun. The real components were bundled with esbuild against mocked API responses and 32 browser checks passed (tabs, filters, edit and add drawers, category and item deletes, correction resend with `revision_of`, upload review and re-read, Finance view, 760px width).
 
+### System Administrator organisation navigation
+
+- Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.
+- Replaced the Organisations page's combined Schools, Holdings and Services tree sections with three in-page tabs; each opens its own existing record list and Add/Edit actions.
+- Kept school profiles, departments, cost centres and budget lines in the Schools view, and retained the existing configuration record API for all three organisation types.
+- Added distinct page routes and short descriptions for Financial years and Budget controls.
+- Verification: `npm run build` passed and `git diff --check` passed. UI tests not run.
+
 ### Item Categorization list and board
 
 - Removed the Board view and the Board / List switch at the user's request; Item Categorization is list-only. Deleted `CatalogueBoard` and its styles.
