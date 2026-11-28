@@ -5,7 +5,6 @@ import { CatalogueItemActions, DemandMeter, TypeLabel } from './CatalogueItemPar
 import './catalogueBrowser.css';
 import {
   Button,
-  EmptyState,
   FilterPills,
   ListTable,
   SearchInput,

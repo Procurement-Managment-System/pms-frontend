@@ -4,6 +4,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-28
 
+### System Administrator catalogue & categories
+
+- Rebuilt the admin catalogue page as three list tabs on the shared `ListTable`: Items (search, category, school and sort filters; Goods / Services / Change pending pills; Edit and Delete per row), Categories (item counts that open the filtered items, school types, availability, Edit and Delete) and Submissions (status, waiting time, Finance reviewer and note, Download, View and Correct and resend).
+- Header actions: Refresh, an Import menu (upload a file, download the template, Update matching items), Add category and Add item. No summary cards.
+- Adding or editing an item opens a side panel with the existing item form; changes are still sent to Finance as a catalogue submission. Uploads and returned submissions open a review step that lists problem rows first, blocks sending while a category is missing and treats a missing unit as a warning. Toggling Update matching items re-reads the uploaded file.
+- Messages are dismissible toasts. Finance's catalogue approval view is unchanged. No backend changes.
+- Split into `components/system-admin/catalogue-admin/`; moved `GroupedRows` to `CatalogueGroupedRows`. `CatalogueManagement` drops from 1,206 to about 670 lines.
+- Also removed an unused import left in `CatalogueBrowser.tsx` by the Board removal, which failed `tsc -b`.
+- Validation: `tsc -b --force`, Prettier, import boundaries and `git diff --check` passed; UI metrics did not rise (raw form controls and arbitrary Tailwind values down). Vitest could not run here; a new `CatalogueAdminWorkspace.test.tsx` is unrun. The real components were bundled with esbuild against mocked API responses and 32 browser checks passed (tabs, filters, edit and add drawers, category and item deletes, correction resend with `revision_of`, upload review and re-read, Finance view, 760px width).
+
 ### Item Categorization list and board
 
 - Removed the Board view and the Board / List switch at the user's request; Item Categorization is list-only. Deleted `CatalogueBoard` and its styles.
