@@ -131,6 +131,7 @@ export function CatalogueManagement({
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string; type: string }[]>([]);
   const [selected, setSelected] = useState('');
+  const [approvedView, setApprovedView] = useState<'categories' | 'catalogue'>('categories');
   const [categorySearch, setCategorySearch] = useState('');
   const [itemSearch, setItemSearch] = useState('');
   const [itemType, setItemType] = useState('all');
@@ -759,19 +760,30 @@ export function CatalogueManagement({
       {!review && (
         <>
           <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
-            <div className="flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2 border-b border-line pb-4 text-xs text-muted">
-              <p className="m-0">Excel, CSV, Word or PDF · Up to 10 MB</p>
-              <details className="min-w-0">
-                <summary className="w-fit cursor-pointer font-semibold text-accent">Upload help</summary>
-                <ul className="mt-2 list-disc space-y-1 pl-4">
-                  <li>Up to 2,000 rows.</li>
-                  <li>Required columns: Category, Item.</li>
-                  <li>Optional: Unit, Type, Categories, School types, Description, School, Department.</li>
-                  <li>Leave Item blank to add a category only.</li>
-                  <li>Excel can include several sheets, section headings and items in column B.</li>
-                  <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
-                </ul>
-              </details>
+            <div
+              role="group"
+              aria-label="Approved procurement filters"
+              className="flex flex-wrap gap-6 border-b border-line"
+            >
+              {([
+                ['categories', 'Approved categories'],
+                ['catalogue', 'Approved catalogue'],
+              ] as const).map(([view, label]) => (
+                <button
+                  key={view}
+                  type="button"
+                  id={`approved-${view}-tab`}
+                  aria-pressed={approvedView === view}
+                  onClick={() => setApprovedView(view)}
+                  className={`-mb-px min-h-11 border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    approvedView === view
+                      ? 'border-accent text-accent'
+                      : 'border-transparent text-muted hover:text-content'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           {rows.length > 0 && (
             <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-surface p-4">
@@ -900,27 +912,31 @@ export function CatalogueManagement({
               </div>
             </section>
           )}
-          <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
-            <nav
-              aria-label="Catalogue categories"
-              className="min-w-0 rounded-xl border border-line bg-panel p-3"
+          {approvedView === 'categories' ? (
+            <section
+              id="approved-categories-panel"
+              aria-labelledby="approved-categories-tab"
+              aria-label="Approved categories"
+              className="min-w-0"
             >
               <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                <h2 className="m-0 text-base font-semibold">Categories</h2>
+                <h2 className="m-0 text-base font-semibold">Approved categories</h2>
                 <span className="text-xs text-muted">{categoryNames.length}</span>
               </div>
-              <SearchInput
-                value={categorySearch}
-                onValueChange={setCategorySearch}
-                placeholder="Find a category"
-                aria-label="Find a catalogue category"
-              />
-              <div className="mt-3 grid max-h-[60vh] content-start gap-1 overflow-y-auto pr-1">
+              <div className="max-w-2xl">
+                <SearchInput
+                  value={categorySearch}
+                  onValueChange={setCategorySearch}
+                  placeholder="Find a category"
+                  aria-label="Find a catalogue category"
+                />
+              </div>
+              <div className="mt-4 grid max-h-[65vh] content-start gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
                 <button
                   type="button"
                   aria-pressed={!selected}
                   onClick={() => setSelected('')}
-                  className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-sm ${!selected ? 'border-accent-soft-border bg-accent-soft text-accent-ink' : 'border-transparent text-content hover:bg-surface'}`}
+                  className={`flex min-h-12 items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-sm ${!selected ? 'border-accent-soft-border bg-accent-soft text-accent-ink' : 'border-line text-content hover:bg-surface'}`}
                 >
                   <span className="min-w-0 break-words">All categories</span>
                   <span className="shrink-0 text-xs text-muted">{items.length}</span>
@@ -931,13 +947,13 @@ export function CatalogueManagement({
                   return (
                     <div
                       key={category}
-                      className={`rounded-lg border px-2.5 py-2 ${isSelected ? 'border-accent-soft-border bg-accent-soft' : 'border-transparent hover:bg-surface'}`}
+                      className={`min-w-0 rounded-lg border p-3 ${isSelected ? 'border-accent-soft-border bg-accent-soft' : 'border-line hover:bg-surface'}`}
                     >
                       <button
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => setSelected(category)}
-                        className="flex min-h-8 w-full items-start justify-between gap-2 text-left text-sm text-content"
+                        className="flex min-h-8 w-full items-start justify-between gap-2 text-left text-sm font-medium text-content"
                       >
                         <span className="min-w-0 break-words">{category}</span>
                         <span className="shrink-0 pt-0.5 text-xs text-muted">{count}</span>
@@ -975,9 +991,15 @@ export function CatalogueManagement({
                   </p>
                 )}
               </div>
-            </nav>
+            </section>
 
-            <div className="min-w-0">
+          ) : (
+            <section
+              id="approved-catalogue-panel"
+              aria-labelledby="approved-catalogue-tab"
+              aria-label="Approved catalogue"
+              className="min-w-0"
+            >
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <p className="mb-1 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
@@ -1092,8 +1114,8 @@ export function CatalogueManagement({
                     : 'No approved items yet.'}
                 </p>
               )}
-            </div>
-          </div>
+            </section>
+          )}
           </section>
         </>
       )}

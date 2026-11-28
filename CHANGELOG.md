@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-28
 
+### Procurement catalogue category and catalogue views
+
+- Removed the upload-format hint and Upload help instructions from the Catalogue & categories page.
+- Added top-level Approved categories and Approved catalogue tabs so each approved dataset is displayed in its own view. Preserved category management, item search, type and sort filters, item editing, upload preview and refresh actions.
+- Verification: `git diff --check` passed. Production build started but did not return before interruption; local browser preview was unavailable because the desktop browser could not connect to the development server.
+
 ### System Administrator page headers
 
 - Removed the Administration breadcrumb, System administration eyebrow, area title and area description from shared System Admin configuration pages.
