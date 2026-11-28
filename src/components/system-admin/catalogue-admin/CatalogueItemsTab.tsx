@@ -42,7 +42,6 @@ export function CatalogueItemsTab({
 }) {
   const [query, setQuery] = useState('');
   const [school, setSchool] = useState(ALL);
-  const [sort, setSort] = useState('name-asc');
   const [scope, setScope] = useState(ALL);
   const schoolTypes = useMemo(
     () => [...new Set(items.flatMap((item) => item.school_types ?? []))].sort(),
@@ -69,13 +68,7 @@ export function CatalogueItemsTab({
         (scope === 'services' && isService(item.type)) ||
         (scope === 'pending' && pendingIds.has(item.id)),
     )
-    .sort((a, b) =>
-      sort === 'name-desc'
-        ? b.name.localeCompare(a.name)
-        : sort === 'updated'
-          ? String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? ''))
-          : a.name.localeCompare(b.name),
-    );
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const columns: DataTableColumn<CatalogueItem>[] = [
     {
@@ -235,15 +228,6 @@ export function CatalogueItemsTab({
                     </option>
                   ))}
                 </Select>
-                <Select
-                  aria-label="Sort catalogue items"
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value)}
-                >
-                  <option value="name-asc">Name A–Z</option>
-                  <option value="name-desc">Name Z–A</option>
-                  <option value="updated">Recently updated</option>
-                </Select>
               </>
             }
           />
@@ -273,7 +257,7 @@ export function CatalogueItemsTab({
       rows={rows}
       rowKey={(item) => item.id}
       pageSize={10}
-      pageResetKey={JSON.stringify([query, category, school, sort, scope])}
+      pageResetKey={JSON.stringify([query, category, school, scope])}
       loading={loading && !items.length}
       empty={{
         title: items.length ? 'No items match these filters' : 'No approved items yet',

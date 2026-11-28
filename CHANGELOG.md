@@ -4,11 +4,22 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-28
 
+### System Administrator catalogue sort controls
+
+- Removed the sort dropdown from both Categories and Items in the catalogue workspace. Both lists retain a consistent alphabetical order; search and category, school, type, and status filters remain available.
+- Validation: `git diff --check` passed. Build and tests were not run for this presentation-only change.
+
 ### Procurement catalogue category and catalogue views
 
 - Removed the upload-format hint and Upload help instructions from the Catalogue & categories page.
 - Added top-level Approved categories and Approved catalogue tabs so each approved dataset is displayed in its own view. Preserved category management, item search, type and sort filters, item editing, upload preview and refresh actions.
 - Verification: `git diff --check` passed. Production build started but did not return before interruption; local browser preview was unavailable because the desktop browser could not connect to the development server.
+
+### System Administrator form field order
+
+- Put user-entered details first and automatically populated information last in the shared configuration editor, including creator, approval/save status, generated code and linked read-only context.
+- Moved the financial period code and catalogue item code after their editable fields; kept the document-template upload with the user-entered details.
+- Verification: `npm run build` and `git diff --check` passed. Tests were not run.
 
 ### System Administrator page headers
 

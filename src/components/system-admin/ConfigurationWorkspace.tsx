@@ -1341,94 +1341,25 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 {editorError}
               </p>
             )}
-            {tab === 'Document templates' && (
-              <label>
-                Word or PDF template
-                <input
-                  type="file"
-                  accept=".docx,.pdf"
-                  required={!editing.details?.file_id}
-                  onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
-                />
-                <small>
-                  {String(
-                    editing.details?.filename ||
-                      'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
-                  )}
-                </small>
-              </label>
-            )}
-            <fieldset className="sa-form-grid sa-automatic-fields">
-              <label>
-                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
-                <output className="sa-readonly-value">
-                  {data.current_user_name || 'Not signed in'}
-                </output>
-              </label>
-              <label>
-                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
-                <output className="sa-readonly-value">
-                  {data.approval_required_tabs?.includes(tab)
-                    ? 'Awaiting approval'
-                    : 'Ready to save'}
-                </output>
-              </label>
-              {editing.code !== undefined && (
-                <label>
-                  Code
-                  <output className="sa-readonly-value">{editing.code || ''}</output>
-                </label>
-              )}
-              {tab === 'Schools & departments' && editing.kind === 'Department' && (
-                <label>
-                  School
-                  <input readOnly value={editing.scope} />
-                </label>
-              )}
-              {tab === 'Cost centres' && (
-                <>
-                  <label>
-                    School
-                    <input readOnly value={editing.scope} />
-                  </label>
-                  <label>
-                    Department
-                    <input
-                      readOnly
-                      value={
-                        data.records['Schools & departments'].find(
-                          (row) => row.id === `department:${editing.details?.department_id}`,
-                        )?.name || 'Department unavailable'
-                      }
-                    />
-                  </label>
-                </>
-              )}
-              {tab === 'Budget lines' && (
-                <>
-                  <label>
-                    Budget allocation
-                    <input
-                      readOnly
-                      value={
-                        data.records['Cost centres'].find(
-                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
-                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
-                      }
-                    />
-                  </label>
-                  <label>
-                    Financial year
-                    <input
-                      readOnly
-                      value={data.financial_year?.name || 'No financial year selected'}
-                    />
-                  </label>
-                </>
-              )}
-            </fieldset>
             <div className="sa-form-grid">
               <h3 className="sa-wide">Details to fill in</h3>
+              {tab === 'Document templates' && (
+                <label className="sa-wide">
+                  Word or PDF template
+                  <input
+                    type="file"
+                    accept=".docx,.pdf"
+                    required={!editing.details?.file_id}
+                    onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
+                  />
+                  <small>
+                    {String(
+                      editing.details?.filename ||
+                        'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
+                    )}
+                  </small>
+                </label>
+              )}
               <label>
                 {tab === 'Schools & departments' ? `${editing.kind || 'Department'} name` : 'Name'}
                 <input
@@ -1560,6 +1491,75 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </label>
               )}
             </div>
+            <fieldset className="sa-form-grid sa-automatic-fields">
+              <label>
+                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
+                <output className="sa-readonly-value">
+                  {data.current_user_name || 'Not signed in'}
+                </output>
+              </label>
+              <label>
+                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
+                <output className="sa-readonly-value">
+                  {data.approval_required_tabs?.includes(tab)
+                    ? 'Awaiting approval'
+                    : 'Ready to save'}
+                </output>
+              </label>
+              {editing.code !== undefined && (
+                <label>
+                  Code
+                  <output className="sa-readonly-value">{editing.code || ''}</output>
+                </label>
+              )}
+              {tab === 'Schools & departments' && editing.kind === 'Department' && (
+                <label>
+                  School
+                  <input readOnly value={editing.scope} />
+                </label>
+              )}
+              {tab === 'Cost centres' && (
+                <>
+                  <label>
+                    School
+                    <input readOnly value={editing.scope} />
+                  </label>
+                  <label>
+                    Department
+                    <input
+                      readOnly
+                      value={
+                        data.records['Schools & departments'].find(
+                          (row) => row.id === `department:${editing.details?.department_id}`,
+                        )?.name || 'Department unavailable'
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {tab === 'Budget lines' && (
+                <>
+                  <label>
+                    Budget allocation
+                    <input
+                      readOnly
+                      value={
+                        data.records['Cost centres'].find(
+                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
+                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
+                      }
+                    />
+                  </label>
+                  <label>
+                    Financial year
+                    <input
+                      readOnly
+                      value={data.financial_year?.name || 'No financial year selected'}
+                    />
+                  </label>
+                </>
+              )}
+            </fieldset>
             <div className="sa-actions justify-end">
               <button type="button" className="sa-button" onClick={() => closeEditor()}>
                 Cancel

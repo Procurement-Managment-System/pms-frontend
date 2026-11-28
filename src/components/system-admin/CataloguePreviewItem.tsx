@@ -75,18 +75,6 @@ export function CataloguePreviewItem({
           <h4 className="mt-1 break-words text-base font-semibold">
             {row.name || 'New category or item'}
           </h4>
-          {row.code && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-              <output
-                aria-label="Item code"
-                className="flex items-center gap-1.5 font-mono font-semibold text-accent"
-              >
-                <LuLockKeyhole size={12} aria-hidden="true" />
-                {row.code}
-              </output>
-              {!row.item_id && <span>Provisional</span>}
-            </div>
-          )}
         </div>
         <button
           type="button"
@@ -260,6 +248,19 @@ export function CataloguePreviewItem({
                 Make inactive after approval
               </label>
             )}
+          </div>
+        )}
+        {row.code && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-muted">
+            <span>Item code</span>
+            <output
+              aria-label="Item code"
+              className="flex items-center gap-1.5 font-mono font-semibold text-accent"
+            >
+              <LuLockKeyhole size={12} aria-hidden="true" />
+              {row.code}
+            </output>
+            {!row.item_id && <span>Provisional</span>}
           </div>
         )}
       </div>

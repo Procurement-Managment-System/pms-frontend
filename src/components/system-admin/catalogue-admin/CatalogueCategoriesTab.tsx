@@ -6,7 +6,6 @@ import {
   FilterPills,
   ListTable,
   SearchInput,
-  Select,
   TableToolbar,
   type DataTableColumn,
 } from '../../../design-system/index.ts';
@@ -35,7 +34,6 @@ export function CatalogueCategoriesTab({
   onDelete?: (name: string) => void;
 }) {
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('name-asc');
   const [scope, setScope] = useState(ALL);
   const all: CategoryRow[] = categories.map((category) => ({
     ...category,
@@ -55,13 +53,7 @@ export function CatalogueCategoriesTab({
         (scope === 'services' && isService(category.type)) ||
         (scope === 'empty' && category.items === 0),
     )
-    .sort((a, b) =>
-      sort === 'name-desc'
-        ? b.name.localeCompare(a.name)
-        : sort === 'items'
-          ? b.items - a.items || a.name.localeCompare(b.name)
-          : a.name.localeCompare(b.name),
-    );
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const columns: DataTableColumn<CategoryRow>[] = [
     {
@@ -186,17 +178,6 @@ export function CatalogueCategoriesTab({
                 aria-label="Find a catalogue category"
               />
             }
-            filters={
-              <Select
-                aria-label="Sort categories"
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
-              >
-                <option value="name-asc">Name A–Z</option>
-                <option value="name-desc">Name Z–A</option>
-                <option value="items">Most items first</option>
-              </Select>
-            }
           />
           <FilterPills
             className="catalogue-admin-pills"
@@ -216,7 +197,7 @@ export function CatalogueCategoriesTab({
       rows={rows}
       rowKey={(category) => category.id}
       pageSize={10}
-      pageResetKey={JSON.stringify([query, sort, scope])}
+      pageResetKey={JSON.stringify([query, scope])}
       loading={loading && !categories.length}
       empty={{
         title: categories.length ? 'No categories match these filters' : 'No categories yet',
