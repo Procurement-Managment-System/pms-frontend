@@ -154,6 +154,7 @@ function DepartmentHeadWorkspaceTool({
       toggleTheme={toggleTheme}
       activePage="requests"
       activeRequestItem={activeRequestItem}
+      className={draftsWorkspace ? 'dh-drafts-workspace' : undefined}
       onNavigate={onNavigate}
       mainClassName={draftsWorkspace ? 'w-full px-4 pt-7 pb-6' : 'purchase-main department-head-requests'}
     >

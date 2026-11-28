@@ -25,3 +25,12 @@
     min-height: calc(100dvh - 46px) !important;
   }
 }
+#root .app.light .app-shell-content.dh-drafts-workspace main.workspace-main {
+  min-height: calc(100dvh - 64px);
+  background: var(--requester-background);
+}
+@media (max-width: 760px) {
+  #root .app.light .app-shell-content.dh-drafts-workspace main.workspace-main {
+    min-height: calc(100dvh - 46px);
+  }
+}
