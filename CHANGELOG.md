@@ -2,6 +2,16 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-28
+
+### System Administrator organisation navigation
+
+- Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.
+- Replaced the Organisations page's combined Schools, Holdings and Services tree sections with three in-page tabs; each opens its own existing record list and Add/Edit actions.
+- Kept school profiles, departments, cost centres and budget lines in the Schools view, and retained the existing configuration record API for all three organisation types.
+- Added distinct page routes and short descriptions for Financial years and Budget controls.
+- Verification: `npm run build` passed and `git diff --check` passed. UI tests not run.
+
 ## 2026-11-27
 
 ### System Administrator organisation tree

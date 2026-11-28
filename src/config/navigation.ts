@@ -43,6 +43,8 @@ export interface NavigationItem {
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
+  { label: 'Financial years', icon: LuWallet },
+  { label: 'Budget controls', icon: LuSlidersHorizontal },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'System settings', icon: LuSettings },
   { label: 'Archive & retention', icon: LuArchive },
