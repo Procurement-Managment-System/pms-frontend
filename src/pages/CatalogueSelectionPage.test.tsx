@@ -38,7 +38,10 @@ vi.mock('../hooks/useApiCollection.ts', () => ({
   }),
 }));
 
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+});
 function setup() {
   const other = vi.fn(),
     checkout = vi.fn();
@@ -69,8 +72,30 @@ it('keeps catalogue search and categories without the removed scope filters or d
     screen.getByRole('searchbox', { name: 'Search catalogue items' }),
     'Adhesive',
   );
+  expect(screen.getByText('Adhesive tape')).toBeVisible();
+  expect(screen.queryByText('Cleaning service')).not.toBeInTheDocument();
+});
+
+it('opens as a list and remembers the board view', async () => {
+  setup();
+  expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('region', { name: 'Approved catalogue items' })).toContainElement(
+    screen.getByRole('table'),
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Medical' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Services' })).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Adhesive tape' })).toBeVisible();
-  expect(screen.queryByRole('heading', { name: 'Cleaning service' })).not.toBeInTheDocument();
+  expect(localStorage.getItem('greenhill:catalogue-view')).toBe('board');
+});
+
+it('narrows the catalogue to items already in the requisition', async () => {
+  setup();
+  await userEvent.click(screen.getByRole('button', { name: 'Request Adhesive tape' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'In requisition (1)' }));
+  expect(screen.getByText('Adhesive tape')).toBeVisible();
+  expect(screen.queryByText('Cleaning service')).not.toBeInTheDocument();
 });
 
 it('keeps cart quantities, checkout and the Other flow usable after removing the inline draft card', async () => {
