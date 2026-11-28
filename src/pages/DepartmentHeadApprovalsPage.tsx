@@ -259,6 +259,8 @@ export function DepartmentHeadApprovalsPage({
           busy={decisionBusy}
           error={decisionError}
           record={approvalTarget}
+          portal
+          dark={dark}
           onCancel={() => setApprovalTarget(null)}
           onConfirm={(comment) => void submitApproval(comment)}
         />}
@@ -267,6 +269,7 @@ export function DepartmentHeadApprovalsPage({
           onClose={() => setReturnTarget(null)}
           onConfirm={(reason) => submitReason(returnTarget, 'return', reason)} />}
         {rejectTarget && <FinanceDecisionDialog decision="reject"
+          className="approval-rejection-dialog"
           title={renderFrame ? 'Reason for rejection' : undefined}
           reasonOptions={{ label: 'Rejection reason', minLength: 10, maxLength: 1000, actionLabel: renderFrame ? 'Confirm rejection' : undefined, description: `Explain why ${requestCode(rejectTarget.id)} was rejected. Use at least 10 characters.` }}
           onClose={() => setRejectTarget(null)}

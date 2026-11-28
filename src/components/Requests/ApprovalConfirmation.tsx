@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuUserRound, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
@@ -9,14 +10,16 @@ interface ApprovalConfirmationProps {
   busy: boolean;
   error?: string;
   record?: RequisitionRecord;
+  portal?: boolean;
+  dark?: boolean;
   onConfirm: (comment: string) => void;
   onCancel: () => void;
 }
 
-export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel }: ApprovalConfirmationProps) {
+export function ApprovalConfirmation({ busy, error, record, portal = false, dark = false, onConfirm, onCancel }: ApprovalConfirmationProps) {
   const [comment, setComment] = useState('');
-  return (
-    <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4">
+  const dialog = (
+    <div className={`fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4${portal ? ` department-head-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
       <section
         aria-labelledby="approval-confirmation-title"
         aria-modal="true"
@@ -57,6 +60,7 @@ export function ApprovalConfirmation({ busy, error, record, onConfirm, onCancel 
       </section>
     </div>
   );
+  return portal ? createPortal(dialog, document.body) : dialog;
 }
 
 /** The request summary shown at the top of the Approve and Decline dialogs. */
