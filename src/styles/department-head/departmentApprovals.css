@@ -634,4 +634,10 @@
 #root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-metric-rejected .approval-metric-icon { background: #4b3039; color: #ff9aa7; }
 #root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-metric-returned .approval-metric-icon { background: #4b402b; color: #ffd27a; }
 
+/* Keep row action hover/focus surfaces dark in Department Head dark mode. */
+#root .app.app-shell .approvals-workspace.theme-dark main.approval-main .approval-actions > button:is(:hover, :focus-visible, :active) {
+  border-color: var(--line) !important;
+  background-color: var(--panel) !important;
+}
+
 
