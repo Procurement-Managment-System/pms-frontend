@@ -119,7 +119,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     const [typesResult, historyResult, dashboardResult] = await Promise.allSettled([
       reportsApi.types('department_head'),
       reportsApi.history(historyPage),
-      getDepartmentDashboard(),
+      getDepartmentDashboard(100),
     ]);
     if (dashboardResult.status === 'fulfilled') {
       setDepartmentSummary(dashboardResult.value);
@@ -159,6 +159,11 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
       return matchesSearch && matchesDepartment && matchesCategory && matchesPeriod(item, period);
     });
   }, [categoryFilter, departmentFilter, history, period, reportSearch]);
+  const recentDepartmentActivity = (departmentSummary?.recent_activity ?? []).filter((item) => {
+    const isDashboardView = item.action.trim().toLowerCase() === 'view'
+      && item.details.trim().toLowerCase() === 'viewed department dashboard.';
+    return !isDashboardView;
+  });
   const pageCount = Math.max(1, Math.ceil(historyCount / 20));
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
@@ -308,7 +313,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
             {departmentSummary ? requestStatusRows.length ? <div className="space-y-2" aria-live="polite">{requestStatusRows.map(([status, count]) => <div className="grid grid-cols-[minmax(90px,1fr)_2fr_32px] items-center gap-2 text-[10px]" key={status}><span>{status.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase())}</span><span className="h-2 overflow-hidden rounded bg-slate-200"><span className="block h-full rounded bg-[#203468]" style={{ width: `${count ? count / maxStatusCount * 100 : 0}%` }} /></span><strong className="text-right">{count.toLocaleString()}</strong></div>)}</div> : <div className="dh-reports-unavailable"><span>0</span><p>No request status data is available.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading live department totals…'}</p></div>}
           </section>
           <section className="dh-reports-card" aria-labelledby="dh-activity-title"><div className="dh-reports-card-heading"><div><h2 id="dh-activity-title">Recent department activity</h2><p>Latest activity recorded for your department</p></div></div>
-            {departmentSummary ? departmentSummary.recent_activity.length ? <div className="space-y-2" aria-live="polite">{departmentSummary.recent_activity.slice(0, 5).map((item) => <div className="flex items-start justify-between gap-3 border-b border-line pb-2 text-xs last:border-0" key={item.id}><div className="min-w-0"><strong className="block truncate text-content">{item.action.replaceAll('_', ' ')}</strong>{item.details && <span className="block truncate text-muted">{item.details}</span>}</div><time className="shrink-0 text-muted">{formatDate(item.created_at)}</time></div>)}</div> : <div className="dh-reports-unavailable"><span>—</span><p>No recent activity is recorded.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading department activity…'}</p></div>}
+            {departmentSummary ? recentDepartmentActivity.length ? <div className="space-y-2" aria-live="polite">{recentDepartmentActivity.slice(0, 5).map((item) => <div className="flex items-start justify-between gap-3 border-b border-line pb-2 text-xs last:border-0" key={item.id}><div className="min-w-0"><strong className="block truncate text-content">{item.action.replaceAll('_', ' ')}</strong>{item.details && <span className="block truncate text-muted">{item.details}</span>}</div><time className="shrink-0 text-muted">{formatDate(item.created_at)}</time></div>)}</div> : <div className="dh-reports-unavailable"><span>—</span><p>No recent department actions are recorded.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading department activity…'}</p></div>}
           </section>
         </div>
 
