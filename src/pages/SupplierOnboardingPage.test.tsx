@@ -68,7 +68,8 @@ it('verifies the email with a code, then registers without a session', async () 
   expect(await screen.findByRole('status')).toHaveTextContent(
     'You can respond to requests once Procurement approves your registration',
   );
-  expect(screen.getByText(/Sign in now to complete your profile/)).toBeInTheDocument();
+  expect(screen.getByText(/Sign in now and upload your registration certificate/)).toBeInTheDocument();
+  expect(screen.queryByText(/ready to use/)).not.toBeInTheDocument();
   expect(screen.getByText(/notice in the app/)).toBeInTheDocument();
   expect(screen.queryByText(/receive an email when/)).not.toBeInTheDocument();
   expect(mockedRequest.mock.calls[2]![0]).toBe('/api/suppliers/register/verify/');

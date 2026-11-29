@@ -284,3 +284,12 @@
   .supplier-dashboard-refined .supplier-dashboard-table td { font-size: 12px !important; }
   .supplier-dashboard-refined .activity-card { height: 180px; }
 }
+
+/* Registration checklist shown to suppliers who are not approved yet. */
+.supplier-registration-panel { border-color: var(--color-warning-border); }
+.supplier-registration-body { display: grid; gap: 10px; }
+.supplier-registration-body > p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.supplier-registration-body .supplier-document-checklist > div { padding: 8px 10px; font-size: 12px; }
+.supplier-registration-body .supplier-document-checklist svg { width: 14px; height: 14px; }
+.supplier-registration-action { display: inline-flex; justify-self: start; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--color-brand-500, rgb(112 76 243)); color: white; font-size: 12px; font-weight: 700; cursor: pointer; }
+.supplier-registration-action svg { width: 14px; height: 14px; }

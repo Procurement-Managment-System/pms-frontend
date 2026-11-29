@@ -8,14 +8,10 @@ import { DashboardPanel } from '../components/dashboard/index.ts';
 import { formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
 import { DashboardFrame } from '../design-system/layout/index.ts';
 import type { Navigate } from '../types';
+import { REQUIRED_SUPPLIER_DOCUMENTS } from '../components/supplier/supplierDocumentTypes.ts';
 import './supplierDashboard.css';
 
-const requiredDocumentTypes = [
-  ['REGISTRATION_CERTIFICATE', 'Registration certificate'],
-  ['TAX_CLEARANCE', 'Tax clearance'],
-  ['TRADING_LICENSE', 'Trading license'],
-  ['BANK_LETTER', 'Bank letter'],
-] as const;
+const requiredDocumentTypes = REQUIRED_SUPPLIER_DOCUMENTS.map(({ value, label }) => [value, label] as const);
 const emptyRfqs: SupplierDashboardData['rfqs'] = [];
 const emptyQuotations: SupplierDashboardData['quotations'] = [];
 
@@ -136,6 +132,17 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   });
   const supplierProfileFields = data ? [data.profile.contact_person, data.profile.email, data.profile.phone, data.profile.registration_number, data.profile.tax_id] : [];
   const profileCompleteCount = supplierProfileFields.filter((value) => Boolean(String(value ?? '').trim())).length;
+  // Suppliers who are not approved yet see what they still need to do instead of empty RFQ and order panels.
+  const accountStatus = data?.profile.status.toUpperCase() ?? '';
+  const awaitingApproval = Boolean(data) && accountStatus !== 'ACTIVE';
+  const documentsNeeded = documentRows.filter(({ status }) => ['Missing', 'Expired', 'Needs replacement'].includes(status)).length;
+  const registrationMessage = accountStatus === 'PENDING'
+    ? documentsNeeded
+      ? `${documentsNeeded} of ${documentRows.length} required documents still needed. Procurement checks them before approving your account. You can respond to requests once you're approved.`
+      : 'All required documents are uploaded. Procurement will review them and approve your account. You can respond to requests once you\'re approved.'
+    : accountStatus === 'REJECTED'
+      ? 'Your supplier registration was not approved. Contact procurement support for the reason and what to do next.'
+      : `Your supplier account is ${accountStatus.toLowerCase()}. Contact procurement support to restore access.`;
 
   const orderStatusCounts = [
     { label: 'Completed', value: orders.filter((order) => ['RECEIVED', 'DELIVERED', 'COMPLETED'].includes(order.receiving_status.toUpperCase())).length, tone: 'complete' },
@@ -161,6 +168,15 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
       description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
       className="supplier-dashboard supplier-dashboard-refined"
     >
+      {awaitingApproval && <DashboardPanel title={accountStatus === 'PENDING' ? 'Finish your registration' : 'Supplier account not active'} className="supplier-registration-panel">
+        <div className="supplier-registration-body">
+          <p>{registrationMessage}</p>
+          {accountStatus === 'PENDING' && <>
+            <div className="supplier-document-checklist">{documentRows.map(({ label, status, tone }) => <div key={label}><span><LuFileCheck2 aria-hidden="true" />{label}</span><b className={tone}>{status}</b></div>)}</div>
+            <button type="button" className="supplier-registration-action" onClick={() => navigate('Supporting Documents')}><LuFileCheck2 aria-hidden="true" />Upload documents</button>
+          </>}
+        </div>
+      </DashboardPanel>}
       <DashboardStats presentation="reference" cards={[
         { label: 'Open Opportunities', value: statValue(openRFQs), icon: LuSearch },
         { label: 'Quotations Submitted', value: statValue(quotations.length), icon: LuFileText },
