@@ -379,7 +379,8 @@ export function AdminApp({
             page !== 'Supplier Evaluation' &&
             page !== 'Supplier Quotations' &&
             !(access.id === 'supplier' && page === 'Messages') &&
-            !(access.id === 'supplier' && page === 'Opportunities / RFQs') &&
+            !(access.id === 'supplier' && page === 'My Quotations') &&
+            !(access.id === 'supplier' && ['Opportunities / RFQs', 'Opportunities'].includes(page)) &&
             !(access.id === 'supplier' && page === 'Company Profile') &&
             !(access.id === 'supplier' && page === 'Supporting Documents') &&
             !(access.id === 'supplier' && (page === 'Contracts / Awards' || page === 'Contracts & Awards')) &&
