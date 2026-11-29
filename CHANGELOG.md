@@ -13,6 +13,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Supplier dashboard: suppliers who are not yet approved no longer get a failed dashboard. The backend refuses RFQs, quotations, awards and purchase orders to them, so those requests are skipped. Pending suppliers see a "Finish your registration" checklist of the four required documents with an "Upload documents" button; rejected or suspended suppliers see who to contact.
 - Verification: `tsc -p tsconfig.app.json --noEmit` passed, and the two changed test files type-check. Vitest and the production build could not run in the review environment (Windows-only native binaries), so run `npm run test:ui` and `npm run build` locally. Onboarding screens were checked in Chrome at desktop and phone widths.
 
+### Supplier portal visual consistency
+
+- Aligned Supplier page heading and description typography with the Supplier Dashboard reference and standardized the existing opportunities, deliveries, contracts, and supporting-document KPI card sizing.
+- Put delivery and contract KPI labels before their values and added a visible page heading to My Quotations. Preserved Supplier data, API calls, navigation, filters, and actions.
+- Verification: Supplier Opportunities (2 tests), Supplier My Quotations (1 test), Supplier RFQ selection (1 test), `npm run lint` and `git diff --check` passed. Lint reports existing warnings elsewhere in the repository. `npm run check:ui` fails against the tracked baseline on metrics not changed by this work. Full tests, typecheck and production build were attempted but the local Node processes exited with out-of-memory errors. GitHub Actions supplier #428 `build` and `e2e` jobs did not start because GitHub reports an account billing/spending-limit issue.
+
 ## 2026-11-28
 
 ### System Administrator catalogue sort controls
