@@ -6,6 +6,7 @@ import './styles.css';
 import './styles/integration.css';
 import './styles/typography.css';
 import './styles/nonApproverDashboard.css';
+import './styles/supplierPortalConsistency.css';
 import './styles/responsiveShell.css';
 import './styles/operations.css';
 import './styles/overview.css';
