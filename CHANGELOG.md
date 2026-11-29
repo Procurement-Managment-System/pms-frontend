@@ -2,6 +2,17 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-29
+
+### Supplier onboarding layout and required documents
+
+- Supplier registration: every step now has its card padding back (the step 2 card used `--space-5`, which is not a design-system step, so the browser dropped its padding) and the card is centred on the page. The "Registration submitted" screen no longer says the account is ready to use while it is pending review, and names the four documents to upload.
+- Added `components/supplier/supplierDocumentTypes.ts`, one list of supplier document types and the four required documents, used by the dashboard, Company Profile and Supporting Documents pages.
+- Company Profile: "Upload document" opens a form that asks for the document type (and an optional expiry date) instead of saving every file as "Other", which never counted towards the required documents.
+- Supporting Documents: the document type list uses the required documents' names and has no default, so a type must be chosen. Removed the name, issue date, description and signature inputs, which were never saved.
+- Supplier dashboard: suppliers who are not yet approved no longer get a failed dashboard. The backend refuses RFQs, quotations, awards and purchase orders to them, so those requests are skipped. Pending suppliers see a "Finish your registration" checklist of the four required documents with an "Upload documents" button; rejected or suspended suppliers see who to contact.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed, and the two changed test files type-check. Vitest and the production build could not run in the review environment (Windows-only native binaries), so run `npm run test:ui` and `npm run build` locally. Onboarding screens were checked in Chrome at desktop and phone widths.
+
 ## 2026-11-28
 
 ### System Administrator catalogue sort controls

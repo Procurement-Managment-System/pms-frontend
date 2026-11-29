@@ -280,14 +280,17 @@ export function SupplierOnboarding() {
               </span>
               <h1 id="supplier-onboarding-title">Registration submitted</h1>
               <span className="supplier-pending-badge">Pending review</span>
-              <p>Your supplier account is ready to use.</p>
+              <p>Your account has been created. Procurement will review your registration before you can respond to requests.</p>
 
               <section className="supplier-next-steps" aria-labelledby="supplier-next-title">
                 <h2 id="supplier-next-title">What happens next?</h2>
                 <ul>
                   <li>
                     <LuBuilding2 aria-hidden="true" />
-                    <span>Sign in now to complete your profile and upload documents.</span>
+                    <span>
+                      Sign in now and upload your registration certificate, tax clearance, trading licence and
+                      bank letter.
+                    </span>
                   </li>
                   <li>
                     <LuMail aria-hidden="true" />

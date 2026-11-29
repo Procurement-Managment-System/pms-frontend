@@ -78,22 +78,32 @@ function expectList<T>(value: unknown, label: string): T[] {
 
 export const supplierDashboardApi = {
   async load(signal: AbortSignal): Promise<SupplierDashboardData> {
-    const [profileValue, documentsValue, rfqsValue, quotationsValue, awardsValue, ordersValue] =
-      await Promise.all([
-        request<unknown>('/api/suppliers/me/', { signal }),
-        request<unknown>('/api/suppliers/me/documents/', { signal }),
-        request<unknown>('/api/suppliers/me/rfqs/', { signal }),
-        request<unknown>('/api/suppliers/me/quotations/', { signal }),
-        request<unknown>('/api/suppliers/me/awards/', { signal }),
-        listRecords<SupplierDashboardPurchaseOrder>('/api/suppliers/me/purchase-orders/', signal),
-      ]);
+    const [profileValue, documentsValue] = await Promise.all([
+      request<unknown>('/api/suppliers/me/', { signal }),
+      request<unknown>('/api/suppliers/me/documents/', { signal }),
+    ]);
 
     if (!profileValue || typeof profileValue !== 'object' || !('id' in profileValue) || !('name' in profileValue)) {
       throw new Error('Supplier profile data has an unexpected format.');
     }
+    const profile = profileValue as SupplierProfileSummary;
+    const documents = expectList<SupplierDashboardDocument>(documentsValue, 'document');
+
+    // The backend only shows RFQs, quotations, awards and purchase orders to approved (ACTIVE) suppliers.
+    // A pending, rejected or suspended supplier would get 403s, so skip those requests and show empty lists.
+    if (String(profile.status ?? '').toUpperCase() !== 'ACTIVE') {
+      return { profile, documents, rfqs: [], quotations: [], awards: [], purchaseOrders: [] };
+    }
+
+    const [rfqsValue, quotationsValue, awardsValue, ordersValue] = await Promise.all([
+      request<unknown>('/api/suppliers/me/rfqs/', { signal }),
+      request<unknown>('/api/suppliers/me/quotations/', { signal }),
+      request<unknown>('/api/suppliers/me/awards/', { signal }),
+      listRecords<SupplierDashboardPurchaseOrder>('/api/suppliers/me/purchase-orders/', signal),
+    ]);
     return {
-      profile: profileValue as SupplierProfileSummary,
-      documents: expectList<SupplierDashboardDocument>(documentsValue, 'document'),
+      profile,
+      documents,
       rfqs: expectList<SupplierDashboardRFQ>(rfqsValue, 'RFQ'),
       quotations: expectList<SupplierDashboardQuotation>(quotationsValue, 'quotation'),
       awards: expectList<SupplierDashboardAward>(awardsValue, 'award'),
