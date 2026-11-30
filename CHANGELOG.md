@@ -13,6 +13,23 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - CFO and board: a read-only **Audit issues** page (Reports & activity) listing the issues the auditor escalated as Critical (Awaiting reply / Replied / Closed), with the read-only issue page; the "Critical audit issue" notification opens it (`?issue=<id>`). It reuses the auditor's list and issue page. Shared files touched only for this: one menu item each in `executiveNavigation` and `boardNavigation`, one route and one header exclusion in `AdminApp.tsx`, one notification branch in `Header.tsx`. Until the backend update (doc 3.4) ships, the page says issues are not available yet.
 - Auditor issue page: Follow up and Close show only once the owner has replied (`to_review`), as the backend requires, or as the server's `permissions` say.
 
+### Supplier performance delivery table
+
+- Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
+- Applied the same supplier-by-supplier delivery table to the System Administrator performance overview, preserving its supplier/date filters and refresh action. Uses the shared design-system `DataTable` and theme tokens.
+- Removed the generic Records table and Configuration guidance rail from the System Administrator Performance screen; the supplier performance overview remains.
+- Tightened the empty state spacing for this wide performance table while retaining the shared table header, cell alignment, overflow, and theme tokens used by other modules.
+- Renamed the panel heading to Supplier performance and placed supplier search, delivery-status, supplier and date filters in the shared table toolbar directly above the table.
+- Removed the explanatory timing note from the Supplier performance table footer.
+
+### Purchase rules stepper labels
+
+- Removed the numbered circles from the Purchase rules navigation. Step names and the selected-step indicator remain available.
+
+### System services tabs
+
+- Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
+
 ### "Requisition submitted" page
 
 - The confirmation after submitting a requisition is now a centred receipt card: a large green tick, "Requisition submitted", a line naming the request, the REQ number as a copy button beside a "Pending approval" badge, four details with icons (category, items, needed-by date, urgency) and View requisition / Create another / Back to requests. One column on phones. The estimated total was left out because requesters do not enter unit prices.
@@ -41,6 +58,24 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Verification: `tsc -p tsconfig.app.json --noEmit` passed and the changed test files type-check. Updated the Board approvals and Budget Holder send-back tests and added `PurchaseRequestDecisionDialog.test.tsx`. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
 
 ## 2026-11-29
+
+### System Administrator form order
+
+- Audited the System Administrator forms and documented the shared ordering: administrator-entered details first, generated and system-populated read-only information last. Existing forms already follow this order; forms without generated metadata remain unchanged.
+
+### Catalogue toolbar order
+
+- Reordered the Catalogue & categories actions to Add item, Add category, Import, then Refresh. Button behavior is unchanged.
+
+### Purchase rules navigation
+
+- Removed the horizontal connector lines between Purchase rules steps. The named sections remain directly selectable and are spaced across the stepper without implying a chronological sequence.
+
+### Catalogue search controls
+
+- Removed the sort dropdown from Item Categorization. Items remain in alphabetical order and can be found with the catalogue search field; category, usage, and type filters remain available.
+- The System Administrator Approved categories and Approved catalogue lists already use alphabetical ordering with search and no separate sort dropdown.
+- Updated the design guide to preserve this catalogue-search behavior in future UI work.
 
 ### Supplier onboarding layout and required documents
 

@@ -90,6 +90,8 @@ Use role-specific layout composition inside the frame. The admin pilot currently
 
 For forms, use `FormField` with `Input`, `Select`, `SearchableSelect`, `NumberInput`, `DatePicker` or `Textarea`. Keep visible labels, errors connected to controls, and disabled/loading states. Use `Dialog`/`Drawer` for overlays. Reuse the existing domain `StatusBadge` for requisition statuses rather than hand-mapping them in a page.
 
+In System Administrator forms, put fields the administrator enters or chooses first. Place generated identifiers and system-populated read-only metadata (such as creator/editor, save/approval status and linked record context) after those fields. Keep metadata at the end of the form, immediately before the actions. A status or scope the administrator must choose is an editable detail and stays with the other inputs. Forms without generated metadata need no placeholder section.
+
 ## Migration workflow
 
 1. Pick one dashboard and list its actions, data sources and permission checks.
@@ -160,7 +162,7 @@ Keep Cancel at the left and Save draft, Back and Next/review/submit at the right
 
 ### Item categorization
 
-The approved catalogue preview is `docs/references/catalogue-spacing-reference.png`. Keep the API-backed catalogue browser, category and item searches, item-type/sort controls, progressive loading, permitted administration actions and the Other flow. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for optional demand sorting; do not fetch request history solely for removed analytics.
+The approved catalogue preview is `docs/references/catalogue-spacing-reference.png`. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
 
 ### Shared sidebar and top navigation
 
