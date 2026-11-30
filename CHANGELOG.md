@@ -7,6 +7,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Supplier performance delivery table
 
 - Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
+- Applied the same supplier-by-supplier delivery table to the System Administrator performance overview, preserving its supplier/date filters, refresh action and existing configuration rules table. Uses the shared design-system `DataTable` and theme tokens.
 
 ### Purchase rules stepper labels
 

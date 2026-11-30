@@ -1,23 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuRefreshCw } from 'react-icons/lu';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { request } from '../../api/client.ts';
+import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { Input, Select } from '../../design-system/ui/index.ts';
 
 type Supplier = { id: number; name: string };
+type SupplierResult = {
+  id: number;
+  name: string;
+  orders: number;
+  delivered?: number;
+  on_time?: number;
+  on_time_rate: number | null;
+  late: number;
+  overdue: number;
+  awaiting?: number;
+  no_date?: number;
+  no_agreed_date?: number;
+  disputed: number;
+};
+type PerformanceRow = {
+  id: number;
+  name: string;
+  dispatched: number;
+  onTime: number;
+  deliveredLate: number;
+  overdue: number;
+  awaiting: number;
+  noDate: number;
+  disputed: number;
+  onTimeRate: string;
+};
 type Performance = {
   from: string;
   to: string;
@@ -31,24 +45,49 @@ type Performance = {
   };
   outcomes: { key: string; value: number }[];
   monthly: { month: string; on_time: number; late: number; overdue: number }[];
+  suppliers: SupplierResult[];
 };
-const labels: Record<string, string> = {
-  on_time: 'On time',
-  late: 'Delivered late',
-  overdue: 'Overdue',
-  awaiting: 'Awaiting delivery',
-  no_date: 'No agreed date',
-};
-const colours = ['#49c77c', '#d9ad0d', '#ea6181', '#7860ec', '#8c96ac'];
+
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const firstDate = () => {
   const date = new Date(today() + 'T12:00:00Z');
   date.setUTCDate(date.getUTCDate() - 365);
   return date.toISOString().slice(0, 10);
 };
-const rate = (value: number | null) => (value == null ? 'Not available' : `${value}%`);
 const message = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'Supplier performance could not be loaded.';
+const outcome = (data: Performance, key: string) =>
+  data.outcomes.find((item) => item.key === key)?.value ?? 0;
+const rateText = (onTime: number, late: number, suppliedRate: number | null) => {
+  if (suppliedRate != null) return `${suppliedRate}%`;
+  const deliveredWithDate = onTime + late;
+  return deliveredWithDate ? `${Math.round((onTime / deliveredWithDate) * 100)}%` : '—';
+};
+
+function toPerformanceRow(supplier: SupplierResult): PerformanceRow {
+  const onTime =
+    supplier.on_time ??
+    (supplier.delivered != null && supplier.on_time_rate != null
+      ? Math.round((supplier.delivered * supplier.on_time_rate) / 100)
+      : Math.max(0, (supplier.delivered ?? 0) - supplier.late));
+  const noDate = supplier.no_date ?? supplier.no_agreed_date ?? 0;
+  const awaiting =
+    supplier.awaiting ??
+    Math.max(0, supplier.orders - onTime - supplier.late - supplier.overdue - noDate);
+
+  return {
+    id: supplier.id,
+    name: supplier.name,
+    dispatched: supplier.orders,
+    onTime,
+    deliveredLate: supplier.late,
+    overdue: supplier.overdue,
+    awaiting,
+    noDate,
+    disputed: supplier.disputed,
+    onTimeRate: rateText(onTime, supplier.late, supplier.on_time_rate),
+  };
+}
 
 export function SupplierPerformancePanel({ scope }: { scope: string }) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -59,6 +98,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
   useEffect(() => {
     const controller = new AbortController();
     void listRecords<Supplier>('/api/suppliers/', controller.signal)
@@ -68,6 +108,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
       });
     return () => controller.abort();
   }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -92,10 +133,48 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
       });
     return () => controller.abort();
   }, [supplier, from, to, scope, revision]);
-  const chartRows =
-    data?.outcomes
-      .filter((row) => row.value > 0)
-      .map((row) => ({ ...row, name: labels[row.key] })) || [];
+
+  const rows = useMemo(
+    () =>
+      (data?.suppliers ?? [])
+        .map(toPerformanceRow)
+        .sort((left, right) => left.name.localeCompare(right.name)),
+    [data],
+  );
+  const totals = data
+    ? {
+        dispatched: data.summary.orders,
+        onTime: outcome(data, 'on_time'),
+        deliveredLate: outcome(data, 'late'),
+        overdue: outcome(data, 'overdue'),
+        awaiting: outcome(data, 'awaiting'),
+        noDate: outcome(data, 'no_date'),
+        disputed: data.summary.disputed,
+        onTimeRate: rateText(
+          outcome(data, 'on_time'),
+          outcome(data, 'late'),
+          data.summary.on_time_rate,
+        ),
+      }
+    : null;
+
+  const columns: DataTableColumn<PerformanceRow>[] = [
+    { key: 'name', header: 'Supplier', cell: (row) => row.name },
+    { key: 'dispatched', header: 'Dispatched', cell: (row) => row.dispatched, align: 'end' },
+    { key: 'onTime', header: 'On time', cell: (row) => row.onTime, align: 'end' },
+    {
+      key: 'deliveredLate',
+      header: 'Delivered late',
+      cell: (row) => row.deliveredLate,
+      align: 'end',
+    },
+    { key: 'overdue', header: 'Overdue', cell: (row) => row.overdue, align: 'end' },
+    { key: 'awaiting', header: 'Awaiting delivery', cell: (row) => row.awaiting, align: 'end' },
+    { key: 'noDate', header: 'No agreed date', cell: (row) => row.noDate, align: 'end' },
+    { key: 'disputed', header: 'Disputed', cell: (row) => row.disputed, align: 'end' },
+    { key: 'onTimeRate', header: 'On-time rate', cell: (row) => row.onTimeRate, align: 'end' },
+  ];
+
   return (
     <section
       className="mb-6 grid min-w-0 gap-5 rounded-xl border border-line bg-panel p-5"
@@ -117,13 +196,15 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
           <LuRefreshCw size={16} aria-hidden="true" /> Refresh
         </button>
       </header>
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1 text-sm">
           Supplier
           <Select
-
             value={supplier}
-            onChange={(event) => setSupplier(event.target.value)} className="w-full">
+            onChange={(event) => setSupplier(event.target.value)}
+            className="w-full"
+          >
             <option value="">All suppliers</option>
             {suppliers.map((item) => (
               <option key={item.id} value={item.id}>
@@ -135,124 +216,75 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         <label className="grid min-w-0 gap-1 text-sm">
           Dispatched from
           <Input
-
             type="date"
             value={from}
             max={to}
-            onChange={(event) => setFrom(event.target.value)} className="w-full" />
+            onChange={(event) => setFrom(event.target.value)}
+            className="w-full"
+          />
         </label>
         <label className="grid min-w-0 gap-1 text-sm">
           Dispatched to
           <Input
-
             type="date"
             value={to}
             min={from}
             max={today()}
-            onChange={(event) => setTo(event.target.value)} className="w-full" />
+            onChange={(event) => setTo(event.target.value)}
+            className="w-full"
+          />
         </label>
       </div>
+
       <p className="text-sm text-muted">
         Only dispatched purchase orders count. Delivery timing is measured as of the end date, using
         Uganda dates. On-time rate uses delivered orders with an agreed delivery date. Confirmation
         and dispute status show the current recorded result.
       </p>
-      {error && (
-        <p role="alert" className="rounded border border-rose-400 p-3">
-          {error}
-        </p>
+
+      {data && totals && (
+        <DataTable
+          label="Supplier delivery performance by supplier"
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={loading}
+          error={error || null}
+          onRetry={() => setRevision((value) => value + 1)}
+          empty={{ title: 'No dispatched orders in this period.' }}
+          totals={[
+            {
+              key: 'total',
+              label: 'Total',
+              values: {
+                dispatched: totals.dispatched,
+                onTime: totals.onTime,
+                deliveredLate: totals.deliveredLate,
+                overdue: totals.overdue,
+                awaiting: totals.awaiting,
+                noDate: totals.noDate,
+                disputed: totals.disputed,
+                onTimeRate: totals.onTimeRate,
+              },
+            },
+          ]}
+          minWidthClass="min-w-[1000px]"
+          framed={false}
+        />
       )}
-      {loading && <p role="status">Loading performance…</p>}
-      {data && (
-        <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              ['Dispatched orders', data.summary.orders],
-              ['On-time delivery', rate(data.summary.on_time_rate)],
-              ['Overdue deliveries', data.summary.overdue],
-              ['Disputed deliveries', data.summary.disputed],
-            ].map(([title, value]) => (
-              <div key={title} className="rounded-xl border border-line bg-surface p-4">
-                <span className="block text-sm text-muted">{title}</span>
-                <strong className="mt-2 block text-xl">{value}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-            <section className="min-w-0 rounded-xl border border-line p-4">
-              <h3 className="font-semibold">Delivery outcomes</h3>
-              {chartRows.length ? (
-                <div className="h-64 min-w-0" role="img" aria-label="Delivery outcomes chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={chartRows}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius="55%"
-                        outerRadius="80%"
-                      >
-                        {chartRows.map((row) => (
-                          <Cell
-                            key={row.key}
-                            fill={colours[data.outcomes.findIndex((item) => item.key === row.key)]}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="py-12 text-center text-muted">No dispatched orders in this period.</p>
-              )}
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {data.outcomes.map((row, index) => (
-                  <li key={row.key} className="flex items-center gap-2 text-sm">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ background: colours[index] }}
-                    />
-                    {labels[row.key]} <strong className="ml-auto">{row.value}</strong>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section className="min-w-0 rounded-xl border border-line p-4">
-              <h3 className="font-semibold">Delivery results by order month</h3>
-              <p className="mt-1 text-sm text-muted">
-                Compare delivery timing for each month's dispatched orders.
-              </p>
-              {data.summary.orders ? (
-                <div
-                  className="mt-4 h-72 min-w-0"
-                  role="img"
-                  aria-label="Monthly delivery performance chart"
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.monthly}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                      <YAxis allowDecimals={false} width={30} />
-                      <Tooltip />
-                      <Legend />
-                      <Bar dataKey="on_time" stackId="timing" name="On time" fill={colours[0]} />
-                      <Bar
-                        dataKey="late"
-                        stackId="timing"
-                        name="Delivered late"
-                        fill={colours[1]}
-                      />
-                      <Bar dataKey="overdue" stackId="timing" name="Overdue" fill={colours[2]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="py-12 text-center text-muted">No delivery results to compare yet.</p>
-              )}
-            </section>
-          </div>
-        </>
+      {!data && (loading || error) && (
+        <DataTable
+          label="Supplier delivery performance by supplier"
+          columns={columns}
+          rows={[]}
+          rowKey={(row) => row.id}
+          loading={loading}
+          error={error || null}
+          onRetry={() => setRevision((value) => value + 1)}
+          empty={{ title: 'No dispatched orders in this period.' }}
+          minWidthClass="min-w-[1000px]"
+          framed={false}
+        />
       )}
     </section>
   );
