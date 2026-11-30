@@ -4,6 +4,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-30
 
+### Internal Auditor: Activity, Requests and Issues
+
+- The auditor's seven pages (Overview, Procurement records, Financial records, Audit trail, Exceptions, Findings, Audit reports) are replaced by three: **Activity** (who did what, and when, filtered by role — All, Requesters, Dept heads, Budget holders, Finance, Procurement, More — and by area, with an event drawer that puts Raise issue first), **Requests** (search any number; a read-only request page with Details, Items, Approvals and a History panel with Changes, Files and Links tabs, open-issue banners and a Locked badge) and **Issues** (To review / Awaiting reply / Closed; an issue page with Finding, Recommendation, Evidence, Reply, Timeline, Follow up and Close). One Raise issue form (Title, Severity, Finding, Recommendation, Owner, Due, Evidence) is used everywhere.
+- New page keys `Audit activity`, `Audit requests`, `Audit issues` (`/audit-activity`, `/audit-requests`, `/audit-issues`); the auditor lands on Activity. An open request or issue is kept in the address (`?request=1042`, `?issue=5`). The read-only badge now says "Read-only".
+- New `src/api/audit/workspace.ts` follows docs/auditor-api-contract.md. Until the backend update ships: Activity hides the role tabs and keeps the module filter when `/api/audit-logs/role-counts/` is missing; a request shows only its own history and files when `/api/audit/requests/{id}/` is missing; Issues explains that issues are not available yet.
+- Only auditor files changed, plus the auditor's own entries in `navigation.ts`, `roleProfiles.ts`, `navGroups.ts` and `pagePaths.ts`. Removed the 16 retired auditor page files. Rewrote `e2e/auditor.spec.ts` and its fixture for the new screens.
+- CFO and board: a read-only **Audit issues** page (Reports & activity) listing the issues the auditor escalated as Critical (Awaiting reply / Replied / Closed), with the read-only issue page; the "Critical audit issue" notification opens it (`?issue=<id>`). It reuses the auditor's list and issue page. Shared files touched only for this: one menu item each in `executiveNavigation` and `boardNavigation`, one route and one header exclusion in `AdminApp.tsx`, one notification branch in `Header.tsx`. Until the backend update (doc 3.4) ships, the page says issues are not available yet.
+- Auditor issue page: Follow up and Close show only once the owner has replied (`to_review`), as the backend requires, or as the server's `permissions` say.
+
 ### "Requisition submitted" page
 
 - The confirmation after submitting a requisition is now a centred receipt card: a large green tick, "Requisition submitted", a line naming the request, the REQ number as a copy button beside a "Pending approval" badge, four details with icons (category, items, needed-by date, urgency) and View requisition / Create another / Back to requests. One column on phones. The estimated total was left out because requesters do not enter unit prices.

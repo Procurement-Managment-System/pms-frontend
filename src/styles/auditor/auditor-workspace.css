@@ -1,0 +1,452 @@
+/* ------------------------------------------------------------------ Activity, Requests, Issues */
+
+/* Role tabs on Activity: All, Requesters, Dept heads … More. */
+.auditor-role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.auditor-role-tab,
+.auditor-role-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--content);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.auditor-role-tab span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.auditor-role-tab:hover,
+.auditor-role-more > summary:hover {
+  border-color: var(--accent-soft-border);
+}
+.auditor-role-tab--on,
+.auditor-role-tab--on:hover {
+  border-color: var(--color-brand-500);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.auditor-role-tab--on span {
+  color: inherit;
+}
+.auditor-role-tab:focus-visible,
+.auditor-role-more > summary:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.auditor-role-more {
+  position: relative;
+}
+.auditor-role-more > summary {
+  list-style: none;
+}
+.auditor-role-more > summary::-webkit-details-marker {
+  display: none;
+}
+.auditor-role-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+.auditor-role-menu > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--content);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.auditor-role-menu > button small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.auditor-role-menu > button:hover,
+.auditor-role-menu > button[aria-pressed='true'] {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+
+/* Label / value pairs: stacked in the event drawer, in a row on the request page. */
+.auditor-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.auditor-facts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.auditor-facts dt {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.auditor-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.auditor-facts--row {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.auditor-drawer-heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+.auditor-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Request and issue pages: main column with a side panel. */
+.auditor-request-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--dashboard-section-gap);
+}
+@media (width >= 1100px) {
+  .auditor-request-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  }
+}
+.auditor-panel-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+/* Space between the History tabs and what they show. */
+.auditor-page nav + .auditor-panel-body {
+  padding-top: var(--space-4);
+}
+.auditor-prose {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+/* "ISS-0005 is open on this request" banner. */
+.auditor-open-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.auditor-open-issue svg {
+  flex: none;
+  margin-top: 2px;
+}
+.auditor-open-issue strong,
+.auditor-open-issue small {
+  display: block;
+}
+.auditor-open-issue small {
+  font-size: var(--text-caption);
+}
+.auditor-open-issue:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+/* Approvals, history and the issue timeline. */
+.auditor-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auditor-timeline__item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: var(--space-4);
+}
+.auditor-timeline__item:not(:last-child)::before {
+  position: absolute;
+  top: 26px;
+  bottom: 2px;
+  left: 12px;
+  width: 1px;
+  background: var(--line);
+  content: '';
+}
+.auditor-timeline__item > div {
+  min-width: 0;
+}
+.auditor-timeline__item strong,
+.auditor-timeline__item small {
+  display: block;
+}
+.auditor-timeline__item small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.auditor-timeline__dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.auditor-timeline__item--completed .auditor-timeline__dot {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+.auditor-timeline__item--current .auditor-timeline__dot {
+  border-color: var(--color-brand-500);
+  background: var(--accent-soft-bg);
+}
+.auditor-timeline__item--rejected .auditor-timeline__dot {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+}
+.auditor-timeline__dot--event {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.auditor-timeline__text {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.auditor-change-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 6px 0 0;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--text-caption);
+}
+.auditor-change-chip del {
+  color: var(--color-danger-text);
+}
+.auditor-change-chip ins {
+  color: var(--color-success-text);
+  text-decoration: none;
+}
+
+/* Files and linked records. */
+.auditor-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auditor-rows > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.auditor-rows > li + li {
+  border-top: 1px solid var(--line);
+}
+.auditor-rows__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.auditor-rows__text {
+  flex: 1;
+  min-width: 0;
+}
+.auditor-rows__text strong,
+.auditor-rows__text small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.auditor-rows__text small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+/* Issues list. */
+.auditor-issue-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.auditor-issue-cell > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.auditor-severity-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+}
+.auditor-severity-dot--critical {
+  background: #c53a48;
+}
+.auditor-severity-dot--high {
+  background: #e0782b;
+}
+.auditor-severity-dot--medium {
+  background: #d79a16;
+}
+.auditor-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.auditor-person > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Issue replies. */
+.auditor-replies {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auditor-reply {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.auditor-reply small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+.auditor-reply--owner_reply {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+}
+
+/* Raise issue: severity choice and "Add files". */
+.auditor-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.auditor-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--content);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.auditor-segmented__item .auditor-severity-dot {
+  margin-top: 0;
+}
+.auditor-segmented__item--on {
+  border-color: var(--color-brand-500);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.auditor-segmented__item--critical.auditor-segmented__item--on {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.auditor-segmented__item:focus-visible,
+.auditor-add-files:focus-within {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.auditor-add-files {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-control);
+  font-size: var(--text-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.auditor-add-files:hover {
+  border-color: var(--color-brand-500);
+  color: var(--accent-ink);
+}
+
+/* Event drawer: space between Raise issue and the facts below it. */
+.auditor-drawer-action {
+  margin-bottom: var(--space-5, 20px);
+}

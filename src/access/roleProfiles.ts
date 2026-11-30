@@ -223,7 +223,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     // Read-only access to operational records. Auditors document findings but never edit
     // transactions or approve procurement actions: no create, review or approve capability.
     pages: [...auditorNavigation.map((item) => item.label), ...personalPages],
-    landingPage: 'Audit overview',
+    landingPage: 'Audit activity',
     capabilities: ['viewReports'],
   },
 };

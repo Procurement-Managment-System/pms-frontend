@@ -117,15 +117,7 @@ export function referenceSidebarMenu({
     return {
       overview,
       groups: [
-        {
-          title: 'Records',
-          items: pick(pages, ['Procurement records', 'Financial records', 'Audit trail']),
-        },
-        {
-          title: 'Audit review',
-          items: pick(pages, ['Audit exceptions', 'Audit findings']),
-        },
-        { title: 'Reporting', items: pick(pages, ['Audit reports']) },
+        { title: 'Audit', items: pick(pages, ['Audit activity', 'Audit requests', 'Audit issues']) },
       ].filter((group) => group.items.length),
     };
   }
