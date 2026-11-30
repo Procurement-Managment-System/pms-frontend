@@ -58,8 +58,16 @@
   min-height: 72px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: color-mix(in srgb, currentColor 5%, var(--panel));
+  background: var(--panel);
   box-shadow: var(--shadow-card);
+}
+
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunity-stats,
+  .supplier-contracts-stats,
+  .supplier-document-stats
+) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 #root .app.app-shell[data-role='supplier'] :is(
@@ -78,11 +86,6 @@
   padding: var(--space-3) var(--space-4);
   color: var(--content);
 }
-
-#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat:nth-child(1) { border-top: 3px solid var(--color-success-strong); }
-#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat:nth-child(2) { border-top: 3px solid var(--color-brand-500); }
-#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat:nth-child(3) { border-top: 3px solid var(--color-warning-strong); }
-#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat:nth-child(4) { border-top: 3px solid var(--color-danger-strong); }
 
 #root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat small {
   color: var(--muted);
@@ -108,8 +111,6 @@
   padding: var(--space-3) var(--space-4);
   color: var(--content);
 }
-
-#root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article { border-top: 3px solid currentColor; }
 
 #root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article > svg {
   grid-column: 1;
@@ -149,8 +150,6 @@
   gap: var(--space-1) var(--space-3);
   padding: var(--space-3) var(--space-4);
 }
-
-#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article { border-top: 3px solid currentColor; }
 
 #root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article > svg {
   grid-column: 1;
@@ -197,7 +196,7 @@
 }
 
 @media (max-width: 700px) {
-  #root .app.app-shell[data-role='supplier'] .supplier-contracts-stats {
+  #root .app.app-shell[data-role='supplier'] :is(.supplier-opportunity-stats, .supplier-contracts-stats) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

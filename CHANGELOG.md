@@ -27,6 +27,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Aligned Supplier page heading and description typography with the Supplier Dashboard reference and standardized the existing opportunities, deliveries, contracts, and supporting-document KPI card sizing.
 - Put delivery and contract KPI labels before their values and added a visible page heading to My Quotations. Preserved Supplier data, API calls, navigation, filters, and actions.
+- Matched Opportunities and Contracts & Awards KPI cards to a shared 72px white panel style, removed colored top borders across Supplier KPI cards, and hid the duplicate generic heading on the Opportunities route.
+- Hid the duplicate generic administration heading on Supplier My Quotations, leaving its page-specific heading and description.
 - Verification: Supplier Opportunities (2 tests), Supplier My Quotations (1 test), Supplier RFQ selection (1 test), `npm run lint` and `git diff --check` passed. Lint reports existing warnings elsewhere in the repository. `npm run check:ui` fails against the tracked baseline on metrics not changed by this work. Full tests, typecheck and production build were attempted but the local Node processes exited with out-of-memory errors. GitHub Actions supplier #428 `build` and `e2e` jobs did not start because GitHub reports an account billing/spending-limit issue.
 
 ## 2026-11-28
