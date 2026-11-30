@@ -280,6 +280,8 @@ it.each(['goods', 'services'])(
     expect(mocks.upload).toHaveBeenCalledWith(42, evidence);
     expect(mocks.submit).toHaveBeenCalledWith(42);
   },
+  // Types every field of all five steps key by key, which can pass 5s on a busy machine.
+  15_000,
 );
 
 it('validates each step and requires an emergency explanation before continuing', async () => {

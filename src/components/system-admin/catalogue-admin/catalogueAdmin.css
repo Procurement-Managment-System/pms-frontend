@@ -154,7 +154,20 @@
   padding: 0;
   color: var(--muted);
 }
+/* Keep the row's Edit and Delete icons side by side. */
+.catalogue-admin .catalogue-admin-actions {
+  flex-wrap: nowrap;
+}
+.catalogue-admin .catalogue-admin-edit {
+  color: var(--content);
+}
+/* Delete stays red so it is not mistaken for Edit next to it. */
+.catalogue-admin .catalogue-admin-delete {
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
 .catalogue-admin .catalogue-admin-delete:hover:not(:disabled) {
+  background: var(--color-danger-bg);
   color: var(--color-danger-text);
 }
 

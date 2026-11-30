@@ -2,6 +2,29 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-30
+
+### Catalogue & categories row actions
+
+- Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
+- Test: the goods/services five-step test in `CreateRequisitionForm.test.tsx` now has a 15-second timeout; it types every field key by key and ran just over 5 seconds on a busy machine.
+
+### Procurement Officer supplier directory and review dialogs
+
+- Supplier Directory tab: new heading and description, status pills (All suppliers, Pending review, Active, Rejected, each with a count) and search, and a table with Supplier (with its SUP code), Contact, Phone, Status and a Review or Manage button. Phones get cards instead of the table. The directory now loads every supplier once and filters on screen. Removed the tab's duplicate Register Supplier button and the "Pending suppliers only" checkbox; the header Register Supplier button has a softer purple style on every Supplier Management tab.
+- Review/Manage window: a larger window with a supplier summary, "Required documents · x of 4 verified", one row per document (type, file name, expiry date, status, Download), Verify and Reject only on documents still pending review, the "Link a supplier user account" form folded away, and Approve supplier / Reject supplier only for pending suppliers.
+- Added `components/procurement/SupplierDecisionDialog.tsx` with Approve Supplier, two-step Reject Supplier (reason, then confirm), Verify Document (optional comment) and two-step Reject Document, in the same style as the purchase-request dialogs. Approval is not blocked by unverified documents; the Approve dialog shows an amber "x of 4 required documents verified" warning instead. Approve has no comment box because the backend does not store one.
+- Added `supplierAccountStatus` and `supplierDocumentReviewStatus` to `lib/status`, and `expiry_date`/`uploaded_at` (already sent by the backend) to `StaffSupplierDocument`.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the new `ProcurementSuppliersSection.test.tsx` type-checks. Screens were checked in Chrome at desktop and phone widths from the current source. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
+### One set of purchase-request decision dialogs
+
+- Every purchase-request approve, reject and send-back now uses the same three dialogs: Approve Requisition (request summary and optional comment), the two-step Decline Requisition (reason, then confirm), and a new Send Back for Changes dialog with the same layout as approval but a required comment of at least 10 characters. All have a white Cancel button; Approve and Send back are green, Decline is red.
+- Added `components/Requests/SendBackRequisitionDialog.tsx` and `components/Requests/PurchaseRequestDecisionDialog.tsx`, which picks the right dialog and keeps the existing save, error and close behaviour. `DeclineRequisitionDialog` gained the optional `portal`/`dark` props `ApprovalConfirmation` already had.
+- Switched over: Department Head and Board approvals lists (Reject, Return), the request page (Request Changes, and the older layout's Return for Revision), Finance and Budget Holder request review (Approve, Reject, Send back), Budget Holder approvals (reject reason and the review window's Reject), Budget Holder exceptional budget, the Budget Holder send-back page and Finance budget availability (Approve).
+- Finance approval now sends its optional comment to the same approve endpoint the other roles use. Unchanged: the Request exception dialog and the supplier, supplier document and purchase order dialogs.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the changed test files type-check. Updated the Board approvals and Budget Holder send-back tests and added `PurchaseRequestDecisionDialog.test.tsx`. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
 ## 2026-11-29
 
 ### Supplier onboarding layout and required documents
