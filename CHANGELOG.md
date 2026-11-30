@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-30
 
+### Purchase orders
+
+- Provide an editable, prefilled order template with a specification column, and accept the completed template against the saved approved order.
+- Add reusable staff signatures, procurement or CFO signing, and signed-order distribution to the supplier, CFO and selected store and finance users.
+
+## 2026-11-30
+
 ### Supplier performance delivery table
 
 - Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
