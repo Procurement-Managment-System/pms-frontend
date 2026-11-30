@@ -116,9 +116,10 @@ test('Requests opens a read-only request with its history, files, links and open
   await page.getByRole('button', { name: 'Raise issue' }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Raise issue' })).toBeVisible();
-  for (const label of ['Title', 'Finding', 'Recommendation', 'Owner', 'Due']) {
-    await expect(dialog.getByText(label, { exact: true }).first()).toBeVisible();
+  for (const label of ['Title', 'Finding', 'Recommendation', 'Due']) {
+    await expect(dialog.getByRole('textbox', { name: label, exact: true })).toBeVisible();
   }
+  await expect(dialog.getByRole('combobox', { name: 'Owner', exact: true })).toBeVisible();
   await dialog.getByRole('radio', { name: /Critical/ }).click();
   await expect(dialog.getByText('Critical alerts the CFO and board.')).toBeVisible();
   await expect(dialog.getByText('Add files')).toBeVisible();
