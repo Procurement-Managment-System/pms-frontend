@@ -105,6 +105,7 @@ import { StoreManagerDashboard } from '../../pages/StoreManagerDashboard.tsx';
 import { StoreManagerModulePage } from '../../pages/StoreManagerModulePage.tsx';
 import { AuditorWorkspace } from '../../pages/auditor/AuditorWorkspace.tsx';
 import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
+import { OversightIssues } from '../../pages/auditor/OversightIssues.tsx';
 import { formatDateTime } from '../../lib/format/index.ts';
 
 
@@ -336,6 +337,8 @@ export function AdminApp({
             !(access.id === 'board-member' && page !== 'Reports') &&
             // The Internal Auditor workspace draws its own headers.
             access.id !== 'internal-auditor' &&
+            // So does the CFO's and board's read-only Audit issues page.
+            !((access.id === 'cfo' || access.id === 'board-member') && page === 'Audit issues') &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
             !(access.id === 'system-admin' && page === 'Reports') &&
             page !== 'External Approvals' &&
@@ -539,6 +542,8 @@ export function AdminApp({
             <BoardApprovalsPage onReviewRequest={openRequest} exceptionsOnly={page === 'Board exceptions'} dark={dark} />
           ) : access.id === 'board-member' && page === 'Audit trail' ? (
             <BoardAuditTrailPage onOpenRequest={openRequest} />
+          ) : (access.id === 'cfo' || access.id === 'board-member') && page === 'Audit issues' ? (
+            <OversightIssues onOpenRequest={openRequest} />
           ) : page === 'Requests' ? (
             <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' || access.id === 'general-user' ? 'My requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (

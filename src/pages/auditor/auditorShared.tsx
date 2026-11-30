@@ -16,7 +16,7 @@ import '../../design-system/data/listTable.css';
 export function ReadOnlyBadge() {
   return (
     <Badge tone="info" icon={<LuLock aria-hidden="true" />} className="auditor-read-only">
-      Records are read-only
+      Read-only
     </Badge>
   );
 }
