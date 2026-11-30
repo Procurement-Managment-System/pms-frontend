@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-30
 
+### Procurement Officer supplier directory and review dialogs
+
+- Supplier Directory tab: new heading and description, status pills (All suppliers, Pending review, Active, Rejected, each with a count) and search, and a table with Supplier (with its SUP code), Contact, Phone, Status and a Review or Manage button. Phones get cards instead of the table. The directory now loads every supplier once and filters on screen. Removed the tab's duplicate Register Supplier button and the "Pending suppliers only" checkbox; the header Register Supplier button has a softer purple style on every Supplier Management tab.
+- Review/Manage window: a larger window with a supplier summary, "Required documents · x of 4 verified", one row per document (type, file name, expiry date, status, Download), Verify and Reject only on documents still pending review, the "Link a supplier user account" form folded away, and Approve supplier / Reject supplier only for pending suppliers.
+- Added `components/procurement/SupplierDecisionDialog.tsx` with Approve Supplier, two-step Reject Supplier (reason, then confirm), Verify Document (optional comment) and two-step Reject Document, in the same style as the purchase-request dialogs. Approval is not blocked by unverified documents; the Approve dialog shows an amber "x of 4 required documents verified" warning instead. Approve has no comment box because the backend does not store one.
+- Added `supplierAccountStatus` and `supplierDocumentReviewStatus` to `lib/status`, and `expiry_date`/`uploaded_at` (already sent by the backend) to `StaffSupplierDocument`.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the new `ProcurementSuppliersSection.test.tsx` type-checks. Screens were checked in Chrome at desktop and phone widths from the current source. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
 ### One set of purchase-request decision dialogs
 
 - Every purchase-request approve, reject and send-back now uses the same three dialogs: Approve Requisition (request summary and optional comment), the two-step Decline Requisition (reason, then confirm), and a new Send Back for Changes dialog with the same layout as approval but a required comment of at least 10 characters. All have a white Cancel button; Approve and Send back are green, Decline is red.

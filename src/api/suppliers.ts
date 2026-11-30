@@ -21,6 +21,8 @@ export interface StaffSupplierDocument {
   original_name: string;
   document_type: string;
   effective_status: string;
+  expiry_date?: string | null;
+  uploaded_at?: string;
 }
 
 export const suppliersApi = {
