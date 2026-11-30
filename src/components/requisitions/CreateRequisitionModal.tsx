@@ -220,6 +220,13 @@ export function CreateRequisitionForm({
           title={form.title}
           itemCount={form.items.length}
           category={form.category}
+          items={form.items.map((item) => ({
+            name: item.name,
+            amount: kind === 'services' ? item.duration : item.quantity,
+            unit: item.unit,
+          }))}
+          requiredDate={form.requiredDate}
+          emergency={isEmergency}
           onView={onSubmitted ? () => onSubmitted(submittedRequestId || undefined) : undefined}
           backLabel={confirmationBackLabel}
           onBack={onBackToRequests ?? onCancel}

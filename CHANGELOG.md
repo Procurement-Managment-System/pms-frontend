@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-30
 
+### "Requisition submitted" page
+
+- The confirmation after submitting a requisition is now a centred receipt card: a large green tick, "Requisition submitted", a line naming the request, the REQ number as a copy button beside a "Pending approval" badge, four details with icons (category, items, needed-by date, urgency) and View requisition / Create another / Back to requests. One column on phones. The estimated total was left out because requesters do not enter unit prices.
+- `RequisitionSubmissionConfirmation` takes optional `items`, `requiredDate` and `emergency`; `CreateRequisitionModal` passes them from the form. Removed the unused `.requisition-review-summary` style. Added `RequisitionSubmissionConfirmation.test.tsx`.
+
 ### Catalogue & categories row actions
 
 - Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
