@@ -233,6 +233,7 @@ export function SourcingDocumentRegister({
                 </td>
                 <td>
                   <div className="sourcing-actions">
+                    {item.public_link && item.effective_status === 'PUBLISHED' && <button type="button" onClick={() => void navigator.clipboard.writeText(item.public_link!)}>Copy public link</button>}
                     <button type="button" onClick={() => onOpen(item)}>
                       {item.status === 'DRAFT' ? 'Continue draft' : 'View document'}
                     </button>
@@ -803,7 +804,7 @@ export function CompetitiveSourcingWorkspace({
               <p>
                 The notice and private response link will be sent to all active registered suppliers
                 with an email address.
-                A public tender link is not available in this workflow yet.
+                A public registration link will be available after publishing.
               </p>
             ) : (
               supplierPicker
@@ -877,6 +878,7 @@ export function CompetitiveSourcingWorkspace({
                   </div>
                 </header>
                 <p className="sourcing-preserve">{item.instructions}</p>
+                {item.public_link && <p>Public tender link: <a href={item.public_link} target="_blank" rel="noreferrer">{item.public_link}</a> <button type="button" onClick={() => void navigator.clipboard.writeText(item.public_link!)}>Copy link</button></p>}
                 <SourcingDocumentLots lots={item.document?.lots || []} />
                 {item.invitations && item.invitations.length > 0 && (
                   <div>

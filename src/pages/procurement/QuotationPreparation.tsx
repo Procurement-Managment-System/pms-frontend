@@ -102,7 +102,7 @@ export function QuotationPreparation({ search }: { search: string }) {
         <span><strong className="block">{label}</strong><span className="text-muted">{description}</span></span>
       </label>)}
     </fieldset>
-    {method === 'OPEN_TENDER' && <p className="mb-4 text-muted">Public tender links are not yet available; this route currently sends to registered suppliers only.</p>}
+    {method === 'OPEN_TENDER' && <p className="mb-4 text-muted">Publish to share a public tender link and notify active registered suppliers.</p>}
     <div className="flex gap-3"><Button variant="ghost" onClick={() => setSourcing(null)}>Back</Button>
       <Button disabled={!method} onClick={() => setMethodConfirmed(true)}>Continue</Button></div>
   </section>;

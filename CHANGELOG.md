@@ -2,6 +2,13 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-01
+
+### Public open tenders
+
+- Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
+- Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+
 ## 2026-11-30
 
 ### Purchase orders
