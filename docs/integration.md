@@ -199,11 +199,11 @@ Install backend requirements (`openpyxl` and existing `pypdf`) and run `python m
 
 ### Supplier performance overview
 
-Supplier performance retains its existing rules table/form. A read-only overview above it shows a supplier-by-supplier table of dispatched orders, on-time, late, overdue, awaiting delivery, no agreed date, disputed orders and on-time rate, with a total row. Supplier/date filters, refresh, and the current rules table remain available. The table uses the shared design-system `DataTable` and theme tokens. No ratings or sample results are invented.
+The System Administrator supplier performance screen has the heading, then a shared table toolbar with supplier search, delivery-status, supplier and dispatch-date filters, followed by a supplier-by-supplier table of dispatched orders, on-time, late, overdue, awaiting delivery, no agreed date, disputed orders and on-time rate, with a total row. Refresh remains available. The generic Records table and Configuration guidance rail are omitted from this screen. The table uses the shared design-system `DataTable` and theme tokens. No ratings or sample results are invented.
 
 `GET /api/suppliers/performance/?from=YYYY-MM-DD&to=YYYY-MM-DD&supplier={id}&school={name}` returns metrics for dispatched orders in the inclusive date range. Defaults are the past year through today; the maximum range is two years. Calendar boundaries use Africa/Kampala. School scope includes multi-school departments without duplicating orders. Generated/failed-dispatch orders are excluded. Timing is measured at the end date; later deliveries are not counted as already received. Missing agreed dates remain a separate bucket. On-time percentage uses only delivered orders with an agreed date and returns null without a denominator. Verification/dispute values reflect the current recorded verification, rather than an invented historical status or supplier score.
 
-The overview requires an active procurement or administrator account. It does not create or update follow-up actions. No sample business data is installed. Performance calculations are covered in `suppliers/tests.py`. The existing intercepted browser check verifies responsive layouts and placement above the original rules table.
+The overview requires an active procurement or administrator account. It does not create or update follow-up actions. No sample business data is installed. Performance calculations are covered in `suppliers/tests.py`. The existing intercepted browser check verifies the responsive overview layout.
 
 ### Shared workspace frames and Contract Officer
 

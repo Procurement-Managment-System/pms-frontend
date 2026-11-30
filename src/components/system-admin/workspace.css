@@ -304,6 +304,9 @@
   min-width: 0;
   gap: 20px;
 }
+#root .app.app-shell[data-role='system-admin'] .supplier-performance-table .data-table-empty-message {
+  padding-block: 32px;
+}
 .sa-purchase-stepper {
   display: flex;
   align-items: center;

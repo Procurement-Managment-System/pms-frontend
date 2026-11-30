@@ -7,11 +7,19 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Supplier performance delivery table
 
 - Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
-- Applied the same supplier-by-supplier delivery table to the System Administrator performance overview, preserving its supplier/date filters, refresh action and existing configuration rules table. Uses the shared design-system `DataTable` and theme tokens.
+- Applied the same supplier-by-supplier delivery table to the System Administrator performance overview, preserving its supplier/date filters and refresh action. Uses the shared design-system `DataTable` and theme tokens.
+- Removed the generic Records table and Configuration guidance rail from the System Administrator Performance screen; the supplier performance overview remains.
+- Tightened the empty state spacing for this wide performance table while retaining the shared table header, cell alignment, overflow, and theme tokens used by other modules.
+- Renamed the panel heading to Supplier performance and placed supplier search, delivery-status, supplier and date filters in the shared table toolbar directly above the table.
+- Removed the explanatory timing note from the Supplier performance table footer.
 
 ### Purchase rules stepper labels
 
 - Removed the numbered circles from the Purchase rules navigation. Step names and the selected-step indicator remain available.
+
+### System services tabs
+
+- Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
 
 ### "Requisition submitted" page
 

@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuRefreshCw } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
-import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
+import {
+  DataTable,
+  SearchInput,
+  SearchableSelect,
+  type DataTableColumn,
+} from '../../design-system/index.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
-import { Input, Select } from '../../design-system/ui/index.ts';
+import { Input } from '../../design-system/ui/index.ts';
 
 type Supplier = { id: number; name: string };
 type SupplierResult = {
@@ -63,6 +68,15 @@ const rateText = (onTime: number, late: number, suppliedRate: number | null) => 
   const deliveredWithDate = onTime + late;
   return deliveredWithDate ? `${Math.round((onTime / deliveredWithDate) * 100)}%` : '—';
 };
+const statusFields = {
+  'On time': 'onTime',
+  'Delivered late': 'deliveredLate',
+  Overdue: 'overdue',
+  'Awaiting delivery': 'awaiting',
+  'No agreed date': 'noDate',
+  Disputed: 'disputed',
+} as const;
+type PerformanceStatus = keyof typeof statusFields;
 
 function toPerformanceRow(supplier: SupplierResult): PerformanceRow {
   const onTime =
@@ -92,6 +106,8 @@ function toPerformanceRow(supplier: SupplierResult): PerformanceRow {
 export function SupplierPerformancePanel({ scope }: { scope: string }) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [supplier, setSupplier] = useState('');
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('All statuses');
   const [from, setFrom] = useState(firstDate);
   const [to, setTo] = useState(today);
   const [data, setData] = useState<Performance | null>(null);
@@ -141,22 +157,56 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         .sort((left, right) => left.name.localeCompare(right.name)),
     [data],
   );
-  const totals = data
-    ? {
-        dispatched: data.summary.orders,
-        onTime: outcome(data, 'on_time'),
-        deliveredLate: outcome(data, 'late'),
-        overdue: outcome(data, 'overdue'),
-        awaiting: outcome(data, 'awaiting'),
-        noDate: outcome(data, 'no_date'),
-        disputed: data.summary.disputed,
-        onTimeRate: rateText(
-          outcome(data, 'on_time'),
-          outcome(data, 'late'),
-          data.summary.on_time_rate,
-        ),
-      }
-    : null;
+  const filteredRows = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase();
+    const statusField = status in statusFields ? statusFields[status as PerformanceStatus] : null;
+    return rows.filter((row) => {
+      const matchesQuery =
+        !normalizedQuery || row.name.toLocaleLowerCase().includes(normalizedQuery);
+      const matchesStatus = !statusField || row[statusField] > 0;
+      return matchesQuery && matchesStatus;
+    });
+  }, [query, rows, status]);
+  const totals = useMemo(() => {
+    if (!data) return null;
+    if (query.trim() || status !== 'All statuses') {
+      const sum = filteredRows.reduce(
+        (total, row) => ({
+          dispatched: total.dispatched + row.dispatched,
+          onTime: total.onTime + row.onTime,
+          deliveredLate: total.deliveredLate + row.deliveredLate,
+          overdue: total.overdue + row.overdue,
+          awaiting: total.awaiting + row.awaiting,
+          noDate: total.noDate + row.noDate,
+          disputed: total.disputed + row.disputed,
+        }),
+        {
+          dispatched: 0,
+          onTime: 0,
+          deliveredLate: 0,
+          overdue: 0,
+          awaiting: 0,
+          noDate: 0,
+          disputed: 0,
+        },
+      );
+      return { ...sum, onTimeRate: rateText(sum.onTime, sum.deliveredLate, null) };
+    }
+    return {
+      dispatched: data.summary.orders,
+      onTime: outcome(data, 'on_time'),
+      deliveredLate: outcome(data, 'late'),
+      overdue: outcome(data, 'overdue'),
+      awaiting: outcome(data, 'awaiting'),
+      noDate: outcome(data, 'no_date'),
+      disputed: data.summary.disputed,
+      onTimeRate: rateText(
+        outcome(data, 'on_time'),
+        outcome(data, 'late'),
+        data.summary.on_time_rate,
+      ),
+    };
+  }, [data, filteredRows, query, status]);
 
   const columns: DataTableColumn<PerformanceRow>[] = [
     { key: 'name', header: 'Supplier', cell: (row) => row.name },
@@ -182,9 +232,9 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Supplier performance overview</h2>
+          <h2 className="text-lg font-semibold">Supplier performance</h2>
           <p className="mt-1 text-sm text-muted">
-            Monitor delivery timing and reported issues across suppliers.
+            Dispatched orders, delivery outcomes and on-time rates by supplier.
           </p>
         </div>
         <button
@@ -197,95 +247,108 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         </button>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="grid min-w-0 gap-1 text-sm">
-          Supplier
-          <Select
-            value={supplier}
-            onChange={(event) => setSupplier(event.target.value)}
-            className="w-full"
-          >
-            <option value="">All suppliers</option>
-            {suppliers.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="grid min-w-0 gap-1 text-sm">
-          Dispatched from
-          <Input
-            type="date"
-            value={from}
-            max={to}
-            onChange={(event) => setFrom(event.target.value)}
-            className="w-full"
-          />
-        </label>
-        <label className="grid min-w-0 gap-1 text-sm">
-          Dispatched to
-          <Input
-            type="date"
-            value={to}
-            min={from}
-            max={today()}
-            onChange={(event) => setTo(event.target.value)}
-            className="w-full"
-          />
-        </label>
-      </div>
-
-      <p className="text-sm text-muted">
-        Only dispatched purchase orders count. Delivery timing is measured as of the end date, using
-        Uganda dates. On-time rate uses delivered orders with an agreed delivery date. Confirmation
-        and dispute status show the current recorded result.
-      </p>
-
-      {data && totals && (
-        <DataTable
-          label="Supplier delivery performance by supplier"
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          loading={loading}
-          error={error || null}
-          onRetry={() => setRevision((value) => value + 1)}
-          empty={{ title: 'No dispatched orders in this period.' }}
-          totals={[
-            {
-              key: 'total',
-              label: 'Total',
-              values: {
-                dispatched: totals.dispatched,
-                onTime: totals.onTime,
-                deliveredLate: totals.deliveredLate,
-                overdue: totals.overdue,
-                awaiting: totals.awaiting,
-                noDate: totals.noDate,
-                disputed: totals.disputed,
-                onTimeRate: totals.onTimeRate,
-              },
-            },
-          ]}
-          minWidthClass="min-w-[1000px]"
-          framed={false}
-        />
-      )}
-      {!data && (loading || error) && (
-        <DataTable
-          label="Supplier delivery performance by supplier"
-          columns={columns}
-          rows={[]}
-          rowKey={(row) => row.id}
-          loading={loading}
-          error={error || null}
-          onRetry={() => setRevision((value) => value + 1)}
-          empty={{ title: 'No dispatched orders in this period.' }}
-          minWidthClass="min-w-[1000px]"
-          framed={false}
-        />
-      )}
+      <DataTable
+        label="Supplier delivery performance by supplier"
+        columns={columns}
+        rows={filteredRows}
+        rowKey={(row) => row.id}
+        toolbar={
+          <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+            <div className="min-w-56 flex-1">
+              <SearchInput
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search performance..."
+                aria-label="Search supplier performance"
+                className="w-full"
+              />
+            </div>
+            <div className="flex min-w-0 flex-wrap items-end gap-2">
+              <label className="grid min-w-36 gap-1 text-sm">
+                Status
+                <SearchableSelect
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                  aria-label="Filter performance status"
+                >
+                  <option>All statuses</option>
+                  {Object.keys(statusFields).map((label) => (
+                    <option key={label}>{label}</option>
+                  ))}
+                </SearchableSelect>
+              </label>
+              <label className="grid min-w-40 gap-1 text-sm">
+                Supplier
+                <SearchableSelect
+                  value={supplier}
+                  onChange={(event) => setSupplier(event.target.value)}
+                  aria-label="Filter supplier"
+                >
+                  <option value="">All suppliers</option>
+                  {suppliers.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </label>
+              <label className="grid min-w-36 gap-1 text-sm">
+                Dispatched from
+                <Input
+                  type="date"
+                  value={from}
+                  max={to}
+                  onChange={(event) => setFrom(event.target.value)}
+                  className="w-full"
+                />
+              </label>
+              <label className="grid min-w-36 gap-1 text-sm">
+                Dispatched to
+                <Input
+                  type="date"
+                  value={to}
+                  min={from}
+                  max={today()}
+                  onChange={(event) => setTo(event.target.value)}
+                  className="w-full"
+                />
+              </label>
+            </div>
+          </div>
+        }
+        loading={loading}
+        error={error || null}
+        onRetry={() => setRevision((value) => value + 1)}
+        empty={{
+          title:
+            query || status !== 'All statuses'
+              ? 'No suppliers match these filters.'
+              : 'No dispatched orders in this period.',
+        }}
+        totals={
+          totals
+            ? [
+                {
+                  key: 'total',
+                  label: 'Total',
+                  values: {
+                    dispatched: totals.dispatched,
+                    onTime: totals.onTime,
+                    deliveredLate: totals.deliveredLate,
+                    overdue: totals.overdue,
+                    awaiting: totals.awaiting,
+                    noDate: totals.noDate,
+                    disputed: totals.disputed,
+                    onTimeRate: totals.onTimeRate,
+                  },
+                },
+              ]
+            : undefined
+        }
+        minWidthClass="min-w-[1000px]"
+        framed={false}
+        className="supplier-performance-table"
+      />
     </section>
   );
 }

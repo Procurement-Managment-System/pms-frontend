@@ -803,7 +803,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       )}
       {tab === 'Performance' && <SupplierPerformancePanel scope={scope} />}
-      {area === 'policies' &&
+      {tab === 'Performance' ? null : area === 'policies' &&
       (tab === 'Purchase rules' ||
         procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? (
         <ProcurementSteps
