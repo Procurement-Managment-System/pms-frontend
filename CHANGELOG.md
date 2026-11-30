@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-30
 
+### Catalogue & categories row actions
+
+- Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
+- Test: the goods/services five-step test in `CreateRequisitionForm.test.tsx` now has a 15-second timeout; it types every field key by key and ran just over 5 seconds on a busy machine.
+
 ### Procurement Officer supplier directory and review dialogs
 
 - Supplier Directory tab: new heading and description, status pills (All suppliers, Pending review, Active, Rejected, each with a count) and search, and a table with Supplier (with its SUP code), Contact, Phone, Status and a Review or Manage button. Phones get cards instead of the table. The directory now loads every supplier once and filters on screen. Removed the tab's duplicate Register Supplier button and the "Pending suppliers only" checkbox; the header Register Supplier button has a softer purple style on every Supplier Management tab.
