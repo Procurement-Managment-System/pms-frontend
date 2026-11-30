@@ -3395,23 +3395,17 @@ function ProcurementSteps({
         </div>
       </div>
       <nav className="sa-purchase-stepper" aria-label="Purchase steps">
-        {procurementSteps.map((item, index) => (
+        {procurementSteps.map((item) => (
           <Fragment key={item.id}>
             <button
               type="button"
               className="sa-purchase-step"
-              aria-label={`Step ${index + 1}: ${item.name}`}
+              aria-label={item.name}
               aria-current={step.id === item.id ? 'step' : undefined}
               onClick={() => selectGroup(item.groups[0].tab)}
             >
-              <span className="sa-purchase-step-number" aria-hidden="true">
-                {index + 1}
-              </span>
               <span>{item.name}</span>
             </button>
-            {index < procurementSteps.length - 1 && (
-              <span className="sa-purchase-step-connector" aria-hidden="true" />
-            )}
           </Fragment>
         ))}
       </nav>

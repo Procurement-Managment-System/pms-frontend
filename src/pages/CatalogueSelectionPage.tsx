@@ -28,7 +28,6 @@ interface CatalogueApiItem {
   request_count?: number;
   requested_quantity?: number;
 }
-type SortOption = 'Most requested first' | 'Name A-Z' | 'Name Z-A';
 interface CatalogueSelectionPageProps {
   canDelete?: boolean;
   variant?: 'standard' | 'requester';
@@ -67,7 +66,6 @@ export function CatalogueSelectionPage({
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [type, setType] = useState('Goods & services');
   const [usage, setUsage] = useState(ANY_USAGE);
-  const [sort, setSort] = useState<SortOption>('Name A-Z');
   const [toasts, setToasts] = useState<CatalogueToast[]>([]);
   const { basket, setBasket, setOpen: openCart } = useCatalogueCart();
   const quantities = useMemo(
@@ -130,14 +128,8 @@ export function CatalogueSelectionPage({
             (type === IN_REQUISITION ? quantities.has(item.id) : item.type === type)) &&
           (usage === ANY_USAGE || item.usage === usage),
       )
-      .sort((a, b) =>
-        sort === 'Name Z-A'
-          ? b.name.localeCompare(a.name)
-          : sort === 'Most requested first'
-            ? (b.requestCount ?? 0) - (a.requestCount ?? 0) || a.name.localeCompare(b.name)
-            : a.name.localeCompare(b.name),
-      );
-  }, [approvedItems, query, category, type, usage, sort, quantities]);
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [approvedItems, query, category, type, usage, quantities]);
   const totalSelectedQuantity = basket.reduce((total, entry) => total + entry.quantity, 0);
   function selectItem(item: CatalogueBrowserItem) {
     if (basket[0] && basket[0].item.type !== item.type) {
@@ -205,7 +197,6 @@ export function CatalogueSelectionPage({
         query={query}
         type={type}
         usage={usage}
-        sort={sort}
         quantities={quantities}
         demand={demandCounts}
         loading={catalogue.loading}
@@ -217,7 +208,6 @@ export function CatalogueSelectionPage({
         onQuery={setQuery}
         onType={setType}
         onUsage={setUsage}
-        onSort={(value) => setSort(value as SortOption)}
         onRequest={selectItem}
         onReview={() => openCart(true)}
         onRemove={(item) =>

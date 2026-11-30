@@ -149,20 +149,13 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
         description="What requesters can choose from. Changes are published after Finance approval."
         actions={
           <div className="catalogue-admin-header-actions">
-            <IconButton
-              variant="outline"
-              aria-label="Refresh catalogue"
-              title="Refresh catalogue"
-              icon={<LuRefreshCw />}
-              loading={loading || busy}
-              onClick={props.onRefresh}
-            />
-            <CatalogueImportMenu
-              busy={busy}
-              updateExisting={props.updateExisting}
-              onUpdateExisting={props.onUpdateExisting}
-              onFile={(file) => props.onFile(file)}
-            />
+            <Button
+              disabled={busy}
+              iconStart={<LuPlus size={16} />}
+              onClick={() => props.onAddItem(category === ALL ? undefined : category)}
+            >
+              Add item
+            </Button>
             {props.onAddCategory && (
               <Button
                 variant="outline"
@@ -173,13 +166,20 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
                 Add category
               </Button>
             )}
-            <Button
-              disabled={busy}
-              iconStart={<LuPlus size={16} />}
-              onClick={() => props.onAddItem(category === ALL ? undefined : category)}
-            >
-              Add item
-            </Button>
+            <CatalogueImportMenu
+              busy={busy}
+              updateExisting={props.updateExisting}
+              onUpdateExisting={props.onUpdateExisting}
+              onFile={(file) => props.onFile(file)}
+            />
+            <IconButton
+              variant="outline"
+              aria-label="Refresh catalogue"
+              title="Refresh catalogue"
+              icon={<LuRefreshCw />}
+              loading={loading || busy}
+              onClick={props.onRefresh}
+            />
           </div>
         }
       />

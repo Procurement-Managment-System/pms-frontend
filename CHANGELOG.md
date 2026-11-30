@@ -2,6 +2,36 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-30
+
+### Supplier performance delivery table
+
+- Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
+
+### Purchase rules stepper labels
+
+- Removed the numbered circles from the Purchase rules navigation. Step names and the selected-step indicator remain available.
+
+## 2026-11-29
+
+### System Administrator form order
+
+- Audited the System Administrator forms and documented the shared ordering: administrator-entered details first, generated and system-populated read-only information last. Existing forms already follow this order; forms without generated metadata remain unchanged.
+
+### Catalogue toolbar order
+
+- Reordered the Catalogue & categories actions to Add item, Add category, Import, then Refresh. Button behavior is unchanged.
+
+### Purchase rules navigation
+
+- Removed the horizontal connector lines between Purchase rules steps. The named sections remain directly selectable and are spaced across the stepper without implying a chronological sequence.
+
+### Catalogue search controls
+
+- Removed the sort dropdown from Item Categorization. Items remain in alphabetical order and can be found with the catalogue search field; category, usage, and type filters remain available.
+- The System Administrator Approved categories and Approved catalogue lists already use alphabetical ordering with search and no separate sort dropdown.
+- Updated the design guide to preserve this catalogue-search behavior in future UI work.
+
 ## 2026-11-28
 
 ### System Administrator catalogue sort controls

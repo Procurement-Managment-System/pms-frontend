@@ -307,6 +307,8 @@
 .sa-purchase-stepper {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   overflow-x: auto;
@@ -339,31 +341,6 @@
   background: color-mix(in srgb, var(--color-brand-500) 9%, transparent);
   color: var(--color-brand-700);
   font-weight: 600;
-}
-.sa-purchase-step-number {
-  display: inline-grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
-  color: var(--content);
-  font-size: 13px;
-  font-weight: 500;
-}
-.sa-purchase-step[aria-current='step'] .sa-purchase-step-number {
-  border-color: var(--color-brand-500);
-  background: var(--color-brand-500);
-  color: var(--gh-light-panel);
-}
-.sa-purchase-step-connector {
-  width: auto;
-  height: 1px;
-  min-width: 16px;
-  flex: 1 1 32px;
-  background: var(--line);
 }
 .sa-purchase-step-tabs {
   display: flex;
