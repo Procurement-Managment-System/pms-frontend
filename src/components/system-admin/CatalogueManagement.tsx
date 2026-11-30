@@ -2,6 +2,10 @@ import type { CataloguePreviewRow } from './CataloguePreviewItem.tsx';
 import { CatalogueGroupedRows as GroupedRows } from './CatalogueGroupedRows.tsx';
 import { CatalogueAdminWorkspace } from './catalogue-admin/CatalogueAdminWorkspace.tsx';
 import type { CatalogueCategory } from './catalogue-admin/types.ts';
+import {
+  CatalogueDeleteDialog,
+  type CatalogueDeleteTarget,
+} from './catalogue-admin/CatalogueDeleteDialog.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { request } from '../../api/client.ts';
@@ -73,6 +77,7 @@ export function CatalogueManagement({
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [revision, setRevision] = useState(0);
   const [revisionOf, setRevisionOf] = useState<number>();
+  const [deleteTarget, setDeleteTarget] = useState<CatalogueDeleteTarget>();
   const [reviewId, setReviewId] = useState<number>();
   const [reviewStatus, setReviewStatus] = useState('Pending');
   const [reviewSearch, setReviewSearch] = useState('');
@@ -138,15 +143,13 @@ export function CatalogueManagement({
       setBusy(false);
     }
   }
-  async function deleteCategory(name: string) {
+  function deleteCategory(name: string) {
     const category = categories.find((entry) => entry.name === name);
     if (!category || !canDeleteCategory || busy) return;
-    if (
-      !window.confirm(
-        `Delete "${name}" and its items? Shared items stay in their other categories.`,
-      )
-    )
-      return;
+    setDeleteTarget({ kind: 'category', category });
+  }
+  async function removeCategory(category: CatalogueCategory) {
+    const { name } = category;
     setBusy(true);
     setError('');
     setNotice('');
@@ -203,12 +206,11 @@ export function CatalogueManagement({
     setRevisionOf(undefined);
     setImportReport([]);
   }
-  async function deleteItem(item: Item) {
+  function deleteItem(item: Item) {
     if (!canDeleteCategory || busy) return;
-    if (
-      !window.confirm(`Delete "${item.name}" from the catalogue? Existing requests will be kept.`)
-    )
-      return;
+    setDeleteTarget({ kind: 'item', item });
+  }
+  async function removeItem(item: Item) {
     setBusy(true);
     setError('');
     setNotice('');
@@ -626,47 +628,61 @@ export function CatalogueManagement({
     );
   }
   return (
-    <CatalogueAdminWorkspace
-      items={items}
-      categories={categories}
-      submissions={submissions}
-      loading={loading}
-      busy={busy}
-      rows={rows}
-      fileName={file?.name}
-      revisionOf={revisionOf}
-      importReport={importReport}
-      updateExisting={updateExisting}
-      error={error}
-      notice={
-        notice === sentNotice
-          ? [
-              'Sent to Finance. Awaiting approval.',
-              ...importReport.filter((message) => message.startsWith('Skipped ')),
-            ].join(' ')
-          : notice
-      }
-      canDelete={canDeleteCategory}
-      onDismissError={() => setError('')}
-      onDismissNotice={() => setNotice('')}
-      onRefresh={() => setRevision((value) => value + 1)}
-      onUpdateExisting={(value) => {
-        setUpdateExisting(value);
-        if (file) void preview(file, value);
-      }}
-      onFile={(upload) => void preview(upload)}
-      onAddItem={(category) => void startItem(category)}
-      onEditItem={editItem}
-      onDeleteItem={(item) => void deleteItem(item)}
-      onAddCategory={onAddCategory}
-      onEditCategory={onEditCategory}
-      onDeleteCategory={(name) => void deleteCategory(name)}
-      onCorrect={(submission) => void correctSubmission(submission)}
-      onDownload={(submission) => void download(submission)}
-      onRowsChange={setRows}
-      onNewRow={emptyRow}
-      onCancelRows={cancelRows}
-      onSend={() => void send()}
-    />
+    <>
+      <CatalogueAdminWorkspace
+        items={items}
+        categories={categories}
+        submissions={submissions}
+        loading={loading}
+        busy={busy}
+        rows={rows}
+        fileName={file?.name}
+        revisionOf={revisionOf}
+        importReport={importReport}
+        updateExisting={updateExisting}
+        error={error}
+        notice={
+          notice === sentNotice
+            ? [
+                'Sent to Finance. Awaiting approval.',
+                ...importReport.filter((message) => message.startsWith('Skipped ')),
+              ].join(' ')
+            : notice
+        }
+        canDelete={canDeleteCategory}
+        onDismissError={() => setError('')}
+        onDismissNotice={() => setNotice('')}
+        onRefresh={() => setRevision((value) => value + 1)}
+        onUpdateExisting={(value) => {
+          setUpdateExisting(value);
+          if (file) void preview(file, value);
+        }}
+        onFile={(upload) => void preview(upload)}
+        onAddItem={(category) => void startItem(category)}
+        onEditItem={editItem}
+        onDeleteItem={deleteItem}
+        onAddCategory={onAddCategory}
+        onEditCategory={onEditCategory}
+        onDeleteCategory={deleteCategory}
+        onCorrect={(submission) => void correctSubmission(submission)}
+        onDownload={(submission) => void download(submission)}
+        onRowsChange={setRows}
+        onNewRow={emptyRow}
+        onCancelRows={cancelRows}
+        onSend={() => void send()}
+      />
+      {deleteTarget && (
+        <CatalogueDeleteDialog
+          target={deleteTarget}
+          items={items}
+          onCancel={() => setDeleteTarget(undefined)}
+          onConfirm={async () => {
+            if (deleteTarget.kind === 'item') await removeItem(deleteTarget.item);
+            else await removeCategory(deleteTarget.category);
+            setDeleteTarget(undefined);
+          }}
+        />
+      )}
+    </>
   );
 }

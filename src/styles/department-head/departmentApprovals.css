@@ -645,4 +645,39 @@
   color: var(--content) !important;
 }
 
+/* Department Head rejection dialog matches the compact approval confirmation. */
+#root dialog.approval-rejection-dialog {
+  width: min(450px, calc(100vw - 32px)) !important;
+  max-width: 450px !important;
+}
+#root dialog.approval-rejection-dialog textarea {
+  height: 64px !important;
+  min-height: 64px !important;
+  resize: none;
+}
+
+/* The approval confirmation is portaled to the viewport so its backdrop includes the shell. */
+.department-head-approval-confirmation.theme-light {
+  --surface: var(--gh-light-surface);
+  --shell: var(--gh-light-shell);
+  --panel: var(--gh-light-panel);
+  --table: var(--gh-light-table);
+  --content: var(--gh-light-content);
+  --muted: var(--gh-light-muted);
+  --subtle: var(--gh-light-subtle);
+  --line: var(--gh-light-border);
+  color-scheme: light;
+}
+.department-head-approval-confirmation.theme-dark {
+  --surface: var(--gh-dark-topbar);
+  --shell: var(--gh-dark-sidebar);
+  --panel: var(--gh-dark-card);
+  --table: var(--gh-dark-sidebar);
+  --content: var(--gh-dark-primary);
+  --muted: var(--gh-dark-secondary);
+  --subtle: var(--gh-dark-muted);
+  --line: var(--gh-dark-border);
+  color-scheme: dark;
+}
+
 

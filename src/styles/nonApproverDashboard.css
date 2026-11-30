@@ -1431,3 +1431,8 @@
 .supplier-sheet-paper .supplier-sheet-scroll tbody th { min-width:25px; background:#f6f7f8; color:#748090; text-align:center; font-size:7px; font-weight:500; }
 .supplier-sheet-paper .supplier-sheet-scroll td.supplier-sheet-heading-cell { background:#eaf5ee; color:#17663e; font-weight:700; }
 .supplier-sheet-empty { padding:12px; color:#7b8492; font-size:8px; }
+
+/* Company Profile upload: document type select and error, matching the profile modal inputs. */
+.supplier-profile-modal select { min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--content); font: inherit; font-size: 9px; }
+.supplier-profile-modal input[type='file'] { height: auto; padding: 6px 8px; }
+.supplier-profile-modal-error { margin: 0; padding: 6px 8px; border: 1px solid var(--color-danger-border); border-radius: 5px; background: var(--color-danger-bg); color: var(--color-danger-text); font-size: 8px; }

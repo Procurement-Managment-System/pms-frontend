@@ -276,6 +276,28 @@
   .notification-button {
     @apply relative text-content;
   }
+  /* Shared unread counter for notification bells across every role and shell. */
+  .header-notification-count {
+    position: absolute;
+    top: -4px;
+    right: -5px;
+    z-index: 2;
+    display: grid;
+    min-width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    place-items: center;
+    padding: 0 4px;
+    border: 2px solid var(--surface);
+    border-radius: 999px;
+    background: #f34e72;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .notification-button i {
     @apply absolute top-0.5 right-1 size-[7px] rounded-full bg-rose-400;
   }

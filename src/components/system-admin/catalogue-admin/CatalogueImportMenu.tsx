@@ -21,7 +21,7 @@ export function CatalogueImportMenu({
   return (
     <details ref={menu} className="catalogue-admin-menu">
       <summary className="catalogue-admin-menu-button">
-        <LuUpload size={16} aria-hidden="true" /> Import
+        <LuUpload size={16} aria-hidden="true" /> Import catalogue
         <LuChevronDown size={15} aria-hidden="true" />
       </summary>
       <div className="catalogue-admin-menu-panel">

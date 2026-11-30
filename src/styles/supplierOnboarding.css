@@ -1,4 +1,6 @@
 .supplier-onboarding-page {
+  display: flex;
+  flex-direction: column;
   --surface: var(--requester-background);
   --panel: var(--gh-light-panel);
   --content: var(--requester-ink);
@@ -63,8 +65,9 @@
 
 .supplier-onboarding-content {
   display: grid;
-  place-items: start center;
-  padding: var(--space-6) var(--dashboard-page-padding);
+  flex: 1;
+  place-items: center;
+  padding: var(--space-8) var(--dashboard-page-padding);
 }
 
 .supplier-onboarding-card {
@@ -78,7 +81,6 @@
 
 .supplier-onboarding-card[data-step='details'] {
   width: min(100%, 1040px);
-  padding: var(--space-5) var(--space-6);
 }
 
 .supplier-registration-steps {
@@ -140,7 +142,7 @@
 }
 
 .supplier-onboarding-intro {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 
 .supplier-onboarding-intro h1,
@@ -200,7 +202,7 @@
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(180px, 240px);
   align-items: end;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3) var(--space-6);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);

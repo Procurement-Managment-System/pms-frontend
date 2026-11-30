@@ -58,6 +58,7 @@ const sidebarItem = (name: string) => screen.getByRole('button', { name: new Reg
 describe('DepartmentHeadFrame', () => {
   it('draws the sidebar, top bar and page content', () => {
     renderFrame();
+    expect(document.querySelector('.department-head-app-shell')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Workspace navigation' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open navigation' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toContainElement(

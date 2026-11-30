@@ -2208,6 +2208,7 @@
 .dh-reports-table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; }
 .dh-reports-table th { background:#f1f5f4; color:#61736b; font-size:12px; font-weight:600; letter-spacing:.035em; text-transform:uppercase; }
 .department-head-screen.theme-dark .dh-reports-table th { background:var(--table); color:var(--muted); }
+.dh-report-dialog-backdrop.theme-dark .dh-reports-table th { background:var(--purchase-control); color:var(--purchase-muted); }
 .dh-reports-table th,.dh-reports-table td { min-width:80px; border-bottom:1px solid var(--purchase-line); padding:9px 8px; vertical-align:middle; }
 .dh-reports-table th:first-child,.dh-reports-table td:first-child { min-width:180px; }
 .dh-reports-table td { color:var(--purchase-muted); }
@@ -2235,13 +2236,19 @@
 .dh-report-field small:not([role="alert"]) { color:var(--purchase-muted); }
 .dh-reports-generate-submit { align-self:start; margin-top:17px; }
 .dh-report-dialog-backdrop { position:fixed; inset:0; z-index:80; display:grid; place-items:center; background:#0f172a99; padding:16px; }
-.dh-report-dialog { display:flex; width:min(920px,100%); max-height:min(85vh,760px); flex-direction:column; overflow:hidden; border:1px solid var(--purchase-line); border-radius:12px; background:var(--purchase-panel); color:var(--purchase-ink); box-shadow:0 20px 55px #0f172a44; }
-.dh-report-dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1px solid var(--purchase-line); padding:14px 16px; }
-.dh-report-dialog-heading h2 { margin:0; font-size:14px; }
-.dh-report-dialog-heading p { margin:4px 0 0; color:var(--purchase-muted); font-size:12px; }
+.dh-report-dialog-backdrop.theme-light { --purchase-ink:var(--gh-light-content); --purchase-muted:var(--gh-light-muted); --purchase-subtle:var(--gh-light-subtle); --purchase-line:var(--gh-light-border); --purchase-panel:var(--gh-light-panel); --purchase-canvas:var(--gh-light-surface); --purchase-control:var(--gh-light-table); color-scheme:light; }
+.dh-report-dialog-backdrop.theme-dark { --purchase-ink:var(--gh-dark-primary); --purchase-muted:var(--gh-dark-secondary); --purchase-subtle:var(--gh-dark-muted); --purchase-line:var(--gh-dark-border); --purchase-panel:var(--gh-dark-card); --purchase-canvas:var(--gh-dark-topbar); --purchase-control:var(--gh-dark-sidebar); color-scheme:dark; }
+.dh-report-dialog { display:flex; width:min(1200px,calc(100vw - 40px)); max-height:min(90vh,860px); flex-direction:column; overflow:hidden; border:1px solid var(--purchase-line); border-radius:12px; background:var(--purchase-panel); color:var(--purchase-ink); box-shadow:0 28px 80px #0f172a70; }
+.dh-report-dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1px solid var(--purchase-line); padding:17px 20px; }
+.dh-report-dialog-heading h2 { margin:0; font-size:17px; }
+.dh-report-dialog-heading p { margin:5px 0 0; color:var(--purchase-muted); font-size:14px; }
 .dh-report-dialog-body { min-height:0; overflow:auto; padding:12px 16px; }
-.dh-report-dialog-actions { display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--purchase-line); padding:10px 16px; }
-.dh-report-dialog-actions button { border:1px solid var(--purchase-line); border-radius:6px; background:var(--purchase-panel); color:var(--purchase-ink); padding:6px 10px; font-size:13px; }
+.dh-report-dialog .dh-reports-table { font-size:14px; line-height:1.4; }
+.dh-report-dialog .dh-reports-table th,
+.dh-report-dialog .dh-reports-table td { padding:12px 10px; }
+.dh-report-dialog .dh-reports-table th { font-size:13px; }
+.dh-report-dialog-actions { display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--purchase-line); padding:12px 18px; }
+.dh-report-dialog-actions button { border:1px solid var(--purchase-line); border-radius:6px; background:var(--purchase-panel); color:var(--purchase-ink); padding:8px 12px; font-size:14px; }
 .dh-export-options-dialog { width:min(420px,100%); }
 .dh-export-options-list { display:grid; gap:8px; padding:16px; }
 .dh-export-options-list button { display:flex; align-items:center; gap:10px; border:1px solid var(--purchase-line); border-radius:8px; background:var(--purchase-panel); color:var(--purchase-ink); padding:12px; text-align:left; }

@@ -11,10 +11,11 @@ const labels = {
   exception: 'Request exception review',
 };
 
-export function RequestDecisionDialog({ decision, onClose, onConfirm, title, confirmationText, reasonOptions }: {
+export function RequestDecisionDialog({ decision, onClose, onConfirm, title, confirmationText, reasonOptions, className }: {
   decision: RequestDecision | 'exception';
   title?: string;
   confirmationText?: string;
+  className?: string;
   reasonOptions?: { label: string; minLength: number; maxLength: number; description: string; actionLabel?: string };
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
@@ -49,7 +50,7 @@ export function RequestDecisionDialog({ decision, onClose, onConfirm, title, con
   }
 
   return (
-    <Dialog open size="sm" title={title ?? labels[decision]}
+    <Dialog open size="sm" className={className} title={title ?? labels[decision]}
       description={needsReason ? reasonOptions?.description ?? 'Explain your decision before sending it.' : confirmationText ?? 'Confirm that you want to approve this purchase request.'}
       onClose={() => { if (!submitting.current) onClose(); }}
       footer={<>

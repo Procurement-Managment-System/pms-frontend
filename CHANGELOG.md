@@ -12,6 +12,33 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Removed the numbered circles from the Purchase rules navigation. Step names and the selected-step indicator remain available.
 
+### "Requisition submitted" page
+
+- The confirmation after submitting a requisition is now a centred receipt card: a large green tick, "Requisition submitted", a line naming the request, the REQ number as a copy button beside a "Pending approval" badge, four details with icons (category, items, needed-by date, urgency) and View requisition / Create another / Back to requests. One column on phones. The estimated total was left out because requesters do not enter unit prices.
+- `RequisitionSubmissionConfirmation` takes optional `items`, `requiredDate` and `emergency`; `CreateRequisitionModal` passes them from the form. Removed the unused `.requisition-review-summary` style. Added `RequisitionSubmissionConfirmation.test.tsx`.
+
+### Catalogue & categories row actions
+
+- Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
+- Deleting a catalogue item or category now asks in an in-app dialog (`catalogue-admin/CatalogueDeleteDialog.tsx`) instead of the browser's confirm box: a summary card, a red note on what deleting does (for a category, how many items go with it), and white Cancel / red Delete buttons. The delete requests themselves are unchanged. Added `CatalogueDeleteDialog.test.tsx`.
+- Test: the goods/services five-step test in `CreateRequisitionForm.test.tsx` now has a 15-second timeout; it types every field key by key and ran just over 5 seconds on a busy machine.
+
+### Procurement Officer supplier directory and review dialogs
+
+- Supplier Directory tab: new heading and description, status pills (All suppliers, Pending review, Active, Rejected, each with a count) and search, and a table with Supplier (with its SUP code), Contact, Phone, Status and a Review or Manage button. Phones get cards instead of the table. The directory now loads every supplier once and filters on screen. Removed the tab's duplicate Register Supplier button and the "Pending suppliers only" checkbox; the header Register Supplier button has a softer purple style on every Supplier Management tab.
+- Review/Manage window: a larger window with a supplier summary, "Required documents · x of 4 verified", one row per document (type, file name, expiry date, status, Download), Verify and Reject only on documents still pending review, the "Link a supplier user account" form folded away, and Approve supplier / Reject supplier only for pending suppliers.
+- Added `components/procurement/SupplierDecisionDialog.tsx` with Approve Supplier, two-step Reject Supplier (reason, then confirm), Verify Document (optional comment) and two-step Reject Document, in the same style as the purchase-request dialogs. Approval is not blocked by unverified documents; the Approve dialog shows an amber "x of 4 required documents verified" warning instead. Approve has no comment box because the backend does not store one.
+- Added `supplierAccountStatus` and `supplierDocumentReviewStatus` to `lib/status`, and `expiry_date`/`uploaded_at` (already sent by the backend) to `StaffSupplierDocument`.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the new `ProcurementSuppliersSection.test.tsx` type-checks. Screens were checked in Chrome at desktop and phone widths from the current source. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
+### One set of purchase-request decision dialogs
+
+- Every purchase-request approve, reject and send-back now uses the same three dialogs: Approve Requisition (request summary and optional comment), the two-step Decline Requisition (reason, then confirm), and a new Send Back for Changes dialog with the same layout as approval but a required comment of at least 10 characters. All have a white Cancel button; Approve and Send back are green, Decline is red.
+- Added `components/Requests/SendBackRequisitionDialog.tsx` and `components/Requests/PurchaseRequestDecisionDialog.tsx`, which picks the right dialog and keeps the existing save, error and close behaviour. `DeclineRequisitionDialog` gained the optional `portal`/`dark` props `ApprovalConfirmation` already had.
+- Switched over: Department Head and Board approvals lists (Reject, Return), the request page (Request Changes, and the older layout's Return for Revision), Finance and Budget Holder request review (Approve, Reject, Send back), Budget Holder approvals (reject reason and the review window's Reject), Budget Holder exceptional budget, the Budget Holder send-back page and Finance budget availability (Approve).
+- Finance approval now sends its optional comment to the same approve endpoint the other roles use. Unchanged: the Request exception dialog and the supplier, supplier document and purchase order dialogs.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the changed test files type-check. Updated the Board approvals and Budget Holder send-back tests and added `PurchaseRequestDecisionDialog.test.tsx`. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
 ## 2026-11-29
 
 ### System Administrator form order
@@ -31,6 +58,23 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Removed the sort dropdown from Item Categorization. Items remain in alphabetical order and can be found with the catalogue search field; category, usage, and type filters remain available.
 - The System Administrator Approved categories and Approved catalogue lists already use alphabetical ordering with search and no separate sort dropdown.
 - Updated the design guide to preserve this catalogue-search behavior in future UI work.
+
+### Supplier onboarding layout and required documents
+
+- Supplier registration: every step now has its card padding back (the step 2 card used `--space-5`, which is not a design-system step, so the browser dropped its padding) and the card is centred on the page. The "Registration submitted" screen no longer says the account is ready to use while it is pending review, and names the four documents to upload.
+- Added `components/supplier/supplierDocumentTypes.ts`, one list of supplier document types and the four required documents, used by the dashboard, Company Profile and Supporting Documents pages.
+- Company Profile: "Upload document" opens a form that asks for the document type (and an optional expiry date) instead of saving every file as "Other", which never counted towards the required documents.
+- Supporting Documents: the document type list uses the required documents' names and has no default, so a type must be chosen. Removed the name, issue date, description and signature inputs, which were never saved.
+- Supplier dashboard: suppliers who are not yet approved no longer get a failed dashboard. The backend refuses RFQs, quotations, awards and purchase orders to them, so those requests are skipped. Pending suppliers see a "Finish your registration" checklist of the four required documents with an "Upload documents" button; rejected or suspended suppliers see who to contact.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed, and the two changed test files type-check. Vitest and the production build could not run in the review environment (Windows-only native binaries), so run `npm run test:ui` and `npm run build` locally. Onboarding screens were checked in Chrome at desktop and phone widths.
+
+### Supplier portal visual consistency
+
+- Aligned Supplier page heading and description typography with the Supplier Dashboard reference and standardized the existing opportunities, deliveries, contracts, and supporting-document KPI card sizing.
+- Put delivery and contract KPI labels before their values and added a visible page heading to My Quotations. Preserved Supplier data, API calls, navigation, filters, and actions.
+- Matched Opportunities and Contracts & Awards KPI cards to a shared 72px white panel style, removed colored top borders across Supplier KPI cards, and hid the duplicate generic heading on the Opportunities route.
+- Hid the duplicate generic administration heading on Supplier My Quotations, leaving its page-specific heading and description.
+- Verification: Supplier Opportunities (2 tests), Supplier My Quotations (1 test), Supplier RFQ selection (1 test), `npm run lint` and `git diff --check` passed. Lint reports existing warnings elsewhere in the repository. `npm run check:ui` fails against the tracked baseline on metrics not changed by this work. Full tests, typecheck and production build were attempted but the local Node processes exited with out-of-memory errors. GitHub Actions supplier #428 `build` and `e2e` jobs did not start because GitHub reports an account billing/spending-limit issue.
 
 ## 2026-11-28
 

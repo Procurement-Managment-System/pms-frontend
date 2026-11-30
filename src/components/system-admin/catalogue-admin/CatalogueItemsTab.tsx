@@ -158,15 +158,16 @@ export function CatalogueItemsTab({
             variant="outline"
             size="sm"
             disabled={busy}
-            iconStart={<LuPencil size={14} />}
+            className="catalogue-admin-icon-button catalogue-admin-edit"
             aria-label={`Edit ${item.name}`}
+            title="Edit item"
             onClick={() => onEdit(item)}
           >
-            Edit
+            <LuPencil size={15} aria-hidden="true" />
           </Button>
           {onDelete && (
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={busy}
               className="catalogue-admin-icon-button catalogue-admin-delete"

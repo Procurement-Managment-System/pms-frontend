@@ -17,6 +17,7 @@ import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.
 import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequisitionAttachmentPreviews.ts';
 import { emitToast } from '../hooks/useToast.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 
 type ReviewDecision = RequestDecision | 'exception';
 
@@ -224,8 +225,7 @@ export function RequestReviewPage({
             throw new Error(validation.message || 'Available budget is insufficient for this request.');
           }
         }
-        if (budgetHolder) await requisitionsApi.approve(detail.id, false, reason);
-        else await requisitionsApi.approve(detail.id);
+        await requisitionsApi.approve(detail.id, false, reason);
         message = budgetHolder ? 'Request approved.' : 'Request verified and approved.';
       } else if (action === 'reject') {
         await (budgetHolder ? requisitionsApi.reject : requisitionsApi.financeReject)(detail.id, reason);
@@ -319,8 +319,10 @@ export function RequestReviewPage({
           )}
         </>}
       </aside></div>}
-    {reasonDialog && <RequestDecisionDialog decision={reasonDialog}
-      reasonOptions={reasonDialog === 'exception' ? { label: 'Reason for exception', minLength: 1, maxLength: 1000, description: 'Explain why this request needs an exception review.' } : undefined}
+    {reasonDialog === 'exception' && <RequestDecisionDialog decision={reasonDialog}
+      reasonOptions={{ label: 'Reason for exception', minLength: 1, maxLength: 1000, description: 'Explain why this request needs an exception review.' }}
+      onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
+    {reasonDialog && reasonDialog !== 'exception' && detail && <PurchaseRequestDecisionDialog decision={reasonDialog} record={detail}
       onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
   </DashboardPageLayout>;
 }

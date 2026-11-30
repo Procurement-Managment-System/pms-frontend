@@ -86,6 +86,7 @@ export function SupplierMyQuotationsPage() {
   }
 
   return <section className="supplier-quotations-page" aria-label="My quotations">
+    <header className="supplier-quotations-heading"><h1>My Quotations</h1><p>Review quotations submitted to GreenHill Schools.</p></header>
     <div className="supplier-quotations-toolbar">
       <div className="min-w-0"><SearchInput value={search} onValueChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search quotation or RFQ..." aria-label="Search quotation or RFQ" /></div>
       <button type="button" className="supplier-quotations-filter-button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={13}/>More Filters</button>
