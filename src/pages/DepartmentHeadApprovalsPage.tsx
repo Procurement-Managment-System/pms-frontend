@@ -1,4 +1,4 @@
-import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -264,14 +264,10 @@ export function DepartmentHeadApprovalsPage({
           onCancel={() => setApprovalTarget(null)}
           onConfirm={(comment) => void submitApproval(comment)}
         />}
-        {returnTarget && <FinanceDecisionDialog decision="return"
-          reasonOptions={{ label: 'Return reason', minLength: 10, maxLength: 1000, description: `Explain what the requester needs to correct for ${requestCode(returnTarget.id)}. Use at least 10 characters.` }}
+        {returnTarget && <PurchaseRequestDecisionDialog decision="return" record={returnTarget} portal dark={dark}
           onClose={() => setReturnTarget(null)}
           onConfirm={(reason) => submitReason(returnTarget, 'return', reason)} />}
-        {rejectTarget && <FinanceDecisionDialog decision="reject"
-          className="approval-rejection-dialog"
-          title={renderFrame ? 'Reason for rejection' : undefined}
-          reasonOptions={{ label: 'Rejection reason', minLength: 10, maxLength: 1000, actionLabel: renderFrame ? 'Confirm rejection' : undefined, description: `Explain why ${requestCode(rejectTarget.id)} was rejected. Use at least 10 characters.` }}
+        {rejectTarget && <PurchaseRequestDecisionDialog decision="reject" record={rejectTarget} portal dark={dark}
           onClose={() => setRejectTarget(null)}
           onConfirm={(reason) => submitReason(rejectTarget, 'reject', reason)} />}
 

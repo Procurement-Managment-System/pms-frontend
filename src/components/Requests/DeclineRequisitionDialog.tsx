@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LuArrowLeft, LuTriangleAlert, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { Textarea } from '../../design-system/ui/index.ts';
@@ -13,6 +14,9 @@ interface DeclineRequisitionDialogProps {
   busy: boolean;
   error?: string;
   record: RequisitionRecord;
+  /** Render into document.body, like ApprovalConfirmation, so it sits above framed pages. */
+  portal?: boolean;
+  dark?: boolean;
   /** Called with the trimmed reason once the reviewer has confirmed the decline. */
   onConfirm: (reason: string) => void;
   onCancel: () => void;
@@ -22,7 +26,7 @@ interface DeclineRequisitionDialogProps {
  * Declining takes two steps in one dialog: write the reason the requester will see, then confirm.
  * The reason is kept when going back, and when saving fails (the error shows on the confirm step).
  */
-export function DeclineRequisitionDialog({ busy, error, record, onConfirm, onCancel }: DeclineRequisitionDialogProps) {
+export function DeclineRequisitionDialog({ busy, error, record, portal = false, dark = false, onConfirm, onCancel }: DeclineRequisitionDialogProps) {
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<'reason' | 'confirm'>('reason');
   const trimmed = reason.trim();
@@ -35,8 +39,8 @@ export function DeclineRequisitionDialog({ busy, error, record, onConfirm, onCan
   const danger =
     'inline-flex min-w-30 items-center justify-center gap-2 rounded-lg bg-danger px-5 py-2.5 text-sm font-semibold text-white hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-50';
 
-  return (
-    <div className="fixed inset-0 z-120 grid place-items-center bg-slate-950/55 p-4">
+  const dialog = (
+    <div className={`fixed inset-0 z-120 grid place-items-center bg-slate-950/55 p-4${portal ? ` department-head-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
       <section
         aria-labelledby="decline-requisition-title"
         aria-describedby="decline-requisition-description"
@@ -122,4 +126,5 @@ export function DeclineRequisitionDialog({ busy, error, record, onConfirm, onCan
       </section>
     </div>
   );
+  return portal ? createPortal(dialog, document.body) : dialog;
 }

@@ -12,6 +12,7 @@ import { Select } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { RequestDecisionDialog, type RequestDecision } from '../components/approvals/RequestDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import { emitToast } from '../hooks/useToast.ts';
 
 type Decision = RequestDecision | 'exception';
@@ -241,8 +242,10 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       </aside>
     </div>
 
-    {decision && <RequestDecisionDialog decision={decision}
-      reasonOptions={decision === 'exception' ? { label: 'Reason for exception', minLength: 1, maxLength: 1000, description: 'Explain why this request needs an exception review.' } : undefined}
+    {decision === 'exception' && <RequestDecisionDialog decision={decision}
+      reasonOptions={{ label: 'Reason for exception', minLength: 1, maxLength: 1000, description: 'Explain why this request needs an exception review.' }}
+      onClose={() => setDecision(null)} onConfirm={(reason) => decide(decision, reason)} />}
+    {decision && decision !== 'exception' && selected && <PurchaseRequestDecisionDialog decision={decision} record={selected}
       onClose={() => setDecision(null)} onConfirm={(reason) => decide(decision, reason)} />}
   </DashboardPageLayout>;
 }

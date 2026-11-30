@@ -2,6 +2,16 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-11-30
+
+### One set of purchase-request decision dialogs
+
+- Every purchase-request approve, reject and send-back now uses the same three dialogs: Approve Requisition (request summary and optional comment), the two-step Decline Requisition (reason, then confirm), and a new Send Back for Changes dialog with the same layout as approval but a required comment of at least 10 characters. All have a white Cancel button; Approve and Send back are green, Decline is red.
+- Added `components/Requests/SendBackRequisitionDialog.tsx` and `components/Requests/PurchaseRequestDecisionDialog.tsx`, which picks the right dialog and keeps the existing save, error and close behaviour. `DeclineRequisitionDialog` gained the optional `portal`/`dark` props `ApprovalConfirmation` already had.
+- Switched over: Department Head and Board approvals lists (Reject, Return), the request page (Request Changes, and the older layout's Return for Revision), Finance and Budget Holder request review (Approve, Reject, Send back), Budget Holder approvals (reject reason and the review window's Reject), Budget Holder exceptional budget, the Budget Holder send-back page and Finance budget availability (Approve).
+- Finance approval now sends its optional comment to the same approve endpoint the other roles use. Unchanged: the Request exception dialog and the supplier, supplier document and purchase order dialogs.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the changed test files type-check. Updated the Board approvals and Budget Holder send-back tests and added `PurchaseRequestDecisionDialog.test.tsx`. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
 ## 2026-11-29
 
 ### Supplier onboarding layout and required documents

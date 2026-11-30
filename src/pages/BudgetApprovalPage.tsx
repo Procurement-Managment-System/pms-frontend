@@ -18,7 +18,7 @@ import {
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { RequestDecisionDialog } from '../components/approvals/RequestDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import { ApprovalReviewDialog } from '../components/budget-holder/ApprovalReviewDialog.tsx';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
@@ -1300,9 +1300,10 @@ export function BudgetApprovalPage({
           <p className="mb-0 mt-1 text-xs text-muted">Requests assigned to your budget approval queue will appear here.</p>
         </div>
       )}
-      {reasonTarget && <RequestDecisionDialog
+      {reasonTarget && <PurchaseRequestDecisionDialog
         key={reasonTarget.id}
         decision={noteAction}
+        record={reasonTarget}
         onClose={() => setNoteForId(null)}
         onConfirm={async (reason) => {
           if (!await decide(reasonTarget, noteAction, reason, true)) throw new Error('The decision could not be saved.');

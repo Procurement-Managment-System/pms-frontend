@@ -1,4 +1,4 @@
-import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuMessageSquare, LuX } from 'react-icons/lu';
@@ -156,7 +156,6 @@ export default function RequestDetailsPage({
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
-  const [returnReason, setReturnReason] = useState('');
   const [reviewing, setReviewing] = useState(false);
   const [confirmApproval, setConfirmApproval] = useState(false);
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
@@ -300,7 +299,6 @@ export default function RequestDetailsPage({
             : await requisitionsApi.returnForRevision(id, reason.trim(), withoutAuth);
       setRequest(result);
       setComment('');
-      setReturnReason('');
       setConfirmApproval(false);
       setReturnDialogOpen(false);
       setDeclineDialogOpen(false);
@@ -517,10 +515,10 @@ export default function RequestDetailsPage({
 
         {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} record={request} onCancel={() => setConfirmApproval(false)} onConfirm={(approvalComment) => void decide('APPROVED', approvalComment)}/>}
         {declineDialogOpen && canAct && <DeclineRequisitionDialog busy={reviewing} error={actionError} record={request} onCancel={() => setDeclineDialogOpen(false)} onConfirm={(declineReason) => void decide('REJECTED', declineReason)}/>}
-        {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <FinanceDecisionDialog decision="return"
-          reasonOptions={{ label: 'Reason', minLength: 10, maxLength: 1000, description: 'Explain what the requester needs to correct. Use at least 10 characters.' }}
+        {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <PurchaseRequestDecisionDialog decision="return" record={request}
           onClose={() => setReturnDialogOpen(false)} onConfirm={(reason) => decide('RETURNED', reason, true)} />}
-        {!useReasonDialog && returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+        {!useReasonDialog && returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <PurchaseRequestDecisionDialog decision="return" record={request}
+          onClose={() => setReturnDialogOpen(false)} onConfirm={(reason) => decide('RETURNED', reason, true)} />}
       </div>
     );
   }
@@ -859,50 +857,9 @@ export default function RequestDetailsPage({
       )}
 
       {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="return-revision-title"
-            className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"
-          >
-            <h2 id="return-revision-title" className="text-lg font-semibold">Return for Revision</h2>
-            <p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p>
-            <label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">
-              Reason (at least 10 characters)
-            </label>
-            <Textarea
-              id="return-revision-reason"
-              value={returnReason}
-              onChange={(event) => setReturnReason(event.target.value)}
-              rows={4}
-              maxLength={1000}
-              disabled={reviewing}
-
-              aria-describedby="return-revision-help" className="mt-1 w-full" />
-            <p id="return-revision-help" className="mt-1 text-xs text-muted">
-              {returnReason.trim().length < 10
-                ? `${10 - returnReason.trim().length} more characters required.`
-                : 'Minimum length met.'}
-            </p>
-            {actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}
-            {reviewing && <p role="status" className="mt-3 text-sm text-muted">Returning request…</p>}
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={reviewing}
-                onClick={() => { setReturnDialogOpen(false); setActionError(''); }}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium disabled:opacity-50"
-              >Cancel</button>
-              <button
-                type="button"
-                disabled={reviewing || returnReason.trim().length < 10}
-                onClick={() => void decide('RETURNED', returnReason)}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >{reviewing ? 'Returning…' : 'Submit Return'}</button>
-            </div>
-          </section>
-        </div>
+        <PurchaseRequestDecisionDialog decision="return" record={request}
+          onClose={() => { setReturnDialogOpen(false); setActionError(''); }}
+          onConfirm={(reason) => decide('RETURNED', reason, true)} />
       )}
     </div>
   );

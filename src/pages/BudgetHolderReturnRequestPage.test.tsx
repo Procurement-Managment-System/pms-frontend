@@ -23,8 +23,8 @@ it('uses the live request and shows a conflict without closing the reason dialog
   expect(screen.getByRole('heading', { name: /desk repairs/i })).toBeVisible();
   expect(screen.getByText('Facilities')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Send back for changes' }));
-  const dialog = within(screen.getByRole('dialog'));
-  await userEvent.type(dialog.getByLabelText('Reason'), 'Please correct the quantity.');
+  const dialog = within(screen.getByRole('alertdialog', { name: 'Send Back for Changes' }));
+  await userEvent.type(dialog.getByLabelText(/Comments/), 'Please correct the quantity.');
   await userEvent.click(dialog.getByRole('button', { name: 'Send back for changes' }));
   expect(submit).toHaveBeenCalledWith('return', 'Please correct the quantity.');
   expect(await dialog.findByRole('alert')).toHaveTextContent('Refresh the request and try again.');

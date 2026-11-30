@@ -4,7 +4,7 @@ import { LuCheck, LuDownload, LuX } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
-import { FinanceDecisionDialog } from '../finance/FinanceDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../Requests/PurchaseRequestDecisionDialog.tsx';
 import { requestAmount } from '../../utils/approvalQueue.ts';
 
 export function ApprovalReviewDialog({
@@ -103,8 +103,9 @@ export function ApprovalReviewDialog({
           {canReview && <button type="button" disabled={loading || saving || !canApprove} title={!canApprove ? 'A valid department budget and complete request pricing are required before approval.' : undefined} onClick={() => setApprovalConfirmationOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"><LuCheck size={15}/>{saving ? 'Approving…' : 'Verify & Approve'}</button>}
         </footer>
       </section>
-      {reasonMode === 'reject' && <FinanceDecisionDialog
+      {reasonMode === 'reject' && <PurchaseRequestDecisionDialog
         decision="reject"
+        record={record}
         onClose={() => setReasonMode(null)}
         onConfirm={async (reason) => {
           if (!await onReject(reason)) throw new Error('The purchase request could not be rejected.');
