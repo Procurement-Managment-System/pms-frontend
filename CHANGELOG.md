@@ -7,6 +7,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Catalogue & categories row actions
 
 - Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
+- Deleting a catalogue item or category now asks in an in-app dialog (`catalogue-admin/CatalogueDeleteDialog.tsx`) instead of the browser's confirm box: a summary card, a red note on what deleting does (for a category, how many items go with it), and white Cancel / red Delete buttons. The delete requests themselves are unchanged. Added `CatalogueDeleteDialog.test.tsx`.
 - Test: the goods/services five-step test in `CreateRequisitionForm.test.tsx` now has a 15-second timeout; it types every field key by key and ran just over 5 seconds on a busy machine.
 
 ### Procurement Officer supplier directory and review dialogs
