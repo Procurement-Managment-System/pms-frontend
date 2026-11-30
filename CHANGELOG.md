@@ -145,6 +145,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-11-27
 
+### Purchase order readiness
+
+- Show eligible goods requests after their sourcing award is finalized, and load the winning quotation for the matching sourcing document.
+
 ### Sourcing
 
 - Let procurement choose a sourcing method without an administrator-configured sourcing rule; remove the sourcing-rule controls from administration.

@@ -103,7 +103,7 @@ export function PurchaseOrdersPage({
   const ready = useMemo(
     () => approved.filter((record) => record.request_type === 'goods' && (record.procurement_method === 'single_source'
       ? Boolean(record.single_source_purchase)
-      : record.sourcing_status === 'APPROVED')),
+      : Boolean(record.purchase_order_award))),
     [approved],
   );
   const selected = ready.find((record) => record.id === selectedId) ?? null;
@@ -138,11 +138,9 @@ export function PurchaseOrdersPage({
     if (record.procurement_method === 'single_source') return;
     setQuotesLoading(true);
     try {
-      const solicitations = await evaluationsApi.listSolicitations();
-      const closed = solicitations.find((item) => item.requisition === record.id && item.effective_status === 'CLOSED');
-      if (!closed) { setQuotesError('A closed RFQ/RFP is required before an order can be generated.'); return; }
-      const supplierQuotes = await evaluationsApi.listQuotes(closed.id);
-      const awarded = supplierQuotes.filter((quote) => quote.status === 'AWARDED');
+      if (!record.purchase_order_award) { setQuotesError('A finalized award is required before an order can be generated.'); return; }
+      const supplierQuotes = await evaluationsApi.listQuotes(record.purchase_order_award.solicitation_id);
+      const awarded = supplierQuotes.filter((quote) => quote.status === 'AWARDED' && quote.id === record.purchase_order_award?.winning_quote_id);
       setQuotes(awarded);
       if (awarded.length) {
         setSelectedQuoteId(awarded[0].id);
