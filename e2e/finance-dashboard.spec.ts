@@ -35,7 +35,7 @@ for (const width of [360, 768, 1280]) {
     const summary = page.getByRole('region', { name: 'Dashboard summary' });
     await expect(summary.getByText('Budget Remaining')).toBeVisible();
     await expect(summary.getByText('UGX 316,600,000')).toBeVisible();
-    await expect(page.getByText('Spend by Department')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Spend by department', exact: true })).toBeVisible();
     // Utilisation is 80,000,000 / 516,600,000 = 15.4858…%, shown to one decimal place.
     const gauge = page.getByRole('img', { name: '15.5% Utilized' });
     await expect(gauge).toBeVisible();

@@ -61,10 +61,11 @@ for (const width of [360, 768, 1280]) {
 }
 
 for (const decision of [
-  { title: 'approve', action: 'Approve', endpoint: 'approve', dialog: 'Approve request', toast: 'Request approved.' },
-  { title: 'return', action: 'Send back for changes', endpoint: 'return', dialog: 'Send back for changes', toast: 'Request sent back for changes.', reason: 'Please attach a more recent quotation.' },
-  { title: 'reject', action: 'Reject', endpoint: 'reject', dialog: 'Reject request', toast: 'Request rejected.', reason: 'The work is already covered.' },
-  { title: 'refer an exception', action: 'Request exception', endpoint: 'budget-exception', dialog: 'Request exception review', toast: 'Sent for exception review.', reason: 'This maintenance cannot wait.' },
+  { title: 'approve', action: 'Approve', endpoint: 'approve', dialog: 'Approve Requisition', submit: 'Approve', toast: 'Request approved.' },
+  { title: 'return', action: 'Send back for changes', endpoint: 'return', dialog: 'Send Back for Changes', submit: 'Send back for changes', toast: 'Request sent back for changes.', reason: 'Please attach a more recent quotation.' },
+  // Declining takes two steps: write the reason, Continue, then confirm.
+  { title: 'reject', action: 'Reject', endpoint: 'reject', dialog: 'Decline Requisition', submit: 'Continue', confirm: 'Decline requisition', toast: 'Request rejected.', reason: 'The work is already covered.' },
+  { title: 'refer an exception', action: 'Request exception', endpoint: 'budget-exception', dialog: 'Request exception review', submit: 'Request exception review', role: 'dialog' as const, toast: 'Sent for exception review.', reason: 'This maintenance cannot wait.' },
 ]) {
   test(`Budget Holder can ${decision.title} a scoped request`, async ({ page }) => {
     const record = {
@@ -88,13 +89,14 @@ for (const decision of [
     await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(record.title, { exact: true }).click();
     const details = page.getByRole('dialog', { name: 'Request Details' });
     await details.getByRole('button', { name: decision.action, exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: decision.dialog, exact: true });
-    const submit = dialog.getByRole('button', { name: decision.dialog, exact: true });
+    const dialog = page.getByRole(decision.role ?? 'alertdialog', { name: decision.dialog, exact: true });
+    const submit = dialog.getByRole('button', { name: decision.submit, exact: true });
     if (decision.reason) {
       await expect(submit).toBeDisabled();
       await dialog.getByRole('textbox').fill(decision.reason);
     }
     await submit.click();
+    if (decision.confirm) await page.getByRole('alertdialog').getByRole('button', { name: decision.confirm, exact: true }).click();
     await expect(page.getByText(decision.toast, { exact: true })).toBeVisible();
     await expect(details).toHaveCount(0);
   });
@@ -115,8 +117,8 @@ test('Budget Holder sees the server explanation when approval is blocked', async
   await page.goto('/approval-queue');
   await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(review.title, { exact: true }).click();
   await page.getByRole('dialog', { name: 'Request Details' }).getByRole('button', { name: 'Approve', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Approve request' });
-  await dialog.getByRole('button', { name: 'Approve request' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Approve Requisition' });
+  await dialog.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(dialog.getByRole('alert')).toHaveText(reason);
 });
 
