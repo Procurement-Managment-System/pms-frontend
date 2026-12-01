@@ -2,6 +2,20 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-01
+
+### System Admin organisation navigation
+
+- Replaced the Schools/Holdings/Services navigation and school tree with Schools and Services navigation plus a live school selector. The selected school now drives its profile, department table, cost centres and budget lines.
+- Removed Holdings from the organisation screen and replaced the Services list with a client-requirements placeholder until service structure is provided.
+- Removed the Document guide and all related copy from the department and cost-centre upload panel; kept the existing template download, upload, preview, and approval submission workflow.
+
+### Purchase rules navigation and simulator
+
+- Replaced the purchase-rule category tab row with a stage-specific Rule type select in the table toolbar. Changing the workflow stage refreshes its available rule types and the selected category still drives the existing data, search, status and edit actions.
+- Moved Test a purchase into the shared design-system dialog. The existing Run simulation flow and its separate simulation-result dialog remain in place.
+- Kept Document templates visible only for Contracts and Orders & receipts.
+
 ## 2026-11-30
 
 ### Supplier performance delivery table
@@ -20,6 +34,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### System services tabs
 
 - Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
+
+### Approval matrix stages
+
+- Added a theme-aware divider after each stage in the approval route form so stage fields read as separate sections.
 
 ### "Requisition submitted" page
 
