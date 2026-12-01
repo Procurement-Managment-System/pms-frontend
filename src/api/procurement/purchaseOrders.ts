@@ -1,4 +1,4 @@
-import { request } from '../client.ts';
+import { download, request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
 export type PurchaseOrderDeliveryStatus = 'PENDING' | 'SENT' | 'FAILED';
@@ -37,6 +37,10 @@ export interface PurchaseOrderRecord {
   generated_at: string;
   delivery_status: PurchaseOrderDeliveryStatus;
   delivery_attempts: number;
+  signing_state: 'UNSIGNED' | 'PENDING_CFO' | 'SIGNED';
+  signed_by: number | null;
+  signed_at: string | null;
+  distribution_recipient_ids: number[];
   last_error: string;
   dispatched_at: string | null;
   dispatched_by: number | null;
@@ -53,14 +57,21 @@ export interface PurchaseOrderCreatePayload {
 }
 
 export const purchaseOrdersApi = {
+  recipients: () => request<Array<{ id: number; name: string; email: string; roles: Array<'store' | 'finance'> }>>('/api/purchase-orders/recipients/'),
+  signatureStatus: () => request<{ configured: boolean }>('/api/purchase-orders/signature/'),
+  saveSignature: (file: File) => { const body = new FormData(); body.append('signature', file); return request<{ configured: boolean }>('/api/purchase-orders/signature/', { method: 'PUT', body }); },
+  uploadDocument: (id: number, file: File) => { const body = new FormData(); body.append('document', file); return request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/document/`, { method: 'PUT', body }); },
+  signing: (id: number, action: 'sign' | 'request_cfo') => request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/signing/`, { method: 'POST', body: JSON.stringify({ action }) }),
+  downloadDocument: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/document/`, `${order.reference}.xlsx`),
+  downloadTemplate: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/template/`, `${order.reference}.xlsx`),
   list: (signal?: AbortSignal) => listRecords<PurchaseOrderRecord>('/api/purchase-orders/', signal),
   generate: (requisitionId: number, payload: PurchaseOrderCreatePayload) =>
     request<PurchaseOrderRecord>(`/api/requisitions/${requisitionId}/purchase-order/generate/`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  dispatch: (id: number) =>
-    request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/dispatch/`, { method: 'POST' }),
+  dispatch: (id: number, recipients: number[] = []) =>
+    request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/dispatch/`, { method: 'POST', body: JSON.stringify({ recipients }) }),
   deliveryUpdates: (id: number, signal?: AbortSignal) =>
     listRecords<PurchaseOrderDeliveryUpdate>(`/api/purchase-orders/${id}/delivery-updates/`, signal),
 };

@@ -23,6 +23,10 @@ import {
   subscribeToUserProfile,
 } from '../../services/profileStore.ts';
 import { request } from '../../api/client.ts';
+import {
+  notificationAuditIssueId,
+  openOversightIssue,
+} from '../../pages/auditor/OversightIssues.tsx';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   playNotificationSound,
@@ -157,7 +161,14 @@ export function Header({
     }
     const requisitionId = notificationRelatedRequisitionId(item);
     const configurationChangeId = notificationRelatedConfigurationChangeId(item);
-    if (configurationChangeId !== null) onOpenConfigurationChange(configurationChangeId);
+    const auditIssueId = notificationAuditIssueId(item);
+    if (
+      auditIssueId !== null &&
+      accessProfile.pages.includes('Audit issues') &&
+      accessProfile.id !== 'internal-auditor'
+    )
+      openOversightIssue(navigate, auditIssueId);
+    else if (configurationChangeId !== null) onOpenConfigurationChange(configurationChangeId);
     else if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
     else if (requisitionId !== null && notificationIsApprovalRequest(item))
       onOpenApprovalRequest(requisitionId);

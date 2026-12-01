@@ -16,7 +16,32 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Moved Test a purchase into the shared design-system dialog. The existing Run simulation flow and its separate simulation-result dialog remain in place.
 - Kept Document templates visible only for Contracts and Orders & receipts.
 
+### Evaluation committee
+
+- Committee member page: show the conflict-of-interest step until the declaration has a `declared_at` (the server always sends a declaration object, so the old check skipped the step, hid the bids and made saving scores fail with `declaration_required`).
+- Committee panel: after an invite or a new link, say the email was sent only when `delivery_status` is `SENT`; when it is `FAILED`, say the invitation was saved but the email could not be sent.
+- Tests for each declaration state and both delivery results, plus `e2e/committee-evaluation.spec.ts`.
+
+### Public open tenders
+
+- Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
+- Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+
 ## 2026-11-30
+
+### Purchase orders
+
+- Provide an editable, prefilled order template with a specification column, and accept the completed template against the saved approved order.
+- Add reusable staff signatures, procurement or CFO signing, and signed-order distribution to the supplier, CFO and selected store and finance users.
+
+### Internal Auditor: Activity, Requests and Issues
+
+- The auditor's seven pages (Overview, Procurement records, Financial records, Audit trail, Exceptions, Findings, Audit reports) are replaced by three: **Activity** (who did what, and when, filtered by role — All, Requesters, Dept heads, Budget holders, Finance, Procurement, More — and by area, with an event drawer that puts Raise issue first), **Requests** (search any number; a read-only request page with Details, Items, Approvals and a History panel with Changes, Files and Links tabs, open-issue banners and a Locked badge) and **Issues** (To review / Awaiting reply / Closed; an issue page with Finding, Recommendation, Evidence, Reply, Timeline, Follow up and Close). One Raise issue form (Title, Severity, Finding, Recommendation, Owner, Due, Evidence) is used everywhere.
+- New page keys `Audit activity`, `Audit requests`, `Audit issues` (`/audit-activity`, `/audit-requests`, `/audit-issues`); the auditor lands on Activity. An open request or issue is kept in the address (`?request=1042`, `?issue=5`). The read-only badge now says "Read-only".
+- New `src/api/audit/workspace.ts` follows docs/auditor-api-contract.md. Until the backend update ships: Activity hides the role tabs and keeps the module filter when `/api/audit-logs/role-counts/` is missing; a request shows only its own history and files when `/api/audit/requests/{id}/` is missing; Issues explains that issues are not available yet.
+- Only auditor files changed, plus the auditor's own entries in `navigation.ts`, `roleProfiles.ts`, `navGroups.ts` and `pagePaths.ts`. Removed the 16 retired auditor page files. Rewrote `e2e/auditor.spec.ts` and its fixture for the new screens.
+- CFO and board: a read-only **Audit issues** page (Reports & activity) listing the issues the auditor escalated as Critical (Awaiting reply / Replied / Closed), with the read-only issue page; the "Critical audit issue" notification opens it (`?issue=<id>`). It reuses the auditor's list and issue page. Shared files touched only for this: one menu item each in `executiveNavigation` and `boardNavigation`, one route and one header exclusion in `AdminApp.tsx`, one notification branch in `Header.tsx`. Until the backend update (doc 3.4) ships, the page says issues are not available yet.
+- Auditor issue page: Follow up and Close show only once the owner has replied (`to_review`), as the backend requires, or as the server's `permissions` say.
 
 ### Supplier performance delivery table
 
@@ -162,6 +187,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
 
 ## 2026-11-27
+
+### Purchase order readiness
+
+- Show eligible goods requests after their sourcing award is finalized, and load the winning quotation for the matching sourcing document.
 
 ### Sourcing
 

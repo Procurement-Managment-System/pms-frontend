@@ -3,6 +3,8 @@ import { requestWithoutAuth } from './client.ts';
 export interface SupplierRegistrationDetails {
   email: string;
   company_name: string;
+  public_tender?: boolean;
+  tender_title?: string;
 }
 
 const registrationPath = '/api/suppliers/register/';

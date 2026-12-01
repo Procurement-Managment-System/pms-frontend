@@ -1,71 +1,55 @@
-import { useEffect, useState } from 'react';
-import {
-  parseRecordKey,
-  recordKey,
-  type AuditCheck,
-  type AuditRecordRef,
-} from '../../api/audit/auditor.ts';
-import { AuditOverviewPage } from './AuditOverviewPage.tsx';
-import { AuditRecordDetailPage, type RecordTab } from './AuditRecordDetailPage.tsx';
-import { AuditReportsPage } from './AuditReportsPage.tsx';
-import { AuditTrailPage } from './AuditTrailPage.tsx';
-
-import { ExceptionsPage } from './ExceptionsPage.tsx';
-import { FinancialRecordsPage } from './FinancialRecordsPage.tsx';
-import { FindingFormPage, type FindingPrefill } from './FindingFormPage.tsx';
-import { FindingsPage } from './FindingsPage.tsx';
-import { FlagExceptionDialog } from './FlagExceptionDialog.tsx';
-import { ProcurementRecordsPage } from './ProcurementRecordsPage.tsx';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { IssueTarget } from '../../api/audit/workspace.ts';
+import { ActivityPage } from './ActivityPage.tsx';
+import { AuditRequestPage } from './AuditRequestPage.tsx';
+import { IssuePage } from './IssuePage.tsx';
+import { IssuesPage } from './IssuesPage.tsx';
+import { RaiseIssueDialog } from './RaiseIssueDialog.tsx';
+import { RequestsPage } from './RequestsPage.tsx';
 import { SHELL_NAVIGATE_EVENT } from './auditorPages.ts';
+import '../../styles/auditor/auditor-workspace.css';
 
-const PAGE_TITLES: Record<string, string> = {
-  'Audit overview': 'Audit overview',
-  'Procurement records': 'Procurement records',
-  'Financial records': 'Financial records',
-  'Audit trail': 'Audit trail',
-
-  'Audit exceptions': 'Exceptions',
-  'Audit findings': 'Findings',
-  'Audit reports': 'Audit reports',
-};
-
-type RecordRef = Pick<AuditRecordRef, 'type' | 'id'>;
-
-const RECORD_TABS: RecordTab[] = [
-  'summary',
-  'approvals',
-  'checks',
-  'financial',
-  'documents',
-  'trail',
-];
-
-function recordFromAddress(): { record: RecordRef; tab: RecordTab } | null {
-  const params = new URLSearchParams(window.location.search);
-  const record = parseRecordKey(params.get('record'));
-  if (!record) return null;
-  const tab = params.get('tab') as RecordTab | null;
-  return { record, tab: tab && RECORD_TABS.includes(tab) ? tab : 'summary' };
+/** What is open on top of a list: a request on Requests, an issue on Issues. */
+interface Opened {
+  request: number | null;
+  issue: number | null;
 }
 
-function writeAddress(record: RecordRef | null, tab: RecordTab | null, mode: 'push' | 'replace') {
+const NOTHING_OPEN: Opened = { request: null, issue: null };
+
+const idParam = (params: URLSearchParams, name: string) => {
+  const value = Number(params.get(name));
+  return Number.isInteger(value) && value > 0 ? value : null;
+};
+
+function openedFromAddress(): Opened {
+  const params = new URLSearchParams(window.location.search);
+  return { request: idParam(params, 'request'), issue: idParam(params, 'issue') };
+}
+
+function writeAddress(opened: Opened, mode: 'push' | 'replace') {
   const url = new URL(window.location.href);
-  if (record) url.searchParams.set('record', recordKey(record));
-  else url.searchParams.delete('record');
-  if (record && tab && tab !== 'summary') url.searchParams.set('tab', tab);
-  else url.searchParams.delete('tab');
+  url.searchParams.delete('record');
+  url.searchParams.delete('tab');
+  for (const name of ['request', 'issue'] as const) {
+    const value = opened[name];
+    if (value) url.searchParams.set(name, String(value));
+    else url.searchParams.delete(name);
+  }
   const next = `${url.pathname}${url.search}${url.hash}`;
   if (next === `${window.location.pathname}${window.location.search}${window.location.hash}`)
     return;
   window.history[mode === 'push' ? 'pushState' : 'replaceState'](window.history.state, '', next);
 }
 
+const isRequisition = (type: string) => /requisition/i.test(type);
+
 /**
- * Internal Auditor workspace. Procurement data is read-only; the only changes an auditor makes
- * are their own exceptions, findings and reports.
+ * Internal Auditor workspace: Activity, Requests and Issues. Procurement records are read-only;
+ * the only thing an auditor creates is an issue.
  *
- * An open record lives in the address (`?record=requisition-1048&tab=approvals`), so Back,
- * refresh and shared links return to it.
+ * An open request or issue lives in the address (`?request=26`, `?issue=5`), so Back, refresh
+ * and shared links return to it.
  */
 export function AuditorWorkspace({
   page,
@@ -76,25 +60,17 @@ export function AuditorWorkspace({
   navigate: (page: string) => void;
   notify: (message: string) => void;
 }) {
-  const [opened, setOpened] = useState(recordFromAddress);
-
-  const [findingForm, setFindingForm] = useState<{
-    id: number | null;
-    prefill?: FindingPrefill;
-  } | null>(null);
-  const [flagging, setFlagging] = useState<{
-    record: AuditRecordRef | null;
-    search: string;
-    key: number;
-  } | null>(null);
+  const [opened, setOpened] = useState<Opened>(openedFromAddress);
+  const [raising, setRaising] = useState<{ target: IssueTarget; key: number } | null>(null);
   const [revision, setRevision] = useState(0);
+  /** Set just before moving to another page, so that page opens the right request or issue. */
+  const [pending, setPending] = useState<Opened | null>(null);
 
   useEffect(() => {
-    const sync = () => setOpened(recordFromAddress());
+    const sync = () => setOpened(openedFromAddress());
     const backToList = () => {
-      writeAddress(null, null, 'replace');
-      setOpened(null);
-      setFindingForm(null);
+      writeAddress(NOTHING_OPEN, 'replace');
+      setOpened(NOTHING_OPEN);
     };
     window.addEventListener('popstate', sync);
     window.addEventListener(SHELL_NAVIGATE_EVENT, backToList);
@@ -104,113 +80,83 @@ export function AuditorWorkspace({
     };
   }, []);
 
-  // A different page never keeps another page's open record or form.
+  // A different page opens what was asked for, or what the address says.
   const [shownPage, setShownPage] = useState(page);
   if (shownPage !== page) {
     setShownPage(page);
-    setOpened(recordFromAddress());
-    if (page !== 'Audit findings') setFindingForm(null);
+    setOpened(pending ?? openedFromAddress());
+    setPending(null);
   }
 
-  const openRecord = (record: RecordRef, tab: RecordTab = 'summary') => {
-    writeAddress(record, tab, 'push');
-    setOpened({ record, tab });
+  // Keep the address in step after a page change (the shell may have rewritten it).
+  useEffect(() => {
+    writeAddress(opened, 'replace');
+  }, [opened, page]);
+
+  const open = (next: Opened) => {
+    writeAddress(next, 'push');
+    setOpened(next);
     window.scrollTo?.({ top: 0 });
   };
-  const closeRecord = () => {
-    writeAddress(null, null, 'push');
-    setOpened(null);
-  };
-  const flagException = (record: AuditRecordRef | null, search = '') =>
-    setFlagging({ record, search, key: Date.now() });
-  const recordFinding = (prefill: FindingPrefill) => {
-    writeAddress(null, null, 'replace');
-    setOpened(null);
-    setFindingForm({ id: null, prefill });
-    navigate('Audit findings');
-  };
-  /** A finding for the record, describing any automatic checks it failed. */
-  const findingFromChecks = (record: AuditRecordRef, failed: AuditCheck[]) =>
-    recordFinding({
-      records: [record],
-      title: failed.length === 1 ? `${failed[0].label} – not met` : undefined,
-      condition: failed.map((check) => `${check.label}: ${check.detail}`).join('\n') || undefined,
-    });
 
-  let content;
-  if (opened) {
-    content = (
-      <AuditRecordDetailPage
-        key={recordKey(opened.record)}
-        record={opened.record}
-        initialTab={opened.tab}
-        backLabel={PAGE_TITLES[page] ?? 'Back'}
-        onBack={closeRecord}
-        onOpenRecord={(record) => openRecord(record)}
-        onTabChange={(tab) => writeAddress(opened.record, tab, 'replace')}
-        onFlagException={(record) => flagException(record)}
-        onRecordFinding={findingFromChecks}
+  const openOn = (target: string, next: Opened) => {
+    if (target === page) {
+      open(next);
+      return;
+    }
+    setPending(next);
+    navigate(target);
+  };
+
+  const openRequest = (id: number) => openOn('Audit requests', { request: id, issue: null });
+  const openIssue = (id: number) => openOn('Audit issues', { request: null, issue: id });
+  const raiseIssue = (target: IssueTarget) => setRaising({ target, key: Date.now() });
+
+  let content: ReactNode;
+  if (page === 'Audit requests') {
+    content = opened.request ? (
+      <AuditRequestPage
+        key={`${opened.request}-${revision}`}
+        id={opened.request}
+        onBack={() => open(NOTHING_OPEN)}
+        onRaiseIssue={raiseIssue}
+        onOpenIssue={openIssue}
       />
+    ) : (
+      <RequestsPage onOpenRequest={(id) => open({ request: id, issue: null })} />
     );
-  } else if (page === 'Audit findings' && findingForm) {
-    content = (
-      <FindingFormPage
-        key={findingForm.id ?? 'new'}
-        findingId={findingForm.id}
-        prefill={findingForm.prefill}
-        onCancel={() => setFindingForm(null)}
-        onSaved={(message) => {
-          setFindingForm(null);
-          setRevision((value) => value + 1);
-          notify(message);
+  } else if (page === 'Audit issues') {
+    content = opened.issue ? (
+      <IssuePage
+        key={opened.issue}
+        id={opened.issue}
+        onBack={() => open(NOTHING_OPEN)}
+        onChanged={() => setRevision((value) => value + 1)}
+        onOpenRecord={(issue) => {
+          if (isRequisition(issue.record_type) && Number(issue.record_id) > 0)
+            openRequest(Number(issue.record_id));
         }}
       />
+    ) : (
+      <IssuesPage revision={revision} onOpenIssue={(id) => open({ request: null, issue: id })} />
     );
-  } else if (page === 'Procurement records') {
-    content = <ProcurementRecordsPage onOpenRecord={openRecord} />;
-  } else if (page === 'Financial records') {
-    content = <FinancialRecordsPage onOpenRecord={(record) => openRecord(record, 'financial')} />;
-  } else if (page === 'Audit trail') {
-    content = <AuditTrailPage onFlagException={(search) => flagException(null, search)} />;
-  } else if (page === 'Audit exceptions') {
-    content = (
-      <ExceptionsPage
-        revision={revision}
-        onFlagException={() => flagException(null)}
-        onOpenRecord={openRecord}
-      />
-    );
-  } else if (page === 'Audit findings') {
-    content = (
-      <FindingsPage
-        revision={revision}
-        onNewFinding={() => setFindingForm({ id: null })}
-        onOpenFinding={(id) => setFindingForm({ id })}
-      />
-    );
-  } else if (page === 'Audit reports') {
-    content = <AuditReportsPage onNotify={notify} />;
   } else {
-    content = <AuditOverviewPage navigate={navigate} onOpenRecord={openRecord} />;
+    content = <ActivityPage onRaiseIssue={raiseIssue} />;
   }
 
   return (
     <>
       {content}
-      {flagging && (
-        <FlagExceptionDialog
-          key={flagging.key}
-          open
-          record={flagging.record}
-          initialSearch={flagging.search}
-          onClose={() => setFlagging(null)}
-          onFlagged={(reference) => {
-            setFlagging(null);
-            setRevision((value) => value + 1);
-            notify(`${reference} flagged for investigation`);
-          }}
-        />
-      )}
+      <RaiseIssueDialog
+        key={raising?.key ?? 'closed'}
+        target={raising?.target ?? null}
+        onClose={() => setRaising(null)}
+        onRaised={(reference) => {
+          setRaising(null);
+          setRevision((value) => value + 1);
+          notify(`${reference} raised`);
+        }}
+      />
     </>
   );
 }

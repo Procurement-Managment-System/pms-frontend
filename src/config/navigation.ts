@@ -30,8 +30,6 @@ import {
   LuFiles,
   LuHistory,
   LuFlag,
-  LuNotebookPen,
-  LuFileChartColumn,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -59,6 +57,7 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
+  { label: 'Audit issues', icon: LuFlag },
 ];
 
 export const boardNavigation: NavigationItem[] = [
@@ -66,17 +65,14 @@ export const boardNavigation: NavigationItem[] = [
   { label: 'Board exceptions', displayLabel: 'Exceptional approvals', icon: LuShieldAlert },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuScrollText },
+  { label: 'Audit issues', icon: LuFlag },
 ];
 
-/** Internal Auditor: read-only review of procurement records plus the auditor's own findings. */
+/** Internal Auditor: who did what (Activity), each request's full history, and the auditor's issues. */
 export const auditorNavigation: NavigationItem[] = [
-  { label: 'Audit overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
-  { label: 'Procurement records', icon: LuFiles },
-  { label: 'Financial records', icon: LuWallet },
-  { label: 'Audit trail', icon: LuHistory },
-  { label: 'Audit exceptions', displayLabel: 'Exceptions', icon: LuFlag },
-  { label: 'Audit findings', displayLabel: 'Findings', icon: LuNotebookPen },
-  { label: 'Audit reports', icon: LuFileChartColumn },
+  { label: 'Audit activity', displayLabel: 'Activity', icon: LuHistory },
+  { label: 'Audit requests', displayLabel: 'Requests', icon: LuFiles },
+  { label: 'Audit issues', displayLabel: 'Issues', icon: LuFlag },
 ];
 
 export const financeNavigation: NavigationItem[] = [
@@ -188,7 +184,7 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Audit overview')
+  const source = allowedPages.includes('Audit activity')
     ? auditorNavigation
     : allowedPages.includes('Board approvals')
     ? boardNavigation

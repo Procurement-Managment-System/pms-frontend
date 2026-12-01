@@ -90,4 +90,35 @@ describe('CommitteePanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue to award' }));
     expect(onOpenAward).toHaveBeenCalled();
   });
+
+  describe('message after an invite or a new link', () => {
+    const setup: CommitteeOverview = { ...empty, status: 'SETUP', technical_weight: '60', commercial_weight: '40', criteria };
+    const failed = 'The invitation was saved, but the email could not be sent. Check that email is set up, then resend.';
+
+    it('does not claim the invitation was emailed when the email failed', async () => {
+      committeeApi.get.mockResolvedValue(setup);
+      committeeApi.invite.mockResolvedValue({ ...setup, assignments: [{ ...member(1, 'Grace', 'INVITED'), delivery_status: 'FAILED' as const }] });
+      render(<CommitteePanel solicitation={solicitation} />);
+      await userEvent.type(await screen.findByLabelText('Member name'), 'Grace');
+      await userEvent.type(screen.getByLabelText('Email address'), 'grace@greenhill.ac.ug');
+      await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+      expect(await screen.findByText(failed)).toBeInTheDocument();
+      expect(screen.queryByText(/Invitation emailed/)).not.toBeInTheDocument();
+    });
+
+    it('says a new link was emailed only when the server sent it', async () => {
+      committeeApi.get.mockResolvedValue({ ...setup, assignments: [member(1, 'Grace', 'INVITED')] });
+      committeeApi.resend.mockResolvedValueOnce({ ...setup, assignments: [member(1, 'Grace', 'INVITED')] });
+      committeeApi.resend.mockResolvedValueOnce({ ...setup, assignments: [{ ...member(1, 'Grace', 'INVITED'), delivery_status: 'FAILED' as const }] });
+      render(<CommitteePanel solicitation={solicitation} />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Send new link' }));
+      expect(committeeApi.resend).toHaveBeenCalledWith(5, 1);
+      expect(await screen.findByText('A new link was emailed to grace@greenhill.ac.ug. The old link no longer works.')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Send new link' }));
+      expect(await screen.findByText(failed)).toBeInTheDocument();
+      expect(screen.queryByText(/was emailed/)).not.toBeInTheDocument();
+    });
+  });
 });
