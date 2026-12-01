@@ -408,9 +408,17 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   });
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
-    if (page === 'Financial years') return 'Financial years';
-    if (page === 'Budget controls') return 'Budget controls';
-    if (page === 'Organisations') return 'Schools & departments';
+    const initialPageTabs: Record<string, string> = {
+      Schools: 'Schools & departments',
+      Departments: 'Schools & departments',
+      Services: 'Schools & departments',
+      Organisations: 'Schools & departments',
+      'Cost centres': 'Cost centres',
+      'Budget lines': 'Budget lines',
+      'Financial years': 'Financial years',
+      'Budget controls': 'Budget controls',
+    };
+    if (initialPageTabs[page]) return initialPageTabs[page];
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
       const savedTab = normalizeTab(saved.tab);
@@ -427,7 +435,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     }
     return section.tabs[0];
   });
-  const [organisationView, setOrganisationView] = useState<OrganisationView>('Schools');
+  const [organisationView, setOrganisationView] = useState<OrganisationView>(
+    page === 'Services' ? 'Services' : 'Schools',
+  );
   const scope = 'All schools';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
@@ -440,6 +450,19 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedSchool, setSelected] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
+  useEffect(() => {
+    if (loading) return;
+    const targetId = {
+      Departments: 'organisation-departments',
+      'Cost centres': 'organisation-cost-centres',
+      'Budget lines': 'organisation-budget-lines',
+    }[page];
+    if (!targetId) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [loading, page]);
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -649,99 +672,103 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     .reduce((sum, record) => sum + (record.budget || 0), 0);
   const fundingTables = (
     <>
-      <Surface
-        title="Records"
-        count={<small>{departmentCentres.length} records</small>}
-        note={
-          department
-            ? `${selected} / ${department.name}`
-            : 'Select a department above to see its cost centres.'
-        }
-        action={
-          <button
-            type="button"
-            className="sa-button"
-            onClick={() => {
-              if (!department) {
-                setNotice(
-                  'Select a school and department in the organisation tree before adding a cost centre.',
-                );
-                return;
-              }
-              addOrganisationRecord('Cost centres');
-            }}
-          >
-            <LuPlus /> Add cost centre
-          </button>
-        }
-      >
-        <RecordTable
-          rows={departmentCentres}
-          onEdit={(row) => edit(row, true, 'Cost centres')}
-          onOpen={(row) => setSelectedCentre(row.id)}
-          expandedId={centre?.id}
-          nameHeading="Cost centre"
-          scopeHeading="School / owner"
-          valueHeading="Budget allocation"
-          renderValue={(row) => (
-            <>
-              {department?.name}
-              <small>Allocated {balance(row.budget)}</small>
-            </>
-          )}
-          editLabel="Edit cost centre"
-          readOnly={false}
-          emptyMessage="No cost centres yet."
-        />
-      </Surface>
+      <div id="organisation-cost-centres">
+        <Surface
+          title="Records"
+          count={<small>{departmentCentres.length} records</small>}
+          note={
+            department
+              ? `${selected} / ${department.name}`
+              : 'Select a department above to see its cost centres.'
+          }
+          action={
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() => {
+                if (!department) {
+                  setNotice(
+                    'Select a school and department in the organisation tree before adding a cost centre.',
+                  );
+                  return;
+                }
+                addOrganisationRecord('Cost centres');
+              }}
+            >
+              <LuPlus /> Add cost centre
+            </button>
+          }
+        >
+          <RecordTable
+            rows={departmentCentres}
+            onEdit={(row) => edit(row, true, 'Cost centres')}
+            onOpen={(row) => setSelectedCentre(row.id)}
+            expandedId={centre?.id}
+            nameHeading="Cost centre"
+            scopeHeading="School / owner"
+            valueHeading="Budget allocation"
+            renderValue={(row) => (
+              <>
+                {department?.name}
+                <small>Allocated {balance(row.budget)}</small>
+              </>
+            )}
+            editLabel="Edit cost centre"
+            readOnly={false}
+            emptyMessage="No cost centres yet."
+          />
+        </Surface>
+      </div>
       {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
-      <Surface
-        title="Records"
-        count={<small>{allocationLines.length} records</small>}
-        note={
-          centre
-            ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
-            : 'Select a cost centre above to see the budget lines in its budget.'
-        }
-        action={
-          <button
-            type="button"
-            className="sa-button"
-            onClick={() => {
-              if (!centre) {
-                setNotice('Select a cost centre before adding a budget line.');
-                return;
-              }
-              if (!centre.details?.allocation_id) {
-                setNotice(
-                  'Set a budget allocation for this cost centre before adding a budget line.',
-                );
-                return;
-              }
-              addOrganisationRecord('Budget lines');
-            }}
-          >
-            <LuPlus /> Add budget line
-          </button>
-        }
-      >
-        {centre && !centre.details?.allocation_id && (
-          <p>
-            Set a budget allocation for this cost centre in the selected financial year before
-            adding budget lines.
-          </p>
-        )}
-        <RecordTable
-          rows={allocationLines}
-          onEdit={(row) => edit(row, true, 'Budget lines')}
-          nameHeading="Budget line"
-          valueHeading="Amount"
-          renderValue={(row) => balance(row.budget)}
-          editLabel="Edit budget line"
-          readOnly={false}
-          emptyMessage="No budget lines yet."
-        />
-      </Surface>
+      <div id="organisation-budget-lines">
+        <Surface
+          title="Records"
+          count={<small>{allocationLines.length} records</small>}
+          note={
+            centre
+              ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
+              : 'Select a cost centre above to see the budget lines in its budget.'
+          }
+          action={
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() => {
+                if (!centre) {
+                  setNotice('Select a cost centre before adding a budget line.');
+                  return;
+                }
+                if (!centre.details?.allocation_id) {
+                  setNotice(
+                    'Set a budget allocation for this cost centre before adding a budget line.',
+                  );
+                  return;
+                }
+                addOrganisationRecord('Budget lines');
+              }}
+            >
+              <LuPlus /> Add budget line
+            </button>
+          }
+        >
+          {centre && !centre.details?.allocation_id && (
+            <p>
+              Set a budget allocation for this cost centre in the selected financial year before
+              adding budget lines.
+            </p>
+          )}
+          <RecordTable
+            rows={allocationLines}
+            onEdit={(row) => edit(row, true, 'Budget lines')}
+            nameHeading="Budget line"
+            valueHeading="Amount"
+            renderValue={(row) => balance(row.budget)}
+            editLabel="Edit budget line"
+            readOnly={false}
+            emptyMessage="No budget lines yet."
+          />
+        </Surface>
+      </div>
     </>
   );
   if (loading) return <ConfigurationStatus />;
@@ -966,40 +993,42 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </div>
                 </details>
               </Surface>
-              <Surface
-                title="Departments"
-                note="Departments, their heads and funding."
-                action={
-                  <button
-                    type="button"
-                    className="sa-button"
-                    onClick={() => {
-                      if (!school) {
-                        setNotice('Add a school first, then select it before adding a department.');
-                        return;
-                      }
-                      addOrganisationRecord('Schools & departments', 'Department');
+              <div id="organisation-departments">
+                <Surface
+                  title="Departments"
+                  note="Departments, their heads and funding."
+                  action={
+                    <button
+                      type="button"
+                      className="sa-button"
+                      onClick={() => {
+                        if (!school) {
+                          setNotice('Add a school first, then select it before adding a department.');
+                          return;
+                        }
+                        addOrganisationRecord('Schools & departments', 'Department');
+                      }}
+                    >
+                      <LuPlus />
+                      Add department
+                    </button>
+                  }
+                >
+                  <RecordTable
+                    rows={organisationRows
+                      .filter((row) => school?.departments.some((item) => item.id === row.id))
+                      .map((row) => ({ ...row, scope: selected }))}
+                    onEdit={(row) => edit(row, true, 'Schools & departments')}
+                    onOpen={(row) => {
+                      setSelectedDepartment((current) => (current === row.id ? '' : row.id));
+                      setSelectedCentre('');
                     }}
-                  >
-                    <LuPlus />
-                    Add department
-                  </button>
-                }
-              >
-                <RecordTable
-                  rows={organisationRows
-                    .filter((row) => school?.departments.some((item) => item.id === row.id))
-                    .map((row) => ({ ...row, scope: selected }))}
-                  onEdit={(row) => edit(row, true, 'Schools & departments')}
-                  onOpen={(row) => {
-                    setSelectedDepartment((current) => (current === row.id ? '' : row.id));
-                    setSelectedCentre('');
-                  }}
-                  expandedId={department?.id}
-                  editLabel="Edit department"
-                  readOnly={false}
-                />
-              </Surface>
+                    expandedId={department?.id}
+                    editLabel="Edit department"
+                    readOnly={false}
+                  />
+                </Surface>
+              </div>
               {fundingTables}
             </>
           </div>

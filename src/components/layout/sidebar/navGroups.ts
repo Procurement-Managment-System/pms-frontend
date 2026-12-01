@@ -34,6 +34,7 @@ export function destinationFor(label: string): string {
 export function isCurrentItem(page: string, label: string, procurementTab?: string): boolean {
   const tab = procurementConfigurationTab(label);
   if (tab && page === PROCUREMENT_CONFIGURATION_PAGE) return tab === procurementTab;
+  if (label === 'Schools' && page === 'Organisations') return true;
   if (page === destinationFor(label)) return true;
   // Every contract page except the overview belongs to the register.
   return (
@@ -208,20 +209,20 @@ export function adminGroups({
     showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions')
       ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
       : [];
-  const organisation = pick(items, [
-    'Organisations',
-    'Financial years',
-    'Budget controls',
-    'Users & Permissions',
-  ]);
+  const organisation = pick(items, ['Schools', 'Departments', 'Services']);
+  const finance = pick(items, ['Budget lines', 'Financial years', 'Cost centres', 'Budget controls']);
+  const users = pick(items, ['Users & Permissions']);
+  const legacyOrganisation = pick(items, ['Organisations']);
   const procurementPage = pick(items, [PROCUREMENT_CONFIGURATION_PAGE]);
   const procurement = procurementPage.length ? procurementConfigurationItems : [];
   const reports = pick(items, ['Reports', 'Support & activity']);
   const categorized = new Set(
-    [...organisation, ...procurementPage, ...reports].map(({ label }) => label),
+    [...organisation, ...finance, ...users, ...legacyOrganisation, ...procurementPage, ...reports].map(({ label }) => label),
   );
   return [
-    { title: 'Organisation & users', items: [...organisation, ...directory] },
+    { title: 'Organisation', items: organisation },
+    { title: 'Users & permissions', items: [...users, ...directory] },
+    { title: 'Finance', items: finance },
     { title: 'Procurement', items: procurement },
     { title: 'System', items: items.filter(({ label }) => !categorized.has(label)) },
     { title: 'Reports & support', items: reports },

@@ -7,6 +7,8 @@ import {
   LuSettings,
   LuSettings2,
   LuWallet,
+  LuReceipt,
+  LuUsers,
   LuSlidersHorizontal,
   LuWorkflow,
   LuLayoutDashboard,
@@ -23,7 +25,6 @@ import {
   LuTruck,
   LuUserRound,
   LuActivity,
-  LuReceipt,
   LuGavel,
   LuShieldAlert,
   LuScrollText,
@@ -40,6 +41,11 @@ export interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
+  { label: 'Schools', icon: LuBuilding2 },
+  { label: 'Departments', icon: LuUsers },
+  { label: 'Services', icon: LuSettings },
+  { label: 'Budget lines', icon: LuReceipt },
+  { label: 'Cost centres', icon: LuWallet },
   { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Financial years', icon: LuWallet },
   { label: 'Budget controls', icon: LuSlidersHorizontal },

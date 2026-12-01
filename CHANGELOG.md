@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+### System Admin sidebar organisation submodules
+
+- Reorganised System Admin navigation into Organisation, Users & permissions, and Finance groups. Added Schools, Departments, and Services under Organisation, with Budget lines, Financial years, Cost centres, and Budget controls under Finance.
+- Added route aliases for the new sidebar modules so they open the existing configuration workspace at the matching section; Department, Cost centres, and Budget lines entries scroll to their corresponding records.
+
 ### System Admin organisation navigation
 
 - Replaced the Schools/Holdings/Services navigation and school tree with Schools and Services navigation plus a live school selector. The selected school now drives its profile, department table, cost centres and budget lines.

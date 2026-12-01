@@ -2,6 +2,11 @@ export const configurationPageAreas: Record<
   string,
   'organisation' | 'policies' | 'services' | 'changes' | 'access'
 > = {
+  Schools: 'organisation',
+  Departments: 'organisation',
+  Services: 'organisation',
+  'Cost centres': 'organisation',
+  'Budget lines': 'organisation',
   Organisations: 'organisation',
   'Financial years': 'organisation',
   'Budget controls': 'organisation',
