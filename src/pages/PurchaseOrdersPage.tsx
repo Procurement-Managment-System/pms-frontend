@@ -11,6 +11,8 @@ import { requestCode } from '../utils/recordCodes.ts';
 import { formatMoney } from '../lib/format/index.ts';
 import { Badge, Button, Input, Select, Textarea } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
+import { PurchaseOrderDispatchPanel } from '../components/procurement/PurchaseOrderDispatchPanel.tsx';
 
 type OrderTab = 'Ready for PO' | 'Issued POs';
 
@@ -103,7 +105,7 @@ export function PurchaseOrdersPage({
   const ready = useMemo(
     () => approved.filter((record) => record.request_type === 'goods' && (record.procurement_method === 'single_source'
       ? Boolean(record.single_source_purchase)
-      : Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED')),
+      : Boolean(record.purchase_order_award))),
     [approved],
   );
   const selected = ready.find((record) => record.id === selectedId) ?? null;
@@ -138,11 +140,9 @@ export function PurchaseOrdersPage({
     if (record.procurement_method === 'single_source') return;
     setQuotesLoading(true);
     try {
-      const solicitations = await evaluationsApi.listSolicitations();
-      const closed = solicitations.find((item) => item.requisition === record.id && item.effective_status === 'CLOSED');
-      if (!closed) { setQuotesError('A closed RFQ/RFP is required before an order can be generated.'); return; }
-      const supplierQuotes = await evaluationsApi.listQuotes(closed.id);
-      const awarded = supplierQuotes.filter((quote) => quote.status === 'AWARDED');
+      if (!record.purchase_order_award) { setQuotesError('A finalized award is required before an order can be generated.'); return; }
+      const supplierQuotes = await evaluationsApi.listQuotes(record.purchase_order_award.solicitation_id);
+      const awarded = supplierQuotes.filter((quote) => quote.status === 'AWARDED' && quote.id === record.purchase_order_award?.winning_quote_id);
       setQuotes(awarded);
       if (awarded.length) {
         setSelectedQuoteId(awarded[0].id);
@@ -194,14 +194,14 @@ export function PurchaseOrdersPage({
     }
   }
 
-  async function dispatchOrder(order: PurchaseOrderRecord) {
+  async function dispatchOrder(order: PurchaseOrderRecord, recipients: number[]) {
     if (dispatchingId != null) return;
     setDispatchingId(order.id); setActionNotice('');
     try {
-      const saved = await purchaseOrdersApi.dispatch(order.id);
+      const saved = await purchaseOrdersApi.dispatch(order.id, recipients);
       setOrders((current) => current.map((item) => item.id === saved.id ? saved : item));
       setCreatedOrder(saved);
-      setActionNotice(saved.delivery_status === 'FAILED' ? saved.last_error || 'Dispatch failed. Correct the issue and retry.' : `${saved.reference} was sent to ${saved.supplier_name}.`);
+      setActionNotice(saved.delivery_status === 'FAILED' ? saved.last_error || 'Dispatch failed. Correct the issue and retry.' : saved.delivery_status === 'SENT' ? `${saved.reference} was sent to ${saved.supplier_name}.` : `${saved.reference} is queued for delivery. Check order tracking for the result.`);
     } catch (reason) {
       setFormError(apiErrorMessage(reason, 'The purchase order could not be dispatched.'));
     } finally {
@@ -267,7 +267,7 @@ export function PurchaseOrdersPage({
               { key: 'request', header: 'Requisition', cell: (order) => <>{requestCode(order.requisition)}<div className="text-xs text-muted">{order.requisition_title}</div></> },
               { key: 'total', header: 'Value (UGX)', align: 'end', cell: (order) => formatMoney(order.total) },
               { key: 'status', header: 'Status', cell: (order) => <Badge tone={order.delivery_status === 'SENT' ? 'success' : order.delivery_status === 'FAILED' ? 'danger' : 'info'}>{order.status.replaceAll('_', ' ')}</Badge> },
-              { key: 'action', header: 'Action', cell: (order) => order.delivery_status === 'SENT' ? <span className="text-xs text-muted">Sent {order.dispatched_at ? new Date(order.dispatched_at).toLocaleDateString() : ''}</span> : <Button size="sm" disabled={dispatchingId === order.id} onClick={() => void dispatchOrder(order)}>{dispatchingId === order.id ? 'Sending…' : order.delivery_status === 'FAILED' ? 'Retry dispatch' : 'Dispatch'}</Button> },
+              { key: 'action', header: 'Action', cell: (order) => order.delivery_status === 'SENT' ? <span className="text-xs text-muted">Sent {order.dispatched_at ? new Date(order.dispatched_at).toLocaleDateString() : ''}</span> : <Button size="sm" onClick={() => navigate('Purchase Order Tracking')}>Open in tracking</Button> },
             ]}
           />
         ) : <DataTable
@@ -300,14 +300,23 @@ export function PurchaseOrdersPage({
         <div className="border-b border-line p-4"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Order preparation</p><h2 id="prepare-po-heading" className="m-0 text-base font-bold text-content">Prepare PO · {requestCode(selected.id)}</h2></div>
         {createdOrder ? <div className="space-y-4 p-4">
           <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100" role="status"><strong>{createdOrder.reference} saved</strong><p className="mb-0 mt-1 text-sm">{createdOrder.supplier_name} · {formatMoney(createdOrder.total, { currency: createdOrder.currency })} · {createdOrder.status.replaceAll('_', ' ')}</p></div>
-          {createdOrder.delivery_status !== 'SENT' && <div className="flex flex-wrap items-center justify-between gap-3"><p className="m-0 text-xs text-muted">Dispatch emails the official purchase order to the supplier.</p><Button disabled={dispatchingId === createdOrder.id} iconStart={<LuSend aria-hidden="true" />} onClick={() => void dispatchOrder(createdOrder)}>{dispatchingId === createdOrder.id ? 'Sending…' : createdOrder.delivery_status === 'FAILED' ? 'Retry dispatch' : 'Dispatch to supplier'}</Button></div>}
+          <article className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-6 text-slate-900" aria-label="Purchase order preview">
+            <header className="border-b border-slate-200 pb-4"><strong className="text-lg tracking-wide text-slate-900">GREENHILL</strong><p className="m-0 text-xs text-slate-600">PROCUREMENT</p></header>
+            <div className="my-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-amber-500 bg-slate-900 p-4 text-white"><h3 className="m-0 text-lg font-bold">PURCHASE ORDER</h3><strong>{createdOrder.reference}</strong></div>
+            <dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="font-bold text-slate-500">SUPPLIER</dt><dd className="m-0 mt-1">{createdOrder.supplier_name}</dd></div><div><dt className="font-bold text-slate-500">DEPARTMENT</dt><dd className="m-0 mt-1">{createdOrder.department_name || '—'}</dd></div><div><dt className="font-bold text-slate-500">DELIVERY ADDRESS</dt><dd className="m-0 mt-1">{createdOrder.delivery_address}</dd></div><div><dt className="font-bold text-slate-500">EXPECTED DELIVERY</dt><dd className="m-0 mt-1">{createdOrder.expected_delivery_date || 'As agreed'}</dd></div></dl>
+            <table className="mt-4 w-full min-w-[650px] border-collapse text-left text-xs"><thead className="bg-slate-900 text-white"><tr>{['Product', 'Specification', 'Quantity', 'Unit price', 'Total'].map((heading) => <th key={heading} className="p-2">{heading}</th>)}</tr></thead><tbody>{createdOrder.lines.map((line) => <tr key={line.requisition_item} className="border-b border-slate-200"><td className="p-2 font-semibold">{line.name}</td><td className="whitespace-pre-wrap p-2">{line.details || '—'}</td><td className="p-2">{line.quantity} {line.unit}</td><td className="p-2">{formatMoney(line.unit_price)}</td><td className="p-2">{formatMoney(line.total)}</td></tr>)}</tbody></table>
+            <p className="text-right text-sm font-bold">TOTAL ORDER: {formatMoney(createdOrder.total)}</p><p className="whitespace-pre-wrap text-xs"><strong>Terms: </strong>{createdOrder.terms}</p><p className="m-0 text-xs text-slate-600">Signature status: {createdOrder.signing_state.replaceAll('_', ' ')}</p>
+          </article>
+          <Button variant="outline" onClick={() => { void purchaseOrdersApi.downloadTemplate(createdOrder).catch((reason: unknown) => setFormError(apiErrorMessage(reason, 'The template could not be downloaded.'))); }}>Download editable template</Button>
+          <PurchaseOrderSigningPanel order={createdOrder} role="procurement" onChange={setCreatedOrder} />
+          {createdOrder.signing_state === 'SIGNED' && createdOrder.delivery_status !== 'SENT' && <PurchaseOrderDispatchPanel order={createdOrder} busy={dispatchingId === createdOrder.id} onSend={(recipients) => void dispatchOrder(createdOrder, recipients)} />}
           {createdOrder.delivery_status === 'SENT' && <p className="m-0 text-sm text-emerald-800 dark:text-emerald-200">Dispatched to {createdOrder.supplier_email}.</p>}
           {actionNotice && <p role="status" className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs">{actionNotice}</p>}
           {formError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900">{formError}</p>}
           <Button variant="outline" onClick={() => { setSelectedId(null); setCreatedOrder(null); setActionNotice(''); }}>Back to purchase orders</Button>
         </div> : <form className="grid gap-4 p-4" onSubmit={preparePreview}>
           <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved requisition</p><dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Reference</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(selected.id)}</dd></div><div><dt className="text-muted">Description</dt><dd className="mb-0 mt-1 font-semibold text-content">{description}</dd></div><div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-semibold text-content">{selected.department_name || '—'}</dd></div><div><dt className="text-muted">Awarded amount</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedQuote ? formatMoney(selectedQuote.amount) : total == null ? 'Not provided' : formatMoney(total)}</dd></div></dl></div>
-          <section className="overflow-hidden rounded-lg border border-line" aria-label="Approved goods in purchase order"><div className="grid grid-cols-[minmax(0,1fr)_auto_180px] gap-4 bg-table px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted"><span>Item</span><span>Quantity</span><span>Unit price (UGX)</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_180px] items-center gap-4 border-t border-line px-3 py-3 text-xs text-content"><span>{itemName(selected, index)}</span><span>{item.quantity} {item.unit || ''}</span><Input aria-label={`Unit price for ${itemName(selected, index)}`} type="number" min="0.01" step="0.01" required value={linePrices[item.id] ?? ''} onChange={(event) => { setLinePrices((current) => ({ ...current, [item.id]: event.target.value })); setPreviewReady(false); }} /></div>) : <p className="m-0 p-3 text-xs text-muted">No goods lines were returned. An order requires at least one approved goods item.</p>}</section>
+          <section className="overflow-hidden rounded-lg border border-line" aria-label="Approved goods in purchase order"><div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto_180px] gap-4 bg-table px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted"><span>Product</span><span>Specification</span><span>Quantity</span><span>Unit price (UGX)</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto_180px] items-center gap-4 border-t border-line px-3 py-3 text-xs text-content"><span>{itemName(selected, index)}</span><span>{item.notes || item.custom_details || '?'}</span><span>{item.quantity} {item.unit || ''}</span><Input aria-label={`Unit price for ${itemName(selected, index)}`} type="number" min="0.01" step="0.01" required value={linePrices[item.id] ?? ''} onChange={(event) => { setLinePrices((current) => ({ ...current, [item.id]: event.target.value })); setPreviewReady(false); }} /></div>) : <p className="m-0 p-3 text-xs text-muted">No goods lines were returned. An order requires at least one approved goods item.</p>}</section>
           {selected.procurement_method !== 'single_source' && (quotesLoading ? <p className="m-0 text-xs text-muted" role="status">Loading awarded supplier quote…</p> : quotesError ? <p className="m-0 text-xs text-amber-800" role="status">{quotesError}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-quote">Awarded quotation <span className="text-red-600">*</span><Select id="po-quote" required value={selectedQuoteId ?? ''} onChange={(event) => { const id = event.target.value ? Number(event.target.value) : null; setSelectedQuoteId(id); const quote = quotes.find((item) => item.id === id); const supplier = suppliers.find((item) => item.name === quote?.supplier_name); if (supplier) setSupplierId(String(supplier.id)); setPreviewReady(false); }}><option value="">Select awarded supplier quote</option>{quotes.map((quote) => <option key={quote.id} value={quote.id}>{quote.supplier_name} · {formatMoney(quote.amount, { currency: quote.currency })}</option>)}</Select></label>)}
           {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-xs text-red-700 dark:text-red-300">{supplierError}</p><button type="button" onClick={retryLoad} className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content">Retry</button></div> : selected.procurement_method === 'single_source' ? <p className="m-0 text-xs text-muted">Single-source supplier: {selected.single_source_purchase?.supplier_name || selectedSupplier?.name || 'Supplier unavailable'}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier <Select id="po-supplier" required disabled={Boolean(selectedQuote)} value={supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</Select>{selectedQuote && !selectedSupplier && <span className="text-red-700">The awarded supplier is not in the active supplier list.</span>}</label>}
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-address">Delivery address <span className="text-red-600">*</span><Input id="po-delivery-address" required value={deliveryAddress} onChange={(event) => { setDeliveryAddress(event.target.value); setPreviewReady(false); }} placeholder="School, campus, and receiving point" /></label><label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-date">Expected delivery date<Input id="po-delivery-date" type="date" value={deliveryDate} onChange={(event) => { setDeliveryDate(event.target.value); setPreviewReady(false); }} /></label></div>

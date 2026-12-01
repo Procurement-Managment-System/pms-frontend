@@ -1,0 +1,806 @@
+/* Shared reference sidebar: compact brand, selected links and grouped navigation. */
+#root .department-head-screen .app-sidebar.reference-sidebar {
+  padding: 16px 14px !important;
+  background: var(--panel) !important;
+  border-right: 1px solid var(--line);
+}
+#root .app.app-shell.reference-sidebar-shell,
+#root .department-head-screen:has(.reference-sidebar) {
+  --workspace-sidebar-width: 248px;
+}
+#root .reference-sidebar {
+  --font-navigation: 13px;
+  font-family: Montserrat, sans-serif;
+  color: var(--content);
+  /* Only the menu scrolls; the edge toggle and account popover stay unclipped. */
+  overflow: visible;
+  transition:
+    width 180ms ease,
+    padding 180ms ease,
+    transform 160ms ease;
+}
+#root .reference-sidebar .requester-sidebar-account {
+  z-index: 2;
+}
+.reference-account-identity {
+  display: grid;
+  gap: 4px;
+  padding: 8px 6px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.reference-account-identity small {
+  color: var(--muted);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-account-identity
+  strong {
+  font-size: 13px !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-account-identity
+  small {
+  font-size: 12px !important;
+}
+.requester-account-actions {
+  max-height: min(60dvh, 360px);
+  overflow-y: auto;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-action-error {
+  margin: 8px;
+  color: var(--color-danger-text);
+  font-size: 12px !important;
+}
+#root .app.app-shell.reference-navigation {
+  --workspace-sidebar-width: 248px;
+  --font-navigation: 13px;
+  font-family: Montserrat, sans-serif;
+}
+#root .app.app-shell.light.reference-navigation {
+  --surface: var(--requester-background);
+  --panel: white;
+  --shell: white;
+  --content: var(--requester-ink);
+  --muted: var(--requester-muted);
+  --line: var(--requester-line);
+}
+#root .app.app-shell.reference-navigation main {
+  background: var(--surface);
+}
+#root .app.app-shell.reference-topbar-shell .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: auto;
+  flex-wrap: nowrap;
+  font-family: var(--font-sans);
+  min-height: 72px;
+  padding: 16px var(--dashboard-page-padding);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+#root .app.app-shell.reference-topbar-shell .top-actions {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  margin-left: auto;
+  gap: 12px;
+}
+#root .app.app-shell.light.reference-topbar-shell .topbar,
+#root .app.app-shell.light.reference-sidebar-shell .app-sidebar {
+  --panel: white;
+  --surface: var(--requester-background);
+  --content: var(--requester-ink);
+  --muted: var(--requester-muted);
+  --line: var(--requester-line);
+}
+#root .app.app-shell.reference-topbar-shell .topbar :is(.icon-button, .profile) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+#root .app.app-shell.reference-topbar-shell .topbar .icon-button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--content);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .icon-button:hover {
+  background: var(--surface);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .header-create-request {
+  padding: 0;
+  min-height: 40px;
+  border: 1px solid var(--accent-soft-border);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .header-create-request:hover {
+  background: var(--accent-soft-hover);
+}
+#root .app.app-shell.reference-topbar-shell .topbar .header-create-request svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+.header-create-request-tooltip {
+  white-space: nowrap;
+}
+#root .app.reference-topbar-shell .topbar .icon-button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 3px;
+}
+#root .app.app-shell.reference-topbar-shell .topbar .sidebar-menu-button {
+  display: none;
+}
+#root .app.reference-topbar-shell .topbar .profile {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+#requester-header-search {
+  flex: 1;
+  min-width: 0;
+}
+.reference-page-search {
+  position: relative;
+  width: min(360px, 100%);
+  min-width: 0;
+  margin-right: 24px;
+}
+.reference-page-search .requester-search {
+  width: 100%;
+}
+#root .app.reference-topbar-shell .requester-search:focus-within {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 2px var(--color-brand-50);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search:focus-within {
+  border-color: var(--color-brand-300);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-300) 25%, transparent);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > input:focus-visible {
+  outline: 0; /* The wrapper provides the visible focus ring for the field. */
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > button {
+  color: var(--muted);
+}
+#root .app.dark.reference-topbar-shell .topbar .requester-search > button:hover {
+  color: var(--content);
+}
+#root .app.reference-topbar-shell .reference-page-search input,
+#root .app.reference-topbar-shell .reference-page-search input::placeholder {
+  font-size: 13px !important;
+}
+.reference-page-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+.reference-page-results button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--content);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.reference-page-results button:hover {
+  background: var(--surface);
+}
+.reference-page-results p {
+  margin: 8px;
+  color: var(--muted);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .reference-secondary-heading {
+  margin-top: 24px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.requester-sidebar-account, .shell-help) {
+  flex-shrink: 0;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-navigation {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section {
+  margin-top: 6px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle
+  span {
+  min-width: 0;
+  font-size: 12px !important;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle:hover {
+  background: var(--surface);
+  color: var(--content);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-section
+  .nav-group-toggle[aria-expanded='true'] {
+  color: var(--color-brand-700);
+}
+#root
+  .app.dark.reference-sidebar-shell
+  .reference-nav-section
+  .nav-group-toggle[aria-expanded='true'] {
+  color: var(--color-brand-200);
+}
+.reference-nav-section .nav-group-toggle svg {
+  flex-shrink: 0;
+  transition: transform 140ms ease;
+}
+.reference-nav-section .nav-group-toggle svg.is-expanded {
+  transform: rotate(180deg);
+}
+.reference-nav-items {
+  padding: 0 0 4px 8px;
+}
+.reference-nav-items[hidden] {
+  display: none;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-nav-items
+  .nav-item {
+  min-height: 38px;
+  padding: 8px 12px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .reference-nav-items {
+  padding: 0;
+}
+#root .app.reference-navigation .admin-dashboard-pilot {
+  --font-page-title: var(--dashboard-heading-size);
+}
+#root .app.reference-navigation .admin-dashboard-pilot .workspace-dashboard-header {
+  min-height: 72px;
+  align-items: center;
+}
+#root .app.reference-navigation .admin-dashboard-pilot .dashboard-slot > .card {
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+}
+#root .app.reference-navigation .admin-dashboard-pilot .dashboard-filters {
+  background: var(--panel);
+}
+#root .app.reference-topbar-shell .reference-page-results span {
+  font-size: 13px !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-brand {
+  font-family: Montserrat, sans-serif;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.reference-page-search, .requester-sidebar-account)
+  :is(button, input, summary):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+#root .app.app-shell.reference-sidebar-shell:has(.app-sidebar[data-collapsed='true']) {
+  --workspace-sidebar-width: 72px;
+}
+#root .app.app-shell.reference-sidebar-shell .app-sidebar {
+  padding: 16px 14px !important;
+}
+#root .app.app-shell.light.reference-sidebar-shell .app-sidebar {
+  --shell: white;
+  background: white !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-heading {
+  height: 88px;
+  min-height: 88px;
+  padding: 0;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-heading
+  .brand {
+  display: block;
+  margin: 10px 12px 0;
+}
+.requester-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.requester-brand > img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.requester-brand > span {
+  display: grid;
+  gap: 4px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-brand
+  strong {
+  color: var(--content);
+  font-size: 18px !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-brand
+  small {
+  color: var(--muted);
+  font-size: 11px !important;
+  letter-spacing: 0.8px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .sidebar-collapse-control {
+  position: absolute;
+  z-index: 3;
+  top: 72px;
+  left: auto;
+  right: -14px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  background: var(--panel);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+#root .reference-sidebar .sidebar-collapse-control:hover {
+  color: var(--accent-ink);
+  background: var(--accent-soft-bg);
+}
+#root .reference-sidebar :is(button, summary, a):focus-visible {
+  outline: 2px solid var(--accent-indicator);
+  outline-offset: 2px;
+}
+#root .reference-sidebar .collapsed-help-icon {
+  display: block;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-workspace-heading {
+  margin: 0 14px 16px;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item {
+  min-height: 40px;
+  margin: 3px 0;
+  padding: 8px 12px;
+  gap: 10px;
+  /* A route change swaps the current row immediately, without overlapping fades. */
+  transition: none;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .reference-sidebar
+  .requester-navigation
+  .nav-item
+  > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+#root .reference-sidebar .requester-navigation .operational-nav-count {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected {
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft-bg) !important;
+  position: relative;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected
+  :is(span, svg) {
+  color: inherit !important;
+  background: transparent !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item.selected::before {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 3px;
+  background: var(--accent-indicator);
+  content: '';
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-navigation
+  .nav-item
+  span {
+  flex: 1 1 auto;
+  font-size: inherit !important;
+  min-width: 0;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  line-height: 1.35 !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .shell-help {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding: 8px 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .shell-help
+  span {
+  font-size: 13px !important;
+  color: inherit;
+  line-height: 1.4;
+}
+#root .reference-sidebar .shell-help:hover {
+  background: var(--surface);
+  color: var(--content);
+}
+#root .reference-sidebar .sidebar-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  gap: 4px;
+}
+.requester-sidebar-account {
+  position: relative;
+  margin: 0 8px;
+}
+.requester-sidebar-account summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  min-height: 40px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .requester-sidebar-account
+  summary
+  span {
+  font-size: 12px !important;
+}
+.requester-sidebar-account summary::-webkit-details-marker {
+  display: none;
+}
+#root .reference-sidebar :is(.shell-help, .requester-sidebar-account summary) > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+.requester-account-actions {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+.requester-account-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px;
+  background: transparent;
+  color: var(--content);
+  cursor: pointer;
+}
+#root .reference-sidebar .requester-account-actions > button {
+  font-size: var(--font-navigation) !important;
+}
+.requester-account-actions button:hover {
+  background: var(--surface);
+}
+#root .app.dark.reference-sidebar-shell .requester-sidebar-account[open] summary,
+#root .app.dark.reference-sidebar-shell .requester-sidebar-account summary:hover {
+  color: var(--content);
+}
+#root .app.dark.reference-sidebar-shell .requester-account-actions button:enabled:hover {
+  background: var(--table);
+}
+#root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true'] {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+#root .app.dark.reference-sidebar-shell .sidebar-theme-toggle[aria-pressed='true']:hover {
+  background: var(--accent-soft-hover);
+}
+@media (max-width: 1023px) {
+  #root .app.app-shell.reference-topbar-shell .topbar {
+    padding: 12px 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  #root .app.app-shell.reference-topbar-shell .top-actions {
+    gap: 10px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 50px);
+  }
+  #root .app.app-shell.reference-topbar-shell .topbar .sidebar-menu-button {
+    display: inline-flex;
+    margin-right: auto;
+  }
+  #root
+    .app.app-shell.reference-topbar-shell
+    :is(.reference-page-search, #requester-header-search) {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    margin-right: 0;
+    max-width: none;
+  }
+  #root .app.app-shell.reference-topbar-shell .requester-search {
+    width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  #root .app.reference-navigation .admin-dashboard-pilot .workspace-dashboard-header {
+    align-items: stretch;
+  }
+  #root
+    .app.reference-navigation
+    .admin-dashboard-pilot
+    .workspace-dashboard-header
+    > div:last-child {
+    width: 100%;
+  }
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true'] {
+  --workspace-sidebar-width: 72px;
+  width: 72px !important;
+  min-width: 72px;
+  padding: 16px 8px !important;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-brand
+  > img {
+  width: 36px;
+  height: 36px;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-brand
+  > span,
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-sidebar-account
+  summary
+  span {
+  display: none;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-brand {
+  justify-content: center;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  width: 100%;
+  margin: 0;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-account-actions {
+  width: 200px;
+}
+
+/* Fixed icon slots prevent labels, badges and legacy row padding from stacking in the rail. */
+#root .reference-sidebar[data-collapsed='true'] .requester-workspace-heading {
+  display: none;
+}
+#root .reference-sidebar[data-collapsed='true'] .reference-nav-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#root .reference-sidebar[data-collapsed='true'] .reference-nav-items {
+  padding: 0;
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  :is(.requester-navigation .nav-item, .requester-sidebar-account summary, .shell-help) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: 6px auto;
+  padding: 0 !important;
+  gap: 0;
+  border-radius: var(--radius-control);
+}
+#root
+  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  .app-sidebar[data-collapsed='true']
+  .requester-navigation
+  .nav-item > svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+#root .reference-sidebar[data-collapsed='true'] .nav-item > span,
+#root .reference-sidebar[data-collapsed='true'] .shell-help > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#root .reference-sidebar[data-collapsed='true'] .operational-nav-count,
+#root .reference-sidebar[data-collapsed='true'] .nav-item.selected::before {
+  display: none;
+}
+#root .reference-sidebar[data-collapsed='true'] .requester-sidebar-account {
+  margin: 0;
+}
+#root .reference-sidebar[data-collapsed='true'] .sidebar-footer {
+  gap: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .reference-sidebar {
+    transition: none;
+  }
+}
+
+/* Shared top-bar search control. */
+.requester-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(360px, 100%);
+  height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.requester-search > svg {
+  flex-shrink: 0;
+}
+#root .app.reference-topbar-shell .requester-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--content);
+  font-size: 13px !important;
+}
+#root .app.reference-topbar-shell .requester-search input::placeholder {
+  font-size: 13px !important;
+  color: var(--muted);
+}
+.requester-search button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  padding: 2px;
+}

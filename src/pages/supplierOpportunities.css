@@ -59,3 +59,79 @@
 .supplier-opportunity-filters > label:not(.op-map-toggle),.supplier-opportunity-filters .op-reset { min-height:42px !important; height:42px !important; }
 .supplier-opportunity-filters select,.supplier-opportunity-filters input { font-size:10px !important; }
 @media(max-width:600px) { .supplier-opportunity-filters > label:not(.op-map-toggle),.supplier-opportunity-filters .op-reset { min-height:38px !important; height:38px !important; } }
+.supplier-new-quote-page { display: grid; gap: 16px; }
+.supplier-new-quote-page > header h1 { margin: 0; }
+.supplier-new-quote-page > header p { margin: 5px 0 0; color: var(--muted); }
+.supplier-new-quote-list { display: grid; gap: 10px; }
+.supplier-new-quote-list button { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--content); text-align: left; cursor: pointer; }
+.supplier-new-quote-list button:hover { border-color: var(--color-brand-300); background: var(--surface); }
+.supplier-new-quote-list button > span { display: grid; gap: 4px; }
+.supplier-new-quote-list button strong { color: var(--color-brand-700); font-size: 12px; }
+.supplier-new-quote-list button b { font-size: 14px; }
+.supplier-new-quote-list button small { color: var(--muted); font-size: 11px; }
+.supplier-new-quote-list button > svg { flex: 0 0 auto; width: 18px; height: 18px; color: var(--color-success-text); }
+
+/* Make opportunity search and filter controls easy to read in both themes. */
+.supplier-opportunity-filters > label:not(.op-map-toggle) {
+  border: 1px solid var(--line) !important;
+  background: var(--panel) !important;
+  box-shadow: 0 1px 3px rgb(35 48 75 / 10%) !important;
+}
+.supplier-opportunity-filters > label:not(.op-map-toggle):focus-within {
+  border-color: var(--color-brand-500) !important;
+  box-shadow: 0 0 0 3px rgb(112 76 243 / 20%) !important;
+}
+.supplier-opportunity-filters > label select,
+.supplier-opportunity-filters > label input {
+  color: var(--content) !important;
+  font-size: 12px !important;
+  font-weight: 500;
+}
+.supplier-opportunity-filters > label svg { color: var(--muted); }
+.supplier-opportunity-filters > .min-w-0 .module-search-frame {
+  min-height: 42px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 7px !important;
+  background: var(--panel) !important;
+  box-shadow: 0 1px 3px rgb(35 48 75 / 10%);
+}
+.supplier-opportunity-filters > .min-w-0 .module-search-frame > input {
+  height: 36px !important;
+  background: var(--panel) !important;
+  color: var(--content) !important;
+  font-size: 12px !important;
+}
+.supplier-opportunity-filters > .min-w-0 .module-search-frame > input::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
+.supplier-opportunity-filters > .min-w-0 .module-search-frame:focus-within {
+  border-color: var(--color-brand-500) !important;
+  box-shadow: 0 0 0 3px rgb(112 76 243 / 20%) !important;
+}
+.supplier-opportunity-filters > .min-w-0 .module-search-frame > :is(span:first-child, svg:first-child) {
+  color: var(--muted) !important;
+}
+
+@media (max-width: 600px) {
+  .supplier-opportunity-filters > label select,
+  .supplier-opportunity-filters > label input,
+  .supplier-opportunity-filters > .min-w-0 .module-search-frame > input { font-size: 12px !important; }
+}
+#root .app.app-shell .supplier-opportunity-filters > label:not(.op-map-toggle) {
+  border-color: color-mix(in srgb, var(--content) 32%, var(--line)) !important;
+}
+#root .app.app-shell .supplier-opportunity-filters > .min-w-0 .module-search-frame {
+  border-color: color-mix(in srgb, var(--content) 32%, var(--line)) !important;
+}
+#root .app.app-shell .supplier-opportunity-filters > .min-w-0 .module-search-frame > :is(span:first-child, svg:first-child) {
+  color: color-mix(in srgb, var(--content) 70%, var(--muted)) !important;
+}
+#root .app.app-shell .supplier-opportunity-filters > label select,
+#root .app.app-shell .supplier-opportunity-filters > label input,
+#root .app.app-shell .supplier-opportunity-filters > .min-w-0 .module-search-frame > input {
+  font-size: 12px !important;
+}
+#root .app.app-shell .supplier-opportunity-filters > .min-w-0 .module-search-frame > input::placeholder {
+  font-size: 12px !important;
+}

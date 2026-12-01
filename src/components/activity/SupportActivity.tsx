@@ -318,7 +318,7 @@ export function SupportActivity({
               <p>Read-only audit events recorded across the system.</p>
             </div>
             <button
-              className="secondary-button inline-flex items-center gap-2"
+              className="refresh-action-button"
               type="button"
               onClick={() => setRefreshKey((value) => value + 1)}
               disabled={activityLoading}

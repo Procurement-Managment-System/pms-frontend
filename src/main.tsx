@@ -6,11 +6,18 @@ import './styles.css';
 import './styles/integration.css';
 import './styles/typography.css';
 import './styles/nonApproverDashboard.css';
+import './styles/supplierPortalConsistency.css';
 import './styles/responsiveShell.css';
 import './styles/operations.css';
 import './styles/overview.css';
 import './styles/lightShell.css';
 import './styles/catalogueActions.css';
+import './styles/sharedSidebar.css';
+import './styles/requesterDashboard.css';
+import './design-system/dashboard.css';
+import './design-system/referenceNavigation.css';
+import './styles/requisitionForm.css';
+import './design-system/workspaceSpacing.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary fallback={() => <AppErrorFallback />}>

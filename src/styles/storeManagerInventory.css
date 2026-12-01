@@ -1,4 +1,4 @@
-.store-manager-inventory { max-width: none !important; padding: 0 !important; color: #172033; font-family: Inter, Arial, sans-serif; }
+.store-manager-inventory { max-width: none !important; padding: 0 !important; color: #172033; font-family:Montserrat, Arial, sans-serif; }
 .store-manager-inventory > :not([hidden]) ~ :not([hidden]) { margin-top: 12px; }
 .store-inventory-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 16px; }
 .store-inventory-heading h1 { margin: 0; color: #131c33; font-size: 22px; font-weight: 750; letter-spacing: -.035em; line-height: 1.25; }
@@ -63,7 +63,7 @@
 .inventory-status.shortage { background: #ffe2e4; color: #c72e3c; }
 .inventory-status.shortage > i { background: #dc3949; }
 .inventory-row-menu { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 5px; color: #506077; }
-.inventory-row-menu:hover { background: #eaf3fb; }
+.inventory-row-menu:hover { background: var(--accent-soft-hover); color: var(--accent-ink); }
 .inventory-row-menu svg { width: 14px; height: 14px; }
 .store-inventory-empty { padding: 26px 12px; color: #68758b; text-align: center; font-size: 10px; }
 .store-inventory-pagination { display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 5px 8px; border-top: 1px solid #edf0f4; color: #5d6a7f; font-size: 8px; }
@@ -147,12 +147,12 @@
 .store-inventory-detail-card.store-inventory-item-modal { display: block; width: min(330px,calc(100vw - 28px)); padding: 9px; border-color: #d7e0eb; border-radius: 10px; box-shadow: 0 18px 50px #15243a3d; }
 .store-inventory-item-modal .inventory-detail-values,.store-inventory-item-modal .inventory-view-details { grid-column: auto; }
 .store-inventory-item-modal > header > button { border-radius: 5px; }
-.store-inventory-item-modal > header > button:hover { background: #f1f5f9; }
+.store-inventory-item-modal > header > button:hover { background: var(--table); }
 .store-inventory-item-modal > header > button svg { width: 16px; height: 16px; }
 @media(max-width:900px) { .store-inventory-workspace { grid-template-columns: minmax(0,1fr); }.store-inventory-detail-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,.75fr); column-gap: 12px; }.store-inventory-detail-card > nav { grid-column: 1; }.inventory-detail-values,.inventory-view-details { grid-column: 2; }.inventory-view-details { align-self: end; }.store-inventory-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }.store-inventory-search { grid-column: span 2; } }
 @media(max-width:620px) { .store-inventory-heading { align-items: flex-start; flex-direction: column; }.store-inventory-header-actions { width: 100%; }.store-inventory-header-actions button { flex: 1; }.store-inventory-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }.store-inventory-metrics article { gap: 7px; padding: 7px; }.store-inventory-metrics article > i { width: 34px; height: 34px; flex-basis: 34px; }.store-inventory-metrics strong { font-size: 17px; }.store-inventory-filters { grid-template-columns: minmax(0,1fr); }.store-inventory-search { grid-column: auto; }.store-inventory-pagination { align-items: flex-start; flex-direction: column; }.store-inventory-detail-card { display: block; }.inventory-detail-values,.inventory-view-details { grid-column: auto; } }
 .inventory-action-cell { position: relative; }
 .inventory-row-menu-popover { position: fixed; z-index: 9999; display: grid; width: 132px; padding: 5px; border: 1px solid #d8e0eb; border-radius: 8px; background: #fff; box-shadow: 0 12px 30px rgb(20 35 55 / 22%); }
 .inventory-row-menu-popover button { display: flex; min-height: 34px; align-items: center; gap: 9px; padding: 6px 9px; border: 0; border-radius: 5px; background: transparent; color: #26364c; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
-.inventory-row-menu-popover button:hover { background: #f0f5fb; }
+.inventory-row-menu-popover button:hover { background: var(--accent-soft-hover); }
 .inventory-row-menu-popover svg { width: 13px; height: 13px; }

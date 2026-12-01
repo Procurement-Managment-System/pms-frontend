@@ -1,3 +1,5 @@
+import { requiredDateError, urgencyForDate } from './requisitionUrgency.ts';
+
 export type RequestKind = 'goods' | 'services' | '';
 
 export interface RequisitionItem {
@@ -70,13 +72,10 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (data.requestKind !== 'goods' && data.requestKind !== 'services') {
     addIssue('requestKind', 'Please select Goods or Services before submitting your requisition.');
   }
-  if (!data.justification.trim()) {
-    addIssue('justification', 'Provide a business justification.');
-  }
-  if (data.priority === 'emergency') {
-    if (!data.requiredDate) {
-      addIssue('requiredDate', 'Choose a required date for an emergency requisition.');
-    }
+  // Ordinary justification is optional (backend `requisitions.0040_requisition_justification`).
+  const dateError = requiredDateError(data.requiredDate);
+  if (dateError) addIssue('requiredDate', dateError);
+  if (urgencyForDate(data.requiredDate) === 'emergency') {
     const emergencyJustification = data.emergencyJustification.trim();
     if (!emergencyJustification) {
       addIssue('emergencyJustification', 'Enter an emergency justification.');
@@ -119,7 +118,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
           : 'Enter the service duration unit.',
       );
     }
-
   });
 
   data.supportingDocuments.forEach((file) => {

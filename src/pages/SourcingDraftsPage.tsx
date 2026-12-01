@@ -57,12 +57,10 @@ function olderThanThreeDays(value: string, now: number) {
 
 export default function SourcingDraftsPage({
   onBack,
-  onCreate,
   onContinue,
   initialRoute = null,
 }: {
   onBack: () => void;
-  onCreate: () => void;
   onContinue: (draftId: number) => void;
   initialRoute?: SourcingDraftRoute | null;
 }) {
@@ -120,9 +118,6 @@ export default function SourcingDraftsPage({
             <LuArrowLeft size={14} aria-hidden="true" />
             Back to Sourcing Overview
           </button>
-          <button type="button" onClick={onCreate} className="rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">
-            + Create Sourcing
-          </button>
         </div>
       </header>
       {routeFilter !== 'Single-source' && <SourcingDocumentRegister onOpen={setOpenDocument} draftsOnly />}
@@ -179,7 +174,7 @@ export default function SourcingDraftsPage({
           error={error}
           rows={visibleDrafts}
           rowKey={({ record }) => record.id}
-          empty={{ title: search || routeFilter ? 'No drafts match these filters.' : 'No sourcing drafts yet. Use Create Sourcing to get started.' }}
+          empty={{ title: search || routeFilter ? 'No drafts match these filters.' : 'No sourcing drafts yet. Start from a prepared RFQ or RFP.' }}
           columns={[
             { key: 'draft', header: 'Draft', cell: ({ record }) => <><strong className="block">{record.title || 'Untitled sourcing draft'}</strong><span className="mt-1 block text-[10px] text-muted">{requestCode(record.id)}</span></> },
             { key: 'route', header: 'Route', cell: ({ route }) => route },

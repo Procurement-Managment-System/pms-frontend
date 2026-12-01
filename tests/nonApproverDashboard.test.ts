@@ -54,47 +54,66 @@ async function renderDashboard(role: PreviewRoleId) {
   );
 }
 
-test('shared non-approver dashboards have identical panels and four identically colored statistics', async () => {
-  let reference: string[] | undefined;
-  for (const role of ['system-admin', 'general-user', 'supplier'] as const) {
+test('admin pilot keeps its shared slots and supplier uses the refined dashboard frame', async () => {
+  for (const role of ['system-admin', 'supplier'] as const) {
     const html = await renderDashboard(role);
     const panels = [...html.matchAll(/class="dashboard-slot dashboard-slot--([^"]+)"/g)].map(
       (match) => match[1],
     );
-    reference ??= panels;
-    assert.deepEqual(panels, reference, role);
-    assert.equal(panels.length, 10, role);
-    const colors = [...html.matchAll(/class="stat metric-card ([^"]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(colors, ['purple', 'green', 'yellow', 'lavender'], role);
-    assert.match(html, /non-approver-dashboard/);
-    assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
-    if (role === 'system-admin' || role === 'general-user') {
-      assert.equal([...html.matchAll(/aria-label="Reset dashboard filters"/g)].length, 1, role);
+    if (role === 'supplier') {
+      assert.match(html, /class="gh-design gh-dashboard-frame supplier-dashboard supplier-dashboard-refined"/);
+      assert.equal(
+        [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
+        4,
+      );
+      assert.match(html, /Open Opportunities/);
+      assert.match(html, /Quotations Trend/);
+      assert.match(html, /Orders by Status/);
+      assert.doesNotMatch(html, /dashboard-slot--/);
+    } else {
+      assert.deepEqual(
+        panels,
+        ['statistics', 'activity', 'modules', 'users', 'recent', 'accounts'],
+        role,
+      );
+      assert.match(html, /class="gh-design gh-dashboard-frame admin-dashboard-pilot"/);
+      assert.equal(
+        [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
+        4,
+      );
+      assert.equal([...html.matchAll(/<h1\b/g)].length, 1);
+      assert.match(html, /MY WORKSPACE/);
+      assert.doesNotMatch(html, /dashboard-slot--calendar|One owner for identity|See All/);
+      assert.match(html, /non-approver-dashboard/);
     }
+    assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
     if (role === 'system-admin') {
       assert.match(html, /Organisation structure/);
-      assert.match(html, /Configuration review status/);
       assert.match(html, /User directory/);
-      assert.doesNotMatch(html, /Activity by module|Activity overview|User activity/);
       assert.match(html, /Configuration workspace/);
       assert.match(html, /Decisions to resolve/);
     } else {
       assert.doesNotMatch(html, /Configuration workspace|Decisions to resolve/);
     }
-    if (role === 'general-user') {
-      for (const label of [
-        'Total requests',
-        'Approved requests',
-        'Pending requests',
-        'Returned requests',
-        'Rejected requests',
-        'Emergency requests',
-        'Requests by category',
-        'Average Time',
-      ])
-        assert.ok(html.includes(label), label);
-    }
   }
+});
+
+test('requesters see a focused, searchable requisition dashboard', async () => {
+  const html = await renderDashboard('general-user');
+  assert.match(html, /class="requester-dashboard"/);
+  assert.doesNotMatch(html, /requester-create-button/);
+  assert.match(html, /Your requests/);
+  assert.match(html, /Search your requests/);
+  assert.doesNotMatch(html, /Filter by status|Filter from date|Filter to date/);
+  assert.match(html, /Needs your attention/);
+  assert.match(html, /Action needed/);
+  assert.match(html, /Requests over time/);
+  assert.match(html, /Most requested items/);
+  assert.equal(
+    [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
+    4,
+  );
+  assert.doesNotMatch(html, /Average Time|Rejected requests|Emergency requests/);
 });
 
 test('procurement officers render the dedicated role dashboard', async () => {
@@ -169,7 +188,12 @@ test('activity charts keep six reference dots and labels without showing every i
 test('the shared shell ignores role-specific presentation flags for non-approvers and preserves their links', async () => {
   const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
   const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
-  const AppShell = (props: Record<string, unknown>) => createElement(CatalogueCartProvider, {owner: 'shell-fixture'}, createElement(BaseAppShell, props));
+  const AppShell = (props: Record<string, unknown>) =>
+    createElement(
+      CatalogueCartProvider,
+      { owner: 'shell-fixture' },
+      createElement(BaseAppShell, props),
+    );
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
     '/src/config/navigation.ts',
@@ -221,23 +245,51 @@ test('the shared shell ignores role-specific presentation flags for non-approver
         ),
       ),
     );
-    const classes = html.match(/<aside class="([^"]+)"/)?.[1];
+    const classes = html.match(/<aside[^>]*class="([^"]+)"/)?.[1];
+    assert.ok(classes, role);
     reference ??= classes;
     assert.equal(classes, reference, role);
+    assert.ok(
+      html.includes(
+        role === 'system-admin'
+          ? 'Organisation &amp; users'
+          : role === 'supplier'
+            ? 'Opportunities &amp; activity'
+            : 'My requests',
+      ),
+      role,
+    );
     assert.match(html, /non-approver-shell/);
     assert.doesNotMatch(
       html,
       /app-sidebar--executive|app-sidebar--finance|app-sidebar--budget-holder|app-sidebar--procurement/,
     );
     assert.equal([...html.matchAll(/<span>Dashboard<\/span>/g)].length, 1, role);
-    for (const { label } of items) assert.ok(html.includes(label.replaceAll('&', '&amp;')), label);
+    for (const { label, displayLabel } of items) {
+      if (role === 'system-admin' && label === 'Procurement configuration') {
+        for (const child of [
+          'Purchase rules',
+          'Catalogue & categories',
+          'Approval matrix',
+          'Supplier performance',
+        ])
+          assert.ok(html.includes(child.replaceAll('&', '&amp;')), child);
+      } else {
+        assert.ok(html.includes((displayLabel || label).replaceAll('&', '&amp;')), label);
+      }
+    }
   }
 });
 
-test('procurement uses the operational frame with grouped links and a bottom account menu', async () => {
+test('procurement uses the shared grouped sidebar and preserves its request actions', async () => {
   const { AppShell: BaseAppShell } = await load('/src/components/layout/AppShell.tsx');
   const { CatalogueCartProvider } = await load('/src/components/procurement/CatalogueCart.tsx');
-  const AppShell = (props: Record<string, unknown>) => createElement(CatalogueCartProvider, {owner: 'shell-fixture'}, createElement(BaseAppShell, props));
+  const AppShell = (props: Record<string, unknown>) =>
+    createElement(
+      CatalogueCartProvider,
+      { owner: 'shell-fixture' },
+      createElement(BaseAppShell, props),
+    );
   const { AccessProvider } = await load('/src/access/AccessContext.tsx');
   const { navigationForAccess, requestNavigationForAccess } = await load(
     '/src/config/navigation.ts',
@@ -282,12 +334,21 @@ test('procurement uses the operational frame with grouped links and a bottom acc
       ),
     );
   const dashboardHtml = renderSidebar('Dashboard');
-  for (const label of ['Overview', 'MAIN', 'VENDORS', 'FINANCE', 'REQUESTS', 'operational-account', 'Settings']) {
+  for (const label of [
+    'Dashboard',
+    'Work',
+    'Suppliers',
+    'Orders &amp; delivery',
+    'Reports &amp; activity',
+    'My requests',
+    'requester-sidebar-account',
+    'Personal settings',
+  ]) {
     assert.ok(dashboardHtml.includes(label), label);
   }
-  assert.ok(!dashboardHtml.includes('shell-help'));
+  assert.ok(dashboardHtml.includes('shell-help'));
   const requestHtml = renderSidebar('Requests');
-  for (const label of ['Create Requisition', 'My Requests', 'Drafts', 'Item Categorization']) {
+  for (const label of ['New request', 'My requests', 'My drafts', 'Item Categorization']) {
     assert.ok(requestHtml.includes(label), label);
   }
 });

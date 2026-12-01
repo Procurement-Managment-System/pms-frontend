@@ -36,7 +36,6 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError('');
     void (async () => {
       try {
         const solicitations = (await evaluationsApi.listSolicitations(controller.signal)).filter((item) => item.status === 'PUBLISHED');
@@ -111,7 +110,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
     title="Supplier Quotations"
     description="Quotations received for each RFQ or tender. Responses stay sealed until the closing and opening times."
     className="procurement-requisitions"
-    controls={<button type="button" onClick={() => setReloadKey((value) => value + 1)} disabled={loading} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:opacity-60"><LuRefreshCw size={13} aria-hidden="true"/>Refresh</button>}
+    controls={<button type="button" onClick={() => { setLoading(true); setError(''); setReloadKey((value) => value + 1); }} disabled={loading} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:opacity-60"><LuRefreshCw size={13} aria-hidden="true"/>Refresh</button>}
   >
     <ProcurementWorkflowStages activeLabel="Quotations" navigate={() => onBack()} onStageClick={(label) => onNavigateStage(label)} />
     {error && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}</p>}

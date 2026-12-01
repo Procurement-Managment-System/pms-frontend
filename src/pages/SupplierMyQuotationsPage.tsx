@@ -62,9 +62,8 @@ export function SupplierMyQuotationsPage() {
   const [selected, setSelected] = useState<QuoteRow | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
     supplierPortalApi.quotations(controller.signal).then((data) => {
-      setQuotes(data.map(mapQuotation)); setError('');
+      if (!controller.signal.aborted) { setQuotes(data.map(mapQuotation)); setError(''); }
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load quotations.');
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -74,7 +73,7 @@ export function SupplierMyQuotationsPage() {
     const query = search.trim().toLowerCase();
     return (!query || `${quote.quotation} ${quote.rfq} ${quote.title}`.toLowerCase().includes(query)) &&
       (tab === 'All' || quote.status === tab);
-  }), [search, tab]);
+  }), [quotes, search, tab]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / 8));
   const currentPage = Math.min(page, pageCount);
   const rows = filtered.slice((currentPage - 1) * 8, currentPage * 8);
@@ -87,6 +86,7 @@ export function SupplierMyQuotationsPage() {
   }
 
   return <section className="supplier-quotations-page" aria-label="My quotations">
+    <header className="supplier-quotations-heading"><h1>My Quotations</h1><p>Review quotations submitted to GreenHill Schools.</p></header>
     <div className="supplier-quotations-toolbar">
       <div className="min-w-0"><SearchInput value={search} onValueChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search quotation or RFQ..." aria-label="Search quotation or RFQ" /></div>
       <button type="button" className="supplier-quotations-filter-button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><LuFilter size={13}/>More Filters</button>

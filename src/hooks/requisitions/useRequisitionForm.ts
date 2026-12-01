@@ -12,6 +12,7 @@ import type {
   RequisitionValidationIssue,
 } from '../../types';
 import { ApiError } from '../../api/requisitions/ApiClient.ts';
+import { urgencyForDate } from '../../utils/requisitionUrgency.ts';
 import {
   requisitionsApi,
   type RequisitionAttachment,
@@ -54,7 +55,13 @@ export function useRequisitionForm({
   onDraftSaved,
   onRequestClarification,
 }: Options = {}) {
-  const [form, setForm] = useState<RequisitionPayload>(() => initialDraftId === undefined && initialForm ? initialForm : createEmptyForm());
+  const [formState, setForm] = useState<RequisitionPayload>(() =>
+    initialDraftId === undefined && initialForm ? initialForm : createEmptyForm(),
+  );
+  const form: RequisitionPayload = {
+    ...formState,
+    priority: urgencyForDate(formState.requiredDate) ?? 'normal',
+  };
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
   const [savedDocuments, setSavedDocuments] = useState<RequisitionAttachment[]>([]);
@@ -109,7 +116,7 @@ export function useRequisitionForm({
   const chooseCategory = (category: string) => {
     setActionError('');
     setForm((current) => {
-      if (initialForm && category !== 'Other') return {...current, category};
+      if (initialForm && category !== 'Other') return { ...current, category };
       return {
         ...current,
         category,
@@ -129,9 +136,14 @@ export function useRequisitionForm({
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
 
   const validateFields = (fields: string[]) => {
-    const matching = (field: string) => fields.some((root) => field === root || field.startsWith(`${root}.`));
-    const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]).filter((issue) => matching(issue.field));
-    setIssues((current) => uniqueByField([...current.filter((issue) => !matching(issue.field)), ...found]));
+    const matching = (field: string) =>
+      fields.some((root) => field === root || field.startsWith(`${root}.`));
+    const found = uniqueByField([...validateRequisition(form), ...validateApiRules(form)]).filter(
+      (issue) => matching(issue.field),
+    );
+    setIssues((current) =>
+      uniqueByField([...current.filter((issue) => !matching(issue.field)), ...found]),
+    );
     return found.length === 0;
   };
 
@@ -152,7 +164,9 @@ export function useRequisitionForm({
     clearIssue('requestKind');
   };
 
-  const addItem = (selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string }) => {
+  const addItem = (
+    selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string },
+  ) => {
     if (!form.requestKind) {
       setIssues((current) =>
         uniqueByField([...current, { field: 'requestKind', message: KIND_REQUIRED }]),
@@ -161,10 +175,12 @@ export function useRequisitionForm({
     }
     setForm((current) => ({
       ...current,
-      items: selection ? insertSelectedItem(current.items, { ...createItem(), ...selection }) : [
-        ...current.items,
-        current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem(),
-      ],
+      items: selection
+        ? insertSelectedItem(current.items, { ...createItem(), ...selection })
+        : [
+            ...current.items,
+            current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem(),
+          ],
     }));
   };
 

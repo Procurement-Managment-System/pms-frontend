@@ -29,6 +29,7 @@ interface Row {
   skip_reason: string;
 }
 const endpoint = '/api/configuration/organisation-import/';
+const submissionBatchSize = 5;
 const field =
   'mt-1.5 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content disabled:opacity-50';
 
@@ -115,22 +116,30 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
     setBusy(true);
     setError('');
     setNotice('');
+    const queue = rows.filter((row) => !row.skip_reason);
+    const skipped = rows.filter((row) => row.skip_reason);
+    let sent = 0;
+    let completed = 0;
     try {
-      const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
-        method: 'POST',
-        body: JSON.stringify({ kind, school: Number(schoolId), rows }),
-      });
-      setRows(result.skipped_rows);
-      if (!result.skipped) setFilename('');
-      setNotice(
-        `${result.sent} sent for approval. ${result.skipped} rows skipped; review the results below.`,
-      );
-      onSubmitted();
+      while (completed < queue.length) {
+        const batch = queue.slice(completed, completed + submissionBatchSize);
+        const result = await request<{ sent: number; skipped: number; skipped_rows: Row[] }>(`${endpoint}submit/`, {
+          method: 'POST',
+          body: JSON.stringify({ kind, school: Number(schoolId), rows: batch }),
+        });
+        sent += result.sent;
+        completed += batch.length;
+        skipped.push(...result.skipped_rows);
+        setRows([...skipped, ...queue.slice(completed)]);
+        setNotice(`Processed ${completed} of ${queue.length} rows; ${sent} sent for approval.`);
+      }
+      if (!skipped.length) setFilename('');
+      setNotice(`${sent} sent for approval. ${skipped.length} rows skipped; review the results below.`);
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'Could not send these rows. Please try again.',
-      );
+      const detail = reason instanceof Error ? reason.message : 'Could not send this row.';
+      setError(`${detail} ${sent} rows were confirmed sent. The current batch may have been sent; retrying checks for existing proposals.`);
     } finally {
+      if (sent) onSubmitted();
       pending.current = false;
       setBusy(false);
     }

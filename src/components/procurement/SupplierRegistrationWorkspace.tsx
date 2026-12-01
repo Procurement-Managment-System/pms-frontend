@@ -1,121 +1,105 @@
-import { useState } from 'react';
-import { LuArrowRight, LuBuilding2, LuCheck, LuFileText, LuMail, LuSend } from 'react-icons/lu';
-import { request } from '../../api/client.ts';
-import { Button, Dialog, FormField, Input, Select, Textarea } from '../../design-system/ui/index.ts';
-import { email, maxLength, phone, required, useForm } from '../../lib/forms/index.ts';
+import { useEffect, useState } from 'react';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
+import {
+  supplierInvitationsApi,
+  type SupplierInvitationPage,
+  type SupplierInvitationStatus,
+} from '../../api/supplierInvitations.ts';
+import { Button, FormField, SearchInput, Select } from '../../design-system/index.ts';
+import { Pagination } from '../../design-system/data/Pagination.tsx';
+import { formatDate } from '../../lib/format/date.ts';
+import { SupplierInvitationDialog, type InvitationAction } from './SupplierInvitationDialog.tsx';
+import { supplierInvitationAccess } from './supplierInvitationAccess.ts';
 
-type RegistrationDraft = {
-  name: string;
-  registration_number: string;
-  tax_id: string;
-  contact_person: string;
-  email: string;
-  phone: string;
-  address: string;
+const statuses: Record<SupplierInvitationStatus, string> = {
+  PENDING: 'Waiting',
+  REGISTERED: 'Registered',
+  EXPIRED: 'Expired',
+  REVOKED: 'Revoked',
 };
-
-const INVITE_CATEGORIES = ['Office Supplies', 'ICT & Electronics', 'Furniture & Fittings', 'Food & Provisions', 'Building Materials', 'Other'];
-
-const emptyDraft: RegistrationDraft = {
-  name: '', registration_number: '', tax_id: '', contact_person: '', email: '', phone: '', address: '',
-};
+const pageSize = 20;
 
 export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void }) {
-  const [mode, setMode] = useState<'choose' | 'manual'>('choose');
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteMessage, setInviteMessage] = useState('');
-  const form = useForm(emptyDraft, {
-    name: [required('Enter the company name.'), maxLength(255)],
-    email: [required('Enter the supplier’s email address.'), email()],
-    phone: [phone()],
-  });
-  const invite = useForm({ email: '', name: '', category: '' }, {
-    email: [required('Enter the supplier’s email address.'), email()],
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const user = useCurrentSessionUser();
+  const access = supplierInvitationAccess(user?.roles ?? []);
+  const [page, setPage] = useState(1);
+  const [q, setQuery] = useState('');
+  const [status, setStatus] = useState<SupplierInvitationStatus | ''>('');
+  const [revision, setRevision] = useState(0);
+  const [action, setAction] = useState<InvitationAction | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; data?: SupplierInvitationPage; error?: string }>();
+  const key = JSON.stringify([user?.id, page, q, status, revision]);
+  const current = loaded?.key === key ? loaded : undefined;
 
-  async function submitManual(draft: RegistrationDraft) {
-    setBusy(true);
-    setError('');
-    setSuccess('');
-    try {
-      await request('/api/suppliers/', { method: 'POST', body: JSON.stringify(draft) });
-      form.reset();
-      setMode('choose');
-      setSuccess('Supplier registered successfully.');
-      onSaved();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to register supplier.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    if (!access) return;
+    const controller = new AbortController();
+    void supplierInvitationsApi.list({ page, q, status: status || undefined }, controller.signal).then(
+      (data) => { if (!controller.signal.aborted) setLoaded({ key, data }); },
+      (reason: unknown) => {
+        if (!controller.signal.aborted) setLoaded({
+          key, error: reason instanceof Error ? reason.message : 'Could not load invitations. Try again.',
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [access, key, page, q, status]);
 
-  function submitInvite() {
-    setInviteMessage('Supplier invitations are not available yet. No invitation was sent.');
-  }
+  if (!access) return <p>You do not have access to supplier invitations.</p>;
 
   return (
-    <div className="grid gap-3">
-      <header>
-        {/* <p className="m-0 text-[10px] text-muted">Procurement　›　Supplier Management　›　Registration</p> */}
-        <h2 className="mb-0 mt-1 text-lg font-bold text-content">Supplier Registration</h2>
-        <p className="mb-0 mt-0.5 text-xs text-muted">Add a new supplier to the system.</p>
+    <section className="grid min-w-0 gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-sm font-semibold text-content">Supplier invitations</h2>
+        {access === 'write' && <Button onClick={() => setAction({ type: 'create' })}>Invite Supplier</Button>}
       </header>
-
-      {success && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300"><LuCheck size={15}/>{success}</div>}
-      {error && <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">{error}</div>}
-
-      {mode === 'choose' && <div className="grid gap-3 md:grid-cols-2">
-        <article className="rounded-xl border border-line bg-panel p-4 text-center">
-          <span className="mx-auto grid size-11 place-items-center rounded-full bg-accent/15 text-accent"><LuMail size={22}/></span>
-          <h3 className="mb-0 mt-3 text-sm font-bold text-content">Invite Supplier</h3>
-          <p className="mx-auto mb-4 mt-1 max-w-xs text-xs leading-5 text-muted">Send a registration link to the supplier’s email. The supplier can then complete their profile.</p>
-          <button type="button" onClick={() => { setInviteMessage(''); setInviteOpen(true); }} className="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-white">Invite Supplier <LuArrowRight size={14}/></button>
-        </article>
-        <article className="rounded-xl border border-line bg-panel p-4 text-center">
-          <span className="mx-auto grid size-11 place-items-center rounded-full bg-blue-500/15 text-blue-500"><LuFileText size={22}/></span>
-          <h3 className="mb-0 mt-3 text-sm font-bold text-content">Register Manually</h3>
-          <p className="mx-auto mb-4 mt-1 max-w-xs text-xs leading-5 text-muted">Create the supplier profile directly in the system, including company details, contacts and documents.</p>
-          <button type="button" onClick={() => setMode('manual')} className="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-xs font-semibold text-content hover:border-accent">Register Manually <LuArrowRight size={14}/></button>
-        </article>
-      </div>}
-
-      {mode === 'manual' && <section className="rounded-xl border border-line bg-panel p-4">
-        <div className="mb-3 flex items-center gap-2"><LuBuilding2 size={16} className="text-accent"/><h3 className="m-0 text-sm font-bold text-content">Supplier details</h3></div>
-        <form onSubmit={form.handleSubmit(submitManual)} noValidate className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Company name" required error={form.errors.name}><Input {...form.field('name')} maxLength={255} autoComplete="organization" /></FormField>
-          <FormField label="Email" required error={form.errors.email}><Input {...form.field('email')} type="email" autoComplete="email" /></FormField>
-          <FormField label="Contact person"><Input {...form.field('contact_person')} autoComplete="name" /></FormField>
-          <FormField label="Phone" error={form.errors.phone}><Input {...form.field('phone')} type="tel" autoComplete="tel" /></FormField>
-          <FormField label="Registration number"><Input {...form.field('registration_number')} /></FormField>
-          <FormField label="Tax ID"><Input {...form.field('tax_id')} /></FormField>
-          <FormField label="Address" className="sm:col-span-2"><Textarea {...form.field('address')} rows={2} /></FormField>
-          <div className="flex gap-2 sm:col-span-2"><Button type="submit" loading={busy}>{busy ? 'Registering…' : 'Register Supplier'}</Button><Button variant="outline" onClick={() => setMode('choose')}>Cancel</Button></div>
-        </form>
-      </section>}
-
-      <section className="overflow-hidden rounded-xl border border-line bg-panel">
-        <header className="border-b border-line px-4 py-3"><h3 className="m-0 text-sm font-bold text-content">Recent Invitations</h3></header>
-        <div className="grid min-h-20 place-items-center px-4 py-5 text-center text-xs text-muted">Invitation history is unavailable.</div>
-      </section>
-
-      {inviteOpen && (
-<Dialog open onClose={() => setInviteOpen(false)} title="Invite Supplier for Registration" closeLabel="Close invitation dialog">
-<div className="grid md:grid-cols-[.9fr_1.1fr]">
-            <div className="grid content-center justify-items-center bg-accent/5 p-5 text-center"><span className="grid size-14 place-items-center rounded-xl bg-accent text-white"><LuMail size={30}/></span><h4 className="mb-0 mt-3 text-sm font-bold">Supplier Invitation</h4><p className="mb-0 mt-2 max-w-xs text-[11px] leading-5 text-muted">The supplier will receive an email with a secure registration link and an OTP to verify their email.</p></div>
-            <form onSubmit={invite.handleSubmit(submitInvite)} noValidate className="grid content-start gap-3 p-4">
-              <FormField label="Supplier email" required error={invite.errors.email}><Input {...invite.field('email')} type="email" autoFocus placeholder="e.g. supplier@company.com" /></FormField>
-              <FormField label="Supplier name (optional)"><Input {...invite.field('name')} placeholder="e.g. Brightline Furnishers Ltd" /></FormField>
-              <FormField label="Category (optional)"><Select {...invite.field('category')} placeholder="Select category" options={INVITE_CATEGORIES.map((category) => ({ value: category, label: category }))} /></FormField>
-              {inviteMessage && <p role="alert" className="m-0 rounded-md bg-warning-bg px-2.5 py-2 text-xs text-warning-text">{inviteMessage}</p>}
-              <div className="mt-1 flex justify-end gap-2"><Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button><Button type="submit" iconStart={<LuSend aria-hidden="true" />}>Send Invitation</Button></div>
-            </form>
-          </div>
-</Dialog>
-)}
-    </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <FormField label="Search invitations">
+          <SearchInput value={q} onValueChange={(value) => { setPage(1); setQuery(value); }} />
+        </FormField>
+        <FormField label="Invitation status">
+          <Select value={status} onChange={(event) => {
+            setPage(1);
+            setStatus(event.target.value as SupplierInvitationStatus | '');
+          }}>
+            <option value="">All statuses</option>
+            {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </FormField>
+      </div>
+      {!current && <p role="status">Loading invitations…</p>}
+      {current?.error && <p role="alert">{current.error}</p>}
+      {current?.data && (
+        <>
+          {current.data.results.length === 0 && <p>No invitations found.</p>}
+          <ul className="grid gap-2 p-0">
+            {current.data.results.map((invitation) => (
+              <li key={invitation.id} className="grid min-w-0 gap-1 break-words rounded-lg border border-line p-3">
+                <strong>{invitation.company_name || invitation.email}</strong>
+                {invitation.company_name && <span>{invitation.email}</span>}
+                <span>{statuses[invitation.status]}</span>
+                <span>Expires {formatDate(invitation.expires_at)} (Kampala)</span>
+                <span>Invited by {invitation.invited_by_name}</span>
+                <span>{invitation.email_sent_at ? 'Email sent' : 'Email not sent'}</span>
+                {access === 'write' && <div className="flex flex-wrap gap-2">
+                  {['PENDING', 'EXPIRED'].includes(invitation.status) &&
+                    <Button variant="outline" onClick={() => setAction({ type: 'resend', invitation })}>Resend</Button>}
+                  {invitation.status === 'PENDING' &&
+                    <Button variant="outline" onClick={() => setAction({ type: 'revoke', invitation })}>Revoke</Button>}
+                </div>}
+              </li>
+            ))}
+          </ul>
+          <Pagination page={page} pageCount={Math.ceil(current.data.count / pageSize)}
+            onPageChange={setPage} label="Invitation pages" />
+        </>
+      )}
+      {action && access === 'write' && <SupplierInvitationDialog action={action}
+        onClose={() => setAction(null)} onSaved={() => {
+          setPage(1);
+          setRevision((value) => value + 1);
+          onSaved();
+        }} />}
+    </section>
   );
 }

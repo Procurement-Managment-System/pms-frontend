@@ -34,8 +34,9 @@ import { formatDate, formatMoney, kampalaDate } from '../lib/format/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { CHART_COLOURS, seriesColour } from '../lib/chart/colours.ts';
-import { Button, Select } from '../design-system/ui/index.ts';
+import { Select } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { requisitionAmount } from '../lib/requisitions/index.ts';
 import { nextProcurementStep, type ProcurementNextStep } from '../lib/procurement/nextStep.ts';
 import { orderedValueSummary, type OrderedValueSummary } from '../lib/procurement/orderedValue.ts';
 
@@ -88,11 +89,6 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setWorkflowDataLoading(true);
-    setError('');
-    setSupplierUnavailable(false);
-    setOrdersUnavailable(false);
     Promise.allSettled([
       requisitionsApi.listApproved(controller.signal),
       suppliersApi.listActive(controller.signal),
@@ -128,7 +124,14 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
   useEffect(() => {
     const changed = (event: Event) => {
       const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (path.startsWith('/api/requisitions/')) setRevision((value) => value + 1);
+      if (path.startsWith('/api/requisitions/')) {
+        setLoading(true);
+        setWorkflowDataLoading(true);
+        setError('');
+        setSupplierUnavailable(false);
+        setOrdersUnavailable(false);
+        setRevision((value) => value + 1);
+      }
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
@@ -173,14 +176,20 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
 
   const orderedValue = useMemo(() => orderedValueSummary(records, orders), [records, orders]);
 
-  const retry = () => setRevision((value) => value + 1);
+  const retry = () => {
+    setLoading(true);
+    setWorkflowDataLoading(true);
+    setError('');
+    setSupplierUnavailable(false);
+    setOrdersUnavailable(false);
+    setRevision((value) => value + 1);
+  };
   return (
     <RoleDashboardLayout
       eyebrow="Procurement workspace"
       title="Overview"
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
-      actions={<Button onClick={() => navigate('Create Requisition')}>New Request</Button>}
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
         { label: 'Purchase Orders', value: workflowDataLoading ? '…' : orders.length, detail: workflowDataLoading ? 'Loading order status' : `${pendingDispatch} awaiting supplier dispatch`, icon: LuShoppingCart, tone: 'violet' },
@@ -250,7 +259,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
                 ),
               },
               { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
-              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(row.estimated_total) },
+              { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(requisitionAmount(row)) },
               { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
               { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },
               { key: 'updated', header: 'Updated', className: 'text-muted', cell: (row) => formatDate(row.updated_at) },

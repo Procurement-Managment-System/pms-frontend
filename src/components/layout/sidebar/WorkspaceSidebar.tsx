@@ -1,19 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
+import { LuCircleHelp, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
+import { BrandLogo } from '../../brand/BrandLogo.tsx';
+import { logout } from '../../../services/logout.ts';
+import { useCurrentSessionUser } from '../../../access/CurrentSessionContext.ts';
+import { roleProfiles, type PreviewRoleId } from '../../../access/roleProfiles.ts';
+import { AccessContext } from '../../../access/context.ts';
 import {
-  LuCircleHelp,
-  LuFilePlus,
-  LuLayoutDashboard,
-  LuLogOut,
-  LuMoon,
-  LuSettings,
-} from 'react-icons/lu';
-import { BrandIdentity } from '../../brand/BrandIdentity.tsx';
-import {
-  navigation,
-  requestNavigation,
-  toggleNavigationGroup,
-  type NavigationGroup,
-} from '../../../config/navigation.ts';
+  getProfileDisplayName,
+  readUserProfile,
+  subscribeToUserProfile,
+} from '../../../services/profileStore.ts';
 import { NavGroupToggle, NavItem } from './NavItem.tsx';
 import { SidebarCollapseControl, useSidebarCollapse } from './SidebarCollapseControl.tsx';
 import { SidebarFrame } from './SidebarFrame.tsx';
@@ -21,17 +17,16 @@ import {
   CREATE_REQUISITION,
   destinationFor,
   isCurrentItem,
-  isRequestPage,
-  supplierGroups,
-  workspaceGroupTitle,
+  PROCUREMENT_CONFIGURATION_PAGE,
+  procurementConfigurationTab,
+  referenceSidebarMenu,
 } from './navGroups.ts';
 import type { SidebarProps } from './types.ts';
 
 const PANEL =
-  'app-sidebar fixed inset-y-0 left-0 z-30 grid w-[240px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell px-3 py-3 transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0';
-const LABEL = 'whitespace-nowrap leading-5';
+  'app-sidebar reference-sidebar fixed inset-y-0 left-0 z-30 grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-shell transition-transform sm:sticky sm:top-0 sm:h-screen sm:translate-x-0';
 
-/** Workspace look: System Admin, General User and Supplier. */
+/** One grouped sidebar for every role. Callers supply only permitted destinations. */
 export function WorkspaceSidebar({
   role,
   page,
@@ -40,34 +35,72 @@ export function WorkspaceSidebar({
   navigate,
   setSidebar,
   toggleTheme,
-  items: allItems = navigation,
-  requestItems = requestNavigation,
-  showDashboard = true,
+  items = [],
+  requestItems = [],
+  showDashboard = false,
   showCreateRequisition,
   onCreateRequisition,
   onNeedHelp,
+  showUserDirectory = false,
+  profileName,
+  profileRole,
+  preview,
+  badges = {},
 }: SidebarProps) {
-  const { collapsed, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
+  const { collapsed, compact, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
     setSidebar(false),
   );
-  // The Dashboard link is added by this sidebar, so it is not repeated from the role's items.
-  const items = allItems.filter((item) => item.label !== 'Dashboard');
-  const defaultGroup: NavigationGroup = isRequestPage(page, [...requestItems, ...requestNavigation])
-    ? 'requests'
-    : 'administration';
-  const [openGroupState, setOpenGroupState] = useState<{
-    page: string;
-    group: NavigationGroup | null;
-  }>({
-    page,
-    group: defaultGroup,
+  const access = useContext(AccessContext);
+  const showPersonalSettings = access
+    ? access.profile.pages.includes('Personal settings')
+    : role
+      ? roleProfiles[role as PreviewRoleId]?.pages.includes('Personal settings') === true
+      : true;
+  const { overview, groups } = referenceSidebarMenu({
+    role,
+    items,
+    requestItems,
+    showDashboard,
+    showCreateRequisition,
+    showUserDirectory,
   });
-  const openGroup = openGroupState.page === page ? openGroupState.group : defaultGroup;
-  const toggleGroup = (group: NavigationGroup) =>
-    setOpenGroupState({ page, group: toggleNavigationGroup(openGroup, group) });
-  const showGroup = (group: NavigationGroup) => openGroup === group || collapsed;
-  const go = (label: string) => navigate(destinationFor(label));
-
+  const [procurementTab, setProcurementTab] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
+      return procurementConfigurationTab(saved.tab || '') || 'Purchase rules';
+    } catch {
+      return 'Purchase rules';
+    }
+  });
+  useEffect(() => {
+    const syncProcurementTab = (event: Event) => {
+      const detail = (event as CustomEvent<{ area?: string; tab?: string }>).detail;
+      if (detail?.area === 'policies') {
+        setProcurementTab(procurementConfigurationTab(detail.tab || '') || 'Purchase rules');
+      }
+    };
+    window.addEventListener('greenhill:admin-area', syncProcurementTab);
+    return () => window.removeEventListener('greenhill:admin-area', syncProcurementTab);
+  }, []);
+  const activeGroup =
+    groups.find((group) =>
+      group.items.some(({ label }) => isCurrentItem(page, label, procurementTab)),
+    )?.title ||
+    (role === 'system-admin' && page === PROCUREMENT_CONFIGURATION_PAGE
+      ? groups.find((group) => group.title === 'Procurement')?.title
+      : undefined) ||
+    groups[0]?.title ||
+    null;
+  const [section, setSection] = useState<{ page: string; title: string | null }>({
+    page,
+    title: activeGroup,
+  });
+  const openGroup = section.page === page ? section.title : activeGroup;
+  const groupId = useId();
+  const go = (label: string) => {
+    navigate(destinationFor(label));
+    setSidebar(false);
+  };
   return (
     <SidebarFrame
       open={sidebar}
@@ -77,179 +110,188 @@ export function WorkspaceSidebar({
       className={`${PANEL} ${sidebar ? 'translate-x-0' : '-translate-x-full'}`}
     >
       <div className="sidebar-heading">
-        <SidebarCollapseControl collapsed={collapsed} onToggle={toggleCollapsed} />
+        <SidebarCollapseControl
+          collapsed={collapsed}
+          compact={compact}
+          onToggle={toggleCollapsed}
+        />
         <a
           className="brand"
           href="#"
+          aria-label="GreenHill home"
           onClick={(event) => {
             event.preventDefault();
-            navigate(showDashboard ? 'Dashboard' : (items[0]?.label ?? page));
+            go(overview?.label || groups[0]?.items[0]?.label || page);
           }}
         >
-          <BrandIdentity />
+          <span className="requester-brand">
+            <BrandLogo decorative />
+            <span>
+              <strong>GreenHill</strong>
+              <small>PROCUREMENT</small>
+            </span>
+          </span>
         </a>
       </div>
-      <nav className="sidebar-navigation">
-        {role === 'supplier' ? (
-          <div className="supplier-sidebar-navigation">
-            {supplierGroups(items, showDashboard).map((group, index) => (
-              <SupplierGroup key={group.title} first={index === 0} title={group.title}>
-                {group.items.map(({ label, icon }) => (
-                  <NavItem
-                    key={label}
-                    label={label}
-                    icon={icon}
-                    current={isCurrentItem(page, label)}
-                    onClick={() => go(label)}
-                  />
-                ))}
-              </SupplierGroup>
-            ))}
-          </div>
-        ) : (
-          <>
-            {(showDashboard || items.length > 0) && (
-              <>
+      <nav className="sidebar-navigation requester-navigation" aria-label="Workspace navigation">
+        <p className="requester-workspace-heading">
+          {role === 'system-admin' ? 'ADMINISTRATION' : 'MY WORKSPACE'}
+        </p>
+        {overview && (
+          <NavItem
+            label={overview.displayLabel || overview.label}
+            icon={overview.icon}
+            current={isCurrentItem(page, overview.label)}
+            count={badges[overview.label]}
+            onClick={() => go(overview.label)}
+          />
+        )}
+        {groups.map((group, index) => {
+          const open = collapsed || openGroup === group.title;
+          const controls = `${groupId}-category-${index}`;
+          return (
+            <section key={group.title} className="reference-nav-section">
+              {!collapsed && (
                 <NavGroupToggle
-                  title={workspaceGroupTitle(role)}
-                  controls="administration-navigation"
-                  open={openGroup === 'administration'}
-                  onToggle={() => toggleGroup('administration')}
+                  title={group.title}
+                  controls={controls}
+                  open={open}
+                  onToggle={() => setSection({ page, title: open ? null : group.title })}
                 />
-                {showGroup('administration') && (
-                  <div id="administration-navigation">
-                    {showDashboard && (
-                      <NavItem
-                        label="Dashboard"
-                        icon={LuLayoutDashboard}
-                        current={page === 'Dashboard'}
-                        onClick={() => go('Dashboard')}
-                      />
-                    )}
-                    {items.map(({ label, icon }) => (
-                      <NavItem
-                        key={label}
-                        label={label}
-                        icon={icon}
-                        labelClassName={LABEL}
-                        labelTitle={label}
-                        current={isCurrentItem(page, label)}
-                        onClick={() => go(label)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-            {(showCreateRequisition || requestItems.length > 0) && (
-              <>
-                <NavGroupToggle
-                  title="REQUESTS"
-                  controls="requests-navigation"
-                  open={openGroup === 'requests'}
-                  onToggle={() => toggleGroup('requests')}
-                />
-                {showGroup('requests') && (
-                  <div id="requests-navigation">
-                    {showCreateRequisition && (
-                      <NavItem
-                        label={CREATE_REQUISITION}
-                        icon={LuFilePlus}
-                        labelClassName={LABEL}
-                        current={false}
-                        onClick={() => {
+              )}
+              <div id={controls} className="reference-nav-items" hidden={!open}>
+                {group.items.map(({ label, displayLabel, icon }) => {
+                  const tab = group.title === 'Procurement' ? procurementConfigurationTab(label) : undefined;
+                  return (
+                    <NavItem
+                      key={label}
+                      label={displayLabel || label}
+                      icon={icon}
+                      count={badges[label]}
+                      current={isCurrentItem(page, label, procurementTab)}
+                      onClick={() => {
+                        if (label === CREATE_REQUISITION) {
                           onCreateRequisition();
                           setSidebar(false);
-                        }}
-                      />
-                    )}
-                    {requestItems.map(({ label, displayLabel, icon }) => (
-                      <NavItem
-                        key={label}
-                        label={displayLabel ?? label}
-                        icon={icon}
-                        labelClassName={LABEL}
-                        labelTitle={label}
-                        current={isCurrentItem(page, label)}
-                        onClick={() => go(label)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        )}
+                        } else if (role === 'system-admin' && tab) {
+                          setProcurementTab(tab);
+                          const detail = { area: 'policies', tab };
+                          try {
+                            sessionStorage.setItem('greenhill-admin-area', JSON.stringify(detail));
+                          } catch {
+                            /* Navigation still selects the existing module tab. */
+                          }
+                          window.dispatchEvent(new CustomEvent('greenhill:admin-area', { detail }));
+                          navigate(PROCUREMENT_CONFIGURATION_PAGE);
+                          setSidebar(false);
+                        } else go(label);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-bottom">
-          <button
-            className="sidebar-theme-toggle"
-            onClick={() => toggleTheme()}
-            aria-pressed={dark}
-          >
-            <span className="flex items-center gap-3">
-              <LuMoon size={20} aria-hidden="true" />
-              Dark Mode
-            </span>
-            <span className={`toggle ${dark ? 'on' : ''}`}>
-              <i />
-            </span>
-          </button>
-          {role !== 'supplier' && <button onClick={() => navigate('Personal settings')}>
-            <span className="flex items-center gap-3">
-              <LuSettings size={20} aria-hidden="true" />
-              Personal settings
-            </span>
-          </button>}
-          <button onClick={() => navigate('Log out')}>
-            <span className="flex items-center gap-3">
-              <LuLogOut size={20} aria-hidden="true" />
-              Log out
-            </span>
-          </button>
-        </div>
+        <SidebarAccount
+          dark={dark}
+          toggleTheme={toggleTheme}
+          onSettings={showPersonalSettings ? () => go('Personal settings') : undefined}
+          profileName={profileName}
+          profileRole={profileRole}
+          preview={preview}
+        />
         <button
+          type="button"
           className="shell-help"
+          title="Help & support"
+          aria-label="Help & support"
           onClick={() => {
             onNeedHelp();
             setSidebar(false);
           }}
         >
           <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
-          <strong>Need Help?</strong>
-          <span>
-            Contact our team to
-            <br />
-            get support
-          </span>
+          <span>Help & support</span>
         </button>
       </div>
     </SidebarFrame>
   );
 }
 
-function SupplierGroup({
-  first,
-  title,
-  children,
-}: {
-  first: boolean;
-  title: string;
-  children: ReactNode;
+function SidebarAccount({
+  dark,
+  toggleTheme,
+  onSettings,
+  profileName,
+  profileRole,
+  preview,
+}: Pick<SidebarProps, 'dark' | 'toggleTheme' | 'profileName' | 'profileRole' | 'preview'> & {
+  onSettings?: () => void;
 }) {
+  const sessionUser = useCurrentSessionUser();
+  const [profile, setProfile] = useState(readUserProfile);
+  useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
+  const name =
+    sessionUser?.name ||
+    (onSettings && (profile.fullName || profile.username)
+      ? getProfileDisplayName(profile)
+      : profileName || 'User');
+  const [error, setError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
+  async function signOut() {
+    if (loggingOut) return;
+    setError('');
+    setLoggingOut(true);
+    try {
+      await logout();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
+  }
   return (
     <>
-      <p
-        className={
-          first
-            ? 'requester-workspace-heading'
-            : 'requester-workspace-heading supplier-manage-heading'
-        }
-      >
-        {title}
-      </p>
-      {children}
+      <details className="requester-sidebar-account">
+        <summary title="Account and appearance" aria-label="Account & appearance">
+          <LuSettings size={17} aria-hidden="true" />
+          <span>Account & appearance</span>
+        </summary>
+        <div className="requester-account-actions">
+          <div className="reference-account-identity">
+            <strong>{name}</strong>
+            {profileRole && <small>{profileRole}</small>}
+          </div>
+          {preview}
+          <button
+            type="button"
+            className="sidebar-theme-toggle"
+            onClick={toggleTheme}
+            aria-pressed={dark}
+          >
+            <LuMoon size={17} aria-hidden="true" />
+            {dark ? 'Light mode' : 'Dark mode'}
+          </button>
+          {onSettings && (
+            <button type="button" onClick={onSettings}>
+              <LuSettings size={17} aria-hidden="true" />
+              Personal settings
+            </button>
+          )}
+          <button type="button" disabled={loggingOut} onClick={() => void signOut()}>
+            <LuLogOut size={17} aria-hidden="true" />
+            {loggingOut ? 'Logging out…' : 'Log out'}
+          </button>
+        </div>
+      </details>
+      {error && (
+        <p role="alert" className="sidebar-action-error">
+          {error}
+        </p>
+      )}
     </>
   );
 }

@@ -9,7 +9,11 @@ import {
   LuWrench,
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
-import { CatalogueAvailabilityEditor, CatalogueSchoolTypes, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
+import {
+  CatalogueAvailabilityEditor,
+  CatalogueSchoolTypes,
+  type CatalogueAssignment,
+} from './CatalogueAvailabilityEditor.tsx';
 import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export type CataloguePreviewRow = {
@@ -40,13 +44,16 @@ export function CataloguePreviewItem({
   number,
   onChange,
   onRemove,
+  startEditing,
 }: {
   row: CataloguePreviewRow;
   number: number;
   onChange: (patch: Partial<CataloguePreviewRow>) => void;
   onRemove: () => void;
+  /** Open with the fields showing; by default only rows without a name start open. */
+  startEditing?: boolean;
 }) {
-  const [editing, setEditing] = useState(!row.name);
+  const [editing, setEditing] = useState(startEditing ?? !row.name);
   const names = catalogueCategories(row);
   const Icon = row.type === 'services' ? LuWrench : LuPackage;
   const inputClass = 'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm';
@@ -68,18 +75,6 @@ export function CataloguePreviewItem({
           <h4 className="mt-1 break-words text-base font-semibold">
             {row.name || 'New category or item'}
           </h4>
-          {row.code && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-              <output
-                aria-label="Item code"
-                className="flex items-center gap-1.5 font-mono font-semibold text-accent"
-              >
-                <LuLockKeyhole size={12} aria-hidden="true" />
-                {row.code}
-              </output>
-              {!row.item_id && <span>Provisional</span>}
-            </div>
-          )}
         </div>
         <button
           type="button"
@@ -93,7 +88,11 @@ export function CataloguePreviewItem({
       </div>
       <div className="grid gap-3 p-4">
         {row.unit && <span className="text-sm text-muted">Unit: {row.unit}</span>}
-        <span className="text-xs text-muted">{row.school_types?.length ? row.school_types.map((type) => type[0].toUpperCase() + type.slice(1)).join(' · ') : 'All schools'}</span>
+        <span className="text-xs text-muted">
+          {row.school_types?.length
+            ? row.school_types.map((type) => type[0].toUpperCase() + type.slice(1)).join(' · ')
+            : 'All schools'}
+        </span>
         <div className="flex items-start gap-2">
           <LuLayers size={15} className="mt-1 shrink-0 text-muted" aria-hidden="true" />
           <div className="flex min-w-0 flex-wrap gap-1.5" aria-label="Categories">
@@ -151,13 +150,22 @@ export function CataloguePreviewItem({
           >
             <label className="grid min-w-0 gap-1 text-sm">
               Unit of measure
-              <input className={inputClass} value={row.unit ?? ''} maxLength={50}
+              <input
+                className={inputClass}
+                value={row.unit ?? ''}
+                maxLength={50}
                 placeholder="e.g. Box, kg, Day"
-                onChange={(event) => onChange({ unit: event.target.value })} />
+                onChange={(event) => onChange({ unit: event.target.value })}
+              />
             </label>
-            <CatalogueSchoolTypes value={row.school_types ?? []} onChange={(school_types) => onChange({ school_types })} />
-            <CatalogueAvailabilityEditor value={row.availability ?? []}
-              onChange={(availability) => onChange({ availability })} />
+            <CatalogueSchoolTypes
+              value={row.school_types ?? []}
+              onChange={(school_types) => onChange({ school_types })}
+            />
+            <CatalogueAvailabilityEditor
+              value={row.availability ?? []}
+              onChange={(availability) => onChange({ availability })}
+            />
             <label className="grid min-w-0 gap-1 text-sm">
               Item name
               <input
@@ -240,6 +248,19 @@ export function CataloguePreviewItem({
                 Make inactive after approval
               </label>
             )}
+          </div>
+        )}
+        {row.code && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-muted">
+            <span>Item code</span>
+            <output
+              aria-label="Item code"
+              className="flex items-center gap-1.5 font-mono font-semibold text-accent"
+            >
+              <LuLockKeyhole size={12} aria-hidden="true" />
+              {row.code}
+            </output>
+            {!row.item_id && <span>Provisional</span>}
           </div>
         )}
       </div>

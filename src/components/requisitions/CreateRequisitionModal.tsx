@@ -3,36 +3,30 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
-import {
-  LuArrowLeft,
-  LuCalendarDays,
-  LuCheck,
-  LuCircleCheck,
-  LuMessageCircle,
-  LuPlus,
-  LuSave,
-  LuTriangleAlert,
-  LuZap,
-} from 'react-icons/lu';
+import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { RequisitionPayload } from '../../types';
 import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
 import { CatalogueItemPicker } from './CatalogueItemPicker.tsx';
+import { RequiredDateField } from './RequiredDateField.tsx';
 import { RequestKindSelector } from './RequestKindSelector.tsx';
 import {
   PRIORITIES,
   inputClass,
-  primaryButtonClass,
   secondaryButtonClass,
 } from '../../config/requisitions/formConfig.ts';
 import { useLookups } from '../../hooks/requisitions/useLookups.ts';
 import { useRequisitionForm } from '../../hooks/requisitions/useRequisitionForm.ts';
 import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterOrganisation.ts';
-import { requestCode } from '../../utils/recordCodes.ts';
-import { myRequisitionService, type SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
-import { SearchableSelect } from '../../design-system/ui/index.ts';
+import { RequisitionSubmissionConfirmation } from './RequisitionSubmissionConfirmation.tsx';
+import {
+  myRequisitionService,
+  type SavedRequisition,
+} from '../../api/requisitions/RequisitionService.ts';
+import { Button, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { RequisitionStepper, REQUISITION_STEPS } from './RequisitionStepper.tsx';
 
 export type { RequisitionPayload } from '../../types';
 
@@ -40,7 +34,12 @@ interface CreateRequisitionFormProps {
   ownerScoped?: boolean;
   dark?: boolean;
   onCancel: () => void;
+  /** Success returns to requests even if Cancel would return to the draft list. */
+  onBackToRequests?: () => void;
+  confirmationBackLabel?: string;
   draftId?: number;
+  /** Draft-list Submit opens the saved record for review; validation still runs on submission. */
+  startAtReview?: boolean;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
   onSubmitted?: (requestId?: number) => void;
@@ -53,14 +52,17 @@ export function CreateRequisitionForm({
   ownerScoped = false,
   dark = false,
   onCancel,
+  onBackToRequests,
+  confirmationBackLabel,
   draftId,
+  startAtReview = false,
   onDraftSaved,
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
   const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
-  const [cartSelection, setCartSelection] = useState(() => draftId ? [] : cart.basket);
+  const [cartSelection, setCartSelection] = useState(() => (draftId ? [] : cart.basket));
   const checkoutVersion = useRef(cart.checkoutVersion);
   const finishCartSelection = () => {
     if (!cartSelection.length) return;
@@ -87,6 +89,7 @@ export function CreateRequisitionForm({
   const {
     form,
     notice,
+    actionError,
     draftLoadError,
     documentError,
     savedDocuments,
@@ -112,7 +115,13 @@ export function CreateRequisitionForm({
     service: ownerScoped ? myRequisitionService : undefined,
     initialForm: cartSelection.length ? cartToRequisition(cartSelection) : undefined,
     draftId,
-    onSubmitted: (requestId) => { finishCartSelection(); setSubmittedRequestId(requestId ?? 0); },
+    onSubmitted: (requestId) => {
+      finishCartSelection();
+      window.dispatchEvent(
+        new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
+      );
+      setSubmittedRequestId(requestId ?? 0);
+    },
     onDraftSaved: handleDraftSaved,
     onRequestClarification,
   });
@@ -153,16 +162,10 @@ export function CreateRequisitionForm({
   };
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
-  const [step, setStep] = useState(1);
-  const [furthestStep, setFurthestStep] = useState(1);
+  const [step, setStep] = useState(() => (draftId && startAtReview ? REQUISITION_STEPS.length : 1));
+  const [furthestStep, setFurthestStep] = useState(step);
   const stepPanel = useRef<HTMLDivElement>(null);
-  const steps = [
-    'Basic information',
-    'Items & services',
-    'Justification',
-    'Additional details',
-    'Review & Submit',
-  ];
+  const steps = REQUISITION_STEPS;
   const goToStep = (next: number) => {
     setStep(next);
     setFurthestStep((current) => Math.max(current, next));
@@ -207,149 +210,71 @@ export function CreateRequisitionForm({
   const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
 
   if (submittedRequestId !== null) {
-    const requestReference = submittedRequestId
-      ? requestCode(submittedRequestId)
-      : 'Your requisition';
     return (
-      <section className="flex min-h-[min(78vh,920px)] w-full flex-col justify-center rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-[#353C55] dark:bg-[#171B2B] sm:p-8">
-        <div className="mx-auto w-full max-w-4xl space-y-5 text-center">
-          <div className="mx-auto grid size-16 place-items-center rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300">
-            <LuCheck size={34} strokeWidth={3} />
-          </div>
-          <div>
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
-              Requisition Submitted!
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Your requisition has been sent for approval.
-            </p>
-          </div>
-          <div className="grid gap-3 rounded-xl border border-slate-200 p-4 text-left dark:border-[#353C55] sm:grid-cols-4">
-            <div>
-              <small className="block text-slate-500">Reference</small>
-              <strong>{requestReference}</strong>
-              <span className="block text-xs">{form.title || 'Purchase request'}</span>
-            </div>
-            <div>
-              <small className="block text-slate-500">Items</small>
-              <strong>{form.items.length}</strong>
-            </div>
-            <div>
-              <small className="block text-slate-500">Category</small>
-              <strong>{form.category || 'Not selected'}</strong>
-            </div>
-            <div>
-              <small className="block text-slate-500">Status</small>
-              <strong className="text-amber-700 dark:text-amber-300">Pending Approval</strong>
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 p-5 text-left dark:border-[#353C55]">
-            <h3 className="font-bold text-slate-900 dark:text-white">Approval Progress</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Track the approval status of your requisition.
-            </p>
-            <p className="mt-4 text-sm text-slate-500">
-              Open the requisition to see its configured approval route and latest progress.
-            </p>
-          </div>
-          <div className="rounded-xl bg-indigo-50 p-4 text-left text-sm text-indigo-950 dark:bg-indigo-950/40 dark:text-indigo-100">
-            <strong>What happens next?</strong>
-            <ul className="mt-2 list-disc pl-5">
-              <li>Your requisition will follow its configured approval workflow.</li>
-              <li>You will be notified of updates or decisions.</li>
-            </ul>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => onSubmitted?.(submittedRequestId || undefined)}
-              className={primaryButtonClass}
-            >
-              <LuCircleCheck size={16} /> View Requisition
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetForm();
-                setSubmittedRequestId(null);
-                setStep(1);
-                setFurthestStep(1);
-              }}
-              className={secondaryButtonClass}
-            >
-              <LuPlus size={16} /> Create Another Requisition
-            </button>
-            <button type="button" onClick={onCancel} className={secondaryButtonClass}>
-              <LuArrowLeft size={16} /> Back to Requests
-            </button>
-          </div>
-        </div>
-      </section>
+      <div
+        className={`requisition-workflow ${dark ? 'theme-dark dark' : 'theme-light'}`}
+        data-theme={dark ? 'dark' : 'light'}
+      >
+        <RequisitionSubmissionConfirmation
+          requestId={submittedRequestId}
+          title={form.title}
+          itemCount={form.items.length}
+          category={form.category}
+          items={form.items.map((item) => ({
+            name: item.name,
+            amount: kind === 'services' ? item.duration : item.quantity,
+            unit: item.unit,
+          }))}
+          requiredDate={form.requiredDate}
+          emergency={isEmergency}
+          onView={onSubmitted ? () => onSubmitted(submittedRequestId || undefined) : undefined}
+          backLabel={confirmationBackLabel}
+          onBack={onBackToRequests ?? onCancel}
+          onCreateAnother={() => {
+            resetForm();
+            setSubmittedRequestId(null);
+            setStep(1);
+            setFurthestStep(1);
+          }}
+        />
+      </div>
     );
   }
 
   return (
-    <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${dark ? 'dark' : ''}`}>
-      <section aria-label="Create purchase request" className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
+    <div
+      className={`requisition-workflow ${dark ? 'theme-dark dark' : 'theme-light'}`}
+      data-theme={dark ? 'dark' : 'light'}
+    >
+      <section aria-label="Create requisition">
+        <PageHeader title="Create requisition" className="requisition-page-heading" />
+        <RequisitionStepper
+          step={step}
+          furthestStep={furthestStep}
+          disabled={submitting || formLoading}
+          onStepChange={(next) => {
+            if (next > step) {
+              for (let candidate = 1; candidate < next; candidate++) {
+                if (!validateStep(candidate)) {
+                  goToStep(candidate);
+                  return;
+                }
+              }
+            }
+            goToStep(next);
+          }}
+        />
         <form
           onSubmit={handleStepSubmit}
           noValidate
           aria-busy={formLoading || submitting}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden text-sm"
+          className="requisition-form-card"
         >
-          <nav aria-label="Request steps" className="shrink-0 border-b-4 border-accent pt-0 pb-3">
-            <ol className="grid grid-cols-5">
-              {steps.map((label, index) => (
-                <li key={label} className="relative min-w-0">
-                  {index < steps.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className={`absolute left-1/2 top-[18px] h-px w-full ${index + 1 < step ? 'bg-accent' : 'bg-line'}`}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    aria-current={step === index + 1 ? 'step' : undefined}
-                    disabled={index + 1 > furthestStep || submitting || formLoading}
-                    onClick={() => {
-                      if (index + 1 > step) {
-                        for (let candidate = 1; candidate <= index; candidate++) {
-                          if (!validateStep(candidate)) {
-                            goToStep(candidate);
-                            return;
-                          }
-                        }
-                      }
-                      goToStep(index + 1);
-                    }}
-                    className="relative flex w-full flex-col items-center gap-2 bg-transparent px-1 text-center disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                  >
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${index + 1 < step ? 'bg-accent text-white' : index + 1 === step ? 'bg-accent text-white ring-4 ring-accent/20' : 'bg-table text-muted'}`}
-                    >
-                      {index + 1 < step ? (
-                        <LuCheck size={19} aria-hidden="true" />
-                      ) : index + 1 === steps.length ? (
-                        <LuCircleCheck size={19} aria-hidden="true" />
-                      ) : (
-                        index + 1
-                      )}
-                    </span>
-                    <span
-                      className={`max-w-full whitespace-normal break-words text-xs font-semibold sm:text-sm ${index + 1 < step ? 'text-accent' : index + 1 === step ? 'text-content' : 'text-muted'}`}
-                    >
-                      {label}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
           <div
             ref={stepPanel}
             tabIndex={-1}
             aria-label={`Step ${step} of ${steps.length}: ${steps[step - 1]}`}
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-4 outline-none"
+            className="requisition-form-content"
           >
             {formLoading && (
               <p
@@ -376,21 +301,21 @@ export function CreateRequisitionForm({
             )}
             <fieldset
               disabled={formLoading || Boolean(draftLoadError)}
-              className={`flex min-h-full flex-col gap-4 border-0 p-0 ${step === 1 ? 'create-requisition-step-fields' : ''}`}
+              className="requisition-fields"
             >
               {step === 1 && (
                 <SectionCard
                   step={1}
-                  title="Basic Information"
+                  title="Basic information"
                   description="Tell us about your request."
-                  className="create-requisition-basics"
+                  className="requisition-basics"
                 >
-                  <div className="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-6">
+                  <div className="requisition-grid">
                     <FormField
                       id="title"
                       label="Requisition title"
                       error={getFieldError('title')}
-                      className="md:col-span-6"
+                      className="requisition-field-wide"
                     >
                       {(control) => (
                         <input
@@ -403,7 +328,11 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="campus" label="School" error={getFieldError('campus') || organisationError} className="md:col-span-2">
+                    <FormField
+                      id="campus"
+                      label="School"
+                      error={getFieldError('campus') || organisationError}
+                    >
                       {(control) => (
                         <input
                           {...control}
@@ -418,7 +347,6 @@ export function CreateRequisitionForm({
                       id="department"
                       label="Department"
                       error={getFieldError('department')}
-                      className="md:col-span-2"
                     >
                       {(control) => (
                         <input
@@ -430,7 +358,7 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="category" label="Category" error={getFieldError('category')} className="md:col-span-2">
+                    <FormField id="category" label="Category" error={getFieldError('category')}>
                       {(control) => (
                         <SearchableSelect
                           {...control}
@@ -439,7 +367,11 @@ export function CreateRequisitionForm({
                         >
                           <option value="">Select category</option>
                           {categoryOptions.map((name) => (
-                            <option key={name} value={name} data-pinned={name === 'Other' ? '' : undefined}>
+                            <option
+                              key={name}
+                              value={name}
+                              data-pinned={name === 'Other' ? '' : undefined}
+                            >
                               {name}
                             </option>
                           ))}
@@ -447,57 +379,21 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    <FormField id="priority" label="Priority" className="md:col-span-2">
-                      {(control) => (
-                        <SearchableSelect
-                          {...control}
-                          value={form.priority}
-                          onChange={(e) =>
-                            setField('priority', e.target.value as RequisitionPayload['priority'])
-                          }
-                        >
-                          {PRIORITIES.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </SearchableSelect>
-                      )}
-                    </FormField>
-
-                    <div className="flex flex-col items-start md:col-span-2 md:pt-6">
-                      <label
-                        htmlFor="emergency-request"
-                        className="flex min-h-10 w-64 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
-                      >
-                        <input
-                          id="emergency-request"
-                          type="checkbox"
-                          checked={isEmergency}
-                          aria-describedby="emergency-request-help"
-                          className="size-4 accent-amber-600"
-                          onChange={(event) => {
-                            setField('priority', event.target.checked ? 'emergency' : 'normal');
-                            if (!event.target.checked) setField('requiredDate', '');
-                          }}
-                        />
-                        <LuTriangleAlert size={16} aria-hidden="true" />
-                        Emergency Request
-                      </label>
-                      <p
-                        id="emergency-request-help"
-                        className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400"
-                      >
-                        Requires a justification and uses the expedited approval route.
-                      </p>
-                    </div>
-
-                    {isEmergency && (
+                    <RequiredDateField
+                      value={form.requiredDate}
+                      onChange={(value) => setField('requiredDate', value)}
+                      error={getFieldError('requiredDate')}
+                    />
+                    {(isEmergency || form.emergencyJustification.trim()) && (
                       <FormField
                         id="emergency-justification"
-                        label="Emergency justification *"
+                        label={
+                          isEmergency
+                            ? 'Emergency justification *'
+                            : 'Urgency justification (if needed)'
+                        }
                         error={getFieldError('emergencyJustification')}
-                        className="md:col-span-4"
+                        className="requisition-field-wide"
                       >
                         {(control) => (
                           <>
@@ -506,8 +402,8 @@ export function CreateRequisitionForm({
                               className={`${control.className} resize-y`}
                               rows={2}
                               maxLength={1000}
-                              minLength={20}
-                              required
+                              minLength={isEmergency ? 20 : undefined}
+                              required={isEmergency}
                               value={form.emergencyJustification}
                               onChange={(e) => setField('emergencyJustification', e.target.value)}
                               placeholder="Explain why this cannot wait for the normal approval path"
@@ -526,7 +422,6 @@ export function CreateRequisitionForm({
                     value={kind}
                     error={getFieldError('requestKind')}
                     onChange={chooseKind}
-                    className="create-requisition-kind"
                   />
                 </SectionCard>
               )}
@@ -534,14 +429,21 @@ export function CreateRequisitionForm({
               {step === 2 && (
                 <SectionCard
                   step={2}
-                  title={kind === 'services' ? 'Services' : 'Items'}
+                  title="Items & services"
                   description={
                     kind
                       ? `Add each ${kind === 'goods' ? 'item' : 'service'} separately.`
                       : 'Select Goods or Services to enter the relevant item details.'
                   }
                   action={
-                    <button ref={addItemButton} type="button" onClick={() => setShowCataloguePicker((open) => !open)} aria-expanded={showCataloguePicker} aria-controls="requisition-catalogue-picker" className={primaryButtonClass}>
+                    <button
+                      ref={addItemButton}
+                      type="button"
+                      onClick={() => setShowCataloguePicker((open) => !open)}
+                      aria-expanded={showCataloguePicker}
+                      aria-controls="requisition-catalogue-picker"
+                      className={secondaryButtonClass}
+                    >
                       <LuPlus size={17} />
                       Add {kind === 'services' ? 'service' : 'item'}
                     </button>
@@ -561,14 +463,31 @@ export function CreateRequisitionForm({
                   {kind && showCataloguePicker && (
                     <CatalogueItemPicker
                       items={catalogue}
-                      selectedIds={new Set(form.items.flatMap((item) => item.catalogueItemId === null ? [] : [item.catalogueItemId]))}
+                      selectedIds={
+                        new Set(
+                          form.items.flatMap((item) =>
+                            item.catalogueItemId === null ? [] : [item.catalogueItemId],
+                          ),
+                        )
+                      }
                       loading={lookupsLoading}
                       error={lookupError}
                       onClose={closeCataloguePicker}
                       onSelect={(item) => {
-                        addItem({ catalogueItemId: item.id, name: item.name, unit: item.unit ?? '', isCustom: false });
+                        addItem({
+                          catalogueItemId: item.id,
+                          name: item.name,
+                          unit: item.unit ?? '',
+                          isCustom: false,
+                        });
                         closeCataloguePicker();
-                        requestAnimationFrame(() => stepPanel.current?.querySelector<HTMLTextAreaElement>(`[data-catalogue-item="${item.id}"] textarea`)?.focus());
+                        requestAnimationFrame(() =>
+                          stepPanel.current
+                            ?.querySelector<HTMLTextAreaElement>(
+                              `[data-catalogue-item="${item.id}"] textarea`,
+                            )
+                            ?.focus(),
+                        );
                       }}
                       onCustom={() => {
                         addItem({ catalogueItemId: null, name: '', isCustom: true });
@@ -586,7 +505,16 @@ export function CreateRequisitionForm({
                           item={item}
                           index={index}
                           kind={kind}
-                          catalogue={[...catalogue, ...form.items.filter((entry) => entry.catalogueItemId !== null && !catalogue.some((option) => option.id === entry.catalogueItemId)).map((entry) => ({id: entry.catalogueItemId!, name: entry.name}))]}
+                          catalogue={[
+                            ...catalogue,
+                            ...form.items
+                              .filter(
+                                (entry) =>
+                                  entry.catalogueItemId !== null &&
+                                  !catalogue.some((option) => option.id === entry.catalogueItemId),
+                              )
+                              .map((entry) => ({ id: entry.catalogueItemId!, name: entry.name })),
+                          ]}
                           canRemove={form.items.length > 1}
                           getError={getFieldError}
                           onChange={handleItemChange}
@@ -595,8 +523,6 @@ export function CreateRequisitionForm({
                       ))}
                     </div>
                   )}
-
-
                 </SectionCard>
               )}
 
@@ -608,7 +534,7 @@ export function CreateRequisitionForm({
                 >
                   <FormField
                     id="justification"
-                    label="Business need *"
+                    label="Business need (optional)"
                     error={getFieldError('justification')}
                   >
                     {(control) => (
@@ -625,13 +551,10 @@ export function CreateRequisitionForm({
                   </FormField>
 
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      Unsure about the correct product specification? Ask for help below.
-                    </span>
                     <button
                       type="button"
                       onClick={() => setShowClarification((open) => !open)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-900 dark:text-indigo-300 dark:hover:bg-indigo-950/40"
+                      className={secondaryButtonClass}
                     >
                       <LuMessageCircle size={16} />
                       {showClarification ? 'Hide clarification' : 'Request clarification'}
@@ -654,44 +577,20 @@ export function CreateRequisitionForm({
               {step === 4 && (
                 <SectionCard
                   step={4}
-                  title="Additional Details"
+                  title="Additional details"
                   description="Add special instructions."
                 >
                   <div className="space-y-4">
-                    {isEmergency && (
-                      <FormField
-                        id="required-date"
-                        label="Required delivery / service date *"
-                        error={getFieldError('requiredDate')}
-                      >
-                        {(control) => (
-                          <span className="relative block">
-                            <LuCalendarDays
-                              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                              size={17}
-                            />
-                            <input
-                              {...control}
-                              className={`${control.className} pl-10`}
-                              type="date"
-                              required
-                              value={form.requiredDate}
-                              onChange={(e) => setField('requiredDate', e.target.value)}
-                            />
-                          </span>
-                        )}
-                      </FormField>
-                    )}
-
                     <FormField
                       id="documents"
-                      label="Supporting documents (optional: PDF, image, Word or Excel, max 5 MB per file)"
+                      label="Supporting documents"
+                      hint="Optional · PDF, images, Word or Excel. Up to 5 MB per file."
                       error={documentError || getFieldError('supportingDocuments')}
                     >
                       {(control) => (
                         <input
                           {...control}
-                          className={`${inputClass} !h-auto !min-h-12 !py-2 leading-normal file:my-0 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:leading-normal file:text-indigo-700 dark:file:bg-indigo-950 dark:file:text-indigo-200`}
+                          className={inputClass}
                           type="file"
                           multiple
                           accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"
@@ -736,7 +635,7 @@ export function CreateRequisitionForm({
                 >
                   <div className="grid min-w-0 gap-5">
                     <section className="rounded-xl border border-line p-4">
-                      <div className="mb-4 flex items-center justify-between gap-3">
+                      <div className="requisition-review-heading">
                         <h4 className="font-semibold">Basic information</h4>
                         <button
                           type="button"
@@ -782,7 +681,7 @@ export function CreateRequisitionForm({
                       </dl>
                     </section>
                     <section className="min-w-0 rounded-xl border border-line p-4">
-                      <div className="mb-4 flex items-center justify-between gap-3">
+                      <div className="requisition-review-heading">
                         <h4 className="font-semibold">
                           {kind === 'services' ? 'Services' : 'Items'}
                         </h4>
@@ -820,10 +719,9 @@ export function CreateRequisitionForm({
                           </li>
                         ))}
                       </ul>
-
                     </section>
                     <section className="rounded-xl border border-line p-4">
-                      <div className="mb-4 flex items-center justify-between gap-3">
+                      <div className="requisition-review-heading">
                         <h4 className="font-semibold">Justification</h4>
                         <button
                           type="button"
@@ -833,7 +731,7 @@ export function CreateRequisitionForm({
                           Edit justification
                         </button>
                       </div>
-                      <p className="whitespace-pre-wrap break-words">{form.justification}</p>
+                      <p className="whitespace-pre-wrap break-words">{form.justification.trim() || 'No justification provided.'}</p>
                       {(form.clarificationRecipient || form.clarificationMessage) && (
                         <dl className="mt-3 grid gap-2">
                           <dt className="text-sm text-muted">Clarification</dt>
@@ -844,7 +742,7 @@ export function CreateRequisitionForm({
                       )}
                     </section>
                     <section className="rounded-xl border border-line p-4">
-                      <div className="mb-4 flex items-center justify-between gap-3">
+                      <div className="requisition-review-heading">
                         <h4 className="font-semibold">Additional details</h4>
                         <button
                           type="button"
@@ -855,7 +753,7 @@ export function CreateRequisitionForm({
                         </button>
                       </div>
                       <dl className="grid gap-4 sm:grid-cols-2">
-                        {isEmergency && (
+                        {form.requiredDate && (
                           <div>
                             <dt className="text-sm text-muted">Required date</dt>
                             <dd>{form.requiredDate}</dd>
@@ -870,7 +768,9 @@ export function CreateRequisitionForm({
                         <div>
                           <dt className="text-sm text-muted">Supporting documents</dt>
                           <dd>
-                            {documentPreviews.length > 0 && <AttachmentPreviewList className="mt-2" files={documentPreviews} />}
+                            {documentPreviews.length > 0 && (
+                              <AttachmentPreviewList className="mt-2" files={documentPreviews} />
+                            )}
                             {savedDocuments.length || form.supportingDocuments.length ? (
                               <ul>
                                 {savedDocuments.map((file) => (
@@ -901,56 +801,59 @@ export function CreateRequisitionForm({
             </fieldset>
           </div>
 
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-panel py-3">
-            {getFieldError('form') && (
-              <p
-                role="alert"
-                className="mr-auto basis-full text-xs text-rose-600 dark:text-rose-400"
-              >
-                {getFieldError('form')}
+          <footer className="requisition-form-actions">
+            {(actionError || getFieldError('form')) && (
+              <p role="alert" className="requisition-action-error">
+                {actionError || getFieldError('form')}
               </p>
             )}
-            <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+            <Button variant="outline" onClick={onCancel} className="requisition-cancel">
               Cancel
-            </button>
-            <button
-              type="button"
-              onClick={saveDraft}
-              disabled={submitting || formLoading || Boolean(draftLoadError) || !organisation?.department || Boolean(organisationError)}
-              className={secondaryButtonClass}
-            >
-              <LuSave size={17} />
-              {submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save draft'}
-            </button>
-            <span className="mr-auto text-sm text-slate-500 dark:text-slate-400">
-              Step {step} of {steps.length}
-            </span>
-            {step > 1 && (
-              <button
-                type="button"
-                onClick={() => goToStep(step - 1)}
-                disabled={submitting || formLoading}
-                className={secondaryButtonClass}
+            </Button>
+            <div className="requisition-action-buttons">
+              <Button
+                variant="outline"
+                onClick={saveDraft}
+                disabled={
+                  submitting ||
+                  formLoading ||
+                  Boolean(draftLoadError) ||
+                  !organisation?.department ||
+                  Boolean(organisationError)
+                }
               >
-                Back
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={submitting || formLoading || Boolean(draftLoadError) || !organisation?.department || Boolean(organisationError)}
-              className={primaryButtonClass}
-            >
-              {step === steps.length && <LuZap size={16} />}
-              {step < steps.length
-                ? step === steps.length - 1
-                  ? 'Review request'
-                  : 'Next'
-                : submitting
-                  ? 'Submitting...'
-                  : isNonCatalogue
-                    ? 'Submit to Finance'
-                    : 'Send request'}
-            </button>
+                {submitting ? 'Saving…' : isReturned ? 'Save changes' : 'Save draft'}
+              </Button>
+              {step > 1 && (
+                <Button
+                  variant="outline"
+                  onClick={() => goToStep(step - 1)}
+                  disabled={submitting || formLoading}
+                >
+                  Back
+                </Button>
+              )}
+              <Button
+                type="submit"
+                disabled={
+                  submitting ||
+                  formLoading ||
+                  Boolean(draftLoadError) ||
+                  !organisation?.department ||
+                  Boolean(organisationError)
+                }
+              >
+                {step < steps.length
+                  ? step === steps.length - 1
+                    ? 'Review request'
+                    : 'Next'
+                  : submitting
+                    ? 'Submitting…'
+                    : isNonCatalogue
+                      ? 'Submit to Finance'
+                      : 'Submit requisition'}
+              </Button>
+            </div>
           </footer>
         </form>
       </section>

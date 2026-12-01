@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { LuBuilding2, LuCheck, LuCreditCard, LuFileUp, LuPencil, LuPhone, LuShieldCheck, LuTag } from 'react-icons/lu';
 import { supplierPortalApi, type SupplierProfile } from '../api/supplierPortal.ts';
+import { SUPPLIER_DOCUMENT_TYPES, type SupplierDocumentType } from '../components/supplier/supplierDocumentTypes.ts';
+
+const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
 type Profile = {
   id: number;
@@ -46,7 +49,10 @@ export function SupplierCompanyProfilePage() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadType, setUploadType] = useState<SupplierDocumentType | ''>('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadExpiry, setUploadExpiry] = useState('');
   const [form, setForm] = useState(emptyProfile);
 
   useEffect(() => {
@@ -67,19 +73,33 @@ export function SupplierCompanyProfilePage() {
     finally { setBusy(false); }
   }
 
-  async function uploadDocument(file?: File) {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { setNotice(''); setError('Choose a document smaller than 5 MB.'); return; }
-    const formData = new FormData(); formData.append('document_type', 'OTHER'); formData.append('file', file);
+  function openUpload() {
+    setUploadType(''); setUploadFile(null); setUploadExpiry(''); setError(''); setUploading(true);
+  }
+
+  /** Keeps the file only if it is within the 5 MB upload limit. */
+  function chooseFile(file?: File) {
+    if (!file) { setUploadFile(null); return false; }
+    if (file.size > MAX_DOCUMENT_BYTES) { setUploadFile(null); setNotice(''); setError('Choose a document smaller than 5 MB.'); return false; }
+    setError(''); setUploadFile(file);
+    return true;
+  }
+
+  async function uploadDocument(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!uploadType) { setError('Choose the document type.'); return; }
+    if (!uploadFile) { setError('Choose a file to upload.'); return; }
+    const formData = new FormData(); formData.append('document_type', uploadType); formData.append('file', uploadFile);
+    if (uploadExpiry) formData.append('expiry_date', uploadExpiry);
     setBusy(true); setError('');
-    try { await supplierPortalApi.uploadDocument(formData); setNotice(`${file.name} uploaded.`); }
+    try { await supplierPortalApi.uploadDocument(formData); setUploading(false); setNotice(`${uploadFile.name} uploaded and sent for review.`); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'The document could not be uploaded.'); }
     finally { setBusy(false); }
   }
 
   return <section className="supplier-company-profile" aria-label="Supplier company profile">
-    {loading && <p role="status">Loading company profile…</p>}{error && <p role="alert" className="api-error-banner">{error}</p>}
-    <header className="supplier-company-profile-heading"><div className="supplier-profile-brand"><span className="supplier-profile-logo">{profile.companyName.charAt(0) || 'S'}</span><div><h1>{profile.companyName || 'Supplier company profile'}</h1><p>{[profile.industry, profile.businessType, profile.postalAddress].filter(Boolean).join(' · ') || 'Company details unavailable from supplier profile'}</p></div></div><div className="supplier-profile-heading-actions"><button type="button" className="supplier-profile-upload" disabled={busy} onClick={() => fileInput.current?.click()}><LuFileUp size={11}/>Upload document</button><button type="button" className="supplier-profile-edit" disabled={loading || busy || !profile.id} onClick={() => { setForm(profile); setEditing(true); }}><LuPencil size={11}/>Edit profile</button></div></header>
+    {loading && <p role="status">Loading company profile…</p>}{error && !uploading && <p role="alert" className="api-error-banner">{error}</p>}
+    <header className="supplier-company-profile-heading"><div className="supplier-profile-brand"><span className="supplier-profile-logo">{profile.companyName.charAt(0) || 'S'}</span><div><h1>{profile.companyName || 'Supplier company profile'}</h1><p>{[profile.industry, profile.businessType, profile.postalAddress].filter(Boolean).join(' · ') || 'Company details unavailable from supplier profile'}</p></div></div><div className="supplier-profile-heading-actions"><button type="button" className="supplier-profile-upload" disabled={busy} onClick={openUpload}><LuFileUp size={11}/>Upload document</button><button type="button" className="supplier-profile-edit" disabled={loading || busy || !profile.id} onClick={() => { setForm(profile); setEditing(true); }}><LuPencil size={11}/>Edit profile</button></div></header>
     <div className="supplier-verification-banner"><strong><LuCheck size={12}/> Supplier status · {profile.status || 'Unavailable'}</strong></div>
     {notice && <p className="supplier-profile-notice" role="status">{notice}</p>}
     <div className="supplier-profile-grid">
@@ -97,13 +117,20 @@ export function SupplierCompanyProfilePage() {
       </InfoCard>
       <InfoCard title="Sourcing Categories" icon={<LuTag/>}>
         <div className="supplier-category-tags">{profile.categories.length ? profile.categories.map((category) => <span key={category}>Category {category}</span>) : <span>Category information unavailable</span>}</div>
-        <input ref={fileInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" hidden onChange={(event) => { void uploadDocument(event.target.files?.[0]); event.target.value = ''; }}/>
       </InfoCard>
     </div>
     {editing && <div className="supplier-profile-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}><form className="supplier-profile-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-profile-modal-title" onSubmit={saveProfile}>
       <h2 id="supplier-profile-modal-title">Edit Company Profile</h2>
       {([['companyName','Registered company name'],['contactName','Authorized liaison person'],['email','Corporate email'],['phone','Mobile phone'],['businessAddress','Registered business address'],['postalCode','Postal code'],['city','City'],['country','Country']] as const).map(([key, label]) => <label key={key}>{label}<input required={!['companyName'].includes(key)} readOnly={key === 'companyName'} value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}/></label>)}
       <div className="supplier-profile-modal-actions"><button type="button" onClick={() => setEditing(false)} disabled={busy}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+    </form></div>}
+    {uploading && <div className="supplier-profile-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setUploading(false); }}><form className="supplier-profile-modal" role="dialog" aria-modal="true" aria-labelledby="supplier-upload-modal-title" onSubmit={(event) => void uploadDocument(event)}>
+      <h2 id="supplier-upload-modal-title">Upload a document</h2>
+      <label>Document type<select required value={uploadType} onChange={(event) => setUploadType(event.target.value as SupplierDocumentType | '')}><option value="" disabled>Choose a document type</option>{SUPPLIER_DOCUMENT_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>File (PDF, Word, Excel or image, up to 5 MB)<input type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onChange={(event) => { if (!chooseFile(event.target.files?.[0])) event.target.value = ''; }}/></label>
+      <label>Expiry date (if the document has one)<input type="date" value={uploadExpiry} onChange={(event) => setUploadExpiry(event.target.value)}/></label>
+      {error && <p role="alert" className="supplier-profile-modal-error">{error}</p>}
+      <div className="supplier-profile-modal-actions"><button type="button" onClick={() => setUploading(false)} disabled={busy}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Uploading…' : 'Upload'}</button></div>
     </form></div>}
   </section>;
 }

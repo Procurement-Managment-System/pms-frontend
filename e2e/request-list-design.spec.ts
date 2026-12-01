@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test';
+import { mockApi, freezeTime, setTheme } from './support/mockApi.ts';
+
+test.describe.configure({ timeout: 90_000 });
+const titles = [
+  'Medical supplies',
+  'Staff transport',
+  'Office equipment',
+  'Protective clothing',
+  'First aid restock',
+  'Lab maintenance',
+  'Classroom chairs',
+  'Printer toner',
+];
+const requests = titles.map((title, index) => ({
+  id: index + 1,
+  title,
+  department_name: index % 2 ? 'ICT' : 'Health',
+  request_type: 'goods',
+  request_type_display: 'Goods',
+  status: [
+    'SUBMITTED',
+    'APPROVED',
+    'DELIVERED',
+    'RETURNED',
+    'SUBMITTED',
+    'APPROVED',
+    'REJECTED',
+    'SUBMITTED',
+  ][index],
+  is_emergency: index === 4,
+  created_at: '2026-11-20T08:00:00Z',
+  updated_at: '2026-11-23T08:00:00Z',
+  items: [{ id: 1, catalogue_item_name: 'Supplies', quantity: index + 1 }],
+}));
+const drafts = titles.slice(0, 6).map((title, index) => ({
+  ...requests[index],
+  id: index + 101,
+  title: `${title} draft`,
+  status: 'DRAFT',
+  is_emergency: index % 2 === 0,
+}));
+const overrides = { '/api/requisitions/my/': [...requests, ...drafts] };
+
+for (const department of [false, true]) {
+  test(`${department ? 'Department Head' : 'Requester'} shared list design and narrow layouts`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await freezeTime(page, '2026-11-23T09:00:00+03:00');
+    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
+    await page.goto(department ? '/department-head/my-requests' : '/requests', {
+      waitUntil: 'domcontentloaded',
+    });
+    const panel = page.locator('.list-table-panel');
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByText('Medical supplies', { exact: true })).toBeVisible();
+    await expect(page.locator('.request-list-metrics > article')).toHaveCount(4);
+    await expect(page.locator('.requests-insight-grid, .requests-filter-panel')).toHaveCount(0);
+    await expect(panel.getByRole('combobox', { name: 'Filter by department' })).toHaveCount(0);
+    await panel.getByRole('combobox', { name: 'Filter by status' }).selectOption('Approved');
+    await expect(page.getByText('Staff transport', { exact: true })).toBeVisible();
+    await expect(page.getByText('Medical supplies', { exact: true })).toHaveCount(0);
+    await panel.getByRole('combobox', { name: 'Filter by status' }).selectOption('All statuses');
+    await page.screenshot({
+      path: test.info().outputPath('requests-desktop.png'),
+      animations: 'disabled',
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(1);
+    await expect(page.locator('main.workspace-main')).toHaveCSS('padding-left', '16px');
+    await page.screenshot({
+      path: test.info().outputPath('requests-mobile.png'),
+      animations: 'disabled',
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(department ? '/department-head/drafts' : '/drafts', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(panel).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'My drafts' })).toHaveCount(1);
+    await expect(page.getByText('Medical supplies draft', { exact: true })).toBeVisible();
+    await expect(page.locator('.drafts-stats, .drafts-calendar, .drafts-filter-card')).toHaveCount(
+      0,
+    );
+    await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('emergency');
+    await expect(page.getByText('Showing 1–3 of 3')).toBeVisible();
+    await expect(page.getByText('Staff transport draft', { exact: true })).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('all');
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect(page.getByText('Lab maintenance draft', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Previous page' }).click();
+    await page.screenshot({
+      path: test.info().outputPath('drafts-desktop.png'),
+      animations: 'disabled',
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('combobox', { name: 'Filter by urgency' })).toBeVisible();
+    await page.screenshot({
+      path: test.info().outputPath('drafts-mobile.png'),
+      animations: 'disabled',
+    });
+  });
+}
+
+for (const department of [false, true]) {
+  test(`${department ? 'Department Head' : 'Requester'} list panels support dark mode and border-only editable filters`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setTheme(page, 'dark');
+    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
+    for (const path of department
+      ? ['/department-head/my-requests', '/department-head/drafts']
+      : ['/requests', '/drafts']) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const panel = page.locator('.list-table-panel');
+      await expect(panel).toBeVisible({ timeout: 20_000 });
+      await expect(panel.locator('tbody tr').first()).toContainText('Medical supplies');
+      await expect(panel.getByRole('searchbox')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(panel.getByRole('combobox').first()).toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      );
+      const tiles = page.locator('.request-list-metrics > article');
+      if (await tiles.count()) {
+        const backgrounds = await tiles.evaluateAll((nodes) =>
+          nodes.map((node) => getComputedStyle(node).backgroundColor),
+        );
+        expect(new Set(backgrounds).size).toBe(4);
+      }
+      await page.screenshot({
+        path: test.info().outputPath(`${path.slice(1)}-dark.png`),
+        animations: 'disabled',
+      });
+    }
+  });
+}

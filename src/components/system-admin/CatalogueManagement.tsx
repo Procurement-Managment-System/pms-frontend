@@ -1,4 +1,11 @@
-import { CataloguePreviewItem, type CataloguePreviewRow } from './CataloguePreviewItem.tsx';
+import type { CataloguePreviewRow } from './CataloguePreviewItem.tsx';
+import { CatalogueGroupedRows as GroupedRows } from './CatalogueGroupedRows.tsx';
+import { CatalogueAdminWorkspace } from './catalogue-admin/CatalogueAdminWorkspace.tsx';
+import type { CatalogueCategory } from './catalogue-admin/types.ts';
+import {
+  CatalogueDeleteDialog,
+  type CatalogueDeleteTarget,
+} from './catalogue-admin/CatalogueDeleteDialog.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { request } from '../../api/client.ts';
@@ -14,13 +21,12 @@ import {
   LuDownload,
   LuFileText,
   LuRefreshCw,
-  LuTrash2,
   LuX,
 } from 'react-icons/lu';
 import './catalogueApprovalStatus.css';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
-import { SearchInput, Select, Textarea } from '../../design-system/ui/index.ts';
+import { SearchInput, Select, Textarea } from '../../design-system/index.ts';
 
 type Row = CataloguePreviewRow;
 type Submission = {
@@ -44,73 +50,6 @@ const sentNotice = 'Sent to Finance.';
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'The catalogue could not be updated.';
 
-function GroupedRows({
-  rows,
-  onEdit,
-  selectedCategory,
-}: {
-  rows: Row[];
-  onEdit?: (row: Item) => void;
-  selectedCategory?: string;
-}) {
-  return (
-    <div className="grid gap-3">
-      {[...new Set(rows.flatMap(catalogueCategories))]
-        .filter((name) => !selectedCategory || name === selectedCategory)
-        .map((category) => (
-          <section key={category} className="min-w-0 rounded-lg border border-line p-3">
-            <h4 className="break-words font-semibold">{category}</h4>
-            <ul className="mt-2 grid gap-2">
-              {rows
-                .filter((row) => catalogueCategories(row).includes(category))
-                .map((row, index) => (
-                  <li key={index} className="flex min-w-0 flex-wrap justify-between gap-2 text-sm">
-                    <span className="min-w-0 break-words">
-                      {row.name || 'New category'}
-                      {row.unit && <small className="block text-muted">Unit: {row.unit}</small>}
-                      <small className="block text-muted">{row.school_types?.length ? row.school_types.join(' · ') : 'All schools'}</small>
-                      {row.availability?.length ? <small className="block text-muted">{row.availability.map((scope) =>
-                        `${scope.school_name || 'School-specific'}${scope.department_name ? ` · ${scope.department_name}` : ''}`).join('; ')}</small> : null}
-                      {row.description && (
-                        <details className="mt-1 text-muted">
-                          <summary className="cursor-pointer">Source & description</summary>
-                          <p className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
-                            {row.description}
-                          </p>
-                        </details>
-                      )}
-                      {row.baseline && (
-                        <small className="mt-1 block text-muted">
-                          Current saved item: {row.baseline.name} · {row.baseline.category} ·{' '}
-                          {row.baseline.type} · {row.baseline.code} ·{' '}
-                          {row.baseline.is_active ? 'Active' : 'Inactive'}
-                          {row.baseline.description ? ` · ${row.baseline.description}` : ''}
-                        </small>
-                      )}
-                    </span>
-                    <span className="min-w-0 break-all text-muted">
-                      {row.code} · {row.type}
-                      {row.item_id ? ' · Edit' : ''}
-                      {row.is_active === false ? ' · Make inactive' : ''}
-                    </span>
-                    {onEdit && (
-                      <button
-                        type="button"
-                        className="text-accent"
-                        onClick={() => onEdit(row as Item)}
-                      >
-                        Edit item
-                      </button>
-                    )}
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-    </div>
-  );
-}
-
 export function CatalogueManagement({
   review = false,
   financeVariant = false,
@@ -126,10 +65,8 @@ export function CatalogueManagement({
   const canDeleteCategory = accessProfileForRoles(session?.roles ?? [])?.id === 'system-admin';
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-  const [categories, setCategories] = useState<{ id: string; name: string; type: string }[]>([]);
-  const [selected, setSelected] = useState('');
+  const [categories, setCategories] = useState<CatalogueCategory[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
-  const [previewPage, setPreviewPage] = useState(1);
   const [file, setFile] = useState<File | null>(null);
   const [updateExisting, setUpdateExisting] = useState(false);
   const [importReport, setImportReport] = useState<string[]>([]);
@@ -140,6 +77,7 @@ export function CatalogueManagement({
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [revision, setRevision] = useState(0);
   const [revisionOf, setRevisionOf] = useState<number>();
+  const [deleteTarget, setDeleteTarget] = useState<CatalogueDeleteTarget>();
   const [reviewId, setReviewId] = useState<number>();
   const [reviewStatus, setReviewStatus] = useState('Pending');
   const [reviewSearch, setReviewSearch] = useState('');
@@ -153,7 +91,7 @@ export function CatalogueManagement({
       if (!review) {
         const [loaded, approvedCategories] = await Promise.all([
           listRecords<Item>('/api/catalogue/items/'),
-          listRecords<{ id: string; name: string; type: string; status: string }>('/api/frontend/categories/'),
+          listRecords<CatalogueCategory>('/api/frontend/categories/'),
         ]);
         setItems(loaded);
         setCategories(approvedCategories.filter((category) => category.status === 'Active'));
@@ -176,15 +114,9 @@ export function CatalogueManagement({
     return () => window.removeEventListener('focus', refresh);
   }, [review, busy, load]);
 
-  const previewPages = Math.max(1, Math.ceil(rows.length / 20));
-  useEffect(() => {
-    if (previewPage > previewPages) setPreviewPage(previewPages);
-  }, [previewPage, previewPages]);
-
-  async function preview(upload: File) {
+  async function preview(upload: File, update = updateExisting) {
     setRevisionOf(undefined);
     setImportReport([]);
-    setPreviewPage(1);
     setBusy(true);
     setError('');
     setNotice('');
@@ -194,7 +126,7 @@ export function CatalogueManagement({
       const body = new FormData();
       body.set('file', upload);
       body.set('action', 'preview');
-      body.set('update_existing', String(updateExisting));
+      body.set('update_existing', String(update));
       const response = await request<{ rows: Row[]; import_report?: string[] }>(endpoint, {
         method: 'POST',
         body,
@@ -211,18 +143,26 @@ export function CatalogueManagement({
       setBusy(false);
     }
   }
-  async function deleteCategory(name: string) {
+  function deleteCategory(name: string) {
     const category = categories.find((entry) => entry.name === name);
     if (!category || !canDeleteCategory || busy) return;
-    if (!window.confirm(`Delete "${name}" and its items? Shared items stay in their other categories.`)) return;
+    setDeleteTarget({ kind: 'category', category });
+  }
+  async function removeCategory(category: CatalogueCategory) {
+    const { name } = category;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await request(`/api/frontend/categories/${encodeURIComponent(category.id)}/`, { method: 'DELETE' });
-      if (selected === name) setSelected('');
+      await request(`/api/frontend/categories/${encodeURIComponent(category.id)}/`, {
+        method: 'DELETE',
+      });
       setNotice(`"${name}" deleted.`);
-      for (const path of ['/api/catalogue/items/', '/api/frontend/catalogue/', '/api/frontend/categories/']) {
+      for (const path of [
+        '/api/catalogue/items/',
+        '/api/frontend/catalogue/',
+        '/api/frontend/categories/',
+      ]) {
         window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
       }
       setRevision((value) => value + 1);
@@ -232,23 +172,82 @@ export function CatalogueManagement({
       setBusy(false);
     }
   }
-  async function startItem() {
+  async function startItem(categoryName = '') {
     setRevisionOf(undefined);
-    setPreviewPage(1);
     setBusy(true);
     setError('');
     try {
       const preview = await adminConfigurationApi.previewCode('item');
-      const category = categories.find((category) => category.name === selected);
+      const category = categories.find((category) => category.name === categoryName);
       setRows([
         {
           ...emptyRow(),
-          category: selected,
+          category: categoryName,
           code: preview.code,
           type: category?.type.toLowerCase() || 'goods',
         },
       ]);
       setFile(null);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function editItem(item: Item) {
+    setRevisionOf(undefined);
+    setImportReport([]);
+    setFile(null);
+    setRows([{ ...item, item_id: item.id }]);
+  }
+  function cancelRows() {
+    setRows([]);
+    setFile(null);
+    setRevisionOf(undefined);
+    setImportReport([]);
+  }
+  function deleteItem(item: Item) {
+    if (!canDeleteCategory || busy) return;
+    setDeleteTarget({ kind: 'item', item });
+  }
+  async function removeItem(item: Item) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await request(`/api/catalogue/items/${encodeURIComponent(String(item.id))}/`, {
+        method: 'DELETE',
+      });
+      setNotice(`"${item.name}" deleted.`);
+      for (const path of [
+        '/api/catalogue/items/',
+        '/api/frontend/catalogue/',
+        '/api/frontend/categories/',
+      ]) {
+        window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
+      }
+      setRevision((value) => value + 1);
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function correctSubmission(submission: Submission) {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await request<{ rows: Row[] }>(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'preview',
+          rows: submission.rows.map((row) => ({ ...row, code: row.item_id ? row.code : '' })),
+        }),
+      });
+      setRows(response.rows);
+      setFile(null);
+      setImportReport([]);
+      setRevisionOf(submission.id);
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -266,14 +265,19 @@ export function CatalogueManagement({
         body.set('update_existing', String(updateExisting));
       }
       if (revisionOf) body.set('revision_of', String(revisionOf));
-      const saved = await request<{ status: string; import_report?: string[] }>(endpoint, { method: 'POST', body });
+      const saved = await request<{ status: string; import_report?: string[] }>(endpoint, {
+        method: 'POST',
+        body,
+      });
       setImportReport(saved.import_report ?? []);
       setRows([]);
       setFile(null);
       setRevisionOf(undefined);
-      setNotice(saved.status === 'No new items'
-        ? (saved.import_report ?? ['No new items to send for approval.']).join(' ')
-        : sentNotice);
+      setNotice(
+        saved.status === 'No new items'
+          ? (saved.import_report ?? ['No new items to send for approval.']).join(' ')
+          : sentNotice,
+      );
       setRevision((value) => value + 1);
     } catch (reason) {
       setError(errorText(reason));
@@ -326,12 +330,6 @@ export function CatalogueManagement({
       setError(errorText(reason));
     }
   }
-  const categoryNames = [
-    ...new Set([
-      ...categories.map((category) => category.name),
-      ...items.flatMap(catalogueCategories),
-    ]),
-  ].sort();
   if (review) {
     const visible = submissions.filter(
       (item) =>
@@ -347,13 +345,11 @@ export function CatalogueManagement({
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="m-0 text-lg font-semibold">Catalogue and item approvals</h2>
-            <p className="mt-1 text-sm text-muted">
-              Review catalogue changes.
-            </p>
+            <p className="mt-1 text-sm text-muted">Review catalogue changes.</p>
           </div>
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm disabled:opacity-50"
+            className="refresh-action-button"
             disabled={busy || loading}
             onClick={() => setRevision((value) => value + 1)}
           >
@@ -413,18 +409,26 @@ export function CatalogueManagement({
             {notice}
           </p>
         )}
-        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <section
             aria-label="Catalogue submissions"
             className="min-w-0 rounded-xl border border-line bg-panel p-4"
           >
-            <div className="min-w-0"><SearchInput value={reviewSearch} onValueChange={setReviewSearch} placeholder="Document, item, category or added by" aria-label="Search catalogue submissions" /></div>
+            <div className="min-w-0">
+              <SearchInput
+                value={reviewSearch}
+                onValueChange={setReviewSearch}
+                placeholder="Document, item, category or added by"
+                aria-label="Search catalogue submissions"
+              />
+            </div>
             <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">
               Status
               <Select
                 aria-label="Catalogue approval status"
                 value={reviewStatus}
-                onChange={(event) => setReviewStatus(event.target.value)}>
+                onChange={(event) => setReviewStatus(event.target.value)}
+              >
                 <option value="">All submissions</option>
                 <option>Pending</option>
                 <option>Approved</option>
@@ -542,7 +546,9 @@ export function CatalogueManagement({
                         onChange={(event) =>
                           setNotes((value) => ({ ...value, [current.id]: event.target.value }))
                         }
-                        placeholder="Required for rejection or return. Explain what should be corrected." className="w-full min-w-0" />
+                        placeholder="Required for rejection or return. Explain what should be corrected."
+                        className="w-full min-w-0"
+                      />
                     </label>
                     <p className="text-xs text-muted">
                       Approval publishes all items and categories together. Return requests
@@ -622,423 +628,61 @@ export function CatalogueManagement({
     );
   }
   return (
-    <section
-      className="grid min-w-0 gap-5 rounded-xl border border-line bg-panel p-5"
-      aria-label={review ? 'Catalogue Finance approvals' : 'Catalogue and categories'}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {review ? 'Catalogue approvals' : 'Catalogue & categories'}
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {review
-              ? 'Review catalogue changes.'
-              : 'New items need Finance approval.'}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="rounded-lg border border-line px-3 py-2"
-          disabled={loading || busy}
-          onClick={() => setRevision((value) => value + 1)}
-        >
-          Refresh
-        </button>
-      </header>
-      {error && (
-        <p role="alert" className="rounded-lg border border-rose-400 p-3 text-sm">
-          {error}
-        </p>
+    <>
+      <CatalogueAdminWorkspace
+        items={items}
+        categories={categories}
+        submissions={submissions}
+        loading={loading}
+        busy={busy}
+        rows={rows}
+        fileName={file?.name}
+        revisionOf={revisionOf}
+        importReport={importReport}
+        updateExisting={updateExisting}
+        error={error}
+        notice={
+          notice === sentNotice
+            ? [
+                'Sent to Finance. Awaiting approval.',
+                ...importReport.filter((message) => message.startsWith('Skipped ')),
+              ].join(' ')
+            : notice
+        }
+        canDelete={canDeleteCategory}
+        onDismissError={() => setError('')}
+        onDismissNotice={() => setNotice('')}
+        onRefresh={() => setRevision((value) => value + 1)}
+        onUpdateExisting={(value) => {
+          setUpdateExisting(value);
+          if (file) void preview(file, value);
+        }}
+        onFile={(upload) => void preview(upload)}
+        onAddItem={(category) => void startItem(category)}
+        onEditItem={editItem}
+        onDeleteItem={deleteItem}
+        onAddCategory={onAddCategory}
+        onEditCategory={onEditCategory}
+        onDeleteCategory={deleteCategory}
+        onCorrect={(submission) => void correctSubmission(submission)}
+        onDownload={(submission) => void download(submission)}
+        onRowsChange={setRows}
+        onNewRow={emptyRow}
+        onCancelRows={cancelRows}
+        onSend={() => void send()}
+      />
+      {deleteTarget && (
+        <CatalogueDeleteDialog
+          target={deleteTarget}
+          items={items}
+          onCancel={() => setDeleteTarget(undefined)}
+          onConfirm={async () => {
+            if (deleteTarget.kind === 'item') await removeItem(deleteTarget.item);
+            else await removeCategory(deleteTarget.category);
+            setDeleteTarget(undefined);
+          }}
+        />
       )}
-      {notice && (
-        notice === sentNotice ? (
-          <div
-            role="status"
-            className="flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
-          >
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
-              <LuCheck size={15} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <strong className="block text-xs font-semibold">Sent to Finance</strong>
-              <small className="block text-[10px] text-emerald-800 dark:text-emerald-200">
-                Awaiting approval.
-                {importReport.filter((message) => message.startsWith('Skipped ')).map((message) => (
-                  <span className="mt-1 block" key={message}>{message}</span>
-                ))}
-              </small>
-            </span>
-            <button
-              type="button"
-              aria-label="Dismiss success message"
-              onClick={() => setNotice('')}
-              className="grid size-7 shrink-0 place-items-center rounded-md text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
-            >
-              <LuX size={15} aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <p role="status" className="rounded-lg border border-emerald-400 p-3 text-sm">
-            {notice}
-          </p>
-        )
-      )}
-      {loading && <p role="status">Loading catalogue…</p>}
-      {!review && (
-        <>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="rounded-lg bg-accent px-4 py-2 text-white"
-              disabled={busy}
-              onClick={() => void startItem()}
-            >
-              Add item
-            </button>
-            {onAddCategory && (
-              <button
-                type="button"
-                disabled={busy}
-                className="rounded-lg border border-line px-4 py-2"
-                onClick={onAddCategory}
-              >
-                Add category
-              </button>
-            )}
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={updateExisting} disabled={busy || rows.length > 0}
-                onChange={(event) => setUpdateExisting(event.target.checked)} />
-              Update matching items
-            </label>
-            <label className="cursor-pointer rounded-lg border border-line px-4 py-2">
-              Upload catalogue
-              <input
-                className="sr-only"
-                type="file"
-                accept=".csv,.xlsx,.docx,.pdf"
-                disabled={busy}
-                onChange={(event) => {
-                  const upload = event.target.files?.[0];
-                  if (upload) void preview(upload);
-                  event.target.value = '';
-                }}
-              />
-            </label>
-            <a
-              className="rounded-lg border border-line px-4 py-2"
-              download="catalogue-headers.csv"
-              href="data:text/csv;charset=utf-8,Category%2CItem%2CUnit%2CType%2CCategories%2CSchool%20types%2CDescription%2CSchool%2CDepartment%0A"
-            >
-              Download template
-            </a>
-          </div>
-          <div className="flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2 text-xs text-muted">
-            <p className="m-0">Excel, CSV, Word or PDF · Up to 10 MB</p>
-            <details className="min-w-0">
-              <summary className="w-fit cursor-pointer font-semibold text-accent">Upload help</summary>
-              <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>Up to 2,000 rows.</li>
-                <li>Required columns: Category, Item.</li>
-                <li>Optional: Unit, Type, Categories, School types, Description, School, Department.</li>
-                <li>Leave Item blank to add a category only.</li>
-                <li>Excel can include several sheets, section headings and items in column B.</li>
-                <li>Word and PDF must contain readable tables. Scanned PDFs cannot be read.</li>
-              </ul>
-            </details>
-          </div>
-          {rows.length > 0 && (
-            <section className="grid min-w-0 gap-4 rounded-xl border border-line bg-surface p-4">
-              <h3 className="font-semibold">
-                {file ? file.name : 'New items'}
-              </h3>
-              <p className="text-sm text-muted">
-                Check items before sending.
-              </p>
-              <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                {[
-                  { label: 'Entries', value: rows.length },
-                  { label: 'Categories', value: new Set(rows.flatMap(catalogueCategories)).size },
-                  {
-                    label: 'Shared items',
-                    value: rows.filter((row) => row.name && catalogueCategories(row).length > 1)
-                      .length,
-                  },
-                ].map(({ label, value }) => (
-                  <div key={label} className="min-w-0 rounded-xl bg-accent/5 px-3 py-3 sm:px-4">
-                    <strong className="block text-xl font-semibold text-accent">
-                      {value.toLocaleString()}
-                    </strong>
-                    <span className="text-xs text-muted">{label}</span>
-                  </div>
-                ))}
-              </div>
-              <details className="text-sm text-muted">
-                <summary className="w-fit cursor-pointer">Item codes</summary>
-                <p className="mt-2">
-                  Codes are confirmed on approval and released on rejection. Shared items keep one code.
-                </p>
-              </details>
-              {file && importReport.length > 0 && (
-                <details className="rounded-lg border border-line bg-accent/5 p-3 text-sm">
-                  <summary className="cursor-pointer font-semibold">
-                    Upload summary · {rows.length} items
-                  </summary>
-                  <ul className="mt-2 list-disc space-y-1 pl-5">
-                    {importReport.map((message, index) => (
-                      <li key={index}>{message}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              <datalist id="catalogue-category-options">
-                {categoryNames.map((category) => (
-                  <option key={category} value={category} />
-                ))}
-              </datalist>
-              <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-                {rows.slice((previewPage - 1) * 20, previewPage * 20).map((row, offset) => {
-                  const index = (previewPage - 1) * 20 + offset;
-                  return (
-                    <CataloguePreviewItem
-                      key={index}
-                      row={row}
-                      number={index + 1}
-                      onChange={(patch) =>
-                        setRows((current) =>
-                          current.map((entry, position) =>
-                            position === index ? { ...entry, ...patch } : entry,
-                          ),
-                        )
-                      }
-                      onRemove={() =>
-                        setRows((current) => current.filter((_, position) => position !== index))
-                      }
-                    />
-                  );
-                })}
-              </div>
-              {previewPages > 1 && (
-                <nav
-                  className="flex flex-wrap items-center gap-3"
-                  aria-label="Upload preview pages"
-                >
-                  <button
-                    type="button"
-                    disabled={previewPage === 1}
-                    onClick={() => setPreviewPage((page) => page - 1)}
-                  >
-                    Previous items
-                  </button>
-                  <span>
-                    Page {previewPage} of {previewPages} - {rows.length} rows
-                  </span>
-                  <button
-                    type="button"
-                    disabled={previewPage === previewPages}
-                    onClick={() => setPreviewPage((page) => page + 1)}
-                  >
-                    Next items
-                  </button>
-                </nav>
-              )}
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className="rounded-lg border border-line px-3 py-2"
-                  onClick={() => {
-                    setPreviewPage(Math.floor(rows.length / 20) + 1);
-                    setRows((current) => [...current, emptyRow()]);
-                  }}
-                >
-                  Add row
-                </button>
-                <button
-                  type="button"
-                  className="rounded-lg bg-accent px-4 py-2 text-white"
-                  disabled={busy || rows.some((row) => !row.category.trim())}
-                  onClick={() => void send()}
-                >
-                  {busy ? 'Sending…' : 'Send to Finance'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRows([]);
-                    setRevisionOf(undefined);
-                    setFile(null);
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </section>
-          )}
-          <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(180px,1fr)_3fr]">
-            <nav aria-label="Catalogue categories" className="grid content-start gap-2">
-              <h3 className="font-semibold">Approved categories</h3>
-              <button
-                type="button"
-                className="rounded border border-line p-2 text-left"
-                aria-pressed={!selected}
-                onClick={() => setSelected('')}
-              >
-                All categories ({items.length} items)
-              </button>
-              {categoryNames.map((category) => (
-                <div key={category} className="grid gap-1">
-                  <button
-                    type="button"
-                    key={category}
-                    aria-pressed={selected === category}
-                    className={`break-words rounded border p-2 text-left ${selected === category ? 'border-accent bg-surface' : 'border-line'}`}
-                    onClick={() => setSelected(category)}
-                  >
-                    {category}{' '}
-                    <small>
-                      ({items.filter((item) => catalogueCategories(item).includes(category)).length}
-                      )
-                    </small>
-                  </button>
-                  {onEditCategory && (
-                    <button
-                      className="text-left text-sm text-accent"
-                      type="button"
-                      onClick={() => onEditCategory(category)}
-                    >
-                      Edit category
-                    </button>
-                  )}
-                  {canDeleteCategory && categories.some((entry) => entry.name === category) && (
-                    <button type="button" disabled={busy || loading}
-                      className="catalogue-delete-button justify-self-start"
-                      onClick={() => void deleteCategory(category)} aria-label={`Delete category ${category}`}>
-                      <LuTrash2 aria-hidden="true" /> Delete category
-                    </button>
-                  )}
-                </div>
-              ))}
-            </nav>
-            <div className="min-w-0">
-              <GroupedRows
-                selectedCategory={selected}
-                rows={items.filter(
-                  (item) => !selected || catalogueCategories(item).includes(selected),
-                )}
-                onEdit={(item) => {
-                  setRows([{ ...item, item_id: item.id }]);
-                  setFile(null);
-                }}
-              />
-              {!items.length && !loading && <p>No approved items yet.</p>}
-            </div>
-          </div>
-        </>
-      )}
-      <section className="grid gap-3">
-        <h3 className="font-semibold">
-          {review ? 'Submissions for Finance review' : 'Submission history'}
-        </h3>
-        {!submissions.length && !loading && (
-          <p className="text-sm text-muted">No catalogue submissions.</p>
-        )}
-        {submissions.map((submission) => (
-          <details key={submission.id} className="min-w-0 rounded-lg border border-line p-4">
-            <summary className="cursor-pointer break-words font-semibold">
-              #{submission.id} · {submission.source_name} · {submission.status}
-              <small className="mt-1 block font-normal text-muted">
-                Added by {submission.submitted_by} · {submission.rows.length} rows
-              </small>
-            </summary>
-            {submission.status === 'Returned' && (
-              <button
-                type="button"
-                disabled={busy}
-                className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm text-white"
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  try {
-                    const response = await request<{ rows: Row[] }>(endpoint, {
-                      method: 'POST',
-                      body: JSON.stringify({
-                        action: 'preview',
-                        rows: submission.rows.map((row) => ({
-                          ...row,
-                          code: row.item_id ? row.code : '',
-                        })),
-                      }),
-                    });
-                    setRows(response.rows);
-                    setFile(null);
-                    setImportReport([]);
-                    setPreviewPage(1);
-                    setRevisionOf(submission.id);
-                    setNotice(
-                      `Correct submission #${submission.id}, then send it back to Finance. Original document will be retained.`,
-                    );
-                  } catch (reason) {
-                    setError(errorText(reason));
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Correct and resend
-              </button>
-            )}
-            <div className="mt-4 grid gap-3">
-              <GroupedRows rows={submission.rows} />
-              {submission.has_file && (
-                <button
-                  type="button"
-                  className="justify-self-start rounded border border-line px-3 py-2"
-                  onClick={() => void download(submission)}
-                >
-                  Download submitted document
-                </button>
-              )}
-              {submission.reviewed_by && (
-                <p className="text-sm">Reviewed by {submission.reviewed_by}</p>
-              )}
-              {submission.review_note && (
-                <p className="text-sm">Review note: {submission.review_note}</p>
-              )}
-              {review && submission.can_review && (
-                <>
-                  <label className="grid gap-1 text-sm">
-                    Review note (required when rejecting)
-                    <Textarea
-
-                      value={notes[submission.id] || ''}
-                      onChange={(event) =>
-                        setNotes((current) => ({ ...current, [submission.id]: event.target.value }))
-                      } className="w-full" />
-                  </label>
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      className="rounded bg-accent px-4 py-2 text-white"
-                      disabled={busy}
-                      type="button"
-                      onClick={() => void decide(submission.id, 'approve')}
-                    >
-                      Approve and publish
-                    </button>
-                    <button
-                      className="rounded border border-line px-4 py-2"
-                      disabled={busy || !notes[submission.id]?.trim()}
-                      type="button"
-                      onClick={() => void decide(submission.id, 'reject')}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </details>
-        ))}
-      </section>
-    </section>
+    </>
   );
 }

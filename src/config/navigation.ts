@@ -27,6 +27,9 @@ import {
   LuGavel,
   LuShieldAlert,
   LuScrollText,
+  LuFiles,
+  LuHistory,
+  LuFlag,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -38,6 +41,8 @@ export interface NavigationItem {
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
+  { label: 'Financial years', icon: LuWallet },
+  { label: 'Budget controls', icon: LuSlidersHorizontal },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'System settings', icon: LuSettings },
   { label: 'Archive & retention', icon: LuArchive },
@@ -47,12 +52,12 @@ export const navigation: NavigationItem[] = [
 
 export const executiveNavigation: NavigationItem[] = [
   { label: 'Executive Dashboard', displayLabel: 'Overview', icon: LuLayoutDashboard },
-  { label: 'Approval queue', icon: LuCircleCheck },
-  { label: 'School approvals', displayLabel: 'School approvals', icon: LuBuilding2 },
+  { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
+  { label: 'Audit issues', icon: LuFlag },
 ];
 
 export const boardNavigation: NavigationItem[] = [
@@ -60,6 +65,14 @@ export const boardNavigation: NavigationItem[] = [
   { label: 'Board exceptions', displayLabel: 'Exceptional approvals', icon: LuShieldAlert },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuScrollText },
+  { label: 'Audit issues', icon: LuFlag },
+];
+
+/** Internal Auditor: who did what (Activity), each request's full history, and the auditor's issues. */
+export const auditorNavigation: NavigationItem[] = [
+  { label: 'Audit activity', displayLabel: 'Activity', icon: LuHistory },
+  { label: 'Audit requests', displayLabel: 'Requests', icon: LuFiles },
+  { label: 'Audit issues', displayLabel: 'Issues', icon: LuFlag },
 ];
 
 export const financeNavigation: NavigationItem[] = [
@@ -95,6 +108,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
+  { label: 'Purchase orders', icon: LuClipboardList },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [
@@ -118,13 +132,10 @@ export const procurementOfficerNavigation: NavigationItem[] = [
 export const storeManagerNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
   { label: 'Inventory & Stock', icon: LuPackage },
-  { label: 'Delivery Tracking', icon: LuTruck },
-  { label: 'Receive Goods', icon: LuPackage },
+  { label: 'Purchase Orders', icon: LuClipboardList },
   { label: 'Goods Received Notes', icon: LuFileText },
   { label: 'Goods Return Notes', icon: LuTriangleAlert },
-  { label: 'Purchase Orders', icon: LuClipboardList },
   { label: 'Reports & Analytics', icon: LuActivity },
-  { label: 'Notifications', icon: LuMessagesSquare },
 ];
 
 export const contractOfficerNavigation: NavigationItem[] = [
@@ -173,7 +184,9 @@ export function toggleNavigationGroup(
 // Account access is supplied by the authenticated user, not by duplicating sidebars.
 export function navigationForAccess(allowedPages?: readonly string[]): NavigationItem[] {
   if (allowedPages === undefined) return navigation;
-  const source = allowedPages.includes('Board approvals')
+  const source = allowedPages.includes('Audit activity')
+    ? auditorNavigation
+    : allowedPages.includes('Board approvals')
     ? boardNavigation
     : allowedPages.includes('Contract Overview')
     ? contractOfficerNavigation

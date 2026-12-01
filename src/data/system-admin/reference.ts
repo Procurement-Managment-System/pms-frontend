@@ -27,8 +27,6 @@ export const referenceSections = [
     description: 'Manage the services that keep procurement connected and accountable.',
     tabs: [
       'SAGE integration',
-      'Notifications',
-      'Notification delivery',
       'Document templates',
       'Documents & numbering',
       'Archive & retention',
@@ -80,8 +78,6 @@ export const procurementSteps = [
     name: 'Sourcing',
     description: 'How suppliers are selected, compared and qualified.',
     groups: [
-      { tab: 'Sourcing thresholds', name: 'Purchase amounts & methods' },
-      { tab: 'RFQ rules', name: 'Quotation rules' },
       { tab: 'Qualification', name: 'Supplier qualification' },
       { tab: 'Evaluation criteria', name: 'Evaluation criteria' },
     ],
@@ -101,4 +97,8 @@ export const procurementSteps = [
 ] as const;
 
 export const configurationTabLabel = (tab: string) =>
-  tab === 'Performance' ? 'Supplier performance' : tab;
+  tab === 'Performance'
+    ? 'Supplier performance'
+    : tab === 'Schools & departments'
+      ? 'Organisations'
+      : tab;

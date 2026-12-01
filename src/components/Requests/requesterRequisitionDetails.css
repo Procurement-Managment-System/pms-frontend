@@ -1,0 +1,63 @@
+.requester-requisition-details .finance-review-card,
+.requester-requisition-details .request-progress-tracker {
+  padding: var(--dashboard-panel-padding);
+  border-radius: var(--radius-card);
+}
+.requester-requisition-details .finance-review-summary {
+  padding-inline: var(--dashboard-panel-padding);
+}
+#root .app.app-shell .requester-requisition-details .finance-review-summary-title strong {
+  font-size: var(--dashboard-panel-heading-size) !important;
+}
+.requester-requisition-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--dashboard-section-gap);
+}
+.requester-requisition-purpose {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.requester-requisition-purpose + .requester-requisition-purpose {
+  margin-top: 12px;
+}
+.requester-requisition-notice p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.requester-requisition-notice h2 {
+  margin-top: 0;
+}
+.requester-requisition-sourcing {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.requester-requisition-sourcing dl {
+  display: grid;
+  gap: 12px;
+}
+.requester-requisition-sourcing dt {
+  color: var(--muted);
+}
+.requester-requisition-sourcing dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.app.app-shell .requester-requisition-details .finance-review-table :is(th, td) {
+  padding: 12px 10px;
+}
+@media (max-width: 760px) {
+  .requester-requisition-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .requester-requisition-details .finance-review-card,
+  .requester-requisition-details .request-progress-tracker {
+    padding: var(--dashboard-mobile-page-padding);
+  }
+  .requester-requisition-details .finance-review-summary {
+    padding-inline: var(--dashboard-mobile-page-padding);
+  }
+}

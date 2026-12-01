@@ -1,9 +1,13 @@
+import { QuotationPreparation } from './procurement/QuotationPreparation.tsx';
+import { sourcingSummary } from '../utils/sourcingGroups.ts';
+import { solicitationsApi } from '../api/procurement/solicitations.ts';
 import { CompetitiveSourcingWorkspace, SourcingDocumentRegister } from './procurement/CompetitiveSourcingWorkspace.tsx';
 import type { SolicitationRecord, SourcingKind } from '../api/procurement/solicitations.ts';
-import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { LuArrowRight, LuChevronDown, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
+import { Fragment, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { LuArrowRight, LuClipboardList, LuFileText, LuSearch, LuSend } from 'react-icons/lu';
 import { procurementRulesApi, type ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { singleSourceApi } from '../api/procurement/singleSource.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ProcurementMetricCard } from '../components/procurement/ProcurementMetricCard.tsx';
@@ -12,7 +16,7 @@ import type { SourcingDraftRoute } from './SourcingDraftsPage.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
-import { Input, Select, SearchableSelect } from '../design-system/ui/index.ts';
+import { Button, Checkbox, FormField, Input, RadioGroup, Select, SearchableSelect, Textarea } from '../design-system/ui/index.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -102,74 +106,9 @@ function RfqOverviewPanel({ onOpenDocument }: {
   onClear: () => void;
   onReview: () => void;
   onCloseReview: () => void;
-  onOpen: (record: RequisitionRecord) => void;
   onOpenDocument: (item: SolicitationRecord) => void;
 }) {
   return <SourcingDocumentRegister onOpen={onOpenDocument} filter="competitive" />;
-}
-
-function ReadyToConvertPanel({
-  records,
-  selectedIds,
-  onToggle,
-  onToggleAll,
-  onCombineRfq,
-  onCombineRfp,
-  onSeparateRfqs,
-  onConvert,
-}: {
-  records: RequisitionRecord[];
-  selectedIds: number[];
-  onToggle: (id: number, checked: boolean) => void;
-  onToggleAll: (checked: boolean) => void;
-  onCombineRfq: () => void;
-  onCombineRfp: () => void;
-  onSeparateRfqs: () => void;
-  onConvert: (record: RequisitionRecord) => void;
-}) {
-  const allSelected = records.length > 0 && records.every((record) => selectedIds.includes(record.id));
-  const selectedRecords = records.filter((record) => selectedIds.includes(record.id));
-  const selectedAreRfq = selectedRecords.length > 0 && selectedRecords.every((record) => /rfq|quotation/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
-  const selectedAreRfp = selectedRecords.length > 0 && selectedRecords.every((record) => /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
-
-  return (
-    <section className="overflow-hidden rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="ready-to-convert-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="ready-to-convert-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content">Ready to convert <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{records.length}</span></h2>
-          <p className="mb-0 mt-2 text-xs text-muted">Approved requisitions with a sourcing method. Select RFQ requisitions to create one combined draft or separate drafts.</p>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={!selectedAreRfq} onClick={onCombineRfq} className="rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">Combine selected into one RFQ{selectedRecords.length ? ` (${selectedRecords.length})` : ''}</button>
-        <button type="button" disabled={!selectedAreRfq || selectedRecords.length < 2} onClick={onSeparateRfqs} className="rounded-lg bg-brand-50 px-4 py-2.5 text-xs font-bold text-brand-700 hover:bg-[#e3dbff] disabled:cursor-not-allowed disabled:opacity-45">Create separate RFQs{selectedRecords.length ? ` (${selectedRecords.length})` : ''}</button>
-        <button type="button" disabled={!selectedAreRfp} onClick={onCombineRfp} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-bold text-content disabled:cursor-not-allowed disabled:opacity-45">Combine selected into one RFP</button>
-      </div>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-          <thead className="bg-table text-muted"><tr>
-            <th className="w-12 px-3 py-2.5"><input type="checkbox" aria-label="Select all ready requisitions" className="size-4 accent-brand-500" checked={allSelected} onChange={(event) => onToggleAll(event.target.checked)} /></th>
-            {['Requisition', 'Method', 'Approval', 'Action'].map((heading) => <th key={heading} className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wide">{heading}</th>)}
-          </tr></thead>
-          <tbody>
-            {records.map((record) => {
-              const methodText = `${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`;
-              const isRfp = /rfp|proposal/i.test(methodText);
-              return <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70">
-                <td className="px-3 py-3"><input type="checkbox" aria-label={`Select ${requestCode(record.id)} for conversion`} className="size-4 accent-brand-500" checked={selectedIds.includes(record.id)} onChange={(event) => onToggle(record.id, event.target.checked)} /></td>
-                <td className="px-3 py-3"><strong className="block">{record.title}</strong><span className="mt-1 block text-[10px] text-muted">{requestCode(record.id)} · {record.department_name || 'Department not recorded'}</span></td>
-                <td className="px-3 py-3"><span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700">{record.procurement_method_display || (isRfp ? 'RFP' : 'RFQ')}</span></td>
-                <td className="px-3 py-3 text-muted">Approved method</td>
-                <td className="px-3 py-3"><button type="button" onClick={() => onConvert(record)} className="rounded-lg bg-brand-500 px-3.5 py-2.5 text-[11px] font-bold text-white hover:bg-[#5d3de0]">Convert to {isRfp ? 'RFP' : 'RFQ'}</button></td>
-              </tr>;
-            })}
-            {!records.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-muted">No approved requisitions are ready to convert.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      {selectedAreRfp && <p className="mb-0 mt-2 text-[10px] text-muted">Combined RFP creation is not available yet.</p>}
-    </section>
-  );
 }
 
 function RfqCreationWorkspace({ initialIds, onBack }: {
@@ -198,6 +137,11 @@ function RfpCreationWorkspace({ initialIds, onBack }: {
   return <CompetitiveSourcingWorkspace initialKind="RFP" initialIds={initialIds} onBack={onBack} />;
 }
 
+/** Whether a requisition already has an RFQ/RFP (draft or published) or a single-source record. */
+function hasSourcing(record: RequisitionRecord) {
+  return Boolean(record.single_source_purchase) || !['', 'NOT_ASSIGNED'].includes(record.sourcing_status ?? '');
+}
+
 function SingleSourceWorkspace({
   records,
   rules,
@@ -208,7 +152,6 @@ function SingleSourceWorkspace({
   rulesError,
   initialDraft,
   onBack,
-  onViewDrafts,
 }: {
   records: RequisitionRecord[];
   rules: ProcurementRuleRecord[];
@@ -232,6 +175,9 @@ function SingleSourceWorkspace({
   const [priceCheck, setPriceCheck] = useState('');
   const [neededBy, setNeededBy] = useState('');
   const [contractMonths, setContractMonths] = useState('12');
+  // The backend's single-source record has no file field: Procurement confirms the evidence is on file.
+  const [evidenceOnFile, setEvidenceOnFile] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [includedDocumentKeys, setIncludedDocumentKeys] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -239,21 +185,14 @@ function SingleSourceWorkspace({
 
   const selectedRecords = records.filter((record) => selectedIds.includes(record.id));
   const selectedSupplier = suppliers.find((entry) => String(entry.id) === supplierId);
-  const availableRecords = records.filter((record) => record.status === 'APPROVED'
-    && matchingSingleSourceRule(record, rules)
-    && !['PENDING_APPROVAL', 'APPROVED'].includes(record.sourcing_status ?? '')
-    && !selectedIds.includes(record.id));
-  const sameSupplierSuggestion = availableRecords.find((record) => selectedRecords.length > 0
-    && (record.category === selectedRecords[0].category || record.department === selectedRecords[0].department));
   const reasonChoices = [
     { value: 'only_suitable_supplier', label: 'Only one source', detail: 'Proprietary system or sole authorised provider' },
     { value: 'urgent_need', label: 'Emergency', detail: 'Urgent need that cannot wait for competition' },
     { value: 'compatibility', label: 'Standardisation', detail: 'Must match existing equipment or systems' },
     { value: 'other', label: 'Follow-on work', detail: 'Extends work the supplier already did' },
   ];
-  const selectedHasEvidence = selectedRecords.some((record) => Boolean(record.single_source_evidence_url)
-    || (record.attachments ?? []).some((file) => (includedDocumentKeys[`${record.id}-${file.id}`] ?? true) && /sole|authori[sz]ation|manufacturer/i.test(file.original_name)));
-  const priceEvidenceReady = selectedRecords.length > 0 && selectedRecords.every((record) => Boolean(record.single_source_evidence_url) || (record.attachments ?? []).some((file) => includedDocumentKeys[`${record.id}-${file.id}`] ?? true));
+  const selectedHasEvidence = evidenceOnFile || selectedRecords.some((record) => (record.attachments ?? []).some((file) => (includedDocumentKeys[`${record.id}-${file.id}`] ?? true) && /sole|authori[sz]ation|manufacturer/i.test(file.original_name)));
+  const priceEvidenceReady = evidenceOnFile;
   const futureNeededBy = Boolean(neededBy && new Date(`${neededBy}T23:59:59`) > new Date());
   const readiness = [
     ['Requisition linked', selectedRecords.length > 0],
@@ -265,9 +204,6 @@ function SingleSourceWorkspace({
     ['Needed-by date', futureNeededBy],
     ['Sole-authorisation letter', reason !== 'only_suitable_supplier' || selectedHasEvidence],
   ] as const;
-  const readyCount = readiness.filter(([, ready]) => ready).length;
-
-
   const addRecord = (record: RequisitionRecord) => {
     if (selectedIds.includes(record.id)) return;
     if (record.status !== 'APPROVED') {
@@ -278,8 +214,8 @@ function SingleSourceWorkspace({
       setErrors((current) => ({ ...current, requisition: `No active single-source rule matches ${requestCode(record.id)}.` }));
       return;
     }
-    if (['PENDING_APPROVAL', 'APPROVED'].includes(record.sourcing_status ?? '')) {
-      setErrors((current) => ({ ...current, requisition: `${requestCode(record.id)} already has a submitted sourcing decision.` }));
+    if (hasSourcing(record)) {
+      setErrors((current) => ({ ...current, requisition: `${requestCode(record.id)} already has an RFQ, RFP or single-source record.` }));
       return;
     }
     setSelectedIds((current) => [...current, record.id]);
@@ -320,7 +256,7 @@ function SingleSourceWorkspace({
     if (complete && priceCheck.trim().length < 10) next.priceCheck = 'Describe how the price was checked.';
     if (complete && !futureNeededBy) next.neededBy = 'Choose a future needed-by date.';
     if (complete && (!Number(contractMonths) || Number(contractMonths) <= 0)) next.contract = 'Enter the contract period.';
-    if (complete && !priceEvidenceReady) next.evidence = 'Include a supporting document already attached to each purchase request.';
+    if (complete && !priceEvidenceReady) next.evidence = 'Confirm the price evidence is kept on file before recording.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -334,61 +270,115 @@ function SingleSourceWorkspace({
     `Contract period: ${contractMonths || 'Not set'} months`,
     `Supporting documents included: ${selectedRecords.flatMap((record) => (record.attachments ?? []).filter((file) => includedDocumentKeys[`${record.id}-${file.id}`] ?? true).map((file) => file.original_name)).join(', ') || 'None'}`,
   ].join('\n\n');
-  const submitPurchase = async () => {
-    if (busy || !validate(true) || !selectedSupplier || rulesLoading || rulesError) return;
-    setBusy(true);
-    const recorded: number[] = [];
-    try {
-      for (const record of selectedRecords) {
-        await requisitionsApi.recordSingleSourcePurchase(record.id, selectedSupplier.id, persistedJustification);
-        recorded.push(record.id);
-      }
-      setStatus(`${recorded.map((id) => requestCode(id)).join(', ')} recorded as single-source purchases.`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'The purchase could not be recorded.';
-      setStatus(recorded.length ? `${recorded.map((id) => requestCode(id)).join(', ')} recorded. ${message}` : message);
-    } finally {
-      if (recorded.length) {
-        setSelectedIds((current) => current.filter((id) => !recorded.includes(id)));
-        window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
-      }
-      setBusy(false);
+  const recordPurchases = async () => {
+    setStatus('');
+    if (!validate(true)) {
+      setConfirming(false);
+      return;
     }
+    if (rulesLoading || rulesError) {
+      setStatus(rulesLoading ? 'Procurement rules are still loading.' : `Procurement rules are unavailable: ${rulesError}`);
+      return;
+    }
+    if (!selectedSupplier) return;
+    setBusy(true);
+    const justification = [
+      `Reason: ${reasonChoices.find((choice) => choice.value === reason)?.label ?? 'Not chosen'}`,
+      `Supplier's quoted price: ${formatMoney(Number(amount))}`,
+      `How the price was checked: ${priceCheck.trim()}`,
+      'Price evidence: kept on file by Procurement',
+      persistedJustification,
+    ].join('\n\n');
+    const recorded: number[] = [];
+    const failed: string[] = [];
+    // One record per requisition; each is final, so carry on and report the ones that failed.
+    for (const record of selectedRecords) {
+      try {
+        await singleSourceApi.record({ requisition: record.id, supplier: selectedSupplier.id, justification });
+        recorded.push(record.id);
+      } catch (error) {
+        failed.push(`${requestCode(record.id)}: ${error instanceof Error ? error.message : 'could not be recorded'}`);
+      }
+    }
+    setBusy(false);
+    setConfirming(false);
+    if (recorded.length) {
+      setSelectedIds((current) => current.filter((id) => !recorded.includes(id)));
+      window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
+    }
+    setStatus([
+      recorded.length ? `Single-source purchase recorded for ${recorded.map((id) => requestCode(id)).join(', ')}. A purchase order can now be raised for ${selectedSupplier.name}.` : '',
+      failed.length ? `Not recorded: ${failed.join('; ')}` : '',
+    ].filter(Boolean).join(' '));
   };
 
-  return <DashboardPageLayout eyebrow="Sourcing / Single-source / New" title="Record single-source justification" description="The requisition’s title, scope, and items are filled in for you. Record the supplier, justification, price, and dates, then record the purchase against the approved request." controls={<><span className="rounded-full bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700">Method: Single-source</span><button type="button" onClick={onViewDrafts} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}>
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.72fr)]">
-      <div className="min-w-0 space-y-4">
-        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-requisitions-heading"><h2 id="ss-requisitions-heading" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-content">From the requisition <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">✓ Filled in automatically</span></h2>
-          {selectedRecords.map((record) => <article key={record.id} className="mt-3 rounded-lg border border-line p-3"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="m-0 text-xs font-bold text-content">{requestCode(record.id)} · {record.title}</p><p className="mb-0 mt-1 text-[10px] text-muted">{record.department_name || record.campus || record.category || 'Department not recorded'} · Owner: {record.requester_name || 'Not recorded'}</p></div><button type="button" onClick={() => setSelectedIds((current) => current.filter((id) => id !== record.id))} className="text-[10px] font-semibold text-brand-700 underline">Remove</button></div>
-            <p className="mb-0 mt-3 text-[10px] leading-4 text-muted">Scope: {record.technical_specifications || record.justification || record.comments || 'No scope description was provided.'}</p>
-            <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[360px] border-collapse text-left text-[10px]"><thead className="bg-table text-muted"><tr><th className="px-2 py-2">Item</th><th className="px-2 py-2">Qty</th><th className="px-2 py-2">Unit</th></tr></thead><tbody>{record.items.map((item, index) => <tr key={item.id || index} className="border-t border-line"><td className="px-2 py-2 text-content">{item.item_name || item.custom_name || item.catalogue_item_name || 'Item'}</td><td className="px-2 py-2 text-content">{item.quantity}</td><td className="px-2 py-2 text-content">{item.unit || 'Each'}</td></tr>)}{!record.items.length && <tr><td colSpan={3} className="px-2 py-3 text-muted">No items are linked.</td></tr>}</tbody></table></div>
-            {(record.attachments ?? []).map((file) => <div key={file.id} className="mt-2 flex items-center gap-2 border-t border-line pt-2 text-[10px]"><span className="text-brand-500">✓</span><strong className="text-content">{file.original_name}</strong><span className="text-muted">· attached to {requestCode(record.id)}</span></div>)}
-          </article>)}
-          <div className="mt-3 rounded-lg border border-dashed border-line p-3"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="m-0 text-xs font-semibold text-content">Same supplier for another requisition?</p><p className="mb-0 mt-1 text-[10px] text-muted">Add it here so one justification covers the selected requisitions.</p></div>{sameSupplierSuggestion && <button type="button" onClick={() => addRecord(sameSupplierSuggestion)} className="rounded-lg bg-brand-50 px-3 py-2 text-[10px] font-semibold text-brand-700 hover:bg-[#e3dbff]">+ Add requisition</button>}</div>
-            <div className="mt-3 flex gap-2"><input className={inputClassName} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Enter approved requisition reference" aria-label="Requisition reference" /><button type="button" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRequisition()} className="shrink-0 rounded-lg bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 disabled:opacity-50">{busy ? 'Loading…' : 'Look up'}</button></div>{errors.requisition && <p className="mb-0 mt-1 text-[10px] text-red-600" role="alert">{errors.requisition}</p>}
+  const remaining = readiness.filter(([, ready]) => !ready).map(([label]) => label.toLowerCase());
+  const attachments = selectedRecords.flatMap((record) => (record.attachments ?? []).map((file) => ({ record, file })));
+
+  return <DashboardPageLayout eyebrow="Sourcing / Single-source" title="Record a single-source purchase" description="For an approved requisition bought directly from one supplier. Recording is final." controls={<Button variant="outline" onClick={onBack}>Change route</Button>}>
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <SingleSourceStep number={1} title="Requisition">
+        {selectedRecords.map((record) => <div key={record.id} className="flex items-start justify-between gap-3 rounded-lg bg-surface p-3">
+          <div className="min-w-0">
+            <p className="m-0 text-sm font-semibold text-content">{requestCode(record.id)} · {record.title}</p>
+            <p className="mb-0 mt-0.5 text-xs text-muted">{record.department_name || record.campus || 'Department not recorded'} · {record.items.length} {record.items.length === 1 ? 'item' : 'items'} · {formatMoney(requisitionValue(record))}</p>
+            <details className="mt-2 text-xs text-muted"><summary className="cursor-pointer font-medium text-content">Scope and items</summary>
+              <p className="mb-1 mt-2">{record.technical_specifications || record.justification || record.comments || 'No scope description was provided.'}</p>
+              <ul className="m-0 pl-4">{record.items.map((item, index) => <li key={item.id || index}>{item.quantity} {item.unit || 'each'} · {item.item_name || item.custom_name || item.catalogue_item_name || 'Item'}</li>)}</ul>
+            </details>
           </div>
-          <p className="mb-0 mt-2 text-[10px] text-muted">The requisition is not priced. The supplier’s price is recorded below.</p>
-        </section>
+          <Button variant="ghost" size="sm" onClick={() => setSelectedIds((current) => current.filter((id) => id !== record.id))}>Remove</Button>
+        </div>)}
+        <FormField id="ss-requisition" label={selectedRecords.length ? 'Add another requisition (same supplier)' : 'Approved requisition'} required={!selectedRecords.length} error={errors.requisition}>
+          <div className="flex gap-2"><Input id="ss-requisition" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void lookupRequisition(); } }} placeholder="e.g. REQ-2471" /><Button variant="secondary" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRequisition()}>{busy ? 'Loading…' : 'Add'}</Button></div>
+        </FormField>
+      </SingleSourceStep>
 
-        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-supplier-heading"><h2 id="ss-supplier-heading" className="m-0 text-sm font-bold text-content">Proposed supplier</h2><label htmlFor="ss-supplier" className="mb-2 mt-3 block text-xs font-semibold text-content">Supplier <span className="text-red-600">*</span></label><SearchableSelect id="ss-supplier" className={inputClassName} value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Select an active supplier</option>{suppliers.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</SearchableSelect>{suppliersLoading && <p className="mb-0 mt-2 text-[10px] text-muted">Loading supplier registry…</p>}{suppliersError && <p className="mb-0 mt-2 text-[10px] text-red-600" role="alert">{suppliersError}</p>}{selectedSupplier && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-3 text-[10px]"><strong className="text-content">{selectedSupplier.name}</strong><span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Active</span><span className="text-muted">· {selectedSupplier.email}</span></div>}<p className="mb-0 mt-2 text-[10px] text-muted">Only suppliers in the active registry can be selected.</p>{errors.supplier && <p className="mb-0 mt-1 text-[10px] text-red-600" role="alert">{errors.supplier}</p>}</section>
+      <SingleSourceStep number={2} title="Supplier and reason">
+        <FormField id="ss-supplier" label="Supplier" required error={errors.supplier || suppliersError || undefined} hint={suppliersLoading ? 'Loading suppliers…' : selectedSupplier?.email}>
+          <SearchableSelect id="ss-supplier" className={inputClassName} value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Select an active supplier</option>{suppliers.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</SearchableSelect>
+        </FormField>
+        <RadioGroup legend="Reason" required options={reasonChoices.map((choice) => ({ value: choice.value, label: choice.label, description: choice.detail }))} value={reason || null} onValueChange={setReason} error={errors.reason} />
+      </SingleSourceStep>
 
-        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-reason-heading"><h2 id="ss-reason-heading" className="m-0 text-sm font-bold text-content">Reason for single-source <span className="text-red-600">*</span></h2><p className="mb-0 mt-1 text-[10px] text-muted">Pick the one that applies. Evidence is required for each.</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{reasonChoices.map((choice) => <label key={choice.value} className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 ${reason === choice.value ? 'border-brand-500 bg-violet-50/70 dark:bg-violet-950/20' : 'border-line hover:bg-surface'}`}><input type="radio" name="ss-reason" className="mt-0.5 accent-brand-500" checked={reason === choice.value} onChange={() => setReason(choice.value)} /><span><strong className="block text-[10px] font-bold text-content">{choice.label}</strong><span className="mt-1 block text-[9px] leading-4 text-muted">{choice.detail}</span></span></label>)}</div>{reason && <p className="mb-0 mt-2 text-[10px] text-muted">Evidence needed: {reason === 'only_suitable_supplier' ? 'manufacturer or sole-authorisation letter.' : reason === 'urgent_need' ? 'emergency timing and impact evidence.' : reason === 'compatibility' ? 'compatibility or standardisation evidence.' : 'evidence supporting continuation of the existing work.'}</p>}{errors.reason && <p className="mb-0 mt-1 text-[10px] text-red-600" role="alert">{errors.reason}</p>}</section>
+      <SingleSourceStep number={3} title="Justification">
+        <FormField id="ss-why-supplier" label="Why is this supplier the only suitable one?" required error={errors.justification}><Textarea id="ss-why-supplier" rows={3} value={supplierJustification} onChange={(event) => setSupplierJustification(event.target.value)} /></FormField>
+        <FormField id="ss-alternatives" label="How did you confirm there are no alternatives?" required error={errors.alternatives}><Textarea id="ss-alternatives" rows={2} value={alternativesChecked} onChange={(event) => setAlternativesChecked(event.target.value)} placeholder="Market checks, other suppliers contacted" /></FormField>
+        <FormField id="ss-open-tender" label="Why can this not go to open tender?" required error={errors.openTender}><Textarea id="ss-open-tender" rows={2} value={openTenderReason} onChange={(event) => setOpenTenderReason(event.target.value)} placeholder="Cost, risk or timing" /></FormField>
+      </SingleSourceStep>
 
-        <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="ss-justification-heading"><h2 id="ss-justification-heading" className="m-0 text-sm font-bold text-content">Justification <span className="text-red-600">*</span></h2><div className="mt-3 space-y-3"><div><label htmlFor="ss-why-supplier" className="mb-1 block text-[10px] font-semibold text-content">Why is this supplier the only suitable one?</label><textarea id="ss-why-supplier" className={`${inputClassName} min-h-20 resize-y`} value={supplierJustification} onChange={(event) => setSupplierJustification(event.target.value)} placeholder="Explain in a few sentences" /></div><div><label htmlFor="ss-alternatives" className="mb-1 block text-[10px] font-semibold text-content">What was done to confirm no alternatives exist?</label><textarea id="ss-alternatives" className={`${inputClassName} min-h-20 resize-y`} value={alternativesChecked} onChange={(event) => setAlternativesChecked(event.target.value)} placeholder="Market checks, other suppliers contacted" /></div><div><label htmlFor="ss-open-tender" className="mb-1 block text-[10px] font-semibold text-content">Why can this not go to open tender?</label><textarea id="ss-open-tender" className={`${inputClassName} min-h-20 resize-y`} value={openTenderReason} onChange={(event) => setOpenTenderReason(event.target.value)} placeholder="Cost, risk or timing impact" /></div></div>{(errors.justification || errors.alternatives || errors.openTender) && <p className="mb-0 mt-2 text-[10px] text-red-600">{errors.justification || errors.alternatives || errors.openTender}</p>}</section>
+      <SingleSourceStep number={4} title="Price, dates and evidence">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="ss-amount" label="Supplier’s price (UGX)" required error={errors.amount}><Input id="ss-amount" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} /></FormField>
+          <FormField id="ss-price-check" label="How the price was checked" required error={errors.priceCheck}><Input id="ss-price-check" value={priceCheck} onChange={(event) => setPriceCheck(event.target.value)} placeholder="e.g. compared with the last order" /></FormField>
+          <FormField id="ss-needed-by" label="Needed by" required error={errors.neededBy}><Input id="ss-needed-by" type="date" value={neededBy} onChange={(event) => setNeededBy(event.target.value)} /></FormField>
+          <FormField id="ss-contract-months" label="Contract period (months)" required error={errors.contract}><Input id="ss-contract-months" type="number" min="1" value={contractMonths} onChange={(event) => setContractMonths(event.target.value)} /></FormField>
+        </div>
+        {attachments.length > 0 && <div className="space-y-2"><p className="m-0 text-sm font-medium text-content">Include the requisition’s files</p>{attachments.map(({ record, file }) => { const key = `${record.id}-${file.id}`; return <Checkbox key={key} label={file.original_name} description={`Attached to ${requestCode(record.id)}`} checked={includedDocumentKeys[key] ?? true} onChange={(event) => setIncludedDocumentKeys((current) => ({ ...current, [key]: event.target.checked }))} />; })}</div>}
+        <Checkbox label={`The price evidence${reason === 'only_suitable_supplier' ? ' and the sole-authorisation letter are' : ' is'} kept on file by Procurement`} description="Files can’t be attached to a single-source record yet, so this confirmation is saved with the justification." checked={evidenceOnFile} invalid={Boolean(errors.evidence)} onChange={(event) => setEvidenceOnFile(event.target.checked)} />
+        {errors.evidence && <p className="m-0 text-xs text-danger-text" role="alert">{errors.evidence}</p>}
+      </SingleSourceStep>
 
-        <section className="rounded-xl border border-brand-500 bg-panel p-4" aria-labelledby="ss-price-dates-heading"><h2 id="ss-price-dates-heading" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-content">Price and dates <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-700">{readiness[5][1] && readiness[6][1] ? 'Ready' : 'To complete'}</span></h2><div className="mt-3 grid gap-3 sm:grid-cols-2"><div><label htmlFor="ss-amount" className="mb-1 block text-[10px] font-semibold text-content">Price quoted by the supplier (UGX) <span className="text-red-600">*</span></label><input id="ss-amount" className={inputClassName} type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" />{errors.amount && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.amount}</p>}</div><div><label htmlFor="ss-price-check" className="mb-1 block text-[10px] font-semibold text-content">How was the price checked? <span className="text-red-600">*</span></label><input id="ss-price-check" className={inputClassName} value={priceCheck} onChange={(event) => setPriceCheck(event.target.value)} placeholder="e.g. compared with last contract" />{errors.priceCheck && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.priceCheck}</p>}</div><div><label htmlFor="ss-needed-by" className="mb-1 block text-[10px] font-semibold text-content">Needed by <span className="text-red-600">*</span></label><input id="ss-needed-by" className={inputClassName} type="date" value={neededBy} onChange={(event) => setNeededBy(event.target.value)} />{errors.neededBy && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.neededBy}</p>}</div><div><label htmlFor="ss-contract-months" className="mb-1 block text-[10px] font-semibold text-content">Contract period (months) <span className="text-red-600">*</span></label><input id="ss-contract-months" className={inputClassName} type="number" min="1" value={contractMonths} onChange={(event) => setContractMonths(event.target.value)} /><p className="mb-0 mt-1 text-[9px] text-muted">Suggested from the requisition.</p></div></div></section>
-
-        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="ss-supporting-documents-heading"><h2 id="ss-supporting-documents-heading" className="m-0 text-sm font-bold text-content">Supporting documents</h2><div className="mt-2 divide-y divide-line">{selectedRecords.flatMap((record) => (record.attachments ?? []).map((file) => { const key = `${record.id}-${file.id}`; const included = includedDocumentKeys[key] ?? true; return <label key={key} className="flex cursor-pointer items-center gap-2 py-2 text-[10px]"><input type="checkbox" className="size-4 accent-brand-500" checked={included} onChange={(event) => setIncludedDocumentKeys((current) => ({ ...current, [key]: event.target.checked }))} /><strong className="text-content">{file.original_name}</strong><span className="text-muted">· attached</span></label>; }))}{!selectedRecords.some((record) => record.attachments?.length) && <p className="mb-0 py-2 text-[10px] text-muted">No supporting documents are attached to the selected requisitions yet.</p>}
-            <p className="text-xs text-muted">{priceEvidenceReady ? 'Supporting documents are included.' : 'Include a supporting document from each purchase request. New uploads are unavailable here.'}</p>
-          </div>{errors.evidence && <p className="mb-0 mt-1 text-[10px] text-red-600">{errors.evidence}</p>}</section>
-
-        {status && <p className="mb-0 rounded-lg bg-surface p-3 text-xs text-content" role="status" aria-live="polite">{status}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted"><strong className="text-amber-700">{8 - readyCount} items left:</strong> {readiness.filter(([, ready]) => !ready).map(([label]) => label.toLowerCase()).join(', ') || 'Ready to continue.'}</p><div className="flex gap-2"><button type="button" onClick={onBack} className="rounded-lg border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-content hover:bg-surface">Cancel</button><button type="button" disabled={busy || readyCount < 8 || rulesLoading || Boolean(rulesError)} onClick={() => void submitPurchase()} className="rounded-lg bg-brand-500 px-3 py-2 text-[10px] font-semibold text-white hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">{busy ? 'Saving…' : 'Record purchase'}</button></div></div>
-      </div>
-      <aside className="space-y-3 xl:sticky xl:top-5"><section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="ss-readiness-heading"><div className="flex items-center justify-between"><h2 id="ss-readiness-heading" className="m-0 text-sm font-bold text-content">Readiness</h2><span className="text-[10px] font-semibold text-muted">{readyCount}/8</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-brand-500" style={{ width: `${readyCount / 8 * 100}%` }} /></div><ul className="mb-0 mt-3 space-y-2 p-0 text-[10px]">{readiness.map(([label, ready]) => <li key={label} className={`flex gap-2 ${ready ? 'text-emerald-700' : 'text-amber-700'}`}><span>{ready ? '✓' : '○'}</span><span>{label}</span></li>)}</ul></section><section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-xs font-bold text-content">Split-purchase check</h2><p className="mb-0 mt-1 text-[10px] leading-4 text-muted">Check for related purchases in the same category over the last 90 days before submitting.</p></section><section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-xs font-bold text-content">Approval</h2><p className="mb-0 mt-1 text-[10px] leading-4 text-muted">This justification goes to the configured Head of Procurement approval route. After approval, a purchase order can be raised directly.</p></section><section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-xs font-bold text-content">Workflow</h2><ol className="mb-0 mt-3 space-y-2 p-0 text-[10px]"><li className={selectedRecords.length ? 'text-emerald-700' : 'text-muted'}>✓ Requisition approved</li><li className="text-emerald-700">✓ Method assigned: single-source</li><li className="font-semibold text-brand-500">• Record justification</li><li className="text-muted">○ Head of Procurement approves</li><li className="text-muted">○ Purchase order raised</li></ol></section></aside>
+      {status && <p className="m-0 rounded-lg bg-surface p-3 text-sm text-content" role="status" aria-live="polite">{status}</p>}
+      {confirming && selectedSupplier ? <section role="alertdialog" aria-labelledby="ss-confirm-heading" aria-describedby="ss-confirm-detail" className="rounded-xl border border-brand-500 bg-panel p-5">
+        <h2 id="ss-confirm-heading" className="m-0 text-base font-semibold text-content">Record single-source purchase?</h2>
+        <p id="ss-confirm-detail" className="mb-0 mt-2 text-sm text-muted">{selectedRecords.map((record) => requestCode(record.id)).join(', ')} will be sourced from <strong className="text-content">{selectedSupplier.name}</strong>. This can’t be changed afterwards, and the requester is notified.</p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>Go back</Button><Button loading={busy} onClick={() => void recordPurchases()}>Confirm and record</Button></div>
+      </section> : <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 text-sm text-muted">{remaining.length ? `Still needed: ${remaining.join(', ')}.` : 'Everything is filled in.'}</p>
+        <div className="flex gap-2"><Button variant="outline" onClick={onBack}>Cancel</Button><Button disabled={busy || remaining.length > 0 || rulesLoading || Boolean(rulesError)} onClick={() => { setStatus(''); if (validate(true)) setConfirming(true); }}>Record single-source purchase</Button></div>
+      </div>}
     </div>
   </DashboardPageLayout>;
+}
+
+/** One numbered step of the single-source form. */
+function SingleSourceStep({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+  const headingId = useId();
+  return <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5">
+    <h2 id={headingId} className="m-0 flex items-center gap-2 text-base font-semibold text-content"><span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">{number}</span>{title}</h2>
+    {children}
+  </section>;
 }
 
 export function SingleSourceProcurementPage({
@@ -406,6 +396,7 @@ export function SingleSourceProcurementPage({
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create' | 'open-tender-create'>('overview');
   const [rfqBuilderInitialIds, setRfqBuilderInitialIds] = useState<number[]>([]);
   const [routeChoice, setRouteChoice] = useState('');
+  const [sourcingDocuments, setSourcingDocuments] = useState<SolicitationRecord[]>([]);
   const [overviewRecords, setOverviewRecords] = useState<RequisitionRecord[]>([]);
   const [overviewRevision, setOverviewRevision] = useState(0);
   const [overviewLoading, setOverviewLoading] = useState(true);
@@ -426,10 +417,8 @@ export function SingleSourceProcurementPage({
   const [batchRfqOverrides, setBatchRfqOverrides] = useState<Record<number, BatchRfqOverride>>({});
   const [editingBatchRfqId, setEditingBatchRfqId] = useState<number | null>(null);
   const [overviewTab, setOverviewTab] = useState('Sourcing Pipeline');
-  const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [rfqBatchMode, setRfqBatchMode] = useState<'single' | 'multiple' | null>(null);
   const [selectedRfqIds, setSelectedRfqIds] = useState<number[]>([]);
-  const [selectedConversionIds, setSelectedConversionIds] = useState<number[]>([]);
   const [rfqReviewOpen, setRfqReviewOpen] = useState(false);
   const [sourcingRoute, setSourcingRoute] = useState(initialDraftId == null ? 'rfq_rfp' : 'single_source');
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
@@ -479,8 +468,12 @@ export function SingleSourceProcurementPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    void requisitionsApi.listApproved(controller.signal)
-      .then(setOverviewRecords)
+    setOverviewLoading(true);
+    setOverviewError('');
+    void Promise.all([requisitionsApi.listApproved(controller.signal), solicitationsApi.list(controller.signal)])
+      .then(([records, documents]) => {
+        if (!controller.signal.aborted) { setOverviewRecords(records); setSourcingDocuments(documents); }
+      })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setOverviewError(reason instanceof Error ? reason.message : 'Sourcing records could not be loaded.');
       })
@@ -735,7 +728,8 @@ export function SingleSourceProcurementPage({
             ? 'Check the details. Publishing is not available here yet.'
             : 'Review the required documents and response deadlines.';
   const budgetSummary = linkedRequisition?.department_budget;
-  const sourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && (record.procurement_method || record.procurement_rule || record.sourcing_status !== 'NOT_ASSIGNED'));
+  const summary = sourcingSummary(overviewRecords, sourcingDocuments);
+  const sourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && (record.procurement_method || record.procurement_rule || hasSourcing(record)));
   // Approved requests with no sourcing document yet still belong in the pipeline,
   // so the Procurement Officer can see them and start sourcing.
   const awaitingSourcingRecords = overviewRecords.filter((record) => record.status === 'APPROVED' && !sourcingRecords.includes(record));
@@ -747,14 +741,6 @@ export function SingleSourceProcurementPage({
   const proposalRecords = rfqRecords.filter((record) => /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const tenderRecords = sourcingRecords.filter((record) => /tender/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
   const directRecords = sourcingRecords.filter((record) => /direct|single/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`));
-  const readyToConvertRecords = overviewRecords.filter((record) => {
-    if (record.status !== 'APPROVED') return false;
-    const methodText = `${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`;
-    const hasRfqMethod = /rfq|quotation|rfp|proposal/i.test(methodText);
-    const methodApproved = record.sourcing_status === 'APPROVED' || (!record.sourcing_status && Boolean(record.procurement_method));
-    return hasRfqMethod && methodApproved;
-  });
-  const selectedConversionRecords = readyToConvertRecords.filter((record) => selectedConversionIds.includes(record.id));
   const visibleRfqRecords = rfqRecords
     .filter((record) => !overviewSearch.trim() || [requestCode(record.id), record.title, record.procurement_method_display ?? '', record.proposed_supplier ?? ''].some((value) => value.toLowerCase().includes(overviewSearch.trim().toLowerCase())));
   const visibleSourcingRecords = (overviewTab === 'RFQs / RFPs' ? rfqRecords : overviewTab === 'Tenders' ? tenderRecords : overviewTab === 'Direct Procurement' ? directRecords : pipelineRecords)
@@ -817,57 +803,6 @@ export function SingleSourceProcurementPage({
       : current.filter((selectedId) => selectedId !== id));
   };
 
-  const toggleConversion = (id: number, checked: boolean) => {
-    setSelectedConversionIds((current) => checked
-      ? [...new Set([...current, id])]
-      : current.filter((selectedId) => selectedId !== id));
-  };
-
-  const startCombinedRfqDraft = (ids: number[]) => {
-    setRfqBatchMode('single');
-    setSourcingRoute('rfq_rfp');
-    setRfqBuilderInitialIds(ids);
-    setSelectedConversionIds([]);
-    setPageView('rfq-create');
-  };
-
-  const startSeparateRfqDrafts = (ids: number[]) => {
-    setRfqBatchMode('multiple');
-    setSourcingRoute('rfq_rfp');
-    setSelectedRfqIds(ids);
-    setMultipleRfqStep(1);
-    setStatus('');
-    setSelectedConversionIds([]);
-    setPageView('multiple-rfq');
-  };
-
-  const openRfqRoute = (record: RequisitionRecord) => {
-    const isRfp = /rfp|proposal/i.test(`${record.procurement_method ?? ''} ${record.procurement_method_display ?? ''}`);
-    const route = isRfp ? 'rfp' : 'rfq_rfp';
-    setRequisition(requestCode(record.id));
-    setLinkedRequisition(record);
-    setSourcingRoute(route);
-    setRouteChoice(route);
-    setRfqTitle(record.title);
-    setRfqDescription(record.justification || record.comments || '');
-    setRfqSpecifications(record.technical_specifications || '');
-    setRfqDeliveryLocation(record.campus || '');
-    setRfqItems(record.items.map((item, index) => ({
-      id: `requisition-${record.id}-${item.id || index}`,
-      description: item.item_name || item.custom_name || item.catalogue_item_name || '',
-      quantity: String(item.quantity ?? ''),
-      unit: item.unit || 'Each',
-      specification: item.custom_details || item.notes || '',
-    })));
-    setSelectedSuppliers([]);
-    setClosingAt('');
-    setRfqPreviewReady(false);
-    setErrors({});
-    setStatus('');
-    setRfqBuilderInitialIds([record.id]);
-    setPageView(isRfp ? 'rfp-create' : 'rfq-create');
-  };
-
   const lookupRfqRequisition = async () => {
     setStatus('');
     const id = requisitionId(requisition);
@@ -910,28 +845,12 @@ export function SingleSourceProcurementPage({
     }
   };
 
-  const startSourcingRoute = (mode: 'single' | 'multiple' | 'other') => {
-    setCreateMenuOpen(false);
-    setErrors({});
-    setStatus('');
-    if (mode === 'other') {
-      setRouteChoice('');
-      setSourcingRoute('open_tender');
-      setRfqBatchMode(null);
-    } else {
-      setRouteChoice('rfq_rfp');
-      setSourcingRoute('rfq_rfp');
-      setRfqBatchMode(mode);
-    }
-    setPageView('route-select');
-  };
-
   if (openDocument) return <CompetitiveSourcingWorkspace existing={openDocument} onBack={() => setOpenDocument(null)} />;
   const competitiveViews = new Set(['rfq-create', 'rfp-create', 'multiple-rfq', 'restricted-tender-create', 'open-tender-create']);
   const isCompetitiveView = competitiveViews.has(pageView) || (pageView === 'form' && ['rfq_rfp', 'rfp', 'restricted_tender', 'open_tender'].includes(sourcingRoute));
   if (isCompetitiveView) {
     const kind: SourcingKind = pageView === 'rfp-create' || sourcingRoute === 'rfp' ? 'RFP' : pageView === 'restricted-tender-create' || sourcingRoute === 'restricted_tender' ? 'RESTRICTED_TENDER' : pageView === 'open-tender-create' || sourcingRoute === 'open_tender' ? 'OPEN_TENDER' : 'RFQ';
-    return <CompetitiveSourcingWorkspace initialKind={kind} initialIds={rfqBuilderInitialIds} separate={pageView === 'multiple-rfq'} onBack={() => { setRouteChoice(''); setPageView('overview'); }} />;
+    return <CompetitiveSourcingWorkspace initialKind={kind} initialIds={rfqBuilderInitialIds} onBack={() => { setRouteChoice(''); setPageView('overview'); }} />;
   }
 
   if (pageView === 'overview') {
@@ -940,72 +859,19 @@ export function SingleSourceProcurementPage({
         eyebrow="Home / Sourcing / Sourcing Overview"
         title="Sourcing & RFQs"
         description="Track sourcing from method assignment through supplier quotations and award."
-        controls={(
-          <div className="flex items-center gap-2">
-            <div
-              className="relative"
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCreateMenuOpen(false);
-              }}
-            >
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={createMenuOpen}
-                onClick={() => setCreateMenuOpen((open) => !open)}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#5d3de0]"
-              >
-                + Create Sourcing <LuChevronDown size={14} aria-hidden="true" />
-              </button>
-              {createMenuOpen && (
-                <div role="menu" aria-label="Create sourcing options" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-panel shadow-xl">
-                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('single')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                    <strong className="block text-sm text-content">One RFQ document</strong>
-                    <span className="mt-1 block text-xs text-muted">Combine one or more requisitions</span>
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('multiple')} className="block w-full border-b border-line px-4 py-3 text-left hover:bg-surface">
-                    <strong className="block text-sm text-content">Separate RFQs</strong>
-                    <span className="mt-1 block text-xs text-muted">One per requisition, sent together</span>
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => startSourcingRoute('other')} className="block w-full px-4 py-3 text-left hover:bg-surface">
-                    <strong className="block text-sm text-content">Another route…</strong>
-                    <span className="mt-1 block text-xs text-muted">RFP, tender or single-source</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
         className="procurement-sourcing-overview"
       >
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
-          <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading ? '…' : sourcingRecords.length} detail="Approved requisitions with a method" />
-          <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ / RFP routes" value={overviewLoading ? '…' : rfqRecords.length} detail="Using an RFQ or RFP method" />
-          <ProcurementMetricCard icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading ? '…' : tenderRecords.length} detail="Open or restricted tender" />
-          <ProcurementMetricCard icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading ? '…' : directRecords.length} detail="Direct or single-source method" />
+          <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading || overviewError ? '\u2014' : summary.active} detail="Approved requisitions with a method" />
+          <ProcurementMetricCard icon={<LuFileText size={18} />} label="RFQ / RFP routes" value={overviewLoading || overviewError ? '\u2014' : summary.competitive} detail="Using an RFQ or RFP method" />
+          <ProcurementMetricCard icon={<LuSend size={18} />} label="Tender routes" value={overviewLoading || overviewError ? '\u2014' : summary.tender} detail="Open or restricted tender" />
+          <ProcurementMetricCard icon={<LuArrowRight size={18} />} label="Direct procurement" value={overviewLoading || overviewError ? '\u2014' : summary.direct} detail="Direct or single-source method" />
         </section>
-        {overviewLoading ? <section className="rounded-xl border border-line bg-panel p-5" aria-label="Ready to convert"><p className="m-0 text-xs text-muted" role="status">Checking approved requisitions ready for conversion…</p></section> : overviewError ? null : (
-          <ReadyToConvertPanel
-            records={readyToConvertRecords}
-            selectedIds={selectedConversionIds}
-            onToggle={toggleConversion}
-            onToggleAll={(checked) => setSelectedConversionIds(checked ? readyToConvertRecords.map((record) => record.id) : [])}
-            onCombineRfq={() => startCombinedRfqDraft(selectedConversionRecords.map((record) => record.id))}
-            onCombineRfp={() => { setRfqBuilderInitialIds(selectedConversionRecords.map(r => r.id)); setSourcingRoute('rfp'); setPageView('rfp-create'); }}
-            onSeparateRfqs={() => startSeparateRfqDrafts(selectedConversionRecords.map((record) => record.id))}
-            onConvert={openRfqRoute}
-          />
-        )}
-        {!overviewLoading && !rulesLoading && !rulesError && !hasRfqRule && awaitingSourcingRecords.length > 0 && (
-          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-            {awaitingSourcingRecords.length} approved {awaitingSourcingRecords.length === 1 ? 'requisition is' : 'requisitions are'} awaiting sourcing, but no active RFQ procurement rule is configured, so RFQs cannot be created yet. Ask a System Admin to add RFQ rules covering the request values.
-          </div>
-        )}
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
           <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="m-0 text-base font-bold text-content">Sourcing pipeline</h2>
-              <p className="mb-0 mt-1 text-xs text-muted">Explore approved requisitions by sourcing route.</p>
+              <h2 className="m-0 text-base font-bold text-content">Sourcing</h2>
+              <p className="mb-0 mt-1 text-xs text-muted">Prepare quotation files from approved items.</p>
             </div>
             <label className="relative block w-full sm:max-w-[320px]" htmlFor="sourcing-overview-search">
               <span className="sr-only">Search sourcing records</span>
@@ -1027,12 +893,16 @@ export function SingleSourceProcurementPage({
                 onClick={() => setOverviewTab(tab)}
                 className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-brand-500 text-brand-500' : 'border-transparent text-muted hover:text-brand-500'}`}
               >
-                {tab}
-                {tab === 'Sourcing Pipeline' ? ` (${pipelineRecords.length})` : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
+                {tab === 'Sourcing Pipeline' ? 'RFQ preparation' : tab}
+                {tab === 'Sourcing Pipeline' ? '' : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
               </button>
             ))}
           </div>
-          {overviewTab === 'RFQs / RFPs' ? (
+          {overviewTab === 'Sourcing Pipeline' ? (
+            overviewLoading ? <p role="status" className="m-0 p-6 text-xs text-muted">Loading requests...</p>
+            : overviewError ? <p role="alert" className="p-6 text-xs text-danger">{overviewError}</p>
+            : <QuotationPreparation search={overviewSearch} />
+          ) : overviewTab === 'RFQs / RFPs' ? (
             overviewLoading ? (
               <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>
             ) : overviewError ? (
@@ -1051,7 +921,6 @@ export function SingleSourceProcurementPage({
                 onClear={() => setSelectedRfqIds([])}
                 onReview={() => setRfqReviewOpen(true)}
                 onCloseReview={() => setRfqReviewOpen(false)}
-                onOpen={openRfqRoute}
               />
             )
           ) : overviewTab === 'Tenders' ? <SourcingDocumentRegister onOpen={setOpenDocument} filter="tender" /> : overviewLoading ? (
@@ -1059,12 +928,12 @@ export function SingleSourceProcurementPage({
           ) : overviewError ? (
             <div className="p-6" role="alert"><p className="m-0 text-sm text-red-700 dark:text-red-300">{overviewError}</p></div>
           ) : visibleSourcingRecords.length === 0 ? (
-            <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start one with <strong>+ Create Sourcing</strong>.</p>
+            <p className="m-0 p-8 text-sm text-muted">No sourcing records match this view yet. Start sourcing from a prepared RFQ or RFP.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead className="bg-table text-muted">
-                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage', 'Action'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
+                  <tr>{['Requisition', 'Description', 'Method', 'Proposed supplier', 'Stage'].map((label) => <th key={label} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{label}</th>)}</tr>
                 </thead>
                 <tbody>
                   {visibleSourcingRecords.map((record) => (
@@ -1074,14 +943,13 @@ export function SingleSourceProcurementPage({
                       <td className="px-4 py-3">{record.procurement_method_display || (awaitingSourcingIds.has(record.id) ? 'Not assigned yet' : 'Method not specified')}</td>
                       <td className="px-4 py-3">{record.proposed_supplier || 'Supplier not selected'}</td>
                       <td className="px-4 py-3"><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">{awaitingSourcingIds.has(record.id) ? 'Awaiting sourcing' : (record.sourcing_status || record.status_display).replace(/_/g, ' ')}</span></td>
-                      <td className="px-4 py-3"><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-blue-700">{awaitingSourcingIds.has(record.id) ? 'Start sourcing' : 'Open route'} <LuArrowRight size={13} /></button></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">Open RFQs / RFPs or Tenders to view saved documents, deadlines and supplier invitation delivery.</p>
+          <p className="m-0 border-t border-line px-4 py-3 text-[10px] text-muted">Saved documents appear under RFQs / RFPs or Tenders.</p>
         </section>
       </DashboardPageLayout>
     );
@@ -1120,18 +988,11 @@ export function SingleSourceProcurementPage({
       setPageView('form');
     };
 
-    const continueWithRfqCount = (mode: 'single' | 'multiple') => {
-      setRfqBatchMode(mode);
+    const continueWithRfqCount = () => {
+      setRfqBatchMode('single');
       setSourcingRoute('rfq_rfp');
       setRfqBuilderInitialIds([]);
-      if (mode === 'multiple') {
-        setSelectedRfqIds([]);
-        setMultipleRfqStep(1);
-        setStatus('');
-        setPageView('multiple-rfq');
-      } else {
-        setPageView('rfq-create');
-      }
+      setPageView('rfq-create');
     };
 
     return (
@@ -1152,7 +1013,7 @@ export function SingleSourceProcurementPage({
             {routeOptions.map((option) => {
               const selected = routeChoice === option.value;
               return (
-                <label key={option.value} className={`flex min-h-32 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${selected ? 'border-brand-500 bg-violet-50/70 dark:bg-violet-950/20' : 'border-line bg-panel hover:bg-surface'}`}>
+                <label key={option.value} className={`flex min-h-32 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${selected ? 'border-brand-500 bg-accent-soft' : 'border-line bg-panel hover:bg-surface'}`}>
                   <input
                     type="radio"
                     name="sourcing-route"
@@ -1179,23 +1040,18 @@ export function SingleSourceProcurementPage({
         {routeChoice === 'rfq_rfp' && (
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-method-selected-heading">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>
+              <h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">Prepare one RFQ</h2>
               <span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">RFQ selected</span>
             </div>
-            <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile requisitions into one RFQ document, or keep each requisition as its own RFQ and send them together.</p>
+            <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile approved requisitions into one RFQ document.</p>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <button type="button" onClick={() => continueWithRfqCount('single')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
+              <button type="button" onClick={continueWithRfqCount} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
                 <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">One RFQ document</strong>
                 <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
-                <span className="mt-3 block text-xs font-bold !text-brand-700 dark:!text-violet-300">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
-              </button>
-              <button type="button" onClick={() => continueWithRfqCount('multiple')} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
-                <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">Separate RFQs at once</strong>
-                <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Keep one RFQ per requisition, with shared dates and suppliers, then review and send them together.</span>
-                <span className="mt-3 block text-xs font-bold !text-brand-700 dark:!text-violet-300">Continue with separate RFQs <LuArrowRight className="ml-1 inline" size={14} /></span>
+                <span className="mt-3 block text-xs font-bold !text-accent-ink">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
               </button>
             </div>
-            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. This step only asks how many when RFQ is selected. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-brand-700 underline underline-offset-2 dark:text-violet-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-brand-700 underline underline-offset-2 dark:text-violet-300">Open or restricted tender</button></p>
+            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Open or restricted tender</button></p>
           </section>
         )}
 
@@ -1306,12 +1162,12 @@ export function SingleSourceProcurementPage({
         eyebrow="Sourcing / RFQs / New / Multiple"
         title="Create multiple RFQs"
         description="Send two or more RFQs in one go. Each requisition becomes its own RFQ with its own number, and suppliers receive a separate invitation for each."
-        controls={<><span className="rounded-full bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700">{selectedRfqIds.length} RFQs</span><button type="button" onClick={() => onViewDrafts('RFQ')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}
+        controls={<><span className="rounded-full bg-accent-soft px-3 py-2 text-xs font-semibold text-accent-ink">{selectedRfqIds.length} RFQs</span><button type="button" onClick={() => onViewDrafts('RFQ')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}
       >
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="RFQ batch mode">
           <div className="inline-flex flex-wrap gap-1 rounded-lg bg-surface p-1">
             <button type="button" aria-pressed="false" onClick={() => { setRfqBatchMode('single'); setPageView('rfq-create'); }} className="rounded-md px-4 py-2 text-xs font-semibold text-content transition-colors hover:bg-panel">One RFQ document · combine requisitions</button>
-            <button type="button" aria-pressed="true" className="rounded-md border border-line bg-panel px-4 py-2 text-xs font-semibold text-brand-700 shadow-sm">Separate RFQs · one per requisition</button>
+            <button type="button" aria-pressed="true" className="rounded-md border border-line bg-panel px-4 py-2 text-xs font-semibold text-accent-ink shadow-sm">Separate RFQs · one per requisition</button>
           </div>
         </section>
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="Multiple RFQ steps">
@@ -1320,14 +1176,14 @@ export function SingleSourceProcurementPage({
               const stepNumber = (index + 1) as 1 | 2 | 3;
               const completed = stepNumber < multipleRfqStep;
               const active = stepNumber === multipleRfqStep;
-              return <button key={step} type="button" aria-current={active ? 'step' : undefined} onClick={() => setMultipleRfqStep(stepNumber)} className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${active ? 'border-brand-500 text-content' : completed ? 'border-brand-500 text-brand-700 hover:bg-brand-50' : 'border-brand-500/50 text-brand-700 hover:border-brand-500 hover:bg-brand-50'}`}><span className={`grid size-5 place-items-center rounded-full text-[10px] ${active || completed ? 'bg-brand-500 text-white' : 'bg-brand-50 text-brand-700'}`}>{completed ? '✓' : index + 1}</span>{step}</button>;
+              return <button key={step} type="button" aria-current={active ? 'step' : undefined} onClick={() => setMultipleRfqStep(stepNumber)} className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${active ? 'border-brand-500 text-content' : completed ? 'border-brand-500 text-accent-ink hover:bg-accent-soft-hover' : 'border-brand-500/50 text-accent-ink hover:border-brand-500 hover:bg-accent-soft-hover'}`}><span className={`grid size-5 place-items-center rounded-full text-[10px] ${active || completed ? 'bg-brand-500 text-white' : 'bg-accent-soft text-accent-ink'}`}>{completed ? '✓' : index + 1}</span>{step}</button>;
             })}
           </nav>
         </section>
 
         {multipleRfqStep === 1 && <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.78fr)]">
           <section className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="batch-requisitions-heading">
-            <h2 id="batch-requisitions-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">1</span>Choose approved requisitions</h2>
+            <h2 id="batch-requisitions-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">1</span>Choose approved requisitions</h2>
             <p className="mb-0 mt-2 text-xs text-muted">Only approved requisitions that match an active RFQ rule are listed. Pick at least two.</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px]">
               <label className="sr-only" htmlFor="batch-requisition-search">Search requisitions</label>
@@ -1396,7 +1252,7 @@ export function SingleSourceProcurementPage({
           const batchSupplierCountMeetsMinimum = selectedBatchRequisitions.every((record) => batchSupplierIds.length >= (matchingMethodRule(record, rules, ['rfq'])?.minimum_quotes ?? 0));
           return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(250px,0.78fr)]">
             <section className="rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="batch-shared-settings-heading">
-              <h2 id="batch-shared-settings-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">2</span>Shared settings</h2>
+              <h2 id="batch-shared-settings-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">2</span>Shared settings</h2>
               <p className="mb-0 mt-2 text-xs text-muted">Applied to every RFQ in this batch. You can override a setting for a single RFQ in the next section.</p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div><label htmlFor="batch-closing-date" className="mb-2 block text-xs font-semibold text-content">Closing date and time (EAT) <span className="text-red-600">*</span></label><input id="batch-closing-date" className={inputClassName} type="datetime-local" min={localDateTimeMin()} value={batchClosingAt} onChange={(event) => setBatchClosingAt(event.target.value)} /></div>
@@ -1409,8 +1265,8 @@ export function SingleSourceProcurementPage({
               <fieldset className="mt-5 border-0 p-0">
                 <legend className="mb-2 text-xs font-semibold text-content">Suppliers to invite <span className="text-red-600">*</span></legend>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${batchSupplierMode === 'same' ? 'border-brand-500 bg-violet-50/70 dark:bg-violet-950/20' : 'border-line hover:bg-surface'}`}><input type="radio" name="batch-supplier-mode" value="same" className="mt-0.5 accent-brand-500" checked={batchSupplierMode === 'same'} onChange={() => setBatchSupplierMode('same')} /><span><span className="block text-xs font-semibold text-content">Same suppliers for every RFQ</span><span className="mt-1 block text-[10px] leading-4 text-muted">Pick once. Each supplier gets a separate invitation per RFQ.</span></span></label>
-                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${batchSupplierMode === 'per-rfq' ? 'border-brand-500 bg-violet-50/70 dark:bg-violet-950/20' : 'border-line hover:bg-surface'}`}><input type="radio" name="batch-supplier-mode" value="per-rfq" className="mt-0.5 accent-brand-500" checked={batchSupplierMode === 'per-rfq'} onChange={() => setBatchSupplierMode('per-rfq')} /><span><span className="block text-xs font-semibold text-content">Choose suppliers per RFQ</span><span className="mt-1 block text-[10px] leading-4 text-muted">Best when the RFQs are for different categories.</span></span></label>
+                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${batchSupplierMode === 'same' ? 'border-brand-500 bg-accent-soft' : 'border-line hover:bg-surface'}`}><input type="radio" name="batch-supplier-mode" value="same" className="mt-0.5 accent-brand-500" checked={batchSupplierMode === 'same'} onChange={() => setBatchSupplierMode('same')} /><span><span className="block text-xs font-semibold text-content">Same suppliers for every RFQ</span><span className="mt-1 block text-[10px] leading-4 text-muted">Pick once. Each supplier gets a separate invitation per RFQ.</span></span></label>
+                  <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${batchSupplierMode === 'per-rfq' ? 'border-brand-500 bg-accent-soft' : 'border-line hover:bg-surface'}`}><input type="radio" name="batch-supplier-mode" value="per-rfq" className="mt-0.5 accent-brand-500" checked={batchSupplierMode === 'per-rfq'} onChange={() => setBatchSupplierMode('per-rfq')} /><span><span className="block text-xs font-semibold text-content">Choose suppliers per RFQ</span><span className="mt-1 block text-[10px] leading-4 text-muted">Best when the RFQs are for different categories.</span></span></label>
                 </div>
               </fieldset>
 
@@ -1419,7 +1275,7 @@ export function SingleSourceProcurementPage({
                   {batchSupplierIds.map((supplierId) => {
                     const selectedSupplier = suppliers.find((supplier) => supplier.id === supplierId);
                     if (!selectedSupplier) return null;
-                    return <span key={supplierId} className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-semibold text-brand-700">{selectedSupplier.name}<button type="button" onClick={() => setBatchSupplierIds((current) => current.filter((id) => id !== supplierId))} aria-label={`Remove ${selectedSupplier.name}`} className="text-brand-700 hover:text-red-600">×</button></span>;
+                    return <span key={supplierId} className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1.5 text-[10px] font-semibold text-accent-ink">{selectedSupplier.name}<button type="button" onClick={() => setBatchSupplierIds((current) => current.filter((id) => id !== supplierId))} aria-label={`Remove ${selectedSupplier.name}`} className="text-accent-ink hover:text-red-600">×</button></span>;
                   })}
                 </div>
                 <label htmlFor="batch-supplier-search" className="mb-2 mt-4 block text-xs font-semibold text-content">Add supplier</label>
@@ -1471,7 +1327,7 @@ export function SingleSourceProcurementPage({
           const updateOverride = (id: number, update: BatchRfqOverride) => setBatchRfqOverrides((current) => ({ ...current, [id]: { ...current[id], ...update } }));
           return <section className="rounded-xl border border-line bg-panel p-4 sm:p-5" aria-labelledby="batch-review-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 id="batch-review-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">3</span>RFQs to be created <span className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-muted">{reviewedRows.length}</span></h2><p className="mb-0 mt-2 text-xs text-muted">Check each title, closing date and supplier list. Override a setting only where this RFQ differs.</p></div>
+              <div><h2 id="batch-review-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">3</span>RFQs to be created <span className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-muted">{reviewedRows.length}</span></h2><p className="mb-0 mt-2 text-xs text-muted">Check each title, closing date and supplier list. Override a setting only where this RFQ differs.</p></div>
               <div className="flex gap-2 text-xs"><span className="rounded-full bg-emerald-100 px-3 py-1.5 font-semibold text-emerald-800">Ready {readyRows.length}</span><span className="rounded-full bg-amber-100 px-3 py-1.5 font-semibold text-amber-800">Needs attention {reviewedRows.length - readyRows.length}</span></div>
             </div>
             <div className="mt-4 overflow-x-auto rounded-lg border border-line">
@@ -1489,12 +1345,12 @@ export function SingleSourceProcurementPage({
                         <td className="whitespace-nowrap px-3 py-2.5 text-content">{row.closing ? eatDate(row.closing) : 'Not set'}<span className="mt-0.5 block text-[10px] text-muted">{row.override.closingAt ? 'Overridden' : 'Shared'}</span></td>
                         <td className="px-3 py-2.5 text-content">{row.supplierIds.length}<span className="mt-0.5 block text-[10px] text-muted">{supplierSource}</span></td>
                         <td className="px-3 py-2.5">{row.issues.length === 0 ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-800">Ready</span> : <span className="inline-block max-w-28 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold leading-4 text-amber-800">{row.issues.find((issue) => issue.startsWith('Needs')) ?? 'Needs attention'}</span>}</td>
-                        <td className="px-3 py-2.5"><button type="button" onClick={() => setEditingBatchRfqId((current) => current === row.record.id ? null : row.record.id)} className="font-semibold text-brand-700 underline">{isOverridden ? 'Edit' : 'Override'}</button></td>
+                        <td className="px-3 py-2.5"><button type="button" onClick={() => setEditingBatchRfqId((current) => current === row.record.id ? null : row.record.id)} className="font-semibold text-accent-ink underline">{isOverridden ? 'Edit' : 'Override'}</button></td>
                       </tr>
                       {editingBatchRfqId === row.record.id && <tr className="bg-surface/60"><td colSpan={7} className="px-4 py-4">
                         <div className="grid gap-4 lg:grid-cols-[minmax(190px,0.7fr)_minmax(0,1.3fr)]">
-                          <div><label htmlFor={`batch-override-date-${row.record.id}`} className="mb-2 block text-xs font-semibold text-content">Closing date and time (EAT)</label><input id={`batch-override-date-${row.record.id}`} className={inputClassName} type="datetime-local" min={localDateTimeMin()} value={row.override.closingAt ?? batchClosingAt} onChange={(event) => updateOverride(row.record.id, { closingAt: event.target.value })} /><button type="button" onClick={() => setBatchRfqOverrides((current) => { const next = { ...current }; if (next[row.record.id]) { const { closingAt: _closing, ...rest } = next[row.record.id]; if (Object.keys(rest).length) next[row.record.id] = rest; else delete next[row.record.id]; } return next; })} className="mt-2 text-[10px] font-semibold text-brand-700 underline">Use shared closing date</button></div>
-                          <fieldset className="border-0 p-0"><legend className="mb-2 text-xs font-semibold text-content">Suppliers for {requestCode(row.record.id)}</legend><div className="grid max-h-44 gap-1 overflow-y-auto rounded-lg border border-line bg-panel p-2 sm:grid-cols-2">{suppliersLoading && <p className="m-0 p-2 text-xs text-muted">Loading suppliers…</p>}{!suppliersLoading && suppliersError && <p className="m-0 p-2 text-xs text-red-600">{suppliersError}</p>}{!suppliersLoading && !suppliersError && suppliers.map((supplier) => { const chosen = row.supplierIds.includes(supplier.id); return <label key={supplier.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-content hover:bg-surface"><input type="checkbox" className="size-4 accent-brand-500" checked={chosen} onChange={(event) => { const currentIds = row.override.supplierIds ?? batchSupplierIds; const supplierIds = event.target.checked ? [...new Set([...currentIds, supplier.id])] : currentIds.filter((id) => id !== supplier.id); updateOverride(row.record.id, { supplierIds }); }} /><span>{supplier.name}</span></label>; })}</div><button type="button" onClick={() => setBatchRfqOverrides((current) => { const next = { ...current }; if (next[row.record.id]) { const { supplierIds: _suppliers, ...rest } = next[row.record.id]; if (Object.keys(rest).length) next[row.record.id] = rest; else delete next[row.record.id]; } return next; })} className="mt-2 text-[10px] font-semibold text-brand-700 underline">Use shared supplier list</button></fieldset>
+                          <div><label htmlFor={`batch-override-date-${row.record.id}`} className="mb-2 block text-xs font-semibold text-content">Closing date and time (EAT)</label><input id={`batch-override-date-${row.record.id}`} className={inputClassName} type="datetime-local" min={localDateTimeMin()} value={row.override.closingAt ?? batchClosingAt} onChange={(event) => updateOverride(row.record.id, { closingAt: event.target.value })} /><button type="button" onClick={() => setBatchRfqOverrides((current) => { const next = { ...current }; if (next[row.record.id]) { const { closingAt: _closing, ...rest } = next[row.record.id]; if (Object.keys(rest).length) next[row.record.id] = rest; else delete next[row.record.id]; } return next; })} className="mt-2 text-[10px] font-semibold text-accent-ink underline">Use shared closing date</button></div>
+                          <fieldset className="border-0 p-0"><legend className="mb-2 text-xs font-semibold text-content">Suppliers for {requestCode(row.record.id)}</legend><div className="grid max-h-44 gap-1 overflow-y-auto rounded-lg border border-line bg-panel p-2 sm:grid-cols-2">{suppliersLoading && <p className="m-0 p-2 text-xs text-muted">Loading suppliers…</p>}{!suppliersLoading && suppliersError && <p className="m-0 p-2 text-xs text-red-600">{suppliersError}</p>}{!suppliersLoading && !suppliersError && suppliers.map((supplier) => { const chosen = row.supplierIds.includes(supplier.id); return <label key={supplier.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-content hover:bg-surface"><input type="checkbox" className="size-4 accent-brand-500" checked={chosen} onChange={(event) => { const currentIds = row.override.supplierIds ?? batchSupplierIds; const supplierIds = event.target.checked ? [...new Set([...currentIds, supplier.id])] : currentIds.filter((id) => id !== supplier.id); updateOverride(row.record.id, { supplierIds }); }} /><span>{supplier.name}</span></label>; })}</div><button type="button" onClick={() => setBatchRfqOverrides((current) => { const next = { ...current }; if (next[row.record.id]) { const { supplierIds: _suppliers, ...rest } = next[row.record.id]; if (Object.keys(rest).length) next[row.record.id] = rest; else delete next[row.record.id]; } return next; })} className="mt-2 text-[10px] font-semibold text-accent-ink underline">Use shared supplier list</button></fieldset>
                         </div>
                         <div className="mt-3 flex justify-end"><button type="button" onClick={() => setEditingBatchRfqId(null)} className="rounded-md bg-brand-500 px-3 py-1.5 text-[10px] font-semibold text-white">Done</button></div>
                       </td></tr>}
@@ -1531,30 +1387,29 @@ export function SingleSourceProcurementPage({
         controls={<><span className="rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted">RFQ number assigned on save</span><button type="button" onClick={() => onViewDrafts(sourcingRoute === 'rfp' ? 'RFP' : 'RFQ')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Drafts</button><button type="button" onClick={() => { setRouteChoice(''); setPageView('route-select'); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Change route</button></>}
       >
         <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-count-heading">
-          <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">How many RFQs are you sending?</h2>
+          <h2 id="rfq-count-heading" className="m-0 text-base font-bold text-content">RFQ document</h2>
           <div className="mt-3 inline-flex flex-wrap gap-1 rounded-xl bg-surface p-1">
-            <button type="button" aria-pressed={rfqBatchMode !== 'multiple'} onClick={() => setRfqBatchMode('single')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode !== 'multiple' ? 'bg-panel text-brand-700 shadow-sm' : 'text-content hover:bg-panel/70'}`}>Single RFQ</button>
-            <button type="button" aria-pressed={rfqBatchMode === 'multiple'} onClick={() => setRfqBatchMode('multiple')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode === 'multiple' ? 'bg-panel text-brand-700 shadow-sm' : 'text-content hover:bg-panel/70'}`}>Multiple RFQs · send 2 or more at once</button>
+            <button type="button" aria-pressed={rfqBatchMode !== 'multiple'} onClick={() => setRfqBatchMode('single')} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${rfqBatchMode !== 'multiple' ? 'bg-panel text-accent-ink shadow-sm' : 'text-content hover:bg-panel/70'}`}>Single RFQ</button>
           </div>
-          <p className="mb-0 mt-2 text-xs text-muted">Multiple RFQs lets you pick several approved requisitions and publish them together. Each one still becomes its own RFQ with its own number.</p>
+          <p className="mb-0 mt-2 text-xs text-muted">Send one RFQ at a time.</p>
         </section>
 
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(270px,0.75fr)]">
           <div className="space-y-4">
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-requisition-heading">
-            <h2 id="rfq-requisition-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">1</span>Requisition</h2>
+            <h2 id="rfq-requisition-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">1</span>Requisition</h2>
             <label htmlFor="rfq-requisition-stage1" className="mb-2 mt-4 block text-sm font-semibold text-content">Approved requisition <span className="text-red-600">*</span></label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input id="rfq-requisition-stage1" className={inputClassName} value={requisition} onChange={(event) => { setRequisition(event.target.value); setLinkedRequisition(null); setRfqItems([]); setRfqPreviewReady(false); }} placeholder="e.g. REQ-2418" aria-invalid={Boolean(errors.rfqRequisition)} aria-describedby={errors.rfqRequisition ? 'rfq-requisition-stage1-error' : undefined} />
-              <button type="button" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRfqRequisition()} className="shrink-0 rounded-lg bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-[#e3dbff] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Looking up…' : 'Look up'}</button>
+              <button type="button" disabled={busy || rulesLoading || Boolean(rulesError)} onClick={() => void lookupRfqRequisition()} className="shrink-0 rounded-lg bg-accent-soft px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-soft-hover disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Looking up…' : 'Look up'}</button>
             </div>
             {errors.rfqRequisition && <p id="rfq-requisition-stage1-error" className="mb-0 mt-1 text-xs text-red-600" role="alert">{errors.rfqRequisition}</p>}
-            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-brand-50 p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? formatMoney(linkedRequisition.department_budget.available) : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-brand-700 underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); setRfqItems([]); }}>Change</button></div>}
+            {linkedRequisition && <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-accent-soft p-3 text-sm"><div><p className="m-0 font-bold text-content">{requestCode(linkedRequisition.id)} · {linkedRequisition.department_name || linkedRequisition.campus || linkedRequisition.category || 'Approved requisition'}</p><p className="mb-0 mt-1 text-xs text-muted">Owner: {linkedRequisition.requester_name || 'Not recorded'} · Budget available: {linkedRequisition.department_budget?.available ? formatMoney(linkedRequisition.department_budget.available) : 'Not recorded'}</p></div><button type="button" className="text-xs font-semibold text-accent-ink underline" onClick={() => { setLinkedRequisition(null); setRequisition(''); setRfqItems([]); }}>Change</button></div>}
             <p className="mb-0 mt-2 text-xs text-muted">Title, scope and items fill in automatically from the requisition.</p>
           </section>
 
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-details-heading">
-            <h2 id="rfq-details-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">2</span>RFQ details</h2>
+            <h2 id="rfq-details-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">2</span>RFQ details</h2>
             <div className="mt-4 space-y-4">
               <div>
                 <label htmlFor="rfq-title-details" className="mb-2 block text-sm font-semibold text-content">RFQ title <span className="text-red-600">*</span></label>
@@ -1589,7 +1444,7 @@ export function SingleSourceProcurementPage({
           </section>
 
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-items-heading">
-            <h2 id="rfq-items-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">3</span>Items to quote</h2>
+            <h2 id="rfq-items-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">3</span>Items to quote</h2>
             <p className="mb-0 mt-2 text-xs text-muted">Every supplier prices these same lines, so quotations can be compared. Suppliers never see your budget.</p>
             <div className="mt-4 space-y-2">
               {rfqItems.map((item, index) => {
@@ -1618,12 +1473,12 @@ export function SingleSourceProcurementPage({
                   </div>
                 );
               })}
-              <button type="button" className="rounded-lg bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-[#e3dbff]" onClick={() => setRfqItems((current) => [...current, { id: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`, description: '', quantity: '', unit: 'Each', specification: '' }])}>+ Add item</button>
+              <button type="button" className="rounded-lg bg-accent-soft px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-soft-hover" onClick={() => setRfqItems((current) => [...current, { id: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`, description: '', quantity: '', unit: 'Each', specification: '' }])}>+ Add item</button>
             </div>
           </section>
 
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-scope-heading">
-            <h2 id="rfq-scope-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">4</span>Scope and requirements</h2>
+            <h2 id="rfq-scope-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">4</span>Scope and requirements</h2>
             <div className="mt-4 space-y-4">
               <div>
                 <label htmlFor="rfq-scope-description" className="mb-2 block text-sm font-semibold text-content">Scope / description <span className="text-red-600">*</span></label>
@@ -1637,19 +1492,19 @@ export function SingleSourceProcurementPage({
               <div>
                 <p className="mb-2 text-sm font-semibold text-content">Attachments <span className="font-normal text-muted">(optional)</span></p>
                 <label htmlFor="rfq-attachments" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); addRfqAttachments(event.dataTransfer.files); }} className="flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-line px-4 py-4 text-center text-sm text-muted transition-colors hover:border-brand-500 hover:bg-surface sm:flex-row sm:gap-1">
-                  <span>Drag files here or <span className="text-brand-700 underline">browse</span>. Specifications, drawings, sample forms.</span>
+                  <span>Drag files here or <span className="text-accent-ink underline">browse</span>. Specifications, drawings, sample forms.</span>
                   <input id="rfq-attachments" className="sr-only" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => { if (event.target.files?.length) addRfqAttachments(event.target.files); event.currentTarget.value = ''; }} />
                 </label>
                 <p className="mb-0 mt-1 text-xs text-muted">PDF, JPG, or PNG · maximum 10 MB per file.</p>
                 {rfqAttachmentError && <p className="mb-0 mt-1 text-xs text-red-600" role="alert">{rfqAttachmentError}</p>}
-                {rfqAttachments.length > 0 && <ul className="mb-0 mt-2 space-y-1 p-0 text-xs text-content">{rfqAttachments.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-md bg-surface px-3 py-2"><span className="truncate">{file.name}</span><button type="button" className="shrink-0 font-semibold text-brand-700 underline" onClick={() => setRfqAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}
+                {rfqAttachments.length > 0 && <ul className="mb-0 mt-2 space-y-1 p-0 text-xs text-content">{rfqAttachments.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-md bg-surface px-3 py-2"><span className="truncate">{file.name}</span><button type="button" className="shrink-0 font-semibold text-accent-ink underline" onClick={() => setRfqAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button></li>)}</ul>}
               </div>
             </div>
           </section>
 
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-suppliers-heading">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="rfq-suppliers-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">5</span>Invite suppliers</h2>
+              <h2 id="rfq-suppliers-heading" className="m-0 flex items-center gap-3 text-base font-bold text-content"><span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent-ink">5</span>Invite suppliers</h2>
               <span className="text-xs text-muted">{selectedSuppliers.length} selected</span>
             </div>
             <label htmlFor="rfq-supplier-search" className="mb-2 mt-4 block text-sm font-semibold text-content">Search suppliers</label>

@@ -1,3 +1,4 @@
+import { RfqSupplierInvitees } from '../../components/procurement/RfqSupplierInvitees.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
@@ -9,28 +10,20 @@ import {
   type SourcingLot,
 } from '../../api/procurement/solicitations.ts';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
-import {
-  procurementRulesApi,
-  type ProcurementRuleRecord,
-} from '../../api/configuration/procurementRules.ts';
 import { suppliersApi, type ProcurementSupplier } from '../../api/suppliers.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import '../../styles/procurement/competitiveSourcing.css';
 import { formatMoney } from '../../lib/format/index.ts';
 import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
+import type { QuotationFile } from '../../api/procurement/quotationFiles.ts';
 
 export const sourcingLabels: Record<SourcingKind, string> = {
   RFQ: 'Request for quotation',
   RFP: 'Request for proposal',
   OPEN_TENDER: 'Open tender',
   RESTRICTED_TENDER: 'Restricted tender',
-};
-const methods: Record<SourcingKind, string> = {
-  RFQ: 'rfq',
-  RFP: 'rfp',
-  OPEN_TENDER: 'open_tender',
-  RESTRICTED_TENDER: 'restricted_tender',
+  DIRECT: 'Direct procurement',
 };
 const errorText = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'The sourcing document could not be saved.';
@@ -40,10 +33,6 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
-const valueOf = (record: RequisitionRecord) =>
-  record.items.length && record.items.every((i) => i.unit_price != null && i.unit_price !== '')
-    ? record.items.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0)
-    : null;
 const eatIso = (value: string) => new Date(`${value}:00+03:00`).toISOString();
 const eatInput = (value?: string | null) => {
   if (!value) return '';
@@ -244,6 +233,7 @@ export function SourcingDocumentRegister({
                 </td>
                 <td>
                   <div className="sourcing-actions">
+                    {item.public_link && item.effective_status === 'PUBLISHED' && <button type="button" onClick={() => void navigator.clipboard.writeText(item.public_link!)}>Copy public link</button>}
                     <button type="button" onClick={() => onOpen(item)}>
                       {item.status === 'DRAFT' ? 'Continue draft' : 'View document'}
                     </button>
@@ -358,7 +348,7 @@ export function SourcingDocumentRegister({
 export function CompetitiveSourcingWorkspace({
   initialKind = 'RFQ',
   initialIds = [],
-  separate = false,
+  preparedQuotation,
   existing,
   onBack,
   variant = 'page',
@@ -366,7 +356,7 @@ export function CompetitiveSourcingWorkspace({
 }: {
   initialKind?: SourcingKind;
   initialIds?: number[];
-  separate?: boolean;
+  preparedQuotation?: QuotationFile;
   existing?: SolicitationRecord;
   onBack: () => void;
   /** 'dialog' renders the composer without the page header so a dialog can host it. */
@@ -374,7 +364,6 @@ export function CompetitiveSourcingWorkspace({
   onPublished?: (documents: SolicitationRecord[]) => void;
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [allDocuments, setAllDocuments] = useState<SolicitationRecord[]>([]);
   const [documents, setDocuments] = useState<SolicitationRecord[]>(existing ? [existing] : []);
@@ -382,26 +371,24 @@ export function CompetitiveSourcingWorkspace({
   const [selected, setSelected] = useState<number[]>(
     existing?.requisition_ids || (existing ? [existing.requisition] : initialIds),
   );
-  const [mode, setMode] = useState<'combined' | 'separate'>(separate ? 'separate' : 'combined');
-  const [title, setTitle] = useState(existing?.title || existing?.requisition_title || '');
+  const [title, setTitle] = useState(existing?.title || preparedQuotation?.title || existing?.requisition_title || '');
   const [instructions, setInstructions] = useState(
-    existing?.instructions ||
-      'Please quote for the listed requirements. State your delivery timeframe, quotation validity, applicable taxes and payment terms. Identify any lot you are not quoting for.',
+    existing?.instructions || (preparedQuotation ? preparedQuotation.content.instructions :
+      'Please quote for the listed requirements. State your delivery timeframe, quotation validity, applicable taxes and payment terms. Identify any lot you are not quoting for.'),
   );
   const [closing, setClosing] = useState(eatInput(existing?.closing_at));
   const [opening, setOpening] = useState(eatInput(existing?.opening_at));
-  const [ruleId, setRuleId] = useState(String(existing?.procurement_rule || ''));
   const [shared, setShared] = useState<number[]>(existing?.shared_attachment_ids || []);
   const [supplierIds, setSupplierIds] = useState<number[]>([]);
-  const [step, setStep] = useState(existing ? 3 : 1);
+  const [step, setStep] = useState(existing ? 3 : preparedQuotation ? 2 : 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [revision, setRevision] = useState(0);
-  const [baseMinimum, setBaseMinimum] = useState(3);
   const [supplierSearch, setSupplierSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [changingSuppliers, setChangingSuppliers] = useState(false);
   const published = documents.length > 0 && documents.every((d) => d.status === 'PUBLISHED');
   const tender = kind.includes('TENDER');
@@ -411,18 +398,14 @@ export function CompetitiveSourcingWorkspace({
     setError('');
     void Promise.all([
       requisitionsApi.listAll(controller.signal),
-      procurementRulesApi.listActive(controller.signal),
       suppliersApi.listActive(controller.signal),
       solicitationsApi.list(controller.signal),
-      solicitationsApi.options(controller.signal),
     ])
-      .then(([requests, policies, vendors, issued, options]) => {
+      .then(([requests, vendors, issued]) => {
         if (!controller.signal.aborted) {
           setRecords(requests);
-          setRules(policies);
           setSuppliers(vendors);
           setAllDocuments(issued);
-          setBaseMinimum(options.minimum_suppliers);
         }
       })
       .catch((reason) => {
@@ -440,24 +423,7 @@ export function CompetitiveSourcingWorkspace({
         .filter((r): r is RequisitionRecord => Boolean(r)),
     [selected, records],
   );
-  const total = chosen.reduce((sum, r) => sum + (valueOf(r) || 0), 0);
-  const values =
-    mode === 'separate'
-      ? chosen.map(valueOf)
-      : [chosen.some((r) => valueOf(r) == null) ? null : total];
-  const eligibleRules = rules.filter(
-    (rule) =>
-      rule.is_active &&
-      rule.procurement_method === methods[kind] &&
-      values.every(
-        (value) =>
-          value != null &&
-          value >= Number(rule.min_amount) &&
-          (rule.max_amount == null || value <= Number(rule.max_amount)),
-      ),
-  );
-  const selectedRule = eligibleRules.find((r) => String(r.id) === ruleId);
-  const minimum = Math.max(baseMinimum, selectedRule?.minimum_quotes || 0);
+  const minimum = kind === 'DIRECT' ? 1 : 3;
   const occupied = new Set(
     allDocuments
       .filter((d) => !documents.some((current) => current.id === d.id))
@@ -467,11 +433,13 @@ export function CompetitiveSourcingWorkspace({
     (r) =>
       r.status === 'APPROVED' &&
       r.procurement_method !== 'single_source' &&
-      !occupied.has(r.id) &&
+      (Boolean(preparedQuotation) || !occupied.has(r.id)) &&
+      (!categoryFilter || (r.category || '').trim() === categoryFilter) &&
       `${requestCode(r.id)} ${r.title} ${r.department_name}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const categories = Array.from(new Set(records.map((r) => (r.category || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   const files = chosen.flatMap((r) => r.attachments || []);
 
   async function save() {
@@ -483,27 +451,26 @@ export function CompetitiveSourcingWorkspace({
         !selected.length ||
         chosen.length !== selected.length ||
         !title.trim() ||
-        !instructions.trim() ||
-        !closing ||
-        !selectedRule
+        (!preparedQuotation && !instructions.trim()) ||
+        !closing
       )
         throw Error(
-          'Choose approved requests, a matching active sourcing rule, a title, instructions and a future closing date.',
+          'Choose approved requests, a title, instructions and a future closing date.',
         );
       if (new Date(eatIso(closing)).getTime() <= Date.now())
         throw Error('The closing date must be in the future.');
       if (tender && (!opening || eatIso(opening) < eatIso(closing)))
         throw Error('Set the tender opening time at or after closing.');
-      const groups = mode === 'separate' ? chosen.map((r) => [r]) : [chosen];
+      const groups = [chosen];
       const payloads: SolicitationPayload[] = groups.map((group) => ({
+        prepared_quotation: preparedQuotation?.id,
         requisitions: group.map((r) => r.id),
         title:
           groups.length > 1
             ? `${title.trim()} - ${requestCode(group[0].id)}`.slice(0, 150)
             : title.trim(),
         kind,
-        procurement_rule: Number(ruleId),
-        instructions: instructions.trim(),
+        instructions: instructions.trim() || 'Refer to the prepared supplier document.',
         closing_at: eatIso(closing),
         opening_at: tender ? eatIso(opening) : null,
         shared_attachment_ids: shared.filter((id) =>
@@ -589,11 +556,12 @@ export function CompetitiveSourcingWorkspace({
           .map((s) => (
             <label key={s.id} className="sourcing-checkbox">
               <input
-                type="checkbox"
+                type={kind === 'DIRECT' ? 'radio' : 'checkbox'}
+                name={kind === 'DIRECT' ? 'direct-supplier' : undefined}
                 checked={supplierIds.includes(s.id)}
                 onChange={(e) =>
                   setSupplierIds((ids) =>
-                    e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id),
+                    e.target.checked ? (kind === 'DIRECT' ? [s.id] : [...ids, s.id]) : ids.filter((id) => id !== s.id),
                   )
                 }
               />
@@ -619,22 +587,22 @@ export function CompetitiveSourcingWorkspace({
             {notice}
           </p>
         )}
-        {loading && <p role="status">Loading approved requests, sourcing rules and suppliers…</p>}
+        {loading && <p role="status">Loading approved requests and suppliers…</p>}
         {!loading && error && !records.length && (
           <button type="button" onClick={() => setRevision((v) => v + 1)}>
             Retry loading
           </button>
         )}
         <nav className="sourcing-steps" aria-label="Sourcing document steps">
-          {['Select requests', 'Document & suppliers', 'Review & send'].map((label, index) => (
+          {(preparedQuotation ? ['Document & suppliers', 'Review & send'] : ['Select requests', 'Document & suppliers', 'Review & send']).map((label, index) => (
             <button
               type="button"
               key={label}
-              aria-current={step === index + 1 ? 'step' : undefined}
+              aria-current={step === index + (preparedQuotation ? 2 : 1) ? 'step' : undefined}
               disabled={
-                busy || published || index + 1 > step || (documents.length > 0 && index === 0)
+                busy || published || index + (preparedQuotation ? 2 : 1) > step || (!preparedQuotation && documents.length > 0 && index === 0)
               }
-              onClick={() => setStep(index + 1)}
+              onClick={() => setStep(index + (preparedQuotation ? 2 : 1))}
             >
               <span>{index + 1}</span>
               {label}
@@ -655,25 +623,32 @@ export function CompetitiveSourcingWorkspace({
                 <strong>{selected.length} selected</strong>
                 <button
                   type="button"
+                  disabled={Boolean(preparedQuotation)}
                   onClick={() =>
                     setSelected((ids) => [...new Set([...ids, ...available.map((r) => r.id)])])
                   }
                 >
                   Select all matches
                 </button>
-                <button type="button" onClick={() => setSelected([])}>
+                <button type="button" disabled={Boolean(preparedQuotation)} onClick={() => setSelected([])}>
                   Clear selection
                 </button>
               </div>
             </header>
             <div className="sourcing-fields">
               <label>
+                Request category
+                <SearchableSelect value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                  <option value="">All categories</option>
+                  {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                </SearchableSelect>
+              </label>
+              <label>
                 Sourcing route
                 <SearchableSelect
                   value={kind}
                   onChange={(e) => {
                     setKind(e.target.value as SourcingKind);
-                    setRuleId('');
                   }}
                 >
                   {Object.entries(sourcingLabels).map(([value, label]) => (
@@ -681,13 +656,6 @@ export function CompetitiveSourcingWorkspace({
                       {label}
                     </option>
                   ))}
-                </SearchableSelect>
-              </label>
-              <label>
-                Document grouping
-                <SearchableSelect value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                  <option value="combined">One combined document</option>
-                  <option value="separate">Separate document per request</option>
                 </SearchableSelect>
               </label>
             </div>
@@ -699,6 +667,7 @@ export function CompetitiveSourcingWorkspace({
                     <th>Select</th>
                     <th>Approved request</th>
                     <th>Department</th>
+                    <th>Category</th>
                     <th>Items</th>
                   </tr>
                 </thead>
@@ -708,6 +677,7 @@ export function CompetitiveSourcingWorkspace({
                       <td>
                         <input
                           type="checkbox"
+                          disabled={Boolean(preparedQuotation)}
                           aria-label={`Select ${requestCode(r.id)}`}
                           checked={selected.includes(r.id)}
                           onChange={(e) =>
@@ -722,6 +692,7 @@ export function CompetitiveSourcingWorkspace({
                         <small>{requestCode(r.id)}</small>
                       </td>
                       <td>{r.department_name}</td>
+                      <td>{r.category || 'Not specified'}</td>
                       <td>{r.items.length}</td>
                     </tr>
                   ))}
@@ -736,7 +707,7 @@ export function CompetitiveSourcingWorkspace({
             )}
             <div className="sourcing-footer">
               <span>
-                {mode === 'combined' ? 'One document' : `${selected.length} documents`} ·{' '}
+                One document ·{' '}
                 {selected.length} requests
               </span>
               <button
@@ -761,27 +732,17 @@ export function CompetitiveSourcingWorkspace({
         )}
         {step === 2 && (
           <section>
-            <h2>Document details</h2>
+              <h2>{sourcingLabels[kind]} details</h2>
             <div className="sourcing-fields">
               <label>
                 Document title
                 <input
                   required
                   maxLength={150}
+                  disabled={Boolean(preparedQuotation)}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
-              </label>
-              <label>
-                Sourcing rule
-                <SearchableSelect required value={ruleId} onChange={(e) => setRuleId(e.target.value)}>
-                  <option value="">Select a matching rule</option>
-                  {eligibleRules.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} · {r.minimum_quotes} supplier(s)
-                    </option>
-                  ))}
-                </SearchableSelect>
               </label>
               <label>
                 Closing date and time (EAT)
@@ -804,26 +765,17 @@ export function CompetitiveSourcingWorkspace({
                 </label>
               )}
             </div>
-            <p className="sourcing-note">
-              Internal combined estimate: {formatMoney(total)}. This checks the
-              applicable sourcing rule and is excluded from supplier documents.
-            </p>
-            {!eligibleRules.length && (
-              <p className="sourcing-error">
-                No active {sourcingLabels[kind].toLowerCase()} rule matches the selected value. Ask
-                the System Administrator to configure the appropriate rule.
-              </p>
-            )}
             <label>
               Instructions, delivery requirements and payment terms
               <textarea
                 required
+                disabled={Boolean(preparedQuotation)}
                 rows={5}
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
               />
             </label>
-            {files.length > 0 && (
+            {!preparedQuotation && files.length > 0 && (
               <div>
                 <h3>Choose files to share with suppliers</h3>
                 <p>Files stay internal unless you select them here.</p>
@@ -846,12 +798,13 @@ export function CompetitiveSourcingWorkspace({
             <h3>
               {kind === 'OPEN_TENDER'
                 ? 'Supplier distribution'
-                : `Select suppliers (at least ${minimum})`}
+                : kind === 'DIRECT' ? 'Select one supplier' : `Select suppliers (at least ${minimum})`}
             </h3>
             {kind === 'OPEN_TENDER' ? (
               <p>
                 The notice and private response link will be sent to all active registered suppliers
                 with an email address.
+                A public registration link will be available after publishing.
               </p>
             ) : (
               supplierPicker
@@ -860,7 +813,7 @@ export function CompetitiveSourcingWorkspace({
               <button
                 type="button"
                 disabled={busy || documents.length > 0}
-                onClick={() => setStep(1)}
+                onClick={() => preparedQuotation ? onBack() : setStep(1)}
               >
                 Back
               </button>
@@ -925,6 +878,7 @@ export function CompetitiveSourcingWorkspace({
                   </div>
                 </header>
                 <p className="sourcing-preserve">{item.instructions}</p>
+                {item.public_link && <p>Public tender link: <a href={item.public_link} target="_blank" rel="noreferrer">{item.public_link}</a> <button type="button" onClick={() => void navigator.clipboard.writeText(item.public_link!)}>Copy link</button></p>}
                 <SourcingDocumentLots lots={item.document?.lots || []} />
                 {item.invitations && item.invitations.length > 0 && (
                   <div>
@@ -950,7 +904,7 @@ export function CompetitiveSourcingWorkspace({
             ))}
             {!published && kind !== 'OPEN_TENDER' && documents.length > 0 && (
               <div>
-                <h3>Suppliers to invite (at least {minimum})</h3>
+                <h3>{kind === 'DIRECT' ? 'Supplier to invite' : `Suppliers to invite (at least ${minimum})`}</h3>
                 {supplierIds.length >= minimum && !changingSuppliers ? (
                   <p>
                     {chosenSuppliers.join(', ')}{' '}
@@ -963,12 +917,18 @@ export function CompetitiveSourcingWorkspace({
                 )}
               </div>
             )}
+            {documents.filter((item) => ['RFQ', 'RFP', 'RESTRICTED_TENDER'].includes(item.kind)).map((item) => (
+              <div key={item.id} className="min-w-0">
+                {documents.length > 1 && <h3>{item.reference}</h3>}
+                <RfqSupplierInvitees solicitation={item.id} canInvite={item.effective_status !== 'CLOSED'} />
+              </div>
+            ))}
             {!published && (
               <div className="sourcing-footer">
                 <p>
                   {kind === 'OPEN_TENDER'
                     ? 'Send to all active registered suppliers.'
-                    : `${supplierIds.length} suppliers selected; at least ${minimum} required.`}{' '}
+                    : kind === 'DIRECT' ? `${supplierIds.length} supplier selected; exactly one required.` : `${supplierIds.length} suppliers selected; at least ${minimum} required.`}{' '}
                   The PDF is attached automatically.
                 </p>
                 <button
@@ -977,7 +937,8 @@ export function CompetitiveSourcingWorkspace({
                   disabled={
                     busy ||
                     !documents.length ||
-                    (kind !== 'OPEN_TENDER' && supplierIds.length < minimum)
+                    (kind !== 'OPEN_TENDER' && supplierIds.length < minimum) ||
+                    (kind === 'DIRECT' && supplierIds.length !== 1)
                   }
                   onClick={() => void publish()}
                 >
@@ -998,7 +959,7 @@ export function CompetitiveSourcingWorkspace({
           ? 'Sourcing document'
           : `Create ${sourcingLabels[kind].toLowerCase()}`
       }
-      description="Combine approved requests as separate lots, review the generated document, then download it or send it to suppliers."
+      description={preparedQuotation ? `Use the prepared ${preparedQuotation.content.kind || 'RFQ'} for ${sourcingLabels[kind].toLowerCase()}.` : 'Combine approved requests as separate lots, review the generated document, then download it or send it to suppliers.'}
       controls={
         <button type="button" className="secondary-button" disabled={busy} onClick={onBack}>
           Back to sourcing

@@ -8,14 +8,15 @@ import { formatDateTime } from '../../lib/format/index.ts';
 export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { onNotice: (message: string) => void; enabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/', enabled);
+  const reloadNotifications = notifications.reload;
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
   const seenNotificationIds = useRef<Set<number> | null>(null);
   useEffect(() => {
     if (!enabled) return;
     prepareNotificationSound();
-    const timer = window.setInterval(() => notifications.reload(), 30_000);
+    const timer = window.setInterval(() => reloadNotifications(), 30_000);
     return () => window.clearInterval(timer);
-  }, [enabled, notifications.reload]);
+  }, [enabled, reloadNotifications]);
   useEffect(() => {
     if (!enabled || notifications.loading || notifications.error) return;
     const ids = new Set(notifications.records.map((item) => item.id));
@@ -50,7 +51,7 @@ export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { on
 
   return <div className="relative">
     <button className="relative flex size-9 items-center justify-center rounded-md text-content hover:bg-table" type="button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <LuBell size={20} />{unreadCount > 0 && <b className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] text-white">{unreadCount}</b>}
+      <LuBell size={20} />{unreadCount > 0 && <b className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[#f34e72] px-1 text-[9px] font-semibold leading-none text-white ring-2 ring-[var(--surface)]">{unreadCount > 99 ? '99+' : unreadCount}</b>}
     </button>
     {open && <section className="absolute right-0 top-[calc(100%+12px)] z-[60] max-h-[min(70vh,560px)] w-[min(360px,calc(100vw-24px))] overflow-auto rounded-xl border border-line bg-panel text-content shadow-xl" aria-label="Notifications">
       <div className="flex items-center justify-between border-b border-line px-4 py-3 text-sm font-semibold"><span>Notifications</span><button className="rounded p-1 text-muted hover:bg-table" type="button" onClick={() => setOpen(false)} aria-label="Close notifications">×</button></div>

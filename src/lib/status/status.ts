@@ -139,3 +139,20 @@ export const supplierPortalStatus = lookup({
   Active: { label: 'Active', tone: 'success' },
   Suspended: { label: 'Suspended', tone: 'warning' },
 });
+
+/** A supplier's registration status (`supplier.status`). */
+export const supplierAccountStatus = lookup({
+  PENDING: { label: 'Pending review', tone: 'warning' },
+  ACTIVE: { label: 'Active', tone: 'success' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  INACTIVE: { label: 'Inactive', tone: 'neutral' },
+  SUSPENDED: { label: 'Suspended', tone: 'warning' },
+});
+
+/** A supplier document's review status (`document.effective_status`, which adds EXPIRED). */
+export const supplierDocumentReviewStatus = lookup({
+  PENDING_REVIEW: { label: 'Pending review', tone: 'warning' },
+  VERIFIED: { label: 'Verified', tone: 'success' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  EXPIRED: { label: 'Expired', tone: 'danger' },
+});

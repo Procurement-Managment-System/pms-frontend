@@ -62,15 +62,13 @@ export function buildTrackerStages({
       status === 'RETURNED_FOR_REVISION' ||
       (status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const underReview = status === 'SUBMITTED';
+  const returnedLevel = tracking?.returned_level ?? tracking?.current_level ?? request.current_level;
 
   // Tracking includes the full assigned chain, even for legacy requests without a route.
   if (tracking?.approval_stages?.length) {
     const definitions = [...tracking.approval_stages].sort((a, b) => a.order - b.order);
-    const currentLevel = tracking.current_level ?? request.current_level ?? lastReview?.level;
-    const returnedIndex = Math.max(
-      0,
-      definitions.findIndex((stage) => stage.id === currentLevel),
-    );
+    const currentLevel = returned ? returnedLevel : tracking.current_level ?? request.current_level;
+    const returnedIndex = definitions.findIndex((stage) => stage.id === currentLevel);
     const stages: WorkflowStage[] = [
       {
         name: 'Requisition',
@@ -102,6 +100,7 @@ export function buildTrackerStages({
                     : 'pending',
       })),
     ];
+    if (returned && returnedIndex < 0) return { stages, currentLabel: 'Returned for revision', tone: 'bad' };
     return summarise(stages, approvalDone);
   }
 
@@ -116,7 +115,9 @@ export function buildTrackerStages({
         }))
     : [];
 
-  let activeIndex = definitions.findIndex((definition) => definition.levelId === request.current_level);
+  let activeIndex = definitions.findIndex(
+    (definition) => definition.levelId === (returned ? returnedLevel : request.current_level),
+  );
   if (underReview && request.current_level_name) {
     const target = request.current_level_name.trim().toLowerCase();
     const matchingIndex = definitions.findIndex((definition) => {

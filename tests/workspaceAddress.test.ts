@@ -10,7 +10,7 @@ const cases = [
   ['cfo', '/audit-trail', '/supplier-management'],
   ['procurement-officer', '/requisitions/42/edit', '/financial-coding'],
   ['supplier', '/supplier-requisition-details', '/requisitions/42/edit'],
-  ['store-manager', '/receive-goods', '/requisitions/new'],
+  ['store-manager', '/purchase-orders', '/receive-goods'],
 ] as const;
 
 for (const [role, allowed, denied] of cases) {

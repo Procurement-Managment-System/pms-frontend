@@ -1,0 +1,732 @@
+# Changelog
+
+Project changes are recorded here so dashboard and design-system work stays reviewable.
+
+## 2026-12-01
+
+### Public open tenders
+
+- Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
+- Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+
+## 2026-11-30
+
+### Purchase orders
+
+- Provide an editable, prefilled order template with a specification column, and accept the completed template against the saved approved order.
+- Add reusable staff signatures, procurement or CFO signing, and signed-order distribution to the supplier, CFO and selected store and finance users.
+
+### Internal Auditor: Activity, Requests and Issues
+
+- The auditor's seven pages (Overview, Procurement records, Financial records, Audit trail, Exceptions, Findings, Audit reports) are replaced by three: **Activity** (who did what, and when, filtered by role — All, Requesters, Dept heads, Budget holders, Finance, Procurement, More — and by area, with an event drawer that puts Raise issue first), **Requests** (search any number; a read-only request page with Details, Items, Approvals and a History panel with Changes, Files and Links tabs, open-issue banners and a Locked badge) and **Issues** (To review / Awaiting reply / Closed; an issue page with Finding, Recommendation, Evidence, Reply, Timeline, Follow up and Close). One Raise issue form (Title, Severity, Finding, Recommendation, Owner, Due, Evidence) is used everywhere.
+- New page keys `Audit activity`, `Audit requests`, `Audit issues` (`/audit-activity`, `/audit-requests`, `/audit-issues`); the auditor lands on Activity. An open request or issue is kept in the address (`?request=1042`, `?issue=5`). The read-only badge now says "Read-only".
+- New `src/api/audit/workspace.ts` follows docs/auditor-api-contract.md. Until the backend update ships: Activity hides the role tabs and keeps the module filter when `/api/audit-logs/role-counts/` is missing; a request shows only its own history and files when `/api/audit/requests/{id}/` is missing; Issues explains that issues are not available yet.
+- Only auditor files changed, plus the auditor's own entries in `navigation.ts`, `roleProfiles.ts`, `navGroups.ts` and `pagePaths.ts`. Removed the 16 retired auditor page files. Rewrote `e2e/auditor.spec.ts` and its fixture for the new screens.
+- CFO and board: a read-only **Audit issues** page (Reports & activity) listing the issues the auditor escalated as Critical (Awaiting reply / Replied / Closed), with the read-only issue page; the "Critical audit issue" notification opens it (`?issue=<id>`). It reuses the auditor's list and issue page. Shared files touched only for this: one menu item each in `executiveNavigation` and `boardNavigation`, one route and one header exclusion in `AdminApp.tsx`, one notification branch in `Header.tsx`. Until the backend update (doc 3.4) ships, the page says issues are not available yet.
+- Auditor issue page: Follow up and Close show only once the owner has replied (`to_review`), as the backend requires, or as the server's `permissions` say.
+
+### Supplier performance delivery table
+
+- Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
+- Applied the same supplier-by-supplier delivery table to the System Administrator performance overview, preserving its supplier/date filters and refresh action. Uses the shared design-system `DataTable` and theme tokens.
+- Removed the generic Records table and Configuration guidance rail from the System Administrator Performance screen; the supplier performance overview remains.
+- Tightened the empty state spacing for this wide performance table while retaining the shared table header, cell alignment, overflow, and theme tokens used by other modules.
+- Renamed the panel heading to Supplier performance and placed supplier search, delivery-status, supplier and date filters in the shared table toolbar directly above the table.
+- Removed the explanatory timing note from the Supplier performance table footer.
+
+### Purchase rules stepper labels
+
+- Removed the numbered circles from the Purchase rules navigation. Step names and the selected-step indicator remain available.
+
+### System services tabs
+
+- Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
+
+### "Requisition submitted" page
+
+- The confirmation after submitting a requisition is now a centred receipt card: a large green tick, "Requisition submitted", a line naming the request, the REQ number as a copy button beside a "Pending approval" badge, four details with icons (category, items, needed-by date, urgency) and View requisition / Create another / Back to requests. One column on phones. The estimated total was left out because requesters do not enter unit prices.
+- `RequisitionSubmissionConfirmation` takes optional `items`, `requiredDate` and `emergency`; `CreateRequisitionModal` passes them from the form. Removed the unused `.requisition-review-summary` style. Added `RequisitionSubmissionConfirmation.test.tsx`.
+
+### Catalogue & categories row actions
+
+- Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
+- Deleting a catalogue item or category now asks in an in-app dialog (`catalogue-admin/CatalogueDeleteDialog.tsx`) instead of the browser's confirm box: a summary card, a red note on what deleting does (for a category, how many items go with it), and white Cancel / red Delete buttons. The delete requests themselves are unchanged. Added `CatalogueDeleteDialog.test.tsx`.
+- Test: the goods/services five-step test in `CreateRequisitionForm.test.tsx` now has a 15-second timeout; it types every field key by key and ran just over 5 seconds on a busy machine.
+
+### Procurement Officer supplier directory and review dialogs
+
+- Supplier Directory tab: new heading and description, status pills (All suppliers, Pending review, Active, Rejected, each with a count) and search, and a table with Supplier (with its SUP code), Contact, Phone, Status and a Review or Manage button. Phones get cards instead of the table. The directory now loads every supplier once and filters on screen. Removed the tab's duplicate Register Supplier button and the "Pending suppliers only" checkbox; the header Register Supplier button has a softer purple style on every Supplier Management tab.
+- Review/Manage window: a larger window with a supplier summary, "Required documents · x of 4 verified", one row per document (type, file name, expiry date, status, Download), Verify and Reject only on documents still pending review, the "Link a supplier user account" form folded away, and Approve supplier / Reject supplier only for pending suppliers.
+- Added `components/procurement/SupplierDecisionDialog.tsx` with Approve Supplier, two-step Reject Supplier (reason, then confirm), Verify Document (optional comment) and two-step Reject Document, in the same style as the purchase-request dialogs. Approval is not blocked by unverified documents; the Approve dialog shows an amber "x of 4 required documents verified" warning instead. Approve has no comment box because the backend does not store one.
+- Added `supplierAccountStatus` and `supplierDocumentReviewStatus` to `lib/status`, and `expiry_date`/`uploaded_at` (already sent by the backend) to `StaffSupplierDocument`.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the new `ProcurementSuppliersSection.test.tsx` type-checks. Screens were checked in Chrome at desktop and phone widths from the current source. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
+### One set of purchase-request decision dialogs
+
+- Every purchase-request approve, reject and send-back now uses the same three dialogs: Approve Requisition (request summary and optional comment), the two-step Decline Requisition (reason, then confirm), and a new Send Back for Changes dialog with the same layout as approval but a required comment of at least 10 characters. All have a white Cancel button; Approve and Send back are green, Decline is red.
+- Added `components/Requests/SendBackRequisitionDialog.tsx` and `components/Requests/PurchaseRequestDecisionDialog.tsx`, which picks the right dialog and keeps the existing save, error and close behaviour. `DeclineRequisitionDialog` gained the optional `portal`/`dark` props `ApprovalConfirmation` already had.
+- Switched over: Department Head and Board approvals lists (Reject, Return), the request page (Request Changes, and the older layout's Return for Revision), Finance and Budget Holder request review (Approve, Reject, Send back), Budget Holder approvals (reject reason and the review window's Reject), Budget Holder exceptional budget, the Budget Holder send-back page and Finance budget availability (Approve).
+- Finance approval now sends its optional comment to the same approve endpoint the other roles use. Unchanged: the Request exception dialog and the supplier, supplier document and purchase order dialogs.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed and the changed test files type-check. Updated the Board approvals and Budget Holder send-back tests and added `PurchaseRequestDecisionDialog.test.tsx`. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
+
+## 2026-11-29
+
+### System Administrator form order
+
+- Audited the System Administrator forms and documented the shared ordering: administrator-entered details first, generated and system-populated read-only information last. Existing forms already follow this order; forms without generated metadata remain unchanged.
+
+### Catalogue toolbar order
+
+- Reordered the Catalogue & categories actions to Add item, Add category, Import, then Refresh. Button behavior is unchanged.
+
+### Purchase rules navigation
+
+- Removed the horizontal connector lines between Purchase rules steps. The named sections remain directly selectable and are spaced across the stepper without implying a chronological sequence.
+
+### Catalogue search controls
+
+- Removed the sort dropdown from Item Categorization. Items remain in alphabetical order and can be found with the catalogue search field; category, usage, and type filters remain available.
+- The System Administrator Approved categories and Approved catalogue lists already use alphabetical ordering with search and no separate sort dropdown.
+- Updated the design guide to preserve this catalogue-search behavior in future UI work.
+
+### Supplier onboarding layout and required documents
+
+- Supplier registration: every step now has its card padding back (the step 2 card used `--space-5`, which is not a design-system step, so the browser dropped its padding) and the card is centred on the page. The "Registration submitted" screen no longer says the account is ready to use while it is pending review, and names the four documents to upload.
+- Added `components/supplier/supplierDocumentTypes.ts`, one list of supplier document types and the four required documents, used by the dashboard, Company Profile and Supporting Documents pages.
+- Company Profile: "Upload document" opens a form that asks for the document type (and an optional expiry date) instead of saving every file as "Other", which never counted towards the required documents.
+- Supporting Documents: the document type list uses the required documents' names and has no default, so a type must be chosen. Removed the name, issue date, description and signature inputs, which were never saved.
+- Supplier dashboard: suppliers who are not yet approved no longer get a failed dashboard. The backend refuses RFQs, quotations, awards and purchase orders to them, so those requests are skipped. Pending suppliers see a "Finish your registration" checklist of the four required documents with an "Upload documents" button; rejected or suspended suppliers see who to contact.
+- Verification: `tsc -p tsconfig.app.json --noEmit` passed, and the two changed test files type-check. Vitest and the production build could not run in the review environment (Windows-only native binaries), so run `npm run test:ui` and `npm run build` locally. Onboarding screens were checked in Chrome at desktop and phone widths.
+
+### Supplier portal visual consistency
+
+- Aligned Supplier page heading and description typography with the Supplier Dashboard reference and standardized the existing opportunities, deliveries, contracts, and supporting-document KPI card sizing.
+- Put delivery and contract KPI labels before their values and added a visible page heading to My Quotations. Preserved Supplier data, API calls, navigation, filters, and actions.
+- Matched Opportunities and Contracts & Awards KPI cards to a shared 72px white panel style, removed colored top borders across Supplier KPI cards, and hid the duplicate generic heading on the Opportunities route.
+- Hid the duplicate generic administration heading on Supplier My Quotations, leaving its page-specific heading and description.
+- Verification: Supplier Opportunities (2 tests), Supplier My Quotations (1 test), Supplier RFQ selection (1 test), `npm run lint` and `git diff --check` passed. Lint reports existing warnings elsewhere in the repository. `npm run check:ui` fails against the tracked baseline on metrics not changed by this work. Full tests, typecheck and production build were attempted but the local Node processes exited with out-of-memory errors. GitHub Actions supplier #428 `build` and `e2e` jobs did not start because GitHub reports an account billing/spending-limit issue.
+
+## 2026-11-28
+
+### System Administrator catalogue sort controls
+
+- Removed the sort dropdown from both Categories and Items in the catalogue workspace. Both lists retain a consistent alphabetical order; search and category, school, type, and status filters remain available.
+- Validation: `git diff --check` passed. Build and tests were not run for this presentation-only change.
+
+### Procurement catalogue category and catalogue views
+
+- Removed the upload-format hint and Upload help instructions from the Catalogue & categories page.
+- Added top-level Approved categories and Approved catalogue tabs so each approved dataset is displayed in its own view. Preserved category management, item search, type and sort filters, item editing, upload preview and refresh actions.
+- Verification: `git diff --check` passed. Production build started but did not return before interruption; local browser preview was unavailable because the desktop browser could not connect to the development server.
+
+### System Administrator form field order
+
+- Put user-entered details first and automatically populated information last in the shared configuration editor, including creator, approval/save status, generated code and linked read-only context.
+- Moved the financial period code and catalogue item code after their editable fields; kept the document-template upload with the user-entered details.
+- Verification: `npm run build` and `git diff --check` passed. Tests were not run.
+
+### System Administrator page headers
+
+- Removed the Administration breadcrumb, System administration eyebrow, area title and area description from shared System Admin configuration pages.
+- Hid the generic page title and description on all System Admin routes while preserving their existing page actions.
+- Verification: `git diff --check` passed. The production build caught and prompted removal of an unreachable type check; a follow-up build did not return before interruption.
+### System Administrator catalogue & categories
+
+- Rebuilt the admin catalogue page as three list tabs on the shared `ListTable`: Items (search, category, school and sort filters; Goods / Services / Change pending pills; Edit and Delete per row), Categories (item counts that open the filtered items, school types, availability, Edit and Delete) and Submissions (status, waiting time, Finance reviewer and note, Download, View and Correct and resend).
+- Header actions: Refresh, an Import menu (upload a file, download the template, Update matching items), Add category and Add item. No summary cards.
+- Adding or editing an item opens a side panel with the existing item form; changes are still sent to Finance as a catalogue submission. Uploads and returned submissions open a review step that lists problem rows first, blocks sending while a category is missing and treats a missing unit as a warning. Toggling Update matching items re-reads the uploaded file.
+- Messages are dismissible toasts. Finance's catalogue approval view is unchanged. No backend changes.
+- Split into `components/system-admin/catalogue-admin/`; moved `GroupedRows` to `CatalogueGroupedRows`. `CatalogueManagement` drops from 1,206 to about 670 lines.
+- Also removed an unused import left in `CatalogueBrowser.tsx` by the Board removal, which failed `tsc -b`.
+- Validation: `tsc -b --force`, Prettier, import boundaries and `git diff --check` passed; UI metrics did not rise (raw form controls and arbitrary Tailwind values down). Vitest could not run here; a new `CatalogueAdminWorkspace.test.tsx` is unrun. The real components were bundled with esbuild against mocked API responses and 32 browser checks passed (tabs, filters, edit and add drawers, category and item deletes, correction resend with `revision_of`, upload review and re-read, Finance view, 760px width).
+### System Administrator organisation navigation
+
+- Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.
+- Replaced the Organisations page's combined Schools, Holdings and Services tree sections with three in-page tabs; each opens its own existing record list and Add/Edit actions.
+- Kept school profiles, departments, cost centres and budget lines in the Schools view, and retained the existing configuration record API for all three organisation types.
+- Added distinct page routes and short descriptions for Financial years and Budget controls.
+- Verification: `npm run build` passed and `git diff --check` passed. UI tests not run.
+
+### Item Categorization list
+
+- Removed the Board view and the Board / List switch at the user's request; Item Categorization is list-only. Deleted `CatalogueBoard` and its styles.
+
+- Replaced the category sidebar and card grid with one panel: search, category, usage and sort controls, plus All / Goods / Services / In requisition filter pills with counts.
+- The shared `ListTable` shows code, item and description, categories, type, unit, demand (usage badge, bar and 90-day request count), requisition quantity and actions; 10 rows per page.
+- Preserved Request, Add another, Remove, the separate goods/services requisition rule, Other, the requisition cart, and administrator item and category deletion.
+- Split the browser into `CatalogueBrowser` and `CatalogueItemParts`; removed the old sidebar, card styles and `CatalogueBoard`. No backend changes.
+- Catalogue messages now appear as toasts in the bottom-right corner, visible at any scroll position, with a close button. Errors (such as mixing goods and services in one requisition) are red and stay until closed; confirmations close after four seconds. A failed delete or background refresh no longer replaces the list with the load error; only a catalogue that never loaded shows the in-panel error with Try again.
+- Validation: `tsc -b`, Prettier and `git diff --check` passed; UI metrics improved (raw colours and raw form controls down). Vite and Vitest could not run in the assistant's environment (no Linux native bindings), so the updated Node and Vitest tests are unrun; the components were instead bundled with esbuild and 27 browser checks passed (filters, pagination, cart rules, admin deletes, error and empty states, 760px width, light and dark themes).
+
+## Supplier invitations
+
+- Closed manual and open supplier registration in the frontend. Invited suppliers now verify their email with a private invitation link.
+- Added invitation management, auditor read access and registration invitees beside the saved RFQ supplier selector.
+- Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
+
+## 2026-11-27
+
+### Purchase order readiness
+
+- Show eligible goods requests after their sourcing award is finalized, and load the winning quotation for the matching sourcing document.
+
+### Sourcing
+
+- Let procurement choose a sourcing method without an administrator-configured sourcing rule; remove the sourcing-rule controls from administration.
+- Choose open, restricted or direct sourcing from each prepared RFQ; tailor the supplier selection and skip repeated request selection.
+- Remove remaining entry points to the old create-sourcing screens; prepared documents remain the starting point.
+- Keep file downloads in the RFQ preview and leave the sourcing action on each prepared document.
+- Remove the old create-sourcing menu; start from the action on each prepared RFQ or RFP.
+- Open or resume sourcing from a prepared RFQ and retain its selected request items.
+- Offer one RFQ document at a time in the sourcing interface.
+
+### Contract Officer workspace
+
+- Expand the contracts repository and rename its sidebar group after removing redundant side panels.
+- Simplify the contracts repository and remove contract registration actions from the officer workspace.
+- Load contract records and registration options from the contract API instead of showing design-preview data.
+
+### Finance request history
+
+- Keep Finance's request review history separate from its pending approval queue and show approved, returned and rejected outcomes. Wait for each refresh to finish before scheduling the next one.
+
+### Approved request actions
+
+- Show a disabled Approved action and the correct status when an already-approved request is opened in the review dialog.
+
+### System Administrator organisation tree
+
+- Renamed the organisation panel heading to “Organisation”, matching the sidebar’s British spelling.
+- Kept the existing GreenHill Schools building icon, added a disclosure control for its school tree, and moved Add school beneath the organisation row.
+- Renamed the Schools & departments tab to “Organisations” and kept every school disclosure visible; schools without departments show an empty state when expanded.
+- Added GreenHill Holdings and GreenHill Services groups with separate icons, expand/collapse controls and Add actions. Backend persistence remains pending OrganizationUnit API support.
+- Connected the Document templates shortcut in purchase rules to the existing System services screen.
+- Validation: production build passed. Organisation upload UI tests passed. The full UI suite passed 477 tests; two requisition form cases timed out. Backend integration testing could not complete because the local PostgreSQL test database was unavailable.
+
+### Supplier document preview
+
+- Widened the RFQ/RFP preview, improved document table contrast and made it clear that prepared documents remain saved when the preview is closed.
+
+### System Administrator table headings
+
+- Use “Records” as the table heading when the selected System Admin tab already names the table, and keep the live record count beside it.
+- Removed the repeated “Define the scope and controls for this configuration.” subtitle from System Admin records tables; retained table-specific guidance where it is useful.
+- Updated configuration lists, document templates, archive views, alert templates and system parameters without changing their tab labels or table data. Kept distinct headings such as Configuration rules.
+
+### System Administrator Add rule toolbars
+
+- Moved Add rule actions beside the filters for configuration rule tables and purchase rule tables, matching the Compliance controls toolbar layout.
+- Kept rule-specific action labels such as Add approval level; replaced the purchase-rule toolbar refresh button with its Add rule action.
+
+### Organisation tree disclosure
+
+- Added an accessible expand/collapse control beside each school in the organisation tree. Its solid triangle points right when collapsed and down when expanded; selecting a school remains a separate action.
+
+### Supplier document preparation
+
+- Added RFQ/RFP selection and a styled supplier document preview using the approved request details.
+
+## 2026-11-26
+
+### Finance budget availability
+
+- Use a smaller Finance review queue response to reduce the data loaded before a request can be selected.
+- Load Finance's review queue and selected request budget details independently of reference data, and validate the selected request through the Finance budget check before approval.
+- Show available financial years, budget periods and departments as reference data, and explain which request details determine validation.
+
+### Organisation assignment button
+
+- Replaced the custom Save assignment button styling with the shared design-system primary button so its disabled, focus and enabled states match other actions.
+
+### System Administrator table column alignment
+
+- Aligned table headings with the corresponding row values across System Administrator modules, defaulting to left alignment while preserving explicit right and center alignment.
+- Added the column alignment rule to the design-system table guidance.
+
+### System Administrator table filter spacing
+
+- Added separation between table panel headings and their filter controls, with a smaller gap from the filters to the table headers.
+- Applied the spacing through the shared System Admin toolbar style and documented the pattern in the design system.
+
+### Archive table filters
+
+- Removed Apply filters from Eligibility review and Archive register; their existing filters reload records as values change, and Reset remains available.
+- Reorganized the controls into a wide search field, compact filter controls and a trailing Reset action, following the Records table toolbar layout without changing table content.
+
+### Supplier performance refresh label
+
+- Shortened the refresh action label to “Refresh” while keeping its icon and behavior.
+
+### Configuration rules heading
+
+- Moved the rule count beside the Configuration rules title to match the Saved drafts heading pattern.
+
+### System Administrator empty-table spacing
+
+- Matched empty table spacing to the Saved drafts reference with a taller centered empty state, clearer gap above the table toolbar, and a separated record-range footer.
+- Extended the same spacing to System Admin archive, financial settings and report history tables, while leaving other roles unchanged.
+
+### Reports format dropdown
+
+- Matched the Format selector to the Date range dropdown by removing its extra wrapper and using the same full-width design-system select styling.
+- Kept the available format options and selection behavior unchanged.
+- Validation: `npm run build` passed; tests not run.
+
+### Balanced Admin tables, forms and activity panels
+
+- Applied the design-system equal-height grid treatment to side-by-side System Admin tables, detail forms and guidance panels across configuration, organisation, catalogue and designer workspaces. Stacked layouts remain content-sized on narrow screens.
+- Balanced the System Admin report activity panels and changed the activity row to a two-column layout that uses the available content width.
+- Kept each panel's existing data, controls, actions and responsive overflow behavior.
+- Validation: `npm run build` passed; tests not run.
+
+### System Administrator table headings and filters
+
+- Applied the titled table-panel pattern across System Administrator lists, keeping existing headings in configuration, catalogue, organisation, support, reports, settings and request tables.
+- Added a titled, counted Archive register / Eligibility review table and placed its existing search and filter controls below the heading.
+- Added counts beside the Configuration rules, financial periods, alert templates, system parameters, staff access and report history headings.
+- Moved Users & Permissions search and filters into the Staff Access panel so its title, count, controls, table and pagination read as one list.
+- Reused the shared data-table heading styles and kept the existing rows, filtering, pagination, permissions and actions intact.
+- Validation: `npm run build` passed; tests not run.
+
+### Compliance controls table layout
+
+- Matched the Compliance controls table to the Saved drafts list layout, with a count beside its heading, search on the left and status filter beside Add rule on the right.
+- Added a clear empty state and zero-record footer while keeping the existing configuration rows, filtering and add-rule behavior.
+- Renamed the table heading to “Records” and applied that heading and count placement to Notification delivery, Documents & numbering, Archive & retention and Supplier performance.
+- Applied the same heading and count pattern to Cost centres, Financial years and Budget lines; added concise empty states to the financial tables.
+- Validation: `git diff --check` passed. The production build did not complete in the available shell session; tests not run.
+
+### Board queue shows paged results
+
+- The Board approval, exceptional approval, request review and audit trail pages read the Board queue through `boardApi.listQueue`, which expected a plain list. The backend sends it in pages (`{ count, next, results }`), so these pages could show no requests. `listQueue` now reads `results` and follows `next` until every page is loaded; a plain list is still accepted.
+- Verification: the changed file has no type errors on its own (the full type-check timed out in this session). In Chrome, with a paged reply as the backend sends it, the Board exceptional approvals page lists the request.
+
+### CFO invites board members to escalated requests
+
+- On an escalated request (exception route, emergency, budget exception or over budget), the CFO's approval screens show a Board review panel: Board members who already have access, people invited, and the Board decision once recorded. The CFO can invite people by name and email, then resend, copy a new link or revoke access from the same panel.
+- Frontend only. The panel, invite dialog and banner call `/api/evaluations/board/requisitions/<id>/invitations/` (and `/invitations/<id>/resend|revoke|link/`), `/api/evaluations/board/my-invitations/` and `/api/evaluations/board-invitations/<token>/`. These backend endpoints do not exist yet; until they do, the panel and banner stay hidden and existing screens are unchanged. An invited person's role is expected as the `Board Member (Invited)` group.
+- Invited people see a banner on the Board approval pages naming who invited them and the request.
+- CFO workspace and Board approval status filters now use underline tabs, the same look as the auditor workspace (approval queue, verification reviews, School/Configuration approvals, Board approvals). Department Head and Budget Holder queues keep their pills.
+- The account set-up page for invited people is waiting for design approval and is not built yet.
+- Verification: frontend type-check passes. Screens were checked in Chrome against sample data standing in for the backend.
+
+### Downloadable RFQ preparation
+
+- Procurement's sourcing workspace groups approved individual items by catalogue category. Items can move between groups or be set aside before generating an RFQ.
+- Saved RFQs download as Word or Excel, using school details, specifications, units and quantities. Supplier prices and commercial fields stay blank; Excel calculates totals. The backend reserves each requisition line once and audits file creation, download and removal. Supplier invitations and bidding remain separate later steps.
+- Reused shared tables and dialogs; retained the existing overview cards and sourcing registers. Added the public DataTable export used by the preparation screen.
+- Verified generated files, permissions, audit events and concurrent reservations with 14 isolated PostgreSQL tests; verified preparation, both downloads, light/dark themes and mobile layout with browser tests. Production build and targeted component checks pass.
+- Corrected test cleanup in budget navigation and normalised Windows line endings when checking the existing CSP hash. The UI metrics gate fails identically on unchanged `origin/dev` (`f964dcc`); this change adds none of its reported metric increases. Its baseline has not been weakened.
+- Final verification: all 462 component tests (101 files), 276 logic tests, both RFQ browser tests, the production build and strict import boundaries pass. Backend checks cover all 1,568 discovered tests across an interrupted run (1,367 confirmed successful test IDs) and a passing 201-test continuation; the final RFQ-focused 14 tests and migration consistency check also pass. No production database was used, and no push was made while the existing UI metrics gate remains red.
+
+### Procurement submodule header and catalogue label
+
+- Hide the Administration breadcrumb and Procurement configuration heading across all Procurement submodules while keeping each module's content and navigation available.
+- Remove the repeated rule-group heading above the Purchase rules table so configured rows sit directly beneath the selected filter.
+- Show the selected filter's configured rules, retain the empty-state table spacing, and provide a refresh action beside the status filter.
+- Use “Catalogue & categories” in the sidebar label.
+- Place a disabled “Document templates” action beside Add rule only for Contracts and Purchase orders & receipts, replacing the duplicate lower panel.
+- Validation not run.
+
+### Procurement sidebar modules
+
+- The System Administrator's Procurement accordion now contains Purchase rules, Catalog and categories, Approval matrix, and Supplier performance directly beneath it. Selecting a child opens the existing Procurement configuration page on its matching tab; the sidebar expands to the current module.
+- Increased active-tab contrast and underline weight using the shared accent tokens.
+
+### Supplier dashboard visual refinement
+
+- Reworked the supplier dashboard presentation to match the supplied compact workspace reference: live summary cards, quotation trend, purchase-order status, current opportunities, recent quote/award updates and quick actions.
+- Kept the existing supplier dashboard API, live calculations, loading/error/retry behavior and filter state. Moved secondary supplier account, document and analytics panels into an expandable section. Quick actions use the existing supplier routes.
+- Kept the payment amount out of the summary because the dashboard data source does not provide payment totals; used the existing awards metric in that card instead.
+- Verification: frontend type-check and production build passed; no backend changes.
+
+### Purchase rules workspace design
+
+- Added a Purchase rules page heading and moved the existing Add rule action beside it. The generic administration breadcrumb and heading are hidden only while viewing Purchase rules and its rule groups.
+- Kept the existing purchase stepper, rule-group filters, search/status filtering, API-backed rows and edit flows. The rules table and Test a purchase form now read as one shared panel, with the group name kept out of the table heading.
+- The simulation result panel is shown only after a simulation completes; the existing API result, exception reason and approval chain remain unchanged.
+- Removed the explanatory paragraph beneath Test a purchase while retaining all scenario fields and simulation behavior.
+
+## 2026-11-25
+
+### Finance Budget Utilisation percentage
+
+- The Finance overview's Budget Utilisation gauge now rounds to one decimal place (15.5% instead of 15.485869144405731%) through the new `roundPercent` helper. Other roles' gauges are unchanged.
+- Updated only the 1280 px Finance overview screenshot baseline, for this change alone. At 360 and 768 px the gauge figure is outside the captured area, so those baselines are unchanged.
+
+### Budget alerts by event
+
+- Budget Holder budget alerts are now recognised by event `budget_exhaustion`, which the backend sends. A `general` notification about `configuration.BudgetItem` is still accepted as a fallback for older alerts. Other events about a budget item are no longer treated as budget alerts. Marked DONE in `docs/backend-requests.md`.
+
+### Why Approve is disabled
+
+- The Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail now show the backend's `approval_blocked_reason` next to a disabled Approve button and as its tooltip. The reason is the button's accessible description. The Exceptional Budget panel now shows Approve as disabled with the reason instead of hiding it.
+- Tests: `ApprovalBlockedReason.test.tsx` and Playwright cases for all three screens at 360, 768 and 1280 px. The request is marked DONE in `docs/backend-requests.md`.
+
+### Budget Holder page spacing
+
+- Budget Holder pages now use the General User page padding and spacing. Outer padding stays 24px, or 16px at 760px and below. The Overview uses 24px between the header, sections and content, like the requester dashboard. Every other Budget Holder page uses 20px (`--dashboard-section-gap`), like the General User `DashboardFrame` pages, and its card grids use 20px. The rules live in `src/styles/budget-holder/page-spacing.css` and apply only inside the Budget Holder workspace.
+- `e2e/budget-holder-spacing.spec.ts` measures both roles at 360, 768 and 1280 px and expects them to match. Before and after: `docs/screenshots/budget-holder-spacing-1280-before.png` and `-after.png`.
+
+### Shared light and dark colors
+
+- Replaced pale fills on selected Audit reports, sidebar links and icon tiles with a theme-aware purple tint. Report headings and descriptions keep their text contrast when selected.
+- Reused the palette in shared tabs and table selections, requester pages, finance and budget approvals, procurement and sourcing, and Store Manager and supplier controls. Finance alerts use the shared status palette for their existing meanings.
+- Documented the accent tokens for future page work.
+- Updated the sidebar loading test to use the project's ES2023 target. The production build, strict import boundaries and 50 focused component tests passed.
+- Verified the Audit reports selection and active sidebar link in both themes in Edge. The audited text met a 4.5:1 contrast ratio. The sourcing and delayed-sidebar checks also passed against the production bundle.
+
+### Sidebar highlight during navigation
+
+- Apply the current-page highlight immediately to the whole sidebar row. Keep the icon and text on the same background while the destination loads.
+- Verified the highlight in Edge with a delayed response. Ten sidebar and access tests passed.
+
+### Audit overview cards
+
+- Restored visible outlines, shared panel padding, and aligned card edges on the Audit overview. Used the existing grid spacing to separate the panels in light and dark mode.
+- Verified the eight card outlines in Edge on desktop in light mode and on mobile in dark mode. All 14 focused auditor tests and the production build passed.
+
+### Budget Holder overview cards
+
+- Checked every card on the Budget Holder Overview against the backend (`docs/budget-holder-overview-cards.md`). Request Status now adds up, real budget alerts appear, and Pending approvals and Budget remaining open the right pages. Each data source loads, fails and retries on its own.
+- Equal-height summary cards with helper lines; clickable request statuses that open Request Review filtered by status; committed and spent per department with readable axis labels and names; utilisation as committed plus spent in exact cents; recent requests with initials and a View or Review menu; My Tasks with pending reviews and unread budget alerts.
+- Shared charts and cards changed only through optional props or a Budget Holder variant. Finance output is pinned by snapshots and screenshots taken before the work. Verified at 360, 768 and 1280 px.
+
+### Shared sidebar dropdown typography
+
+- Set links inside sidebar dropdowns to 13px across roles, with group titles at 12px. The change uses the shared navigation type scale and preserves the existing rows and icons.
+- Applied the same 13px size to the standalone Dashboard or Overview link.
+- Matched the Account & appearance menu actions to the shared 13px sidebar link size. The three role checks also cover the rendered account action sizes.
+- Validation: verified the rendered Dashboard or Overview link, dropdown links and group titles in Edge as Store Manager, General User and Department Head. Ten sidebar tests and the production bundle build passed.
+
+### Dark-mode navigation controls
+
+- Unified the top-bar page finder and requester search backgrounds, with a softer purple keyboard-focus ring and readable clear icons.
+- Replaced the solid purple theme toggle in Account & appearance with a muted tint and used the shared dark palette for menu hover states. Search, navigation and account actions keep their existing behavior.
+- Validation: production build, import boundaries, 28 focused component tests and two Edge browser checks passed.
+
+### Internal Auditor scope and live backend
+
+- Trimmed the auditor workspace to the agreed scope, which still covers all ten user stories. Removed the separate Compliance review page and its sidebar item, the audit plan, ledger postings on a record, the response workflow on exceptions, and report preview, sections and school pickers.
+- Connected the Overview to the backend's live `GET /api/audit/overview/` exactly as it is returned. It shows requisitions by status, approval counts, requisitions needing attention with their reasons, recent payments, payment status, and recent audit events. It shows "All dates" until the backend accepts a period. Monthly activity and money totals appear once the backend sends them.
+- Audit reports now use the shared `/api/reports/` module, which already admits auditors. They list every report type except department reports, generate a report for a period, list every generated report and export any of them as PDF, Excel or CSV.
+- A record's Compliance tab is now Checks: automatic checks against requirements (approvals, quotations, documents, amounts), grouped by area, with Record finding prefilled from the failed checks. Records show a plain document count instead of "attached of required".
+- Exceptions are flagged without a responder or due date and are open or closed; follow-up happens on findings. A finding's Requirement is free text instead of a configured list.
+- Rewrote `docs/auditor-api-contract.md` for the trimmed scope, marking Overview, Audit trail and Reports as live and listing what the backend still needs. Updated the auditor rows in `docs/backend-requests.md` and `docs/access-matrix.md`.
+- Validation: type-check, lint on the changed files and strict import boundaries passed. All 275 unit tests passed, including a new test that reads the backend overview response. All 10 auditor browser tests passed in Edge with fixtures that match the live overview and reports responses. The overview, record checks and reports screens were inspected.
+
+### Saved purchase order selector
+
+- Disabled the purchase order selector when no saved orders exist and changed its placeholder to explain the empty state, preventing the browser-native empty option popup.
+- Validation not run in this step.
+
+### Report history column alignment
+
+- Centered report row values and action icons beneath their matching column headings.
+- Validation not run in this step.
+
+### Shared search and refresh controls
+
+- Matched module search fields to the bordered white frame and soft inner fill in the reference.
+- Standardized System Admin refresh actions with the neutral bordered button from Archive & retention.
+- Validation not run in this step.
+
+### Report history action icons
+
+- Replaced View, Download, Edit filters and Rerun text in report history rows with accessible eye, download, pencil and refresh icon buttons.
+- Kept action labels available to assistive technology and on hover.
+- Validation not run in this step.
+
+### System Admin module typography
+
+- Matched System Admin module text to the General User Montserrat scale: 13px body and labels, 12px captions, 17px panel headings, and 29px page headings.
+- Kept metric values visually distinct.
+- Validation not run in this step.
+
+### System Admin dashboard cleanup
+
+- Removed System configuration and Configuration review status while restoring Recent activity on the System Admin dashboard.
+- Evenly spaced User directory, Recent activity and Account overview; procurement dashboard panels remain unchanged.
+- Kept the three cards on one row in the shared 12-column dashboard frame, stacking them only on narrow screens.
+- Validation not run in this step.
+
+### System Admin control fills
+
+- Set enabled selects to white and read-only or disabled form controls to grey throughout System Admin modules, with theme-appropriate grey in dark mode.
+- Styled configuration read-only values to match the inactive field treatment.
+- Validation not run in this step.
+
+### Search menus across System Admin modules
+
+- Enabled the reference search menu on every active System Admin dropdown, including short option lists, while retaining the existing threshold for other roles.
+- Validation not run in this step.
+
+### System Admin table header fill
+
+- Applied the shared theme table grey to all table header cells across System Admin modules.
+- Centered header titles within their columns and standardized horizontal padding for consistent spacing.
+- Validation not run in this step.
+
+### Consistent dropdown surfaces
+
+- Standardized single-select dropdown backgrounds across all roles and pages using a shared light control token; dark mode retains its dark control surface.
+- Left text inputs and multi-select list boxes unchanged.
+- Validation not run in this step.
+
+### System Admin white page backgrounds
+
+- Changed the shared light-theme page surface to white for every System Admin route, leaving other roles and the separate navigation treatment unchanged.
+- Validation not run in this step.
+
+### Report panels and requester catalogue cards
+
+- Added tokenized outlines and subtle card shadows to System activity, Recent activity, the report builder and report history panels.
+- Separated the general requester's category navigation and catalogue browser into individual bordered panels, keeping the Department Head presentation unchanged.
+- Preserved report and catalogue data, filters, item actions and navigation.
+- Validation not run in this step.
+
+### Report overview cleanup
+
+- Removed the Report capabilities card and its timestamp from Reports; kept the refresh action in the page heading.
+- Expanded the remaining System activity and Recent activity panels to a balanced two-column layout.
+- Validation not run in this step.
+
+### Uniform report filters and refresh action
+
+- Matched report inputs and dropdowns to white panel surfaces so the tinted table header color is reserved for table headers.
+- Changed the page action label to “Refresh” and styled it as an outlined button with dark text and a purple icon.
+- Validation not run in this step.
+
+### Report dropdown appearance
+
+- Flattened Report type, Date range, Scope and Format into single white, bordered controls matching Activity action; removed the inset boxes and decorative icons.
+- Kept searchable option menus and existing filter behavior.
+- Validation not run in this step.
+
+### Searchable report filters
+
+- Enabled the reference searchable dropdown on every report-page select, including report type, date range, scope, format, status and activity action, across the standard and budget-holder screens.
+- Preserved current filter values, options, permissions and report-generation behavior.
+- Validation not run in this step.
+
+## 2026-11-24
+
+### Budget Holder screen groundwork
+
+- Audited Budget Holder routes and backend contracts against the Finance screens. Repaired the edge policy hash, shared collapsed sidebar icons and stale Store Manager browser expectations. The baseline rerun passed all active tests.
+- Moved the requisition decision dialog and workflow status badge into shared components while preserving Finance markup and styles.
+- Rebuilt the Budget Holder overview on the Finance layout using server budget totals and recipient alerts. Verified the page at 360, 768 and 1280 px.
+- Reused the Finance review layout for the Budget Holder queue and detail. The scoped review shows request justification, budget impact and secured attachments.
+
+### Grouped sourcing workspace
+
+- Combined Ready to convert and Sourcing pipeline into one workspace, keeping the existing cards, styling, document registers and RFQ/RFP templates. Approved requests start in category groups, with cost centre as a fallback. Requests covering several categories remain together rather than appearing twice.
+- Added controls to move requests between groups or set them aside under Ungrouped. Create RFQ/RFP opens the existing builder with the whole edited group. Backend draft membership removes requests from availability; discarding a draft releases them. Existing transactional duplicate protection remains authoritative.
+- Read the four summary counts from approved requests and saved sourcing documents, including every request in combined documents. Loading failures show unavailable values. Refresh request ownership after document changes. Use the shared backend estimate in the builder's combined-value policy checks.
+- Verified all 387 component tests, production build, 33 backend sourcing tests (including concurrent duplicate protection and PDF/Word templates), and RFQ/RFP browser journeys with edited groups.
+
+### Internal Auditor workspace
+
+- Added the Internal Auditor role (groups `Internal Auditor`, `Auditor`, `Internal Audit`; read-only roles are matched last so an account with an operational role keeps that workspace). The role has no create, review or approve capability, so the shared top bar shows no request shortcut or cart.
+- Built the approved screens with the shared sidebar, top bar, `DashboardFrame`, metric cards, tables, dialogs and form controls: Audit overview, Procurement records with record details (summary, approval history and checks, financial three-way match and payment, supporting documents with preview, compliance, record audit trail), Financial records, Audit trail with field-level changes, Compliance review, Exceptions with a Flag exception dialog, Findings with a Record finding form, and Audit reports. Every page shows "Records are read-only"; the only writes are the auditor's own compliance results, exceptions, findings and reports.
+- An open record is kept in the address (`?record=requisition-1048&tab=approvals`) so Back, refresh and shared links return to it. Sidebar and page-finder clicks now announce `greenhill:shell-navigate` so the workspace returns to the list even when the destination is the current page; other roles are unaffected.
+- Frontend only. The backend has no auditor role or `/api/audit/` routes yet, and `audit-logs/` admits only Procurement. Screens therefore say audit access is not available yet instead of showing sample data. The proposed contract is in `docs/auditor-api-contract.md`, with rows added to `docs/backend-requests.md` and `docs/access-matrix.md`.
+- Validation: type-check, lint (no warnings in the new files), strict import boundaries and the production build passed; all unit and component tests passed, including the new `tests/internalAuditor.test.ts`. The new `e2e/auditor.spec.ts` (11 browser tests with illustrative fixtures that follow the contract) passed in Edge, and the rendered desktop, phone and dark-theme screens were inspected.
+
+### Compact supplier onboarding forms
+
+- Compacted the approved supplier onboarding flow so the full company-details card fits within a typical 1920×900 laptop viewport without page scrolling. Reduced only the public onboarding header, card, progress, section and action spacing; the email-code workflow and submitted data are unchanged.
+- Reorganised the desktop details form into three concise Company information, Primary contact and Address columns with a full-width two-column Account security row. Narrow screens retain a readable single-column form with no horizontal overflow.
+- Renamed the onboarding profile grid to prevent a global supplier-profile style from overriding its column layout. Frontend only; focused onboarding tests and the production Vite build passed, and rendered desktop/mobile screenshots were inspected.
+
+### Store Manager requester tools and shared layout polish
+
+- Added a collapsible My requests group to the Store Manager sidebar with Create request, My requests, Item Categorization and My drafts. These destinations reuse the existing requester pages and owner-scoped requisition services; no duplicate screens or backend changes were introduced.
+- Preserved edit, review, submit and request-tracking behaviour for Store Manager-owned requisitions. The unsupported draft-delete action is hidden for this role so the interface does not offer an operation the unchanged backend rejects.
+- Corrected the Store Manager content frame so it uses the requester dashboard's centred 1500px content limit with shared 24px desktop and 16px narrow-screen gutters. Reduced shared sidebar label sizing, tightened row spacing and allowed long labels to wrap without affecting the collapsed icon rail.
+- Redesigned the approved public supplier onboarding screens with GreenHill branding, a compact two-step progress indicator, grouped border-only fields and a clearer pending-review confirmation. Existing email-code verification, resend timing, validation and submission endpoints remain unchanged.
+- Frontend only. Focused supplier, draft, requisition-form, sidebar, navigation and import-boundary checks passed. The exact staged snapshot passed production type-check and build; the shared working tree's full type-check remains blocked by unrelated in-progress Internal Auditor files with missing type definitions.
+
+### Supplier onboarding with an emailed one-time code
+
+- Procurement Officer → Supplier Registration → Invite Supplier now generates a shareable registration link (`/?supplierOnboarding&email=…`, plus `&name=…` when given) with Copy link and Open in email app actions, instead of the "invitations are not available yet" message. Editing the email or name hides the old link until a new one is generated. Removed the unused Category field and the Recent Invitations panel, which had no backend data behind it.
+- The public supplier onboarding page is now two steps. Step 1 requests a code from `POST /api/suppliers/register/request-code/` (email filled in from the link). Step 2 takes the 6-digit code and company details and submits them to `POST /api/suppliers/register/verify/`, showing the code's 10-minute expiry, a 45-second resend wait, field errors next to their fields and a Change email action. The submitted screen explains the pending review and links to sign-in. The page no longer posts to the unverified `/api/suppliers/register/` endpoint.
+- Added a "Supplier? Register your company" link to the login page. Moved the link builder into `src/lib/supplierOnboardingLink.ts`.
+- Frontend only: no backend routes, models or records changed. Emails are only delivered once the backend has real SMTP settings; the local `.env` uses Django's console email backend. The old `/api/suppliers/register/` endpoint still accepts sign-ups without a code and should be restricted by the backend team.
+- Validation: type-check passed; all 381 component tests across 89 files passed (run on a Linux copy of the project); the strict import-boundary check passed; no new lint warnings in the changed files.
+
+### Store Manager workspace alignment
+
+- Matched every Store Manager content page to the requester dashboard's shared 24px desktop and 16px mobile page gutters, while keeping the sidebar, top navigation, reports and all other roles unchanged.
+- Rebuilt the Store Manager overview around the approved reference hierarchy: four live KPI cards, delivery status, recent receipt activity, inventory health, recent purchase orders and an actions-needed panel. All figures reuse the existing purchase-order, receipt, stock and Sage endpoints; no placeholder totals were introduced.
+- Aligned Inventory & Stock and Goods Received Notes with the shared design system using compact table toolbars, semantic status badges, consistent actions and clearer detail panels. Purchase Orders keeps its existing consolidated receiving workflow, while Goods Return Notes now has a polished, honest empty state until a return workflow exists.
+- Kept Reports & Analytics, the sidebar, the top navigation and every non-Store Manager screen unchanged. Frontend only; no backend routes, models or records changed.
+
+### Store Manager purchase orders and receiving
+
+- Removed Notifications from the Store Manager sidebar only. Reports & Analytics and the existing report screen remain unchanged; the Store Manager dashboard redesign remains an approval-only image concept.
+- Consolidated the duplicated Delivery Tracking, Receive Goods and Purchase Orders destinations into one Store Manager Purchase Orders page. The sidebar now groups Purchase Orders, Goods Received Notes and Goods Return Notes under Orders & receiving; dashboard receiving shortcuts open Purchase Orders.
+- Rebuilt the purchase-order list with table-level search and status filtering, shared semantic status badges and outline row actions. Order details now separate supplier/order information from item-level delivery progress and related goods receipts. Receive goods opens the existing receipt-draft form from the order heading, with the same API validation and save behavior plus a clear Cancel action.
+- Used the approved design tokens and shared components for purple actions, status colours, panels, controls and spacing. Goods Received Notes, Goods Return Notes, Reports, Notifications, Inventory and the Store Manager dashboard were not redesigned; approval-only concept images were generated for those screens.
+- Frontend only: no backend routes, database models or records changed. Validation: focused navigation/profile/sidebar/address checks passed (34 checks), the new purchase-order interaction check passed, production type-check passed and three browser journeys passed for list, delivery details and the unsaved receiving dialog. Browser data was simulated and all Stores writes were blocked.
+
+### CI import-boundary failure
+
+- Reproduced the five strict import-boundary errors reported by GitHub for commit `969a5e4`. The public design-system exports and `DashboardFrame` referenced higher-layer component implementations, stopping CI before its tests and builds.
+- Moved the shared page heading/action context, dashboard primitives, data/list tables, pagination and their styling into the design system. Kept compatibility re-exports at the former component paths, preserving one implementation and existing consumers without changing presentation or behavior. Updated public exports and internal imports; the strict boundary check now passes without exemptions or workflow changes.
+- Documented shared-component ownership and the required boundary check. Frontend only; no backend changes and no dependency changes.
+- Validation: strict import-boundary check passed, all 258 logic tests and all 376 component tests (88 files, two local workers) passed, and production/type-check and Storybook builds passed. Formatting and `git diff --check` passed. Existing lint/UI-metrics warnings remain; the UI-metrics enforcement date is still November 25 and no thresholds were relaxed. Backend repository remains clean.
+
+### Reports heading icon
+
+- Removed the chart icon beside “Reports & analytics” while leaving the report page behavior and layout intact.
+
+### System configuration scope strip
+
+- Removed the procurement scope, financial-year selector and procurement-rules status strip from the system configuration workspace.
+
+### Reports heading and filter controls
+
+- Removed the shared system-admin Reports heading so the page begins with its report content.
+- Styled Report type and Scope as inset dropdowns inside the same tinted control as Date range.
+
+### Change control and Reports headers
+
+- Hid the procurement scope and financial-year strip while Change control is selected.
+- Removed the generic workspace subtitle from the system-admin Reports heading.
+
+### Admin typography and Purchase rules stepper
+
+- Applied the requester-aligned Montserrat type scale across the system-admin workspace.
+- Moved the five Purchase rules stages into a horizontal, keyboard-accessible stepper at the top of the rules content. Kept the current child rule tabs, counts, searches, status filter, rule table, route simulator and template actions.
+- Validation not run in this step.
+
+### Admin workspace greeting and panel order
+
+- Matched the requester dashboard's MY WORKSPACE eyebrow, time-aware greeting, Montserrat type scale and title styling for the admin dashboard. Used the signed-in user's first name.
+- Placed Account overview after User directory and System configuration after Account overview in the admin panel order. Other dashboard roles keep their existing order.
+- Validation not run in this step.
+
+### Admin dashboard filters
+
+- Removed the activity filter panel and its date, workspace, module and status query controls from the admin dashboard. Kept its default 30-day activity view and visible live-data status/retry notice.
+- Kept shared dashboard components imported through the public design-system entry point.
+- Validation not run in this step.
+
+## 2026-11-23
+
+### Approved requester details and shared confirmation
+
+- Applied the approved approver-style summary and item table to requester details in both app shells. Kept requested-by, requisition date, required-by date, estimated cost, priority, live configured approval progress, justification and documents. Removed requester notes/activity, message inputs, budget panels and approval controls. Preserved returned/rejected reasons, permitted edit/resubmit actions, missing-data states and read-only procurement-method details when present.
+- Extracted shared requisition summary/item cards used by the approver and requester views. Added compact document rows using the existing authenticated preview modal and download handler. Dedicated approver screens retain their budget panels, notes and decision controls.
+- Extracted the existing normal submission screen into `RequisitionSubmissionConfirmation` for both new/catalogue and draft flows. Kept one presentation, fixed View requisition to open the submitted record and made the success return open the request list. Preserved Cancel's draft return and role-appropriate destinations where a Requests page is unavailable.
+- Audited shared create, catalogue, request-list and draft entry points across roles. Finance's instance of `RequestsPage` now also uses the integrated table panel while retaining its data scope and financial columns. Removed the department dropdown from every shared Requests table as requested; retained search, status filtering and the department column. Removed obsolete Finance list filter styling; dedicated sourcing/RFQ drafts and approval workflows remain separate.
+- Moved the permitted Edit request button for draft details to the page heading at the top right, with no duplicate lower action. Fixed the Department Head details back link to return to My requests, including when opened directly.
+- Saved the approved preview and updated the team guide. Frontend only: no backend or database changes.
+- Validation: production type-check/build passed. All 39 focused component/interaction checks passed serially after parallel form tests exceeded the default timeout; 12 detail/filter checks also passed after the final changes. Seventeen distinct browser scenarios passed, including the eight permitted role entry points, requester/Department Head desktop/mobile/light/dark details, document preview/download, draft editing at the heading, shared table controls and submission confirmation. Initial Department Head back-link failures passed after the navigation fix; one startup check passed with a longer wait. Inspected screenshots. Focused lint reported no errors and existing effect/Fast Refresh warnings; `git diff --check` passed. Browser data and submissions were simulated, with no database writes. Backend repository remains clean.
+
+### Approved My Requests and My Drafts table design
+
+- Removed the whole analytics row from My Requests. Retained live Total requests, In progress, Delivered and Returned / rejected metrics using the shared purple, apple-green, gold and red cards. Moved search, department and status filters into the requests table panel and removed the old category/filter card and repeated explanatory copy.
+- Simplified My Drafts to a single saved-drafts panel with table-level search and Normal / Emergency urgency filtering. Removed the KPI cards, calendar, date/status filter panel, duplicate parent headings and unused draft-only components/styles. Preserved refresh, edit, confirmed delete and existing APIs; failed deletion leaves drafts editable.
+- Added reusable `ListTable` and `TableToolbar` through the public design-system entry point, composing existing table, pagination and controls. Both pages use five-row pagination, reset on filter changes, clamp after deletions and scroll tables within the panel on narrow screens. Finance review and emergency-list presentations retain their existing structure.
+- Saved the approved image and documented the table pattern for the team. Shared navbar/sidebar, backend and database remain unchanged.
+- Validation: production type-check/build passed; 22 focused component/interaction checks passed. Six browser scenarios passed across requester and Department Head desktop/mobile/dark layouts and draft review/edit/validation/submission/confirmation journeys (the Department Head return-to-drafts check passed after its fix). Inspected desktop, mobile, dark, review and confirmation screenshots. Browser submissions used simulated responses with no database writes. Focused lint reported no errors and one existing checkout-effect warning; `git diff --check` passed. Backend repository remains clean.
+
+### Draft submission through Review & Submit
+
+- Changed My Drafts Submit to open the saved requisition at its existing Review & Submit step, with no immediate API write. Users can review all saved details and attachments, edit any section, complete missing fields and then submit using the existing form workflow.
+- Retained full validation, save-before-submit, uploads, API errors, retry protection and the Department Head owner-scoped service. Display confirmation only after a successful submission, notify record listeners and return Back to drafts to the correct list. Standard Edit and new-request flows still start at Basic information.
+- Frontend-only: no backend files, API endpoints or database records were changed. Drafts without a persisted required date still need that date entered before final submission.
+
+### Approved catalogue cleanup, shared page gutters and date-based urgency
+
+- Simplified Item Categorization to its catalogue browser. Removed the three analytics cards, campus/department/date filters and inline requisition/draft panels, together with their unused state, API queries and styles. Preserved search, category/type/sort controls, progressive loading, permission-gated administration actions, Other, cart quantities and checkout. The page count now reflects the current basket.
+- Added the shared `workspace-main` spacing contract across both app shells: 24px desktop gutters, 16px on small screens and a 1500px content limit. Removed duplicate outer padding from common dashboard frames. Widened requisition forms to match dashboard content instead of the earlier 960px limit; panel padding and navigation remain intact.
+- Replaced manual priority and emergency controls with the shared required-date field in both form variants. Frontend validation rejects past dates and derives emergency urgency for today through three Kampala calendar days ahead; later dates are normal. Retained emergency explanation, draft/API error handling, attachments, delegation and existing routes.
+- Frontend-only as requested: backend edits were removed and no application database migration was applied. The current backend does not persist the selected date or independently enforce the date rule; a reopened draft may need its date entered again. The existing emergency flag is submitted through the unchanged API.
+- Saved the approved preview and updated the team guide.
+- Validation: production type-check/build and final bundle passed, along with 13 component/interaction checks and 31 form/API/cart logic checks. Browser scenarios passed for all 11 role gutters plus requester/Department Head catalogue/form alignment and urgency boundaries (13 scenarios; two startup checks passed with a longer wait). Inspected desktop and mobile screenshots and rechecked the final compact catalogue styling. Backend repository is clean.
+
+### Approved shared sidebar collapse and create shortcut
+
+- Applied the approved navigation preview across the shared sidebar: an edge-chevron toggle, a 248px labelled menu and 72px icon rail, fixed icon slots, unobscured labels/tooltips and a compact help control. Retained category accordions, account/appearance controls, permissions and every existing destination. Removed conflicting older collapse rules.
+- Kept the desktop preference across pages and reloads. Small-screen navigation opens as a labelled drawer and closes via the edge toggle, backdrop or Escape without changing that preference. The menu scrolls independently from the footer; reduced motion is supported.
+- Moved standalone New request actions into one permission-aware navbar shortcut using the existing `LuFilePlus2` icon and shared hover/focus tooltip. Reused existing create callbacks, including the Department Head route. Preserved supplier quotation actions and contextual request workflows.
+- Saved the approved preview and documented that it authorizes navigation changes only. Page content, metrics, filters, form composition and page padding were preserved; page edits only remove duplicate standalone New request controls.
+- Validation: production build and final CSS bundle passed; 32 component/interaction checks and 26 navigation/dashboard checks passed. Browser checks passed across all 11 roles, plus requester/Department Head create routes and the dark mobile drawer (14 scenarios; two desktop reload checks passed on rerun with a longer timeout). Inspected requester, Department Head and mobile screenshots. Browser data was mocked without backend writes.
+
+### Tailwind editor diagnostics
+
+- Registered Tailwind CSS directives through project CSS custom data, addressing the 611 `@apply` warnings and one `@custom-variant` warning in the supplied diagnostics while keeping CSS validation enabled.
+- Added the official Tailwind CSS IntelliSense recommendation, versioned the shared editor configuration, and documented opening either the frontend repo or the parent workspace. Configured the current parent workspace locally as well.
+- Validation: both workspace paths resolve, all 612 supplied warnings and all Tailwind directives used in source CSS are covered, and the production build passed. An editor reload may be required; the live diagnostics panel was not inspected.
+
+### Enforced transparent editable inputs
+
+- Made editable requisition inputs, selects and textareas explicitly transparent, taking precedence over legacy role fills. Kept grey fill for read-only and disabled controls, as clarified, with focus/error borders and autofill treatment intact.
+- Updated the team guide to keep the editable versus inactive distinction consistent across roles and steps.
+- Validation: production build, formatting and whitespace checks passed. Form behaviour and the shared navigation are unchanged.
+
+### Requisition width and neutral inputs
+
+- Narrowed the shared requisition page and non-catalogue dialog to a 960px maximum. Reused dashboard spacing tokens: 24px outer padding, 20px card padding and 16px mobile padding, consistently across roles and steps.
+- Removed coloured editable-field and selected request-type fills, retained visible focus/validation borders, and masked browser autofill tint. Only read-only or disabled fields receive neutral grey fill, with light/dark tokens.
+- Updated the team guide and reused the mobile padding token in the migrated dashboard styles without changing their spacing.
+- Marked shared form controls so legacy dark-field and document-upload fills no longer override their appearance. Production build, eighteen form/dropdown interaction checks and whitespace checks passed; live visual comparison remains pending.
+
+### Create requisition form reference
+
+- Applied the supplied inner-content reference across the shared create/edit form and the non-catalogue dialog. All five steps now use the same compact progress navigation, content-sized card, typography, two-column fields, request-type radios and action footer. The sidebar and top bar are unchanged.
+- Basic information now groups School/Department and Category/Priority in pairs, with a restrained emergency control and conditional explanation. Removed full-height stretching, duplicate section numbers and redundant confirmation text; shortened labels and kept the current Montserrat font and purple actions.
+- Added reusable step navigation and shared section/field styling, adopted the existing button primitives, and preserved draft saving, returned-request editing, owner-scoped APIs, catalogue/cart selection, emergency validation, technical delegation and Finance routing. Review includes optional dates and supports edits without discarding data.
+- Fixed non-catalogue attachments being skipped outside the Department Head flow, retained uploaded filenames in review, and exposed mapped backend field errors in the standard form's action area.
+- Saved the reference image and documented the form contract for the team.
+- Validation: production build, 13 form interaction checks and 31 requisition/API/cart validation checks passed. Removed obsolete form-stretching rules. Live browser comparison against the supplied image remains pending.
+
+### Shared top navigation across dashboards
+
+- Rolled the requester top-bar presentation out to all roles and pages through `AppShell` and `DepartmentHeadFrame`: shared search sizing, spacing, utility controls, notification/profile placement, colours and mobile wrapping.
+- Removed the operational-role reversed control order and hidden profile. The profile uses the current session identity and preserves settings permissions; cart, messages, notifications, emergency alerts and page actions keep their existing handlers.
+- Kept live request search on the requester Dashboard and enabled the allowed-page finder elsewhere, including Department Head routes. Preserved the separate main-content migration scope and updated the team guide and project instructions.
+- Validation: production build, 31 interaction checks and 22 integration/navigation checks passed, including shared-shell coverage for every permitted page of all eleven roles. Formatting and whitespace checks passed. Live visual comparison remains pending.
+
+### Merge resolution
+
+- Reconciled six frontend conflicts when merging the updated `origin/dev`. Preserved the shared reference sidebar, requester page search and single-source purchase workflow while adopting incoming role restrictions, emergency notifications, owner-scoped requisition APIs and nullable budget summaries.
+- Applied personal-settings permissions to the shared account menu so Supplier and Store Manager accounts retain the incoming restrictions and internal accounts honour their actual page grants; added interaction checks for those cases.
+- Validation: production build and eleven focused interaction checks passed. The full Node test run exposed an obsolete Department Head avatar assertion; updated it to verify signed-in identity in the shared account menu. All ten affected dashboard/sidebar integration checks passed on rerun. No conflict markers or unmerged paths remain.
+
+### Requester dashboard and shared navigation
+
+- Rolled the grouped reference sidebar out to every role and page. Consolidated workspace and operations rendering into one implementation and converted the older Department Head purchase-request sidebar into an adapter.
+- Preserved access-filtered destinations, dashboard/overview links, approval badges, Department Head routes, role previews, account identity, appearance, help and sign-out. Kept the top-bar/main-content rollout separate from sidebar adoption.
+- Kept the account panel usable beyond the collapsed icon rail and retained approval-count badges. Verified all-role destination coverage, sidebar routing/group behavior, account actions and requester search with 33 navigation/dashboard checks and eight interaction checks. Production build passed; live browser visual review remains pending.
+- Grouped the admin reference sidebar into Organisation & users, Procurement, System, Reports & support, and My requests. One category opens at a time, active pages open their category automatically, and Dashboard stays directly accessible.
+- Verified the grouped sidebar with three interaction checks and a successful production build.
+- Admin navigation pilot: reused the requester sidebar and top-bar presentation through a shared reference-navigation stylesheet. Admin Dashboard sections stay visible, with working page search and an account/appearance menu.
+- Aligned admin main content surfaces, headings, primary action and content edges with the shell; moved New request into the page header. Other admin pages retain their existing navigation presentation pending review.
+- Navigation pilot verification: production build, nine dashboard checks and six requester/navigation interaction checks passed. The interaction checks were rerun serially after parallel execution exceeded the default timeout. Live visual review remains pending.
+- Established the shared design-system entry point, tokenized dashboard contract, DashboardFrame and team usage guide. Admin is the first migration pilot; other role pages remain pending review.
+- Admin pilot: one shared page heading, reference-colored metrics, responsive content-sized panels, shorter configuration wording and shared View all links. Removed the decorative calendar and redundant identity explanation.
+- Corrected the duplicate pending metric: draft configurations now use the existing draft count, while pending review uses its own count.
+- Added project instructions to commit critical work under the user's configured identity and never push.
+- Validation for the design-system pilot: production build passed, nine dashboard checks passed, and fifteen requester/button interaction and accessibility checks passed. Live browser visual comparison remains pending.
+- Softened the Action needed request hover to a pale, theme-aware tint with a neutral border, overriding the legacy gray hover background.
+- Added database-backed DEMO requisitions through the backend seed command for the three existing department-assigned accounts, covering pending, approved, returned, rejected, and draft statuses. No hardcoded frontend data was introduced.
+- Reduced desktop main padding to 24px and aligned the top-bar search with the content edge. Corrected small-screen rule priority so its 16px horizontal padding takes effect.
+- Matched the requester reference proportions, Arial typography, pale page background, original bright status-card colors, and the purple line trend chart.
+- Moved live dashboard search into the top bar; kept one main New request button and a compact four-row request preview.
+- Replaced requester sidebar accordions with always-visible Dashboard, My requests, My drafts, and Help & guidance destinations; added a compact account menu for settings, appearance, and sign-out.
+- Applied requester styles after legacy styles so old role typography and sidebar treatments no longer override the reference.
+- Corrected category summaries to count distinct requests in each category, rather than item quantities. Verified top-bar search, request details, returned-request actions, and create navigation with interaction tests.
+- Validation: production build and nine dashboard checks passed; two requester interaction tests passed. Live browser visual comparison remains unavailable in this session.
+
+- Reworked the general requester dashboard around creating a requisition, tracking submitted requests, and following up on drafts or returned requests.
+- Added live request search, status filtering, and date-range filtering while keeping the existing requisition API as the data source.
+- Kept request activity, most requested items, and category summaries below the primary request workflow.
+- Added reusable dashboard action buttons and semantic metric cards, and standardized requester panel styling.
+- Applied a shared spacing, icon, active-state, and footer rhythm to the workspace and operations sidebars.
+- Added the generated requester dashboard concept to `docs/references/requester-dashboard-concept.svg` as the design reference.
+- Refined the requester page against the reference: removed the duplicate create control, date and status filters, and summary clutter; kept live search, request details, and the last-six-month insight period.
+- Simplified the general-user sidebar links and tightened its utility area to match the reference layout.

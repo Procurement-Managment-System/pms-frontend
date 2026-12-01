@@ -1,5 +1,9 @@
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
-import { CatalogueAvailabilityEditor, CatalogueSchoolTypes, type CatalogueAssignment } from './CatalogueAvailabilityEditor.tsx';
+import {
+  CatalogueAvailabilityEditor,
+  CatalogueSchoolTypes,
+  type CatalogueAssignment,
+} from './CatalogueAvailabilityEditor.tsx';
 import {
   createContext,
   Fragment,
@@ -21,11 +25,9 @@ import {
   LuGitBranch,
   LuLayers,
   LuPlus,
-  LuSearch,
   LuServer,
   LuShield,
   LuSlidersHorizontal,
-  LuTruck,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -35,6 +37,7 @@ import {
 } from '../../data/system-admin/reference.ts';
 import {
   adminConfigurationApi,
+  systemSettingsApi,
   type AdminWorkspace,
   type AdminWorkspaceRecord as RecordItem,
   type AdminConfigurationChange as Change,
@@ -49,7 +52,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -70,6 +73,8 @@ const areaPages: Record<Area, string> = {
   changes: 'Support & activity',
   access: 'Users & Permissions',
 };
+const organisationViews = ['Schools', 'Holdings', 'Services'] as const;
+type OrganisationView = (typeof organisationViews)[number];
 const balance = (value: number | null | undefined) => (value == null ? '—' : formatMoney(value));
 const emptyWorkspace: AdminWorkspace = {
   records: Object.fromEntries(
@@ -153,7 +158,8 @@ export function ConfigurationProvider({
       }
     };
     window.addEventListener('greenhill:records-changed', refreshAfterExternalChange);
-    return () => window.removeEventListener('greenhill:records-changed', refreshAfterExternalChange);
+    return () =>
+      window.removeEventListener('greenhill:records-changed', refreshAfterExternalChange);
   }, [enabled, reload]);
   async function mutate(action: () => Promise<unknown>) {
     if (busy) return false;
@@ -221,6 +227,8 @@ function suggestedConfigurationCode(kind: string) {
     procurement: 'PROC',
     category: 'CAT',
     route: 'ROUTE',
+    holding: 'HOLD',
+    service: 'SERV',
   };
   const prefix = prefixes[kind] || kind.slice(0, 4).toUpperCase();
   const suffix = crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
@@ -240,52 +248,51 @@ function Badge({ children }: { children: ReactNode }) {
 function Surface({
   title,
   note,
+  count,
   children,
   action,
 }: {
-  title: string;
+  title?: string;
   note?: string;
+  count?: ReactNode;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
     <section className="sa-surface">
-      <div className="sa-section-heading">
-        <div>
-          <h2>{title}</h2>
-          {note && <p>{note}</p>}
+      {(title || note || action) && (
+        <div className="sa-section-heading">
+          <div>
+            {title && (
+              <div className="sa-surface-title">
+                <h2>{title}</h2>
+                {count}
+              </div>
+            )}
+            {note && <p>{note}</p>}
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
+      )}
       {children}
     </section>
   );
 }
 export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
   const descriptions: Record<string, string> = {
-    organisation:
-      'Map every school, department and cost centre to its funding and accountable role.',
-    policies:
-      'Manage purchase rules, approval workflows, catalogue records and supplier performance.',
-    services: 'Connect SAGE, document standards, notification events and retention policies.',
-    changes: 'Review the reason, scope and impact of every proposed configuration release.',
+    organisation: 'Schools, departments and cost centres.',
+    policies: 'Purchasing rules, workflows and catalogue.',
+    services: 'SAGE, notifications and document standards.',
+    changes: 'Review proposed configuration changes.',
   };
   return (
     <div className="sa-workspace sa-home-grid mt-6">
-      <Surface
-        title="Configuration workspace"
-        note="Follow the setup sequence, or go directly to the control you need."
-        action={
-          <small>
-            {referenceSections.filter((section) => section.id !== 'access').length} connected areas
-          </small>
-        }
-      >
+      <Surface title="Configuration workspace">
         <ConfigurationStatus />
         <div className="sa-area-grid">
           {referenceSections
             .filter((s) => s.id !== 'access')
-            .map((section, index) => {
+            .map((section) => {
               const Icon = icons[section.id];
               return (
                 <button
@@ -293,14 +300,12 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
                   onClick={() => go(section.id, navigate)}
                   className="sa-area-card"
                 >
-                  <span className="sa-area-number">0{index + 1}</span>
                   <span className="sa-symbol">
                     <Icon size={20} />
                   </span>
                   <div>
                     <h3>{section.label}</h3>
                     <p>{descriptions[section.id]}</p>
-                    <small>{section.tabs.slice(0, 3).join(' · ')}</small>
                   </div>
                   <LuArrowUpRight className="sa-area-arrow" />
                 </button>
@@ -341,22 +346,16 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
             </button>
           ))}
         </Surface>
-        <Surface title="One owner for identity">
-          <LuShield className="text-accent" size={24} />
-          <p>
-            PMS defines business rules. Shared authentication supplies the users, roles and
-            permissions eligible to carry them out.
-          </p>
-          <button className="text-button" onClick={() => go('access', navigate)}>
-            View identity references <LuArrowRight />
-          </button>
-        </Surface>
       </aside>
     </div>
   );
 }
 
-export function ConfigurationStats() {
+export function ConfigurationStats({
+  presentation = 'legacy',
+}: {
+  presentation?: 'legacy' | 'reference';
+}) {
   const {
     data: { summary, financial_year },
     loading,
@@ -378,25 +377,25 @@ export function ConfigurationStats() {
       color: 'green',
     },
     {
-      label: 'Pending configurations',
-      value: loading || error ? '—' : summary.pending_review,
+      label: 'Draft configurations',
+      value: loading || error ? '—' : summary.drafts,
       note: 'Proposals awaiting submission',
       icon: LuFileText,
       color: 'yellow',
     },
     {
-      label: 'Independent review',
+      label: 'Pending review',
       value: loading || error ? '—' : summary.pending_review,
       note: 'Proposals queued for review',
       icon: LuShield,
       color: 'lavender',
     },
   ];
-  return <DashboardStats cards={cards} />;
+  return <DashboardStats cards={cards} presentation={presentation} />;
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate, setFinancialYear, reload } = useConfiguration();
+  const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -409,6 +408,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   });
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
+    if (page === 'Financial years') return 'Financial years';
+    if (page === 'Budget controls') return 'Budget controls';
+    if (page === 'Organisations') return 'Schools & departments';
     try {
       const saved = JSON.parse(sessionStorage.getItem('greenhill-admin-area') || '{}');
       const savedTab = normalizeTab(saved.tab);
@@ -425,7 +427,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     }
     return section.tabs[0];
   });
-  const [scope, setScope] = useState('All schools');
+  const [organisationView, setOrganisationView] = useState<OrganisationView>('Schools');
+  const scope = 'All schools';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
   const [editing, setEditing] = useState<RecordItem | null>(null);
@@ -437,11 +440,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedSchool, setSelected] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
+  const [collapsedSchools, setCollapsedSchools] = useState<Set<string>>(() => new Set());
+  const [schoolsExpanded, setSchoolsExpanded] = useState(true);
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
   const school = schools.find((item) => item.id === selected);
   const organisationRows = records['Schools & departments'];
+  const holdingRows = organisationRows.filter((row) => row.kind === 'Holding');
+  const serviceRows = organisationRows.filter((row) => row.kind === 'Service');
   const department = organisationRows.find(
     (row) =>
       row.id === selectedDepartment && school?.departments.some((item) => item.id === row.id),
@@ -478,6 +485,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           ? nextTab
           : next.tabs[0],
       );
+      if (nextArea === 'organisation') {
+        setOrganisationView(
+          nextTab === 'Holdings' || nextTab === 'Services' ? nextTab : 'Schools',
+        );
+      }
       setSearch('');
       setStatus('All statuses');
     };
@@ -495,6 +507,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     setStatus('All statuses');
   }
   const rows = records[tab] || [];
+  const isComplianceControls = area === 'changes' && tab === 'Compliance controls';
   const filtered = rows.filter(
     (r) =>
       (scope === 'All schools' || r.scope === scope || r.scope === 'All schools') &&
@@ -551,7 +564,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       targetTab === 'Schools & departments'
         ? next.kind === 'School'
           ? 'school'
-          : 'department'
+          : next.kind === 'Department'
+            ? 'department'
+            : next.kind === 'Holding'
+              ? 'holding'
+              : next.kind === 'Service'
+                ? 'service'
+                : 'department'
         : (
             {
               'Cost centres': 'costcenter',
@@ -576,7 +595,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         ),
     );
   }
-  function addOrganisationRecord(targetTab: string, kind?: 'School' | 'Department') {
+  function addOrganisationRecord(
+    targetTab: string,
+    kind?: 'School' | 'Department' | 'Holding' | 'Service',
+  ) {
     const record: RecordItem = {
       id: crypto.randomUUID(),
       name: '',
@@ -584,7 +606,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       owner: 'Unassigned',
       value: '',
       status: 'Draft',
-      scope: kind === 'School' ? 'All schools' : selected,
+      scope: kind === 'Department' ? selected : 'All schools',
       kind,
       details: {},
     };
@@ -634,7 +656,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const fundingTables = (
     <>
       <Surface
-        title="Cost centres"
+        title="Records"
+        count={<small>{departmentCentres.length} records</small>}
         note={
           department
             ? `${selected} / ${department.name}`
@@ -646,7 +669,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             className="sa-button"
             onClick={() => {
               if (!department) {
-                setNotice('Select a school and department in the organisation tree before adding a cost centre.');
+                setNotice(
+                  'Select a school and department in the organisation tree before adding a cost centre.',
+                );
                 return;
               }
               addOrganisationRecord('Cost centres');
@@ -672,16 +697,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           )}
           editLabel="Edit cost centre"
           readOnly={false}
-          emptyMessage={
-            department
-              ? 'No cost centres have been added to this department.'
-              : 'Select a department above.'
-          }
+          emptyMessage="No cost centres yet."
         />
       </Surface>
       {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
       <Surface
-        title="Budget lines"
+        title="Records"
+        count={<small>{allocationLines.length} records</small>}
         note={
           centre
             ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
@@ -697,7 +719,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               if (!centre.details?.allocation_id) {
-                setNotice('Set a budget allocation for this cost centre before adding a budget line.');
+                setNotice(
+                  'Set a budget allocation for this cost centre before adding a budget line.',
+                );
                 return;
               }
               addOrganisationRecord('Budget lines');
@@ -721,31 +745,19 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           renderValue={(row) => balance(row.budget)}
           editLabel="Edit budget line"
           readOnly={false}
-          emptyMessage={
-            centre
-              ? 'No budget lines have been added to this budget.'
-              : 'Select a cost centre above.'
-          }
+          emptyMessage="No budget lines yet."
         />
       </Surface>
     </>
   );
   if (loading) return <ConfigurationStatus />;
   return (
-    <div className="sa-workspace">
+    <div
+      className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}
+    >
       <ConfigurationStatus />
-      <nav aria-label="Breadcrumb" className="sa-breadcrumb">
-        <button onClick={() => navigate('Dashboard')}>Administration</button>
-        <LuChevronRight size={13} />
-        <span>{section.label}</span>
-      </nav>
       <div className="sa-page-heading">
-        <div>
-          <small className="sa-eyebrow">System administration</small>
-          <h1>{section.label}</h1>
-          <p>{section.description}</p>
-        </div>
-        <div className="sa-actions">
+        <div className="sa-actions ml-auto">
           <button className="sa-button" onClick={exportData}>
             <LuDownload />
             Export
@@ -760,66 +772,28 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      <div className="sa-scope">
-        <label>
-          <LuBuilding2 />
-          Procurement scope
-          <SearchableSelect
-            value={scope}
-            onChange={(e) => {
-              setScope(e.target.value);
-              setSelectedDepartment('');
-              setSelectedCentre('');
-              if (e.target.value !== 'All schools') setSelected(e.target.value);
-            }}
-          >
-            {['All schools', ...schools.map((school) => school.id)].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </SearchableSelect>
-        </label>
-        <SearchableSelect
-          aria-label="Financial year"
-          value={data.financial_year?.id || ''}
-          onChange={(event) =>
-            setFinancialYear(event.target.value ? Number(event.target.value) : undefined)
-          }
-        >
-          <option value="">No current financial year</option>
-          {records['Financial years'].map((year) => (
-            <option key={year.id} value={year.id.split(':')[1]}>
-              {year.name}
-            </option>
-          ))}
-        </SearchableSelect>
-        <small>
-          <i />
-          Procurement rules · All changes are recorded
-        </small>
-      </div>
       {area === 'access' && <UserOrganisationAssignments />}
-      <div role="tablist" aria-label={section.label} className="sa-tabs">
-        {section.tabs
-          .filter((t) => area !== 'organisation' || !['Cost centres', 'Budget lines'].includes(t))
-          .map((t) => (
+      {area !== 'policies' && (page === 'Organisations' || area !== 'organisation') && (
+        <div role="tablist" aria-label={section.label} className="sa-tabs">
+          {(area === 'organisation' ? organisationViews : section.tabs).map((t) => (
             <button
               role="tab"
-              aria-selected={
-                tab === t ||
-                (area === 'policies' &&
-                  t === 'Purchase rules' &&
-                  procurementSteps.some((step) =>
-                    step.groups.some((group) => group.tab === tab),
-                  )) ||
-                (t === 'Schools & departments' && ['Cost centres', 'Budget lines'].includes(tab))
-              }
+              aria-selected={area === 'organisation' ? organisationView === t : tab === t}
               key={t}
-              onClick={() => chooseTab(t)}
+              onClick={() => {
+                if (area === 'organisation') {
+                  setOrganisationView(t as OrganisationView);
+                  setTab('Schools & departments');
+                  setSearch('');
+                  setStatus('All statuses');
+                } else chooseTab(t);
+              }}
             >
-              {configurationTabLabel(t)}
+              {area === 'organisation' ? t : configurationTabLabel(t)}
             </button>
           ))}
-      </div>
+        </div>
+      )}
       {notice && (
         <div role="status" className="sa-callout">
           {notice}
@@ -829,13 +803,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       )}
       {tab === 'Performance' && <SupplierPerformancePanel scope={scope} />}
-      {area === 'policies' &&
+      {tab === 'Performance' ? null : area === 'policies' &&
       (tab === 'Purchase rules' ||
         procurementSteps.some((step) => step.groups.some((group) => group.tab === tab))) ? (
         <ProcurementSteps
           selectedTab={tab}
           scope={scope}
           onSelect={chooseTab}
+          onOpenDocumentTemplates={() => go('services', navigate, 'Document templates')}
           onEdit={(row, target) => edit(row, true, target)}
           onAdd={(target) =>
             edit(
@@ -855,7 +830,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               target,
             )
           }
-          onTemplates={() => go('services', navigate, 'Document templates')}
         />
       ) : tab === 'Document templates' ? (
         <DocumentTemplates
@@ -884,62 +858,135 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
+      ) : area === 'organisation' && tab === 'Schools & departments' && organisationView !== 'Schools' ? (
+        <Surface
+          title={organisationView}
+          count={
+            <small>
+              {organisationView === 'Holdings' ? holdingRows.length : serviceRows.length} records
+            </small>
+          }
+          action={
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() =>
+                addOrganisationRecord(
+                  'Schools & departments',
+                  organisationView === 'Holdings' ? 'Holding' : 'Service',
+                )
+              }
+            >
+              <LuPlus /> Add {organisationView === 'Holdings' ? 'holding' : 'service'}
+            </button>
+          }
+        >
+          <RecordTable
+            rows={organisationView === 'Holdings' ? holdingRows : serviceRows}
+            onEdit={(row) => edit(row, true, 'Schools & departments')}
+            editLabel={`Edit ${organisationView === 'Holdings' ? 'holding' : 'service'}`}
+            readOnly={false}
+            emptyMessage={`No ${organisationView.toLowerCase()} yet.`}
+          />
+        </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-grid">
-          <Surface
-            title="Schools & departments"
-            note="Organisation structure"
-            action={
+          <Surface title="Organisation" note="Organisation structure">
+            <div className="sa-tree-organisation">
               <button
                 type="button"
-                className="sa-button"
-                onClick={() => addOrganisationRecord('Schools & departments', 'School')}
+                className="sa-tree-root"
+                aria-expanded={schoolsExpanded}
+                onClick={() => setSchoolsExpanded((expanded) => !expanded)}
               >
-                <LuPlus /> Add school
+                <span
+                  className={`sa-tree-disclosure-indicator ${schoolsExpanded ? 'is-expanded' : ''}`}
+                  aria-hidden="true"
+                />
+                <LuBuilding2 aria-hidden="true" />
+                <span>GreenHill Schools</span>
               </button>
-            }
-          >
-            <div className="sa-tree-root">
-              <LuBuilding2 />
-              GreenHill Schools
-            </div>
-            {schools
-              .map((school) => school.id)
-              .filter((s) => scope === 'All schools' || scope === s)
-              .map((school) => (
-                <div className="sa-tree" key={school}>
-                  <button
-                    type="button"
-                    aria-pressed={selected === school}
-                    onClick={() => {
-                      setSelected(school);
-                      setSelectedDepartment('');
-                      setSelectedCentre('');
-                      setTab('Schools & departments');
-                    }}
-                  >
-                    <LuChevronDown />
-                    <LuBuilding2 />
-                    {school}
-                  </button>
-                  {(schools.find((s) => s.id === school)?.departments || []).map((department) => (
+              {schoolsExpanded && (
+                <>
+                  <div className="sa-tree-organisation-action">
                     <button
                       type="button"
-                      key={department.id}
-                      aria-pressed={selectedDepartment === department.id && selected === school}
-                      onClick={() => {
-                        setSelected(school);
-                        setSelectedDepartment(department.id);
-                        setSelectedCentre('');
-                        setTab('Schools & departments');
-                      }}
+                      className="sa-button"
+                      onClick={() => addOrganisationRecord('Schools & departments', 'School')}
                     >
-                      <span />
-                      {department.name}
+                      <LuPlus /> Add school
                     </button>
-                  ))}
-                </div>
-              ))}
+                  </div>
+                  {schools
+                    .map((school) => school.id)
+                    .filter((s) => scope === 'All schools' || scope === s)
+                    .map((school) => {
+                      const departments =
+                        schools.find((item) => item.id === school)?.departments || [];
+                      const expanded = !collapsedSchools.has(school);
+                      return (
+                        <div className="sa-tree" key={school}>
+                          <div className="sa-tree-school">
+                            <button
+                              type="button"
+                              className="sa-tree-toggle"
+                              aria-label={`${expanded ? 'Collapse' : 'Expand'} departments for ${school}`}
+                              aria-expanded={expanded}
+                              onClick={() =>
+                                setCollapsedSchools((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(school)) next.delete(school);
+                                  else next.add(school);
+                                  return next;
+                                })
+                              }
+                            >
+                              <span
+                                className={`sa-tree-disclosure-indicator ${expanded ? 'is-expanded' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              className="sa-tree-school-select"
+                              aria-pressed={selected === school}
+                              onClick={() => {
+                                setSelected(school);
+                                setSelectedDepartment('');
+                                setSelectedCentre('');
+                                setTab('Schools & departments');
+                              }}
+                            >
+                              <LuBuilding2 />
+                              {school}
+                            </button>
+                          </div>
+                          {expanded && departments.length === 0 && (
+                            <p className="sa-tree-empty">No departments added yet.</p>
+                          )}
+                          {expanded && departments.map((department) => (
+                            <button
+                              type="button"
+                              className="sa-tree-department"
+                              key={department.id}
+                              aria-pressed={selectedDepartment === department.id && selected === school}
+                              onClick={() => {
+                                setSelected(school);
+                                setSelectedDepartment(department.id);
+                                setSelectedCentre('');
+                                setTab('Schools & departments');
+                              }}
+                            >
+                              <span />
+                              {department.name}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                </>
+              )}
+            </div>
           </Surface>
           <div className="sa-rail">
             <>
@@ -1077,11 +1124,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           }}
         />
       ) : tab === 'Approval matrix' ? (
+        <>
+        <EmergencyDeadlineControl />
         <WorkflowDesigner
           rows={filtered}
           onEdit={edit}
           onSimulate={() => chooseTab('Approval levels')}
         />
+        </>
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={(record) => edit(record, false)} />
       ) : tab === 'SAGE integration' ? (
@@ -1096,19 +1146,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       ) : (
         <div className="sa-content-grid">
           <Surface
-            title={tab === 'Performance' ? 'Supplier performance rules' : configurationTabLabel(tab)}
+            title="Records"
+            count={<small>{filtered.length} records</small>}
             note={
               tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
-                : 'Define the scope and controls for this configuration.'
-            }
-            action={
-              !readOnly && (
-                <button className="primary-button" onClick={() => edit()}>
-                  <LuPlus />
-                  Add {tab === 'Cost centres' ? 'cost centre' : 'rule'}
-                </button>
-              )
+                : undefined
             }
           >
             {(tab === 'Cost centres' || tab === 'Budget lines') && (
@@ -1125,8 +1168,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 ))}
               </div>
             )}
-            <div className="sa-toolbar">
-              <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder={`Search ${tab.toLowerCase()}…`} aria-label={`Search ${tab}`} /></div>
+            <div className="sa-toolbar sa-records-toolbar">
+              <div className="min-w-0">
+                <SearchInput
+                  value={search}
+                  onValueChange={setSearch}
+                  placeholder={`Search ${tab.toLowerCase()}…`}
+                  aria-label={`Search ${tab}`}
+                />
+              </div>
               <SearchableSelect
                 aria-label="Filter configuration status"
                 value={status}
@@ -1137,9 +1187,25 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <option key={s}>{s}</option>
                 ))}
               </SearchableSelect>
-              <small>{filtered.length} records</small>
+              {!readOnly && (
+                <button className="primary-button" onClick={() => edit()}>
+                  <LuPlus />
+                  Add rule
+                </button>
+              )}
             </div>
-            <RecordTable rows={filtered} onEdit={edit} readOnly={readOnly} />
+            <RecordTable
+              rows={filtered}
+              onEdit={edit}
+              readOnly={readOnly}
+              emptyMessage={
+                isComplianceControls
+                  ? 'No compliance controls yet.'
+                  : tab === 'Financial years'
+                    ? 'No financial years yet.'
+                    : `No ${tab.toLowerCase()} records yet.`
+              }
+            />
           </Surface>
           <aside className="sa-rail">
             <Surface
@@ -1171,7 +1237,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <div className="sa-budget" key={r.id}>
                     <div>
                       <b>{r.name}</b>
-                      <small>{formatMoney((r.budget || 0) - (r.reserved || 0) - (r.spent || 0))}</small>
+                      <small>
+                        {formatMoney((r.budget || 0) - (r.reserved || 0) - (r.spent || 0))}
+                      </small>
                     </div>
                     <progress max={r.budget || 1} value={(r.spent || 0) + (r.reserved || 0)} />
                   </div>
@@ -1237,12 +1305,18 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 return;
               }
               closeEditor();
-              setNotice(data.approval_required_tabs?.includes(tab) ? 'Sent for approval.' : 'Changes saved.');
+              setNotice(
+                data.approval_required_tabs?.includes(tab)
+                  ? 'Sent for approval.'
+                  : 'Changes saved.',
+              );
             }}
           >
             <div className="sa-section-heading">
               <div>
-                <small className="sa-eyebrow">{data.approval_required_tabs?.includes(tab) ? 'Proposed change' : 'Rule details'}</small>
+                <small className="sa-eyebrow">
+                  {data.approval_required_tabs?.includes(tab) ? 'Proposed change' : 'Rule details'}
+                </small>
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
@@ -1255,99 +1329,37 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <LuX />
               </button>
             </div>
-            <p>{tab} · {data.approval_required_tabs?.includes(tab) ? 'Changes require approval.' : 'Changes apply when saved and are recorded in the audit trail.'}</p>
+            <p>
+              {tab} ·{' '}
+              {data.approval_required_tabs?.includes(tab)
+                ? 'Changes require approval.'
+                : 'Changes apply when saved and are recorded in the audit trail.'}
+            </p>
             <ConfigurationStatus />
             {editorError && (
               <p role="alert" className="sa-callout sa-callout-error">
                 {editorError}
               </p>
             )}
-            {tab === 'Document templates' && (
-              <label>
-                Word or PDF template
-                <input
-                  type="file"
-                  accept=".docx,.pdf"
-                  required={!editing.details?.file_id}
-                  onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
-                />
-                <small>
-                  {String(
-                    editing.details?.filename ||
-                      'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
-                  )}
-                </small>
-              </label>
-            )}
-            <fieldset className="sa-form-grid sa-automatic-fields">
-              <label>
-                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
-                <output className="sa-readonly-value">
-                  {data.current_user_name || 'Not signed in'}
-                </output>
-              </label>
-              <label>
-                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
-                <output className="sa-readonly-value">
-                  {data.approval_required_tabs?.includes(tab) ? 'Awaiting approval' : 'Ready to save'}
-                </output>
-              </label>
-              {editing.code !== undefined && (
-                <label>
-                  Code
-                  <output className="sa-readonly-value">{editing.code || ''}</output>
-                </label>
-              )}
-              {tab === 'Schools & departments' && editing.kind === 'Department' && (
-                <label>
-                  School
-                  <input readOnly value={editing.scope} />
-                </label>
-              )}
-              {tab === 'Cost centres' && (
-                <>
-                  <label>
-                    School
-                    <input readOnly value={editing.scope} />
-                  </label>
-                  <label>
-                    Department
-                    <input
-                      readOnly
-                      value={
-                        data.records['Schools & departments'].find(
-                          (row) => row.id === `department:${editing.details?.department_id}`,
-                        )?.name || 'Department unavailable'
-                      }
-                    />
-                  </label>
-                </>
-              )}
-              {tab === 'Budget lines' && (
-                <>
-                  <label>
-                    Budget allocation
-                    <input
-                      readOnly
-                      value={
-                        data.records['Cost centres'].find(
-                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
-                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
-                      }
-                    />
-                  </label>
-                  <label>
-                    Financial year
-                    <input
-                      readOnly
-                      value={data.financial_year?.name || 'No financial year selected'}
-                    />
-                  </label>
-                </>
-              )}
-            </fieldset>
             <div className="sa-form-grid">
               <h3 className="sa-wide">Details to fill in</h3>
+              {tab === 'Document templates' && (
+                <label className="sa-wide">
+                  Word or PDF template
+                  <input
+                    type="file"
+                    accept=".docx,.pdf"
+                    required={!editing.details?.file_id}
+                    onChange={(event) => setTemplateFile(event.target.files?.[0] || null)}
+                  />
+                  <small>
+                    {String(
+                      editing.details?.filename ||
+                        'Use Word placeholders or fillable PDF text fields. Maximum 10 MB.',
+                    )}
+                  </small>
+                </label>
+              )}
               <label>
                 {tab === 'Schools & departments' ? `${editing.kind || 'Department'} name` : 'Name'}
                 <input
@@ -1427,12 +1439,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               )}
               <WorkspaceFields tab={tab} record={editing} onChange={setEditing} />
               {editing.id.includes(':') &&
-                ![
-                  'Schools & departments',
+                (![
                   'Cost centres',
                   'Financial years',
                   'Budget lines',
-                ].includes(tab) && (
+                ].includes(tab) &&
+                  (tab !== 'Schools & departments' ||
+                    ['Holding', 'Service'].includes(editing.kind || ''))) && (
                   <label className="sa-checkbox">
                     <input
                       type="checkbox"
@@ -1478,12 +1491,82 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 </label>
               )}
             </div>
+            <fieldset className="sa-form-grid sa-automatic-fields">
+              <label>
+                {editing.id.includes(':') ? 'Edited by' : 'Added by'}
+                <output className="sa-readonly-value">
+                  {data.current_user_name || 'Not signed in'}
+                </output>
+              </label>
+              <label>
+                {data.approval_required_tabs?.includes(tab) ? 'Approval status' : 'Save status'}
+                <output className="sa-readonly-value">
+                  {data.approval_required_tabs?.includes(tab)
+                    ? 'Awaiting approval'
+                    : 'Ready to save'}
+                </output>
+              </label>
+              {editing.code !== undefined && (
+                <label>
+                  Code
+                  <output className="sa-readonly-value">{editing.code || ''}</output>
+                </label>
+              )}
+              {tab === 'Schools & departments' && editing.kind === 'Department' && (
+                <label>
+                  School
+                  <input readOnly value={editing.scope} />
+                </label>
+              )}
+              {tab === 'Cost centres' && (
+                <>
+                  <label>
+                    School
+                    <input readOnly value={editing.scope} />
+                  </label>
+                  <label>
+                    Department
+                    <input
+                      readOnly
+                      value={
+                        data.records['Schools & departments'].find(
+                          (row) => row.id === `department:${editing.details?.department_id}`,
+                        )?.name || 'Department unavailable'
+                      }
+                    />
+                  </label>
+                </>
+              )}
+              {tab === 'Budget lines' && (
+                <>
+                  <label>
+                    Budget allocation
+                    <input
+                      readOnly
+                      value={
+                        data.records['Cost centres'].find(
+                          (row) => row.details?.allocation_id === editing.details?.allocation_id,
+                        )?.name || `Allocation ${editing.details?.allocation_id ?? ''}`
+                      }
+                    />
+                  </label>
+                  <label>
+                    Financial year
+                    <input
+                      readOnly
+                      value={data.financial_year?.name || 'No financial year selected'}
+                    />
+                  </label>
+                </>
+              )}
+            </fieldset>
             <div className="sa-actions justify-end">
               <button type="button" className="sa-button" onClick={() => closeEditor()}>
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'} <LuArrowRight />
+                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'}{' '}
+                <LuArrowRight />
               </button>
             </div>
           </form>
@@ -1897,6 +1980,13 @@ function WorkspaceFields({
       )}
       {tab === 'Schools & departments' && (
         <>
+          {record.kind === 'School' &&
+            select('Head of school', 'owner_id', data.users, false)}
+          {record.kind === 'Department' && (
+            <>
+              {select('Department head', 'head_id', data.users, false)}
+            </>
+          )}
           {record.kind === 'Department' && (
             <fieldset className="sa-wide">
               <legend>Also assign this department to other schools</legend>
@@ -1930,16 +2020,13 @@ function WorkspaceFields({
                 })}
             </fieldset>
           )}
-          {select(
-            record.kind === 'School' ? 'Head of school' : 'Department head',
-            record.kind === 'School' ? 'owner_id' : 'head_id',
-            data.users,
-            false,
-          )}
           {record.kind === 'School' && (
             <label>
               School type
-              <SearchableSelect value={String(details.school_type || '')} onChange={(event) => setDetail('school_type', event.target.value)}>
+              <SearchableSelect
+                value={String(details.school_type || '')}
+                onChange={(event) => setDetail('school_type', event.target.value)}
+              >
                 <option value="">Not set</option>
                 <option value="nursery">Nursery</option>
                 <option value="primary">Primary</option>
@@ -2084,23 +2171,41 @@ function WorkspaceFields({
       )}
       {tab === 'Catalogue & categories' && (
         <>
-        <CatalogueSchoolTypes value={(details.school_types ?? []) as string[]} onChange={(school_types) => setDetail('school_types', school_types)} />
-        <CatalogueAvailabilityEditor value={(details.availability ?? []) as CatalogueAssignment[]}
-          onChange={(availability) => setDetail('availability', availability)} />
-        <label>
-          Category type
-          <SearchableSelect
-            value={String(details.type || 'goods')}
-            onChange={(event) => setDetail('type', event.target.value)}
-          >
-            <option value="goods">Goods</option>
-            <option value="services">Services</option>
-          </SearchableSelect>
-        </label>
+          <CatalogueSchoolTypes
+            value={(details.school_types ?? []) as string[]}
+            onChange={(school_types) => setDetail('school_types', school_types)}
+          />
+          <CatalogueAvailabilityEditor
+            value={(details.availability ?? []) as CatalogueAssignment[]}
+            onChange={(availability) => setDetail('availability', availability)}
+          />
+          <label>
+            Category type
+            <SearchableSelect
+              value={String(details.type || 'goods')}
+              onChange={(event) => setDetail('type', event.target.value)}
+            >
+              <option value="goods">Goods</option>
+              <option value="services">Services</option>
+            </SearchableSelect>
+          </label>
         </>
       )}
       {tab === 'Approval matrix' && (
         <>
+          <label>Route priority (lower number comes first)
+            <input type="number" min="0" step="1" value={String(details.selection_priority ?? 1000)} onChange={(event) => setDetail('selection_priority', Number(event.target.value))} />
+          </label>
+          <label>Requester role (optional)
+            <input list="routing-requester-roles" value={String(details.requester_role ?? '')} onChange={(event) => setDetail('requester_role', event.target.value)} placeholder="Exact system role, e.g. Finance" />
+            <datalist id="routing-requester-roles">{(data.records['Role references'] || []).map((role) => <option key={role.id} value={role.name} />)}</datalist>
+          </label>
+          <label>Request department (optional)
+            <SearchableSelect value={String(details.requester_department ?? '')} onChange={(event) => setDetail('requester_department', event.target.value ? Number(event.target.value) : null)}>
+              <option value="">All departments</option>
+              {data.records['Schools & departments'].filter((row) => row.id.startsWith('department:')).map((row) => <option key={row.id} value={row.id.split(':')[1]}>{row.name} · {row.scope}</option>)}
+            </SearchableSelect>
+          </label>
           <label>
             Requisition type
             <SearchableSelect
@@ -2156,7 +2261,11 @@ function WorkspaceFields({
                       )
                     }
                   >
-                    <option value="">{data.approval_levels.length ? 'Select an approval level' : 'No approval levels set up yet'}</option>
+                    <option value="">
+                      {data.approval_levels.length
+                        ? 'Select an approval level'
+                        : 'No approval levels set up yet'}
+                    </option>
                     {data.approval_levels.map((level) => (
                       <option key={level.id} value={level.id}>
                         {level.name} · {level.role}
@@ -2164,7 +2273,10 @@ function WorkspaceFields({
                     ))}
                   </SearchableSelect>
                   {!data.approval_levels.length && (
-                    <small>Create approval levels under Purchase rules → Approval workflow → Approval levels, then return here to build your route.</small>
+                    <small>
+                      Create approval levels under Purchase rules → Approval workflow → Approval
+                      levels, then return here to build your route.
+                    </small>
                   )}
                 </label>
                 <label className="sa-checkbox">
@@ -2304,7 +2416,12 @@ function WorkspaceFields({
           {select('Approval level', 'approval_level_id', data.approval_levels, false)}
           <label>
             When overdue
-            <SearchableSelect value={details.transfer_approval !== false ? 'transfer' : 'notify'} onChange={(event) => setDetail('transfer_approval', event.target.value === 'transfer')}>
+            <SearchableSelect
+              value={details.transfer_approval !== false ? 'transfer' : 'notify'}
+              onChange={(event) =>
+                setDetail('transfer_approval', event.target.value === 'transfer')
+              }
+            >
               <option value="notify">Notify the selected role</option>
               <option value="transfer">Transfer this stage to the selected role</option>
             </SearchableSelect>
@@ -2411,9 +2528,7 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
               <p>
                 {log.actor} · {log.details}
               </p>
-              <small>
-                {formatDateTime(log.date)}
-              </small>
+              <small>{formatDateTime(log.date)}</small>
             </div>
             <Badge>{log.action}</Badge>
           </div>
@@ -2450,12 +2565,24 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
                     </pre>
                   </details>
                 </div>
-                <Badge>{change.status === 'Approved' && !data.approval_required_tabs?.includes(change.tab) ? 'Saved' : change.status}</Badge>
-                {change.status === 'Pending review' && !data.approval_required_tabs?.includes(change.tab) && (
-                  <button className="primary-button" disabled={busy} onClick={() => void mutate(() => adminConfigurationApi.reviewChange(change.id, 'apply'))}>
-                    Apply change
-                  </button>
-                )}
+                <Badge>
+                  {change.status === 'Approved' &&
+                  !data.approval_required_tabs?.includes(change.tab)
+                    ? 'Saved'
+                    : change.status}
+                </Badge>
+                {change.status === 'Pending review' &&
+                  !data.approval_required_tabs?.includes(change.tab) && (
+                    <button
+                      className="primary-button"
+                      disabled={busy}
+                      onClick={() =>
+                        void mutate(() => adminConfigurationApi.reviewChange(change.id, 'apply'))
+                      }
+                    >
+                      Apply change
+                    </button>
+                  )}
                 {change.status === 'Pending review' && change.can_review && (
                   <div className="sa-rail">
                     <label className="sa-field">
@@ -2520,6 +2647,7 @@ function RecordTable({
   rows,
   onEdit,
   readOnly,
+  emptyMessage,
   onOpen,
   expandedId,
   expandedContent,
@@ -2527,12 +2655,12 @@ function RecordTable({
   nameHeading,
   scopeHeading,
   valueHeading,
-  emptyMessage,
   renderValue,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
   readOnly: boolean;
+  emptyMessage?: string;
   onOpen?: (row: RecordItem) => void;
   expandedId?: string;
   expandedContent?: ReactNode;
@@ -2540,12 +2668,11 @@ function RecordTable({
   nameHeading?: string;
   scopeHeading?: string;
   valueHeading?: string;
-  emptyMessage?: string;
   renderValue?: (row: RecordItem) => ReactNode;
 }) {
   return (
     <div className={`sa-table-wrap ${onOpen ? 'sa-expandable-records' : ''}`}>
-      <table className={onOpen ? 'sa-expandable-table' : undefined}>
+      <table className={onOpen ? 'sa-expandable-table' : 'sa-record-table'}>
         <thead>
           <tr>
             <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>
@@ -2561,6 +2688,13 @@ function RecordTable({
           </tr>
         </thead>
         <tbody>
+          {rows.length === 0 && emptyMessage && (
+            <tr className="sa-table-empty-row">
+              <td colSpan={readOnly ? 5 : 6}>
+                <p className="sa-table-empty-message">{emptyMessage}</p>
+              </td>
+            </tr>
+          )}
           {rows.map((row) => (
             <Fragment key={row.id}>
               <tr className={expandedId === row.id ? 'sa-selected-row' : undefined}>
@@ -2623,14 +2757,8 @@ function RecordTable({
           ))}
         </tbody>
       </table>
-      {!rows.length && (
-        <div className="sa-empty">
-          <LuSearch size={26} />
-          <h3>No matching configuration</h3>
-          <p>
-            {emptyMessage || 'Adjust the search or filters, or send a configuration for approval.'}
-          </p>
-        </div>
+      {rows.length === 0 && emptyMessage && (
+        <div className="sa-table-empty-footer">Showing 0–0 of 0</div>
       )}
     </div>
   );
@@ -2723,7 +2851,10 @@ function BudgetControls({ onSave, scope }: { onSave: (row: RecordItem) => void; 
           </label>
           <label>
             Exception authority
-            <SearchableSelect value={authority} onChange={(event) => setAuthority(event.target.value)}>
+            <SearchableSelect
+              value={authority}
+              onChange={(event) => setAuthority(event.target.value)}
+            >
               <option>Budget Holder + Finance → CFO</option>
               <option>Finance → CFO</option>
             </SearchableSelect>
@@ -2943,7 +3074,14 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
               </button>
             }
           >
-            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search templates…" aria-label="Search notification templates" /></div>
+            <div className="min-w-0">
+              <SearchInput
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search templates…"
+                aria-label="Search notification templates"
+              />
+            </div>
             <div className="sa-event-list">
               {templates
                 .filter((template) => template.name.toLowerCase().includes(query.toLowerCase()))
@@ -3000,10 +3138,10 @@ function NotificationTemplates({ onSave }: { onSave: (row: RecordItem) => void }
             <label className="sa-field">
               Placeholder values (JSON)
               <Textarea
-
                 value={contextText}
                 onChange={(event) => setContextText(event.target.value)}
-                placeholder='{"recipient_name": "Your name"}' />
+                placeholder='{"recipient_name": "Your name"}'
+              />
             </label>
             <button
               className="sa-button mt-4 w-full"
@@ -3084,7 +3222,8 @@ function DocumentTemplates({
         </div>
       )}
       <Surface
-        title="Document templates"
+        title="Records"
+        count={<small>{rows.length} records</small>}
         note="Upload Word or fillable PDF templates. Files become available for automatic filling after approval."
         action={
           <button className="sa-button" onClick={onAdd}>
@@ -3146,8 +3285,17 @@ function DocumentTemplates({
         >
           <label>
             Purchase order
-            <SearchableSelect required value={order} onChange={(event) => setOrder(event.target.value)}>
-              <option value="">Select a saved purchase order</option>
+            <SearchableSelect
+              required
+              disabled={!sources.length}
+              value={order}
+              onChange={(event) => setOrder(event.target.value)}
+            >
+              <option value="">
+                {sources.length
+                  ? 'Select a saved purchase order'
+                  : 'No saved purchase orders available'}
+              </option>
               {sources.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -3195,25 +3343,24 @@ function ProcurementSteps({
   selectedTab,
   scope,
   onSelect,
+  onOpenDocumentTemplates,
   onEdit,
   onAdd,
-  onTemplates,
 }: {
   selectedTab: string;
   scope: string;
   onSelect: (tab: string) => void;
+  onOpenDocumentTemplates: () => void;
   onEdit: (row: RecordItem, tab: string) => void;
   onAdd: (tab: string) => void;
-  onTemplates: () => void;
 }) {
   const {
     data: { records },
   } = useConfiguration();
   const step =
-    procurementSteps.find((step) => step.groups.some((group) => group.tab === selectedTab)) ||
+    procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
     procurementSteps[0];
-  const group = step.groups.find((group) => group.tab === selectedTab) || step.groups[0];
-  const [expanded, setExpanded] = useState<string[]>([step.id]);
+  const group = step.groups.find((candidate) => candidate.tab === selectedTab) || step.groups[0];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All statuses');
   const rows = (records[group.tab] || []).filter(
@@ -3222,95 +3369,73 @@ function ProcurementSteps({
       (status === 'All statuses' || row.status === status) &&
       `${row.name} ${row.code || ''} ${row.value}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const countFor = (tab: string) =>
+    (records[tab] || []).filter(
+      (row) => scope === 'All schools' || row.scope === scope || row.scope === 'All schools',
+    ).length;
+  const selectGroup = (tab: string) => {
+    onSelect(tab);
+    setQuery('');
+    setStatus('All statuses');
+  };
   return (
-    <div className="sa-org-grid sa-procurement-steps">
-      <Surface title="Purchase steps" note="Choose a step, then the rules under it.">
-        <nav className="sa-tree sa-step-list" aria-label="Purchase steps">
-          {procurementSteps.map((item, index) => {
-            const StepIcon = {
-              request: LuFileText,
-              approval: LuShield,
-              sourcing: LuSearch,
-              contracts: LuGitBranch,
-              orders: LuTruck,
-            }[item.id];
-            return (
-              <Fragment key={item.id}>
-                <button
-                  aria-label={`${index + 1}. ${item.name}`}
-                  aria-current={step.id === item.id ? 'step' : undefined}
-                  aria-expanded={expanded.includes(item.id)}
-                  onClick={() => {
-                    setExpanded((current) =>
-                      current.includes(item.id)
-                        ? current.filter((id) => id !== item.id)
-                        : [...current, item.id],
-                    );
-                    if (!expanded.includes(item.id)) {
-                      onSelect(item.groups[0].tab);
-                      setQuery('');
-                      setStatus('All statuses');
-                    }
-                  }}
-                >
-                  <i className="sa-step-icon" aria-hidden="true">
-                    <StepIcon />
-                  </i>
-                  <div className="sa-step-title">
-                    <small>Step {String(index + 1).padStart(2, '0')}</small>
-                    <strong>{item.name}</strong>
-                  </div>
-                  {expanded.includes(item.id) ? (
-                    <LuChevronDown aria-hidden="true" />
-                  ) : (
-                    <LuChevronRight aria-hidden="true" />
-                  )}
-                </button>
-                {expanded.includes(item.id) && (
-                  <div className="sa-step-children">
-                    {item.groups.map((child) => (
-                      <button
-                        key={child.tab}
-                        aria-label={child.name}
-                        aria-pressed={group.tab === child.tab}
-                        onClick={() => {
-                          onSelect(child.tab);
-                          setQuery('');
-                          setStatus('All statuses');
-                        }}
-                      >
-                        <strong>{child.name}</strong>
-                        <small>
-                          {
-                            (records[child.tab] || []).filter(
-                              (row) =>
-                                scope === 'All schools' ||
-                                row.scope === scope ||
-                                row.scope === 'All schools',
-                            ).length
-                          }
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Fragment>
-            );
-          })}
-        </nav>
-      </Surface>
-      <div className="sa-rail">
-        <Surface
-          title={group.name}
-          note={`${step.name}: ${step.description}`}
-          action={
-            <button className="primary-button" onClick={() => onAdd(group.tab)}>
-              <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
+    <div className="sa-workspace sa-procurement-steps">
+      <div className="sa-purchase-page-heading">
+        <h1>Purchase rules</h1>
+        <div className="sa-purchase-heading-actions">
+          {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
+            <button
+              type="button"
+              className="sa-button"
+              onClick={onOpenDocumentTemplates}
+            >
+              Document templates <LuArrowUpRight aria-hidden="true" />
             </button>
-          }
+          )}
+        </div>
+      </div>
+      <nav className="sa-purchase-stepper" aria-label="Purchase steps">
+        {procurementSteps.map((item) => (
+          <Fragment key={item.id}>
+            <button
+              type="button"
+              className="sa-purchase-step"
+              aria-label={item.name}
+              aria-current={step.id === item.id ? 'step' : undefined}
+              onClick={() => selectGroup(item.groups[0].tab)}
+            >
+              <span>{item.name}</span>
+            </button>
+          </Fragment>
+        ))}
+      </nav>
+      <nav className="sa-purchase-step-tabs" aria-label={`${step.name} rules`}>
+        {step.groups.map((child) => (
+          <button
+            type="button"
+            key={child.tab}
+            aria-pressed={group.tab === child.tab}
+            onClick={() => selectGroup(child.tab)}
+          >
+            <span>{child.name}</span>
+            <small>{countFor(child.tab)}</small>
+          </button>
+        ))}
+      </nav>
+      <div className="sa-purchase-layout">
+        <Surface
+          title="Configuration rules"
+          count={<small>{rows.length} {rows.length === 1 ? 'rule' : 'rules'}</small>}
         >
-          <div className="sa-toolbar">
-            <div className="min-w-0"><SearchInput value={query} onValueChange={setQuery} placeholder="Search rules" aria-label="Search purchase rules" /></div>
+          <div className="sa-toolbar sa-purchase-rule-toolbar">
+            <div className="min-w-0">
+              <SearchInput
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search rules"
+                aria-label="Search purchase rules"
+              />
+            </div>
             <SearchableSelect
               aria-label="Rule status"
               value={status}
@@ -3320,7 +3445,9 @@ function ProcurementSteps({
               <option>Active</option>
               <option>Inactive</option>
             </SearchableSelect>
-            <small>{rows.length} rules</small>
+            <button type="button" className="primary-button" onClick={() => onAdd(group.tab)}>
+              <LuPlus /> Add {group.tab === 'Approval levels' ? 'approval level' : 'rule'}
+            </button>
           </div>
           <RecordTable
             rows={rows}
@@ -3328,25 +3455,62 @@ function ProcurementSteps({
             readOnly={false}
             nameHeading="Rule"
             scopeHeading="Scope"
+            valueHeading={group.tab === 'Approval levels' ? 'Description' : undefined}
+            emptyMessage={
+              query || status !== 'All statuses'
+                ? 'No rules match these filters.'
+                : `No ${group.name.toLocaleLowerCase()} configured yet.`
+            }
             editLabel="Edit rule"
-            emptyMessage="No rules are configured here. Add a rule to send it for approval."
           />
         </Surface>
         <RouteSimulator key={scope} scope={scope} />
-        {['Contracts', 'Purchase orders & receipts'].includes(group.tab) && (
-          <Surface
-            title="Document templates"
-            note="Purchase-order, receipt and contract templates are managed together in System settings."
-          >
-            <button className="sa-button" onClick={onTemplates}>
-              Manage document templates <LuArrowRight />
-            </button>
-          </Surface>
-        )}
       </div>
     </div>
   );
 }
+
+function EmergencyDeadlineControl() {
+  const [id, setId] = useState('');
+  const [days, setDays] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    void systemSettingsApi.loadParameters(controller.signal).then((items) => {
+      const setting = items.find((item) => item.key === 'emergency_deadline_days');
+      if (setting) { setId(setting.id); setDays(setting.value); }
+      setLoaded(true);
+    }).catch((error: unknown) => { if (!controller.signal.aborted) { setMessage(error instanceof Error ? error.message : 'Could not load the emergency policy.'); setLoaded(true); } });
+    return () => controller.abort();
+  }, []);
+  async function save() {
+    if (!/^\d+$/.test(days) || Number(days) > 3650) { setMessage('Enter a whole number from 0 to 3650.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const saved = await systemSettingsApi.saveParameter({ id, key: 'emergency_deadline_days', label: 'Emergency deadline in calendar days', value: days, valueType: 'integer', group: 'approvals', description: 'Requests needed within this number of calendar days are classified as emergencies.' }, Boolean(id));
+      setId(saved.id); setMessage('Emergency deadline saved. It applies to new submissions.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save the emergency deadline.'); }
+    finally { setBusy(false); }
+  }
+  async function disable() {
+    setBusy(true); setMessage('');
+    try {
+      await systemSettingsApi.deleteParameter(id);
+      setId(''); setDays(''); setMessage('Automatic emergency classification is disabled.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not disable the emergency deadline.'); }
+    finally { setBusy(false); }
+  }
+  return <Surface title="Emergency deadline" note="Requests needed within this number of calendar days are automatically classified as emergencies and follow a matching emergency route.">
+    <label>Calendar days <input type="number" min="0" max="3650" step="1" value={days} onChange={(event) => setDays(event.target.value)} disabled={!loaded || busy} /></label>{' '}
+    <button type="button" disabled={!loaded || busy} onClick={() => void save()}>Save deadline</button>
+    {id && <button type="button" disabled={!loaded || busy} onClick={() => void disable()}>Disable automatic classification</button>}
+    {loaded && !id && <p>Not configured.</p>}
+    {message && <p role="status">{message}</p>}
+  </Surface>;
+}
+
 function WorkflowDesigner({
   rows,
   onEdit,
@@ -3423,6 +3587,7 @@ function WorkflowDesigner({
           </button>
         }
       >
+        {route && <p className="text-xs">Priority: {String(route.details?.selection_priority ?? 1000)} · Requester role: {String(route.details?.requester_role || 'Any role')} · Department: {data.records['Schools & departments'].find((row) => row.id === `department:${route.details?.requester_department}`)?.name || 'Any department'}</p>}
         <div className="sa-route-canvas">
           {stages.map((stage, index) => (
             <div key={stage.order}>
@@ -3488,14 +3653,16 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
   const [type, setType] = useState('goods');
   const [eligible, setEligible] = useState(true);
   const [emergency, setEmergency] = useState(false);
+  const [requesterId, setRequesterId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [requiredDate, setRequiredDate] = useState('');
   const [result, setResult] = useState<RouteSimulationResult | null>(null);
   const [error, setError] = useState('');
   const [running, setRunning] = useState(false);
   return (
-    <div className="sa-rail">
+    <div className="sa-rail sa-purchase-test">
       <Surface
         title="Test a purchase"
-        note="Test active sourcing rules, funding and approval routing. Pending proposals are not included. This does not create or change a purchase request."
       >
         <form
           onSubmit={async (event) => {
@@ -3512,6 +3679,9 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
                   emergency,
                   requisition_type: type,
                   scope,
+                  ...(requesterId ? { requester_id: Number(requesterId) } : {}),
+                  ...(departmentId ? { department_id: Number(departmentId) } : {}),
+                  ...(requiredDate ? { required_date: requiredDate } : {}),
                   ...(centreId
                     ? {
                         cost_center_id: Number(centreId),
@@ -3528,6 +3698,13 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           }}
         >
           <div className="sa-form-grid">
+            <label>Requester
+              <SearchableSelect value={requesterId} onChange={(event) => setRequesterId(event.target.value)}><option value="">Current administrator</option>{data.users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</SearchableSelect>
+            </label>
+            <label>Request department
+              <SearchableSelect value={departmentId} onChange={(event) => setDepartmentId(event.target.value)}><option value="">None selected</option>{data.records['Schools & departments'].filter((row) => row.id.startsWith('department:')).map((row) => <option key={row.id} value={row.id.split(':')[1]}>{row.name} · {row.scope}</option>)}</SearchableSelect>
+            </label>
+            <label>Required date <input type="date" value={requiredDate} onChange={(event) => setRequiredDate(event.target.value)} /></label>
             <label>
               Purchase amount (UGX)
               <input
@@ -3548,7 +3725,10 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
             </label>
             <label>
               Cost centre allocation
-              <SearchableSelect value={centreId} onChange={(event) => setCentreId(event.target.value)}>
+              <SearchableSelect
+                value={centreId}
+                onChange={(event) => setCentreId(event.target.value)}
+              >
                 <option value="">Use a scenario budget</option>
                 {data.records['Cost centres']
                   .filter(
@@ -3605,29 +3785,28 @@ function RouteSimulator({ scope = 'All schools' }: { scope?: string } = {}) {
           </button>
         </form>
       </Surface>
-      <Surface title="Simulation result" note="How the route was chosen">
-        <div aria-live="polite">
-          {result ? (
-            <>
-              <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
-              <p className="my-4">{result.reason}</p>
-              <div className="sa-trace">
-                {result.steps.map((step, index) => (
-                  <div key={index}>
-                    <span>{index + 1}</span>
-                    <b>{step}</b>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="sa-empty">
-              <LuGitBranch size={30} />
-              <p>Enter a scenario and run the simulation.</p>
+      {result && (
+        <Dialog
+          open
+          title="Simulation result"
+          description="How the route was chosen"
+          onClose={() => setResult(null)}
+          size="md"
+        >
+          <div aria-live="polite">
+            <Badge>{result.blocked ? 'Blocked' : 'Route resolved'}</Badge>
+            <p className="my-4">{result.reason}</p>
+            <div className="sa-trace">
+              {result.steps.map((step, index) => (
+                <div key={index}>
+                  <span>{index + 1}</span>
+                  <b>{step}</b>
+                </div>
+              ))}
             </div>
-          )}
-        </div>
-      </Surface>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

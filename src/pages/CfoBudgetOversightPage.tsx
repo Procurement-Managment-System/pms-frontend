@@ -32,7 +32,7 @@ export function CfoBudgetOversightPage() {
       setYears(financialYears);
       setPeriods(budgetPeriods.results);
       const currentYear = financialYears.find((item) => item.status === 'active') ?? financialYears[0];
-      if (!year && currentYear) setYear(currentYear.id);
+      if (currentYear) setYear((current) => current || currentYear.id);
       const currentPeriod = budgetPeriods.results.find((item) => item.status === 'active' && item.parentId === currentYear?.id) ?? budgetPeriods.results.find((item) => item.parentId === currentYear?.id);
       if (currentPeriod) setPeriod(currentPeriod.id);
     }).catch(() => {

@@ -221,5 +221,58 @@ body, button, input, select, textarea {
     width: min(var(--workspace-sidebar-width), calc(100vw - 24px)) !important;
   }
 }
-
-
+/* System Admin follows the requester reference type scale throughout the workspace. */
+#root .app.app-shell[data-role='system-admin'] {
+  --type-body: 13px;
+  --type-label: 13px;
+  --type-caption: 12px;
+  --type-page-title: 29px;
+  --type-card-title: 17px;
+  --type-subheading: 14px;
+  --type-navigation: 15px;
+  --type-metric: 27px;
+  --font-body: 13px;
+  --font-label: 13px;
+  --font-caption: 12px;
+  --font-page-title: 29px;
+  --font-card-title: 17px;
+  --font-subheading: 14px;
+  --font-navigation: 15px;
+  --font-metric: 27px;
+  font-family: Montserrat, Arial, sans-serif;
+}
+#root .app.app-shell[data-role='system-admin'] * {
+  font-family: inherit;
+}
+#root .app.app-shell[data-role='system-admin'] main {
+  line-height: 1.5;
+}
+#root .app.app-shell[data-role='system-admin'] main
+  :is(div, p, span, strong, em, li, a, dt, dd, td, button, input, select, textarea) {
+  font-size: 13px !important;
+}
+#root .app.app-shell[data-role='system-admin'] main :is(label, th) {
+  font-size: 13px !important;
+}
+#root .app.app-shell[data-role='system-admin'] main :is(small, .text-xs, .dashboard-panel-note) {
+  font-size: 12px !important;
+}
+#root .app.app-shell[data-role='system-admin'] main :is(h1, .page-title) {
+  font-size: 29px !important;
+  font-weight: 700;
+  line-height: 1.2;
+}
+#root .app.app-shell[data-role='system-admin'] main :is(h2, .card-title, .section-title) {
+  font-size: 17px !important;
+  font-weight: 700;
+  line-height: 1.3;
+}
+#root .app.app-shell[data-role='system-admin'] main :is(h3, h4, h5, h6) {
+  font-size: 14px !important;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#root .app.app-shell[data-role='system-admin'] main
+  :is(.metric-value, .stat-value, .kpi-value, .workspace-metric-value, .dashboard-stat-value, .overview-metric-value) {
+  font-size: 27px !important;
+}

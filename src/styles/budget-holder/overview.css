@@ -1,0 +1,190 @@
+/* Budget Holder overview cards only. Finance and other overviews do not use this class. */
+.budget-holder-overview .overview-metrics {
+  grid-auto-rows: 1fr;
+}
+.budget-holder-overview .overview-metrics > article {
+  display: flex;
+}
+.budget-holder-overview .overview-metrics > article > .overview-metric-content {
+  height: 100%;
+}
+
+/* Request Status: each legend row opens Request Review filtered to that status. */
+.budget-holder-overview .overview-status-select {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 4px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.budget-holder-overview .overview-status-select > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.budget-holder-overview .overview-status-select:hover,
+.budget-holder-overview .overview-status-select:focus-visible {
+  background: var(--surface);
+}
+.budget-holder-overview .overview-status-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Spend by Department: committed beside spent, even axis, names wrap to two lines. */
+.budget-holder-overview .bh-spend {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.budget-holder-overview .bh-spend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.budget-holder-overview .bh-spend-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.budget-holder-overview .bh-spend-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.budget-holder-overview .bh-spend .is-committed { background: var(--chart-lilac); }
+.budget-holder-overview .bh-spend .is-spent { background: var(--chart-purple); }
+.budget-holder-overview .bh-spend-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 150px auto;
+  column-gap: 8px;
+  min-width: 0;
+}
+.budget-holder-overview .bh-spend-axis {
+  position: relative;
+  min-width: 58px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.budget-holder-overview .bh-spend-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.budget-holder-overview .bh-spend-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+.budget-holder-overview .bh-spend-gridline {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--line);
+}
+.budget-holder-overview .bh-spend-group {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+.budget-holder-overview .bh-spend-bar {
+  width: min(22px, 30%);
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+}
+.budget-holder-overview .bh-spend-names {
+  display: flex;
+  grid-column: 2;
+  min-width: 0;
+  padding-top: 6px;
+}
+.budget-holder-overview .bh-spend-names > span {
+  display: -webkit-box;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding-inline: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Narrow charts show initials (full name on hover), so long names never split mid-word. */
+.budget-holder-overview .bh-spend-names .bh-spend-name-short { display: none; }
+@container (max-width: 480px) {
+  .budget-holder-overview .bh-spend-names .bh-spend-name-full { display: none; }
+  .budget-holder-overview .bh-spend-names .bh-spend-name-short { display: inline; }
+}
+
+/* Budget Utilisation: legend for spent and committed, and three one-line figures. */
+.budget-holder-overview .overview-gauge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.budget-holder-overview .overview-gauge-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.budget-holder-overview .overview-gauge-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 8px;
+}
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] > div {
+  justify-self: center;
+}
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] > div > strong,
+#root .shared-overview.budget-holder-overview .overview-gauge-values[data-count='3'] > div > span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Recent Requests and My Tasks: one height side by side on desktop, stacked below. */
+.budget-holder-overview .overview-bottom {
+  align-items: stretch;
+}
+.budget-holder-overview .overview-bottom > .card {
+  min-width: 0;
+}

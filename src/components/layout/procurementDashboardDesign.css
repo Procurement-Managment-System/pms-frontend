@@ -2,6 +2,13 @@
 .department-head-screen .purchase-main.department-overview{padding-right:16px;padding-left:16px}
 .department-head-screen .workspace-dashboard.role-dashboard.procurement-role-dashboard{box-sizing:border-box;width:100%;max-width:none;margin-right:0;margin-left:0;padding-right:0;padding-left:0}
 .department-head-screen .procurement-role-dashboard{display:grid;gap:14px;padding-top:14px;padding-bottom:14px}
+#root .department-head-screen.theme-light:not(.non-catalogue-dialog) .purchase-main.department-overview{background:var(--requester-background)}
+#root .department-head-screen.theme-light .purchase-main.department-overview .procurement-role-dashboard{background:transparent}
+#root .department-head-screen .workspace-dashboard.procurement-role-dashboard .overview-metrics>article{min-height:88px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px;color:var(--content);box-shadow:var(--shadow-card)}
+#root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-label{color:var(--muted)!important;font-size:13px!important;font-weight:600!important}
+#root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-value{color:var(--content)!important;font-size:27px!important;font-weight:700;line-height:1}
+#root .department-head-screen .workspace-dashboard.shared-overview.procurement-role-dashboard .overview-metrics .overview-metric-detail{color:var(--muted)!important;font-size:11px!important}
+#root .department-head-screen .workspace-dashboard.procurement-role-dashboard .overview-metrics .role-dashboard-icon{width:34px;height:34px;flex-basis:34px;border-radius:50%;background:var(--table);color:var(--muted)}
 .department-head-screen .procurement-role-dashboard> :not(:last-child){margin-block-start:0;margin-block-end:0}
 .department-head-screen .procurement-role-dashboard .workspace-dashboard-header{gap:10px}
 .department-head-screen .procurement-role-dashboard .workspace-dashboard-header h1{font-size:24px}
@@ -20,4 +27,9 @@
 .proc-bar-tooltip small{margin-top:2px;color:var(--muted);font-size:9px}
 .proc-bar:hover .proc-bar-tooltip,.proc-bar:focus-visible .proc-bar-tooltip{display:block}
 .proc-bar-wrap small{position:absolute;bottom:-20px;color:var(--muted);font-size:10px;white-space:nowrap}
-.proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:#efebff;color:#4b398b;font-size:9px}
+.finance-overview .finance-spend-panel{min-width:0}
+.finance-overview .finance-spend-panel .proc-bar-chart{min-width:0;padding-right:4px;padding-bottom:24px}
+.finance-overview .finance-spend-panel .proc-bar-wrap{min-width:0}
+.finance-overview .finance-spend-panel .proc-bar-wrap>small{left:50%;bottom:-24px;width:calc(100% - 4px);overflow:hidden;transform:translateX(-50%);text-align:center;text-overflow:ellipsis;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;line-height:1.25}
+#root .app.app-shell main.workspace-main.role-spacing-finance>.workspace-dashboard.finance-overview{box-sizing:border-box;width:100%;max-width:1500px;margin-inline:auto}
+.proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:var(--accent-soft-bg);color:var(--accent-ink);font-size:9px}

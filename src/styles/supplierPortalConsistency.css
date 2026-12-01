@@ -1,0 +1,228 @@
+/* Supplier-only page heading and summary-card alignment. The role selector
+   keeps this presentation contract isolated from every other workspace. */
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunities-heading h1,
+  .supplier-deliveries-page > header h1,
+  .supplier-contracts-heading h1,
+  .supplier-invoices-heading h1,
+  .supplier-documents-heading h1,
+  .supplier-messages-heading h1,
+  .supplier-po-page > .supplier-po-page-heading,
+  .supplier-new-quote-page > header h1,
+  .supplier-quote-heading h1,
+  .supplier-quotations-heading h1
+) {
+  margin: 0;
+  color: var(--content);
+  font-size: clamp(24px, 2.2vw, 30px) !important;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunities-heading p,
+  .supplier-deliveries-page > header p,
+  .supplier-contracts-heading p,
+  .supplier-invoices-heading p,
+  .supplier-documents-heading p,
+  .supplier-messages-heading p,
+  .supplier-new-quote-page > header p,
+  .supplier-quote-heading p,
+  .supplier-quotations-heading p
+) {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 13px !important;
+  line-height: 1.45;
+}
+
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunities,
+  .supplier-deliveries-page,
+  .supplier-contracts-page,
+  .supplier-invoices-page,
+  .supplier-documents-page,
+  .supplier-messages-page,
+  .supplier-quotations-page
+) {
+  gap: var(--space-4);
+}
+
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunity-stats .op-stat,
+  .supplier-delivery-kpis article,
+  .supplier-contracts-stats article
+) {
+  box-sizing: border-box;
+  min-height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunity-stats,
+  .supplier-contracts-stats,
+  .supplier-document-stats
+) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-opportunity-stats,
+  .supplier-delivery-kpis,
+  .supplier-contracts-stats,
+  .supplier-document-stats
+) {
+  gap: var(--space-3);
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat {
+  min-width: 0;
+  align-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  color: var(--content);
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-opportunity-stats .op-stat strong {
+  color: var(--content);
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article {
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--content);
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article > svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 38px;
+  height: 38px;
+  padding: var(--space-2);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, var(--panel));
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article > span {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article > strong {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--content);
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article {
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article > svg {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: 38px;
+  height: 38px;
+  padding: var(--space-2);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, var(--panel));
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article > span {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article > strong {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--content);
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article > small {
+  grid-column: 2;
+  grid-row: 3;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .total { color: var(--color-brand-500); }
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .awards { color: var(--color-success-strong); }
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .contracts { color: var(--color-info); }
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .soon { color: var(--color-warning-strong); }
+
+#root .app.app-shell[data-role='supplier'] .supplier-quotations-heading {
+  display: grid;
+  gap: 0;
+}
+
+@media (max-width: 700px) {
+  #root .app.app-shell[data-role='supplier'] :is(.supplier-opportunity-stats, .supplier-contracts-stats) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  #root .app.app-shell[data-role='supplier'] :is(
+    .supplier-opportunity-stats,
+    .supplier-delivery-kpis,
+    .supplier-contracts-stats
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .app.app-shell[data-role='supplier'] .supplier-delivery-kpis article,
+  #root .app.app-shell[data-role='supplier'] .supplier-contracts-stats article {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2);
+  }
+
+  #root .app.app-shell[data-role='supplier'] :is(
+    .supplier-delivery-kpis article > svg,
+    .supplier-contracts-stats article > svg
+  ) {
+    width: 32px;
+    height: 32px;
+    padding: var(--space-2);
+  }
+}

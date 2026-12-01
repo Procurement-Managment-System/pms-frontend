@@ -16,8 +16,7 @@ import { CurrentSessionContext, type CurrentSessionUser } from '../../access/Cur
 import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { useEffect, useRef, useState } from 'react';
-import { LuCircleCheck, LuDownload, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
-import { CreateRequestButton } from '../../components/layout/CreateRequestButton.tsx';
+import { LuCircleCheck, LuDownload, LuFilePlus2, LuPlus, LuRefreshCw, LuTriangleAlert, LuUserRoundPlus } from 'react-icons/lu';
 import { AppShell } from '../../components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
 import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
@@ -46,11 +45,11 @@ import { PurchaseOrderTrackingPage } from '../../pages/PurchaseOrderTrackingPage
 import RequestDetailsPage from '../../pages/RequestDetailsPage.tsx';
 import { DeliveryDetailsPage } from '../../pages/DeliveryDetailsPage.tsx';
 import '../../styles/budget-holder/consistency.css';
+import '../../styles/budget-holder/page-spacing.css';
 import DraftsPage from '../../pages/DraftsPage.tsx';
 import SourcingDraftsPage from '../../pages/SourcingDraftsPage.tsx';
 import { ReportIssueModal } from '../../components/activity/ReportIssueModal.tsx';
 import { can, usesNonApproverLayout } from '../../access/roleProfiles.ts';
-import { RolePreviewControl } from '../../access/RolePreviewControl.tsx';
 import { DepartmentHeadPreviewContext } from '../../access/DepartmentHeadPreviewContext.ts';
 import { useRolePreview } from '../../access/useRolePreview.ts';
 import { AccessProvider } from '../../access/AccessContext.tsx';
@@ -61,20 +60,25 @@ import { useLanguagePreference } from '../preferences/useLanguagePreference.ts';
 import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
 import { ExecutiveDashboardPage } from '../../pages/ExecutiveDashboardPage.tsx';
+import { CfoApprovalModulePage } from '../../pages/CfoApprovalModulePage.tsx';
 import { CfoSchoolApprovalsPage } from '../../pages/CfoSchoolApprovalsPage.tsx';
 import { BudgetHolderDepartmentApprovalsPage } from '../../pages/BudgetHolderDepartmentApprovalsPage.tsx';
 import { CfoVerificationReviewsPage } from '../../pages/CfoVerificationReviewsPage.tsx';
 import { CfoApprovalQueuePage } from '../../pages/CfoApprovalQueuePage.tsx';
 import { CfoConfigurationApprovalsPage } from '../../pages/CfoConfigurationApprovalsPage.tsx';
 import { CfoBudgetOversightPage } from '../../pages/CfoBudgetOversightPage.tsx';
+import { CfoPurchaseOrdersPage } from '../../pages/CfoPurchaseOrdersPage.tsx';
 import { FinanceDashboardPage } from '../../pages/FinanceDashboardPage.tsx';
 import { BudgetHolderDashboardPage } from '../../pages/BudgetHolderDashboardPage.tsx';
+import { parseRequestStatusGroup } from '../../lib/budgetHolder/overview.ts';
+
+/** The Budget Holder Request Review status filter from the address (`?status=rejected`). */
+const budgetHolderReviewStatus = () => parseRequestStatusGroup(new URLSearchParams(window.location.search).get('status'));
 import { FinanceAllocatedBudgetPage } from '../../pages/FinanceAllocatedBudgetPage.tsx';
 import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabilityPage.tsx';
 import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
-import { FinanceRequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
+import { FinanceRequestReviewPage, RequestReviewPage } from '../../pages/FinanceRequestReviewPage.tsx';
 import { FinanceFinancialCodingPage } from '../../pages/FinanceFinancialCodingPage.tsx';
-import { BudgetApprovalPage } from '../../pages/BudgetApprovalPage.tsx';
 import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx';
 import { SingleSourceProcurementPage } from '../../pages/SingleSourceProcurementPage.tsx';
 import { BidEvaluationPage } from '../../pages/BidEvaluationPage.tsx';
@@ -99,6 +103,9 @@ import { ProcurementDeliveriesPage } from '../../pages/ProcurementDeliveriesPage
 import { ProcurementContractsPage } from '../../pages/ProcurementContractsPage.tsx';
 import { StoreManagerDashboard } from '../../pages/StoreManagerDashboard.tsx';
 import { StoreManagerModulePage } from '../../pages/StoreManagerModulePage.tsx';
+import { AuditorWorkspace } from '../../pages/auditor/AuditorWorkspace.tsx';
+import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
+import { OversightIssues } from '../../pages/auditor/OversightIssues.tsx';
 import { formatDateTime } from '../../lib/format/index.ts';
 
 
@@ -131,6 +138,8 @@ export function AdminApp({
   }));
   const [staffRevision, setStaffRevision] = useState(0);
   const [financeReportsRefresh, setFinanceReportsRefresh] = useState(0);
+  // Re-renders so Request Review re-reads its `?status=` filter after it is cleared.
+  const [, setReviewFilterRevision] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
   const { dark, toggleTheme } = useThemePreference();
   const [sidebar, setSidebar] = useState(false);
@@ -149,10 +158,6 @@ export function AdminApp({
     loading,
     error,
     days,
-    setDays,
-    setWorkspaceId,
-    setRange,
-    setActivityFilters,
     assignRole,
     reload,
   } = useDashboard(access.id === 'system-admin');
@@ -175,7 +180,6 @@ export function AdminApp({
     procurementSection,
     setProcurementSection,
     procurementWorkflowStage,
-    selectPreviewRole,
     navigate,
     openConfigurationChange,
     navigateProcurementStage,
@@ -193,6 +197,13 @@ export function AdminApp({
     mainRef.current?.scrollTo({ top: 0 });
   }, [page, selectedRequestId, selectedDeliveryRequisitionId]);
 
+  // Sidebar and page-finder navigation. Announced so a workspace can close an open detail view
+  // even when the destination is the page already shown.
+  const shellNavigate = (destination: string) => {
+    window.dispatchEvent(new CustomEvent(SHELL_NAVIGATE_EVENT, { detail: destination }));
+    navigate(destination);
+  };
+
   const navigationItems = navigationForAccess(access.pages);
   const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
     ...item,
@@ -202,17 +213,7 @@ export function AdminApp({
   if (access.id === 'department-head') {
     return (
       <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
-        <DepartmentHeadPreviewContext.Provider
-          value={
-            false ? (
-              <RolePreviewControl
-                value={access.id}
-                onChange={selectPreviewRole}
-                className="department-head-role-preview"
-              />
-            ) : null
-          }
-        >
+        <DepartmentHeadPreviewContext.Provider value={null}>
           <DepartmentHeadWorkspace sessionUser={sessionUser} />
         </DepartmentHeadPreviewContext.Provider>
       </AccessProvider>
@@ -230,7 +231,7 @@ export function AdminApp({
           page: access.id === 'budget-holder' && page === 'Department approvals' ? 'Approval queue' : page,
           dark,
           sidebar,
-          navigate,
+          navigate: shellNavigate,
           setSidebar,
           toggleTheme,
           items: navigationItems,
@@ -245,25 +246,24 @@ export function AdminApp({
         }}
         header={{
           onCheckoutCart: openNewRequisition,
+          onCreateRequest: openNewRequisition,
           data,
-          navigate,
+          navigate: shellNavigate,
           onOpenRequest: openRequest,
           onOpenApprovalRequest: openBudgetApprovalRequest,
           onOpenDelivery: openDelivery,
           onOpenConfigurationChange: openConfigurationChange,
           openSidebar: () => setSidebar(true),
           previewAction: null,
-          action: (
-            <>
-              {access.id !== 'procurement-officer' && access.id !== 'board-member' &&
-                !(access.id === 'budget-holder' && page === 'Budget availability' && ['Available Budget', 'Exceptional Budget'].includes(budgetTab)) && (
-                  <CreateRequestButton
-                    label={access.id === 'supplier' ? '+New Quotation' : 'New Request'}
-                    onClick={access.id === 'supplier' ? () => navigate('Opportunities / RFQs') : openNewRequisition}
-                  />
-                )}
-            </>
-          ),
+          action: access.id === 'supplier' ? (
+            <button type="button" className="icon-button header-create-request" aria-label="New quotation" title="New quotation" onClick={() => {
+              sessionStorage.setItem('supplier-new-quotation', 'true');
+              window.dispatchEvent(new Event('supplier:new-quotation'));
+              navigate('Opportunities / RFQs');
+            }}>
+              <LuFilePlus2 size={22} aria-hidden="true" />
+            </button>
+          ) : null,
         }}
         overlays={
           <>
@@ -284,6 +284,7 @@ export function AdminApp({
             <NonCatalogueRequestForm
               open={nonCatalogueRequestOpen}
               dark={dark}
+              ownerScoped={access.id === 'store-manager'}
               onClose={() => setNonCatalogueRequestOpen(false)}
               onSubmitted={() => {
                 setNonCatalogueRequestOpen(false);
@@ -303,7 +304,7 @@ export function AdminApp({
       >
         <main
           ref={mainRef}
-          className={`w-full px-4 pt-7 pb-6 ${page === 'Create Requisition' ? 'create-requisition-workspace !flex !min-h-0 !flex-col !overflow-hidden' : ''} ${access.id === 'finance' ? 'role-spacing-finance' : access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${access.id === 'procurement-officer' || access.id === 'supplier' ? 'compact-workspace-gutter' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' ? '' : 'uniform-page'}`}
+          className={`workspace-main w-full ${page === 'Create Requisition' ? 'create-requisition-workspace' : ''} ${page !== 'Create Requisition' && access.id === 'finance' ? 'role-spacing-finance' : page !== 'Create Requisition' && access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' || page === 'Create Requisition' ? '' : 'uniform-page'}`}
         >
           {/* Phase 3c-1: a page that crashes shows a message here; the sidebar and header keep working. */}
           <ErrorBoundary
@@ -334,14 +335,19 @@ export function AdminApp({
           {access.id !== 'contract-officer' && !selectedRequestId &&
             // Board pages draw their own headers; only Reports uses this shared one.
             !(access.id === 'board-member' && page !== 'Reports') &&
+            // The Internal Auditor workspace draws its own headers.
+            access.id !== 'internal-auditor' &&
+            // So does the CFO's and board's read-only Audit issues page.
+            !((access.id === 'cfo' || access.id === 'board-member') && page === 'Audit issues') &&
             !(access.id === 'system-admin' && isConfigurationPage(page)) &&
+            !(access.id === 'system-admin' && page === 'Reports') &&
             page !== 'External Approvals' &&
             !(access.id === 'finance' && page === 'Payments') &&
             !(access.id === 'finance' && page === 'Audit trail') &&
             !(access.id === 'budget-holder' && page === 'Audit Trail') &&
-            !(access.id === 'budget-holder' && page === 'Reports') &&
             page !== 'Requests' &&
             !(access.id === 'finance' && page === 'Request review') &&
+            !(access.id === 'cfo' && page === 'Approval') &&
             page !== 'Bid Evaluation' &&
             page !== 'Dashboard' &&
             page !== 'Executive Dashboard' &&
@@ -355,7 +361,7 @@ export function AdminApp({
             !(access.id === 'finance' && page === 'Budget availability') &&
             !(access.id === 'budget-holder' && page === 'Budget availability') &&
             !(access.id === 'cfo' && (page === 'Configuration approvals' || page === 'Budget utilization' || page === 'Audit trail' || page === 'Purchase orders' || page === 'Verification reviews')) &&
-            !(access.id === 'budget-holder' && ['Approve request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
+            !(access.id === 'budget-holder' && ['Approve request', 'Reject request', 'Approval queue', 'Review Requests', 'Incoming requests', 'Review request'].includes(page)) &&
             !(access.id === 'budget-holder' && page === 'Purchase orders') &&
             !(access.id === 'procurement-officer' && page === 'Requisitions') &&
             page !== 'Return request' &&
@@ -366,7 +372,7 @@ export function AdminApp({
             page !== 'Item Categorization' &&
             page !== 'Notifications' &&
             !(access.id === 'system-admin' && page === 'Archive & retention') &&
-            !(access.id === 'procurement-officer' && page === 'My Drafts') &&
+            page !== 'My Drafts' &&
             page !== 'Create Requisition' &&
             page !== 'Create Purchase Order' &&
             page !== 'Purchase Order Tracking' &&
@@ -376,7 +382,8 @@ export function AdminApp({
             page !== 'Supplier Evaluation' &&
             page !== 'Supplier Quotations' &&
             !(access.id === 'supplier' && page === 'Messages') &&
-            !(access.id === 'supplier' && page === 'Opportunities / RFQs') &&
+            !(access.id === 'supplier' && page === 'My Quotations') &&
+            !(access.id === 'supplier' && ['Opportunities / RFQs', 'Opportunities'].includes(page)) &&
             !(access.id === 'supplier' && page === 'Company Profile') &&
             !(access.id === 'supplier' && page === 'Supporting Documents') &&
             !(access.id === 'supplier' && (page === 'Contracts / Awards' || page === 'Contracts & Awards')) &&
@@ -386,24 +393,30 @@ export function AdminApp({
               access.id !== 'procurement-officer' || page !== 'Reports'
             ) && (
               page !== 'Supplier Management' && access.id !== 'store-manager' &&
-              <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
-                <div>
-                  <h1 className={page === 'My Drafts' ? 'text-[12px]' : undefined}>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
-                  <p className={page === 'My Drafts' ? 'text-[9px]' : undefined}>
+              <div className={`${page === 'Reports' && (access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder') ? 'mb-2' : 'mb-5'} flex flex-wrap items-center justify-between gap-4`}>
+                {access.id !== 'system-admin' && <div>
+                  <h1>{page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry' ? 'Supplier Management' : page}</h1>
+                  <p>
                     {page === 'Supplier Management' || page === 'Procurement configuration' && procurementSection === 'Supplier management & registry'
                       ? 'Registered suppliers and compliance status.'
                       : page === 'Procurement configuration'
                       ? 'Maintain catalogue records, categories and registered suppliers.'
                       : page === 'Organisations'
                         ? 'Manage campuses, departments, cost centre codes and accountable owners.'
+                        : page === 'Financial years'
+                          ? 'Set the financial periods used for budgets and allocations.'
+                          : page === 'Budget controls'
+                            ? 'Configure controls for spending and budget management.'
                         : page === 'Reports' && (access.id === 'finance' || access.id === 'cfo')
                           ? 'Generate and export financial procurement reports.'
+                        : page === 'Reports' && access.id === 'budget-holder'
+                          ? 'Generate and export budget and approval reports for your departments.'
                         : page === 'Reports' && access.id === 'board-member'
                           ? 'Monitor procurement activity, high-value awards and decisions.'
                         : 'Manage your school administration workspace.'}
                   </p>
-                </div>
-                {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
+                </div>}
+                {page === 'Reports' && (access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder') ? <div className="flex flex-col items-end gap-1 text-xs text-muted">
                   <span>{formatDateTime(new Date())} EAT</span>
                   <button type="button" className="report-link inline-flex items-center gap-1" onClick={() => setFinanceReportsRefresh((value) => value + 1)}><LuRefreshCw size={13} /> Refresh</button>
                 </div> : access.id !== 'supplier' &&
@@ -467,21 +480,28 @@ export function AdminApp({
                 )}
               </div>
             )}
-          {page === 'Create Requisition' ? (
+          {access.id === 'internal-auditor' && AUDITOR_PAGES.includes(page) ? (
+            <AuditorWorkspace page={page} navigate={navigate} notify={notify} />
+          ) : page === 'Create Requisition' ? (
             <CreateRequisitionPage
-              key={window.location.pathname}
+              key={window.location.pathname + window.location.search}
               dark={dark}
               draftId={Number(window.location.pathname.match(/^\/requisitions\/(\d+)\/edit$/)?.[1]) || undefined}
+              startAtReview={new URLSearchParams(window.location.search).get('step') === 'review'}
+              ownerScoped={access.id === 'store-manager'}
               onCancel={closeRequisitionPage}
-              onSubmitted={() => {
+              onBackToRequests={() => navigate(access.pages.includes('Requests') ? 'Requests' : 'My Drafts')}
+              confirmationBackLabel={access.pages.includes('Requests') ? 'Back to requests' : 'Back to drafts'}
+              onSubmitted={access.pages.includes('Requests') ? (requestId) => {
                 window.dispatchEvent(
                   new CustomEvent('greenhill:records-changed', {
                     detail: { path: '/api/requisitions/' },
                   }),
                 );
                 navigate('Requests');
+                if (requestId) openRequest(requestId);
                 notify('Requisition submitted successfully');
-              }}
+              } : undefined}
               onDraftSaved={(draftId, status) => {
                 window.dispatchEvent(
                   new CustomEvent('greenhill:records-changed', {
@@ -514,15 +534,18 @@ export function AdminApp({
               canReview={can(access, 'reviewRequests')}
               canReturn={false}
               sharedRequestAccess={access.id === 'finance'}
+              requesterView={access.id !== 'finance'}
               withoutAuth={false}
               showTrackingApprovalHistory={access.id === 'finance'}
             />
           ) : access.id === 'board-member' && (page === 'Board approvals' || page === 'Board exceptions') ? (
-            <BoardApprovalsPage onReviewRequest={openRequest} exceptionsOnly={page === 'Board exceptions'} />
+            <BoardApprovalsPage onReviewRequest={openRequest} exceptionsOnly={page === 'Board exceptions'} dark={dark} />
           ) : access.id === 'board-member' && page === 'Audit trail' ? (
             <BoardAuditTrailPage onOpenRequest={openRequest} />
+          ) : (access.id === 'cfo' || access.id === 'board-member') && page === 'Audit issues' ? (
+            <OversightIssues onOpenRequest={openRequest} />
           ) : page === 'Requests' ? (
-            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' ? 'My Requests' : 'Requests'} financeView={access.id === 'finance'} />
+            <RequestsPage onViewRequest={openRequest} requestTitle={access.id === 'budget-holder' || access.id === 'general-user' ? 'My requests' : 'Requests'} financeView={access.id === 'finance'} />
           ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
             <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
           ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
@@ -539,7 +562,10 @@ export function AdminApp({
           ) : access.id === 'supplier' && page === 'Supplier Requisition Details' ? (
             <SupplierOpportunitiesPage navigate={navigate} initialScreen="details" />
           ) : access.id === 'supplier' && page === 'Opportunities / RFQs' ? (
-            <SupplierOpportunitiesPage navigate={navigate} />
+            <SupplierOpportunitiesPage
+              navigate={navigate}
+              initialScreen={sessionStorage.getItem('supplier-new-quotation') === 'true' ? 'new-quote' : 'list'}
+            />
           ) : access.id === 'supplier' && page === 'Company Profile' ? (
             <SupplierCompanyProfilePage />
           ) : access.id === 'supplier' && page === 'Supporting Documents' ? (
@@ -595,19 +621,35 @@ export function AdminApp({
             <FinanceCatalogueApprovalsPage />
           ) : access.id === 'budget-holder' && page === 'Department approvals' ? (
             <BudgetHolderDepartmentApprovalsPage hideTitle />
+          ) : access.id === 'cfo' && page === 'Approval' ? (
+            <CfoApprovalModulePage
+              onOpenConfigurations={() => navigate('Configuration approvals')}
+            />
           ) : access.id === 'cfo' && page === 'School approvals' ? (
-            <CfoSchoolApprovalsPage onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+            <CfoSchoolApprovalsPage
+              onOpenSchools={() => navigate('School approvals')}
+              onOpenConfigurations={() => navigate('Configuration approvals')}
+              onBackToApproval={() => navigate('Approval')}
+            />
           ) : access.id === 'cfo' && page === 'Verification reviews' ? (
             <CfoVerificationReviewsPage />
           ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
-            <CfoConfigurationApprovalsPage focusChangeId={configurationChangeId} onOpenSchools={() => navigate('School approvals')} onOpenConfigurations={() => navigate('Configuration approvals')} />
+            <CfoConfigurationApprovalsPage
+              focusChangeId={configurationChangeId}
+              onOpenSchools={() => navigate('School approvals')}
+              onOpenConfigurations={() => navigate('Configuration approvals')}
+              onBackToApproval={() => navigate('Approval')}
+            />
+          ) : access.id === 'cfo' && page === 'Purchase orders' ? (
+            <CfoPurchaseOrdersPage />
           ) : access.id === 'cfo' && page === 'Budget utilization' ? (
             <CfoBudgetOversightPage />
           ) : page === 'Executive Dashboard' ? (
             <ExecutiveDashboardPage
-              onOpenApprovals={() => navigate('Approval queue')}
+              onOpenApprovals={() => navigate(access.id === 'cfo' ? 'Approval' : 'Approval queue')}
               onOpenAuditTrail={() => navigate('Audit trail')}
               onOpenBudget={() => navigate('Budget utilization')}
+              onOpenPurchaseOrders={() => navigate('Purchase orders')}
             />
           ) : access.id === 'finance' &&
             page === 'Finance Dashboard' ? (
@@ -625,19 +667,20 @@ export function AdminApp({
           ) : access.id === 'finance' && page === 'Approval queue' ? (
             <FinanceApprovalsPage />
           ) : access.id === 'cfo' && page === 'Approval queue' ? (
-            <CfoApprovalQueuePage />
+            <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
           ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
-            <BudgetApprovalPage title="Review Requests" focusRequestId={approvalRequestId} onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage key={`review-${budgetHolderReviewStatus() ?? 'all'}`} budgetHolder focusRequestId={approvalRequestId} statusFilter={budgetHolderReviewStatus()}
+              onClearStatusFilter={() => { window.history.replaceState(window.history.state, '', window.location.pathname); setReviewFilterRevision((value) => value + 1); }} />
           ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} hideTitle onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} title="Approvals" />
           ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
-            <BudgetApprovalPage onViewBudget={() => navigate('Budget availability')} />
+            <RequestReviewPage budgetHolder title="Incoming requests" />
           ) : access.id === 'budget-holder' && page === 'Review request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} openFirstPending onViewBudget={() => navigate('Budget availability')} />
-          ) : access.id === 'budget-holder' && page === 'Approve request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="approve" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
-          ) : access.id === 'budget-holder' && page === 'Return request' ? (
-            <BudgetApprovalPage focusRequestId={approvalRequestId} initialAction="return" onViewBudget={() => navigate('Budget availability')} onBackToQueue={() => navigate('Approval queue')} />
+            <RequestReviewPage budgetHolder focusRequestId={approvalRequestId} openFirstPending />
+          ) : access.id === 'budget-holder' && (page === 'Approve request' || page === 'Return request' || page === 'Reject request') ? (
+            <RequestReviewPage key={page} budgetHolder focusRequestId={approvalRequestId} openFirstPending title={page}
+              initialDecision={page === 'Approve request' ? 'approve' : page === 'Return request' ? 'return' : 'reject'}
+              onBackToQueue={() => navigate('Approval queue')} />
           ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
             budgetTab === 'Allocated Budget' ? <BudgetHolderAllocatedBudgetPage onToolbarActionsChange={setBudgetToolbarActions} /> : budgetTab === 'Committed Budget' ? <BudgetHolderCommittedBudgetPage onToolbarActionsChange={setBudgetToolbarActions} /> : budgetTab === 'Exceptional Budget'
               ? <BudgetHolderExceptionalBudgetPage onToolbarActionsChange={setBudgetToolbarActions} />
@@ -650,8 +693,6 @@ export function AdminApp({
             <ProcurementReportsPage onOpenRequest={openRequest} />
           ) : access.id === 'store-manager' && [
             'Inventory & Stock',
-            'Delivery Tracking',
-            'Receive Goods',
             'Goods Received Notes',
             'Goods Return Notes',
             'Purchase Orders',
@@ -659,18 +700,21 @@ export function AdminApp({
           ].includes(page) ? (
             <StoreManagerModulePage page={page} navigate={navigate} />
           ) : page === 'Reports' ? (
-            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
+            <ReportsPage key={access.id === 'finance' || access.id === 'cfo' || access.id === 'budget-holder' ? financeReportsRefresh : 'reports'} audience={access.id === 'finance' || access.id === 'cfo' ? 'finance' : access.id === 'budget-holder' ? 'department_head' : undefined} budgetHolder={access.id === 'budget-holder'} />
           ) : page === 'Item Categorization' ? (
-            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
+            <CatalogueSelectionPage canDelete={access.id === 'system-admin'} variant={access.id === 'general-user' ? 'requester' : 'standard'} onOtherRequest={() => setNonCatalogueRequestOpen(true)} onEditDraft={openDraft} />
           ) : page === 'Dashboard' ? (
             access.id === 'budget-holder' ? (
               <BudgetHolderDashboardPage
-                onOpenApprovals={() => navigate('Approval queue')}
                 onOpenBudgets={(tab) => { setBudgetTab(tab); navigate('Budget availability'); }}
-                onOpenRequests={() => navigate('Review Requests')}
+                onOpenRequests={(status) => {
+                  navigate('Review Requests');
+                  // The filter lives in the address, so the sidebar link always opens every request.
+                  if (status) window.history.replaceState(window.history.state, '', `${window.location.pathname}?status=${status}`);
+                }}
                 onOpenRequest={openBudgetApprovalRequest}
-                onCreateRequest={() => navigate('Create Requisition')}
-                onOpenReports={() => navigate('Reports')}
+                onViewRequest={openRequest}
+                onOpenNotifications={() => navigate('Notifications')}
               />
             ) : access.id === 'procurement-officer' ? (
               <ProcurementOfficerDashboard navigate={navigate} onOpenStage={navigateProcurementStage} />
@@ -678,14 +722,11 @@ export function AdminApp({
               <StoreManagerDashboard navigate={navigate} />
             ) : usesNonApproverLayout(access) ? (
               <NonApproverDashboardPage
+                onViewRequest={openRequest}
                 notice={access.id === 'system-admin' && (loading || error) ? <DashboardFeedback retryLabel="Retry connection" loading={loading} message={loading ? 'Loading live workspace data...' : 'Live data unavailable: ' + error + ' The workspace is showing its empty state until the connection is restored.'} onRetry={error ? reload : undefined} /> : undefined}
                 data={data}
                 days={days}
-                onPeriodChange={setDays}
-                onRangeChange={setRange}
-                onActivityFiltersChange={setActivityFilters}
                 navigate={navigate}
-                onWorkspaceChange={setWorkspaceId}
               />
             ) : null
           ) : page === 'Coming soon' ? (
@@ -709,10 +750,6 @@ export function AdminApp({
                   setSourcingDraftRoute(null);
                   navigate('Sourcing & RFQs');
                 }}
-                onCreate={() => {
-                  setSourcingDraftRoute(null);
-                  navigate('Sourcing & RFQs');
-                }}
                 onContinue={(draftId) => {
                   setSourcingDraftId(draftId);
                   navigate('Sourcing & RFQs');
@@ -726,7 +763,7 @@ export function AdminApp({
             ) : (
               <DraftsPage
                 onEditDraft={openDraft}
-                alignFiltersForRole={access.id === 'system-admin' || access.id === 'general-user'}
+                canDelete={access.id !== 'store-manager'}
               />
             )
           ) : page === 'Personal settings' ? (

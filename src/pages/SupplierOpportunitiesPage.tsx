@@ -1,7 +1,7 @@
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { readSupplierRfqSelection, rememberSupplierRfq } from '../services/supplierRfqSelection.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { LuArrowLeft, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
 import './supplierOpportunities.css';
 import './supplierRequisitions.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
@@ -20,7 +20,7 @@ function mapRFQ(rfq: SupplierRFQ): Opportunity {
   return { ...rfq, category: rfq.kind, description: [...new Set(details)].join(' · ') || 'No description was provided by the RFQ.', campus, closes: formatDateTime(rfq.closing_at, { missing: 'Not provided' }), quoted: Boolean(rfq.quote_status) };
 }
 
-export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: { navigate: (page: string) => void; initialScreen?: 'list' | 'details' }) {
+export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: { navigate: (page: string) => void; initialScreen?: 'list' | 'details' | 'new-quote' }) {
   const owner = useCurrentSessionUser()?.id;
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   const [campus, setCampus] = useState('All campuses');
   const [status, setStatus] = useState('All status');
   const [sort, setSort] = useState('Closing latest');
-  const [screen, setScreen] = useState<'list' | 'details' | 'quote'>(initialScreen);
+  const [screen, setScreen] = useState<'list' | 'details' | 'quote'>(initialScreen === 'new-quote' ? 'quote' : initialScreen);
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [quoteLines, setQuoteLines] = useState<QuoteLine[]>([]);
@@ -57,13 +57,35 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
 
   useEffect(() => {
     const controller = new AbortController();
-    supplierPortalApi.profile(controller.signal).then((profile) => {
+    let publicInvitationId: number | undefined;
+    supplierPortalApi.profile(controller.signal).then(async (profile) => {
       if (controller.signal.aborted) return [];
       setInactive(profile.status !== 'ACTIVE');
-      return profile.status === 'ACTIVE' ? supplierPortalApi.rfqs(controller.signal) : [];
+      if (profile.status !== 'ACTIVE') return [];
+      const token = sessionStorage.getItem('supplier-public-tender');
+      if (token) {
+        try {
+          const claimed = await supplierPortalApi.claimPublicTender(token, controller.signal);
+          publicInvitationId = claimed.invitation_id;
+          sessionStorage.removeItem('supplier-public-tender');
+        } catch (reason) {
+          if (controller.signal.aborted) return [];
+          setQuoteNotice(reason instanceof Error ? reason.message : 'Could not open the public tender.');
+        }
+      }
+      return supplierPortalApi.rfqs(controller.signal);
     }).then((records) => {
       if (controller.signal.aborted) return;
       const mapped = records.map(mapRFQ); setOpportunities(mapped); setError('');
+      const publicOpportunity = mapped.find((item) => item.invitation_id === publicInvitationId);
+      if (publicOpportunity) {
+        setSelected(publicOpportunity);
+        setScreen('details');
+      }
+      if (initialScreen === 'new-quote') {
+        const available = mapped.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > Date.now());
+        if (available.length === 1) openQuote(available[0]);
+      }
       const requestedId = readSupplierRfqSelection(owner);
       if (initialScreen === 'details' && requestedId) {
         setDetailLoading(true);
@@ -75,6 +97,19 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [initialScreen, owner]);
+
+  useEffect(() => {
+    if (initialScreen === 'new-quote') sessionStorage.removeItem('supplier-new-quotation');
+    const startNewQuotation = () => {
+      if (initialScreen === 'details') return;
+      sessionStorage.removeItem('supplier-new-quotation');
+      setSelected(null);
+      setQuoteNotice('');
+      setScreen('quote');
+    };
+    window.addEventListener('supplier:new-quotation', startNewQuotation);
+    return () => window.removeEventListener('supplier:new-quotation', startNewQuotation);
+  }, [initialScreen]);
 
   function reset() { setSearch(''); setCategory('All categories'); setCampus('All campuses'); setStatus('All status'); setSort('Closing latest'); }
   async function openDetails(item: Opportunity) {
@@ -159,6 +194,15 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
 
   if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
 
+  if (screen === 'quote' && !selected) {
+    const available = opportunities.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > Date.now());
+    return <section className="supplier-opportunities supplier-new-quote-page" aria-label="Start a quotation">
+      <button type="button" className="op-back-link" onClick={() => setScreen('list')}><LuArrowLeft /> Back to opportunities</button>
+      <header><h1>Submit Quotation</h1><p>Select an open RFQ to prepare your quotation.</p></header>
+      {loading ? <p role="status">Loading open RFQs…</p> : error ? <p role="alert">{error}</p> : available.length ? <div className="supplier-new-quote-list">{available.map((item) => <button type="button" key={item.invitation_id} onClick={() => openQuote(item)}><span><strong>{item.reference}</strong><b>{item.title}</b><small>Closes {item.closes}</small></span><LuArrowUpRight aria-hidden="true" /></button>)}</div> : <p role="status">There are no open RFQs available for quotation.</p>}
+    </section>;
+  }
+
   if (selected && screen === 'details') return <section className="supplier-opportunities supplier-opportunity-detail supplier-requisition-detail" aria-label="RFQ details">
     <button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> {tab === 'RFQs' ? 'RFQs' : 'Opportunities'}</button>
     {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}{error && <p role="alert">{error}</p>}
@@ -189,6 +233,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   return <section className="supplier-opportunities" aria-label="Supplier opportunities">
     <header className="supplier-opportunities-heading"><div><h1>{tab === 'RFQs' ? 'Requisitions & RFQs' : 'Opportunities'}</h1><p>Discover published opportunities invited to your supplier account.</p></div></header>
     {error && <p role="alert" className="api-error-banner">{error}</p>}
+    {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}
     <section className="supplier-opportunity-stats" aria-label="Supplier opportunity summary"><article className="op-stat"><small>Total opportunities</small><strong>{opportunities.length}</strong></article><article className="op-stat"><small>Active RFQs</small><strong>{opportunities.filter((item) => item.effective_status === 'PUBLISHED').length}</strong></article><article className="op-stat"><small>My submissions</small><strong>{opportunities.filter((item) => item.quoted).length}</strong></article><article className="op-stat"><small>Closing soon</small><strong>{closingSoon}</strong></article></section>
     <div className="supplier-opportunity-subtabs"><button className={tab === 'Opportunities' ? 'selected' : ''} onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button><button className={tab === 'RFQs' ? 'selected' : ''} onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({opportunities.length})</button></div>
     <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by RFQ type" value={category} onChange={(event) => setCategory(event.target.value)}>{kinds.map((item) => <option key={item} value={item}>{item === 'All categories' ? item : item.replaceAll('_', ' ')}</option>)}</select><LuChevronDown/></label><label title="Campus is not shown for these requests"><select aria-label="Campus filter unavailable" value="Campus unavailable" disabled><option>Campus unavailable</option></select><LuChevronDown/></label><label><select aria-label="Filter by supplier submission status" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities by closing date" value={sort} onChange={(event) => setSort(event.target.value)}><option>Closing latest</option><option>Closing soon</option></select><LuChevronDown/></label><button className="op-map-toggle" type="button" disabled title="Location mapping is unavailable because RFQ records do not include map coordinates"><span>Show map</span></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>

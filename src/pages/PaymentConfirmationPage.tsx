@@ -50,6 +50,16 @@ export function PaymentConfirmationPage() {
   const [paymentDetailError, setPaymentDetailError] = useState('');
   const [evidenceLoadingId, setEvidenceLoadingId] = useState<string | null>(null);
 
+  function updateCompletion(form: HTMLFormElement) {
+    const filled = requiredPaymentFields.filter((name) => {
+      const field = form.elements.namedItem(name);
+      return field instanceof HTMLInputElement || field instanceof HTMLSelectElement
+        ? field.value.trim().length > 0
+        : false;
+    }).length;
+    setCompletedFields(filled);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     void loadFinanceBudgetDashboard({}, controller.signal)
@@ -60,8 +70,6 @@ export function PaymentConfirmationPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setPaymentsLoading(true);
-    setPaymentsError('');
     void listConfirmedPayments(controller.signal)
       .then((records) => { if (!controller.signal.aborted) setPayments(records); })
       .catch((reason: unknown) => {
@@ -91,16 +99,6 @@ export function PaymentConfirmationPage() {
       clearAccountDraft(draftKey, owner);
     }
   }, [owner]);
-
-  function updateCompletion(form: HTMLFormElement) {
-    const filled = requiredPaymentFields.filter((name) => {
-      const field = form.elements.namedItem(name);
-      return field instanceof HTMLInputElement || field instanceof HTMLSelectElement
-        ? field.value.trim().length > 0
-        : false;
-    }).length;
-    setCompletedFields(filled);
-  }
 
   function handleInput(event: InputEvent<HTMLFormElement>) {
     const target = event.target;
@@ -142,6 +140,8 @@ export function PaymentConfirmationPage() {
       const response = await confirmCompletedPayment(payload);
       setInvoiceCheck(response.invoice_check ?? null);
       setSaved(`Payment confirmation saved${response.id ? ` · ${response.id}` : ''}.`);
+      setPaymentsLoading(true);
+      setPaymentsError('');
       setPaymentsRevision((revision) => revision + 1);
       clearAccountDraft(draftKey, owner);
       formRef.current?.reset();

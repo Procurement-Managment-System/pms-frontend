@@ -1,34 +1,53 @@
 import { LuClock3 } from 'react-icons/lu';
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { useAccess } from '../access/useAccess.ts';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
-import { DashboardPanel } from '../components/dashboard/index.ts';
+import { DashboardFrame, DashboardPanel } from '../design-system/index.ts';
 import { ConfigurationOverview } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { DashboardPage, type DashboardPageProps } from './DashboardPage.tsx';
 import { RequesterDashboardPage } from './RequesterDashboardPage.tsx';
 import { SupplierDashboard } from './SupplierDashboard.tsx';
 import { ProcurementOfficerDashboard } from './ProcurementOfficerDashboard.tsx';
+import { dashboardContent } from '../design-system/content.ts';
 
-type Props = Omit<DashboardPageProps, 'procurementView'>;
+type Props = Omit<DashboardPageProps, 'procurementView'> & { onViewRequest?: (id: number) => void };
 
 /** New non-approving roles inherit the same frame until their live content is wired. */
 export function NonApproverDashboardPage(props: Props) {
   const { profile } = useAccess();
+  const sessionUser = useCurrentSessionUser();
+  const firstName = (sessionUser?.name || props.data.profile.name || '').trim().split(/\s+/)[0];
+  const hour = Number(
+    new Intl.DateTimeFormat('en', {
+      timeZone: 'Africa/Kampala',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const dashboardTitle = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   switch (profile.id) {
     case 'system-admin':
       return (
-        <>
+        <DashboardFrame {...dashboardContent.admin} title={dashboardTitle} className="admin-dashboard-pilot">
           <DashboardPage {...props} />
           <ConfigurationOverview navigate={props.navigate} />
-        </>
+        </DashboardFrame>
       );
     case 'general-user':
-      return <RequesterDashboardPage navigate={props.navigate} />;
+      return (
+        <RequesterDashboardPage
+          navigate={props.navigate}
+          onViewRequest={props.onViewRequest}
+          profileName={props.data.profile.name}
+        />
+      );
     case 'procurement-officer':
       return <ProcurementOfficerDashboard navigate={props.navigate} />;
     case 'supplier':
-      return <SupplierDashboard />;
+      return <SupplierDashboard navigate={props.navigate} />;
     default:
       return <PendingDashboard label={profile.label} />;
   }

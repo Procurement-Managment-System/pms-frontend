@@ -248,10 +248,6 @@ export function useAdminNavigation({
   }
 
   function openRequest(id: number) {
-    if (access.id === 'store-manager') {
-      navigate('Goods Received Notes');
-      return;
-    }
     window.history.replaceState({ appPage: page }, '', window.location.href);
     const url = new URL(window.location.href);
     url.searchParams.set('requestId', String(id));
@@ -283,12 +279,12 @@ export function useAdminNavigation({
     closeSidebar();
   }
 
-  function openDraft(draftId: number) {
+  function openDraft(draftId: number, entry?: 'review') {
     window.history.replaceState({ appPage: page }, '', window.location.href);
     window.history.pushState(
       { requisitionPage: true, appPage: page },
       '',
-      `/requisitions/${draftId}/edit`,
+      `/requisitions/${draftId}/edit${entry === 'review' ? '?step=review' : ''}`,
     );
     setPage('Create Requisition');
   }

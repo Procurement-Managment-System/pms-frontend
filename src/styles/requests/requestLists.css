@@ -1,0 +1,42 @@
+.request-list-page {
+  min-width: 0;
+  width: 100%;
+}
+.request-list-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.request-list-page .dashboard-metric-card {
+  min-width: 0;
+}
+.request-list-page .dashboard-metric-card--brand {
+  --request-list-metric-fill: var(--color-brand-500);
+}
+.request-list-page .dashboard-metric-card--success {
+  --request-list-metric-fill: var(--requester-green);
+}
+.request-list-page .dashboard-metric-card--warning {
+  --request-list-metric-fill: var(--requester-gold);
+}
+.request-list-page .dashboard-metric-card--danger {
+  --request-list-metric-fill: var(--requester-red);
+}
+/* Preserve the approved tile palette against legacy Department Head dark-card rules. */
+#root .app.app-shell .request-list-metrics .dashboard-metric-card {
+  background: var(--request-list-metric-fill) !important;
+  color: var(--color-white) !important;
+}
+#root .app.app-shell .request-list-metrics .dashboard-metric-card strong {
+  color: inherit !important;
+}
+@media (max-width: 1000px) {
+  .request-list-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 340px) {
+  .request-list-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

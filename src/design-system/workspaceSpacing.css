@@ -1,0 +1,29 @@
+/* The shell owns the page gutter; nested page frames own their panels and controls. */
+#root .app.app-shell main.workspace-main {
+  padding: var(--dashboard-page-padding) !important;
+  scrollbar-gutter: auto;
+}
+#root .app.app-shell main.workspace-main > :is(section, div, article, form, nav) {
+  max-width: min(100%, var(--dashboard-content-max-width));
+  margin-inline: auto;
+}
+#root
+  .app.app-shell
+  main.workspace-main
+  > :is(
+    .workspace-dashboard,
+    .gh-dashboard-frame,
+    .create-requisition-page,
+    .catalogue-selection-page
+  ) {
+  width: 100%;
+  max-width: var(--dashboard-content-max-width);
+}
+#root .app.app-shell main.workspace-main > .workspace-dashboard {
+  padding: 0 !important;
+}
+@media (max-width: 760px) {
+  #root .app.app-shell main.workspace-main {
+    padding: var(--dashboard-mobile-page-padding) !important;
+  }
+}

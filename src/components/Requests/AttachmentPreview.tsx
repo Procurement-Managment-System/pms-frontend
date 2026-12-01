@@ -121,9 +121,11 @@ interface AttachmentPreviewListProps {
   /** Shows a download button on cards marked `downloadable`. */
   onDownload?: (index: number) => void;
   className?: string;
+  /** Compact file rows share the same preview dialog and download handling. */
+  layout?: 'cards' | 'list';
 }
 
-export function AttachmentPreviewList({ files, onRemove, onDownload, className }: AttachmentPreviewListProps) {
+export function AttachmentPreviewList({ files, onRemove, onDownload, className, layout = 'cards' }: AttachmentPreviewListProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const opened = openIndex === null ? null : files[openIndex];
   const openedKind = opened ? previewKind(opened.name, opened.type) : null;
@@ -131,14 +133,14 @@ export function AttachmentPreviewList({ files, onRemove, onDownload, className }
 
   return (
     <>
-      <ul className={`attachment-preview-grid ${className ?? ''}`} aria-label="Supporting documents">
+      <ul className={`attachment-preview-grid ${layout === 'list' ? 'attachment-preview-list' : ''} ${className ?? ''}`} aria-label="Supporting documents">
         {files.map((file, index) => {
           const kind = previewKind(file.name, file.type);
           const viewable = Boolean(file.url) && (kind === 'image' || kind === 'pdf');
           const details = [kindLabel(kind, file.name), formatFileSize(file.size)].filter(Boolean).join(' · ');
           return (
             <li key={file.key} className="attachment-preview-card">
-              {viewable ? (
+              {layout === 'list' ? <span className="attachment-preview-list-icon"><KindIcon kind={kind} size={22} /></span> : viewable ? (
                 <button
                   type="button"
                   className="attachment-preview-thumb"
@@ -154,7 +156,7 @@ export function AttachmentPreviewList({ files, onRemove, onDownload, className }
               )}
               <div className="attachment-preview-meta">
                 <div className="min-w-0">
-                  <p className="attachment-preview-name" title={file.name}>{file.name}</p>
+                  {layout === 'list' && viewable ? <button type="button" className="attachment-preview-name attachment-preview-list-open" title={file.name} onClick={() => setOpenIndex(index)} aria-label={`Preview ${file.name}`}>{file.name}</button> : <p className="attachment-preview-name" title={file.name}>{file.name}</p>}
                   {details && <p className="attachment-preview-details">{details}</p>}
                 </div>
                 {onDownload && file.downloadable && (

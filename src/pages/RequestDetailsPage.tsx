@@ -1,7 +1,7 @@
-import { FinanceDecisionDialog } from '../components/finance/FinanceDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuArrowLeft, LuBanknote, LuCalendarDays, LuCheck, LuFileText, LuMessageSquare, LuPackage, LuUserRound, LuX } from 'react-icons/lu';
+import { LuArrowLeft, LuCheck, LuMessageSquare, LuX } from 'react-icons/lu';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { DeclineRequisitionDialog } from '../components/Requests/DeclineRequisitionDialog.tsx';
 import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.tsx';
@@ -24,6 +24,9 @@ import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts'
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { Textarea } from '../design-system/ui/index.ts';
+import { PageHeader } from '../design-system/index.ts';
+import { RequisitionItemsCard, RequisitionSummaryCard } from '../components/Requests/RequisitionDetailCards.tsx';
+import { RequesterRequisitionDetails } from '../components/Requests/RequesterRequisitionDetails.tsx';
 
 interface Props {
   requestId: string;
@@ -44,6 +47,8 @@ interface Props {
   reviewMode?: boolean;
   onDecisionSaved?: (decision: 'APPROVED' | 'REJECTED' | 'RETURNED', requisitionId: number) => void;
   approvalReviewDesign?: boolean;
+  /** Owner-facing details, without approval controls, budgets or notes/activity. */
+  requesterView?: boolean;
   /**
    * Sends approve/reject decisions to another endpoint (e.g. the Board's) instead of the
    * requisition approval endpoints. `reviewable` replaces the request's own can_review flag.
@@ -93,7 +98,7 @@ function reviewEvents(
       status_display: 'Returned for revision',
       comment: record.return_reason,
       actor: null,
-      actor_name: 'Department Head',
+      actor_name: 'Reviewer',
       created_at: record.returned_at || record.updated_at,
     });
   }
@@ -119,6 +124,7 @@ export default function RequestDetailsPage({
   reviewMode = false,
   onDecisionSaved,
   approvalReviewDesign = false,
+  requesterView = false,
   decisionOverride,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
@@ -140,7 +146,7 @@ export default function RequestDetailsPage({
     ? approvalHistoryResult
     : null;
   const approvalHistory = currentApprovalHistory?.history ?? null;
-  const displayApprovalHistory = showApprovalHistory;
+  const displayApprovalHistory = showApprovalHistory && !requesterView;
   const approvalHistoryLoading = displayApprovalHistory && !currentApprovalHistory;
   const tracking = trackingResult?.requestId === requestId ? trackingResult.value : null;
   const trackingLoaded = trackingResult?.key === loadKey;
@@ -150,13 +156,12 @@ export default function RequestDetailsPage({
   const approvalHistoryError = currentApprovalHistory?.error ?? '';
 
   const [comment, setComment] = useState('');
-  const [returnReason, setReturnReason] = useState('');
   const [reviewing, setReviewing] = useState(false);
   const [confirmApproval, setConfirmApproval] = useState(false);
   const [returnDialogOpen, setReturnDialogOpen] = useState(false);
   const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
   const { previews: attachmentPreviews, downloadAttachment } = useRequisitionAttachmentPreviews(
-    approvalReviewDesign ? request?.attachments : undefined,
+    approvalReviewDesign || requesterView ? request?.attachments : undefined,
     withoutAuth,
   );
   const decisionInFlight = useRef(false);
@@ -294,7 +299,6 @@ export default function RequestDetailsPage({
             : await requisitionsApi.returnForRevision(id, reason.trim(), withoutAuth);
       setRequest(result);
       setComment('');
-      setReturnReason('');
       setConfirmApproval(false);
       setReturnDialogOpen(false);
       setDeclineDialogOpen(false);
@@ -332,7 +336,9 @@ export default function RequestDetailsPage({
   };
 
   /* ---------- shared header ---------- */
-  const header = (reference: string) => (
+  const header = (reference: string) => requesterView ? (
+    <PageHeader title={`Requisition – REQ-${String(requestId).padStart(4, '0')}`} back={{ label: backLabel ?? 'My requests', onClick: onBack }} />
+  ) : (
     <header className="request-details-header">
       <div>
         <button type="button" onClick={onBack} className="request-back-link">
@@ -435,6 +441,14 @@ export default function RequestDetailsPage({
     .filter(Boolean)
     .join(' · ');
 
+  if (requesterView) {
+    return <RequesterRequisitionDetails request={request} status={status} total={total}
+      stages={trackerStages} currentLabel={trackerCurrentLabel} tone={trackerTone}
+      reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
+      previews={attachmentPreviews} onDownload={downloadAttachment}
+      onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest} />;
+  }
+
   if (approvalReviewDesign) {
     const budget = request.department_budget;
     const submittedBy = request.requester_name || 'Requester';
@@ -451,29 +465,18 @@ export default function RequestDetailsPage({
           </div>}
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
+        {canAct && !decisionOverride && request.can_approve === false && request.approval_blocked_reason && <p role="status" className="finance-review-alert is-error">{request.approval_blocked_reason}</p>}
 
         <ExceptionAuthorizationNotice {...request} />
 
-        <section className="finance-review-summary">
-          <div className="finance-review-summary-title"><span className="finance-review-icon-tile" aria-hidden="true"><LuFileText size={24}/></span><div><div><strong>{request.title || 'Purchase request'}</strong><StatusBadge status={status} /></div><p>REQ-{String(request.id).padStart(4, '0')} <span aria-hidden="true">·</span> {request.department_name || 'Department not listed'}{request.campus ? ` · ${request.campus}` : ''}</p></div></div>
-          <dl className="finance-review-meta">
-            <div><dt>Requested by</dt><dd><LuUserRound aria-hidden="true"/><span>{submittedBy}</span></dd></div>
-            <div><dt>Requisition date</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.submitted_at || request.created_at)}</span></dd></div>
-            <div><dt>Required by</dt><dd><LuCalendarDays aria-hidden="true"/><span>{formatDate(request.required_date)}</span></dd></div>
-            <div><dt>Estimated cost</dt><dd><LuBanknote aria-hidden="true"/><span>{displayAmount(total)}</span></dd></div>
-            <div><dt>Priority</dt><dd><span className={`finance-review-priority-dot ${request.is_emergency ? 'is-emergency' : ''}`} aria-hidden="true"/><span>{request.is_emergency ? 'Emergency' : 'Normal'}</span></dd></div>
-          </dl>
-        </section>
-
-        <section className="finance-review-card finance-review-items-card">
-          <h2>Requisition Items <span className="finance-review-count">({items.length})</span></h2>
-          <div className="finance-review-table-wrap"><table className="finance-review-table"><colgroup><col className="item-number-col"/><col className="item-description-col"/><col className="item-specifications-col"/><col className="item-quantity-col"/><col className="item-price-col"/><col className="item-total-col"/></colgroup><thead><tr><th>#</th><th>Item / Description</th><th>Specifications</th><th>Quantity</th><th>Unit Price (UGX)</th><th>Total (UGX)</th></tr></thead><tbody>{items.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td><div className="finance-review-item"><span className="finance-review-icon-tile is-small" aria-hidden="true"><LuPackage size={16}/></span><div><span className="finance-review-item-name">{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</span>{item.custom_details && <small className="finance-review-item-subtitle">{item.custom_details}</small>}</div></div></td><td>{item.notes || request.technical_specifications || '—'}</td><td>{item.quantity}</td><td>{displayAmount(item.unit_price)}</td><td>{displayAmount(item.line_total ?? (item.unit_price == null ? null : Number(item.unit_price) * item.quantity))}</td></tr>)}</tbody><tfoot><tr><td colSpan={5}>Total (Estimated)</td><td>{displayAmount(total)}</td></tr></tfoot></table></div>
-        </section>
+        <RequisitionSummaryCard request={request} status={status} total={total} />
+        <RequisitionItemsCard request={request} total={total} />
 
         <section className="finance-review-card">
           <h2>Item budget details</h2>
           {items.map((item) => <article key={item.id} className="finance-review-comment">
             <strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>
+            {item.budget_details?.issue && <p role="status" className="finance-review-alert is-error">{item.budget_details.issue}</p>}
             {item.budget_details ? <dl className="finance-review-budget">
               <div><dt>Cost centre</dt><dd>{item.budget_details.cost_centre}</dd></div>
               <div><dt>Budget period</dt><dd>{formatDate(item.budget_details.start_date)} – {formatDate(item.budget_details.end_date)}</dd></div>
@@ -482,7 +485,7 @@ export default function RequestDetailsPage({
               <div><dt>Reserved</dt><dd>{displayAmount(item.budget_details.reserved)}</dd></div>
               <div><dt>Available now</dt><dd>{displayAmount(item.budget_details.available)}</dd></div>
               <div><dt>Projected remaining after this request</dt><dd>{displayAmount(item.budget_details.projected_remaining)}</dd></div>
-            </dl> : <p>No matching approved item budget for this school, department, unit and period.</p>}
+            </dl> : <p role="status" className="finance-review-alert is-error">No matching approved item budget for this school, department, unit and period.</p>}
           </article>)}
         </section>
 
@@ -512,10 +515,10 @@ export default function RequestDetailsPage({
 
         {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} record={request} onCancel={() => setConfirmApproval(false)} onConfirm={(approvalComment) => void decide('APPROVED', approvalComment)}/>}
         {declineDialogOpen && canAct && <DeclineRequisitionDialog busy={reviewing} error={actionError} record={request} onCancel={() => setDeclineDialogOpen(false)} onConfirm={(declineReason) => void decide('REJECTED', declineReason)}/>}
-        {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <FinanceDecisionDialog decision="return"
-          reasonOptions={{ label: 'Reason', minLength: 10, maxLength: 1000, description: 'Explain what the requester needs to correct. Use at least 10 characters.' }}
+        {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <PurchaseRequestDecisionDialog decision="return" record={request}
           onClose={() => setReturnDialogOpen(false)} onConfirm={(reason) => decide('RETURNED', reason, true)} />}
-        {!useReasonDialog && returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="return-revision-title" className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"><h2 id="return-revision-title" className="text-lg font-semibold">Return for Clarification</h2><p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p><label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">Reason (at least 10 characters)</label><Textarea id="return-revision-reason" value={returnReason} onChange={(event) => setReturnReason(event.target.value)} rows={4} maxLength={1000} disabled={reviewing} className="mt-1 w-full" />{actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}<div className="mt-4 flex justify-end gap-2"><button type="button" className="rounded-lg border border-line px-4 py-2 text-sm" disabled={reviewing} onClick={() => setReturnDialogOpen(false)}>Cancel</button><button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white" disabled={reviewing || returnReason.trim().length < 10} onClick={() => void decide('RETURNED', returnReason)}>Return request</button></div></section></div>}
+        {!useReasonDialog && returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && <PurchaseRequestDecisionDialog decision="return" record={request}
+          onClose={() => setReturnDialogOpen(false)} onConfirm={(reason) => decide('RETURNED', reason, true)} />}
       </div>
     );
   }
@@ -854,50 +857,9 @@ export default function RequestDetailsPage({
       )}
 
       {returnDialogOpen && canReturnRequest && (request.can_return || approvalReviewDesign) && request.status === 'SUBMITTED' && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="return-revision-title"
-            className="w-full max-w-lg rounded-xl border border-line bg-panel p-5 text-content shadow-xl"
-          >
-            <h2 id="return-revision-title" className="text-lg font-semibold">Return for Revision</h2>
-            <p className="mt-2 text-sm text-muted">Explain what the requester needs to correct.</p>
-            <label htmlFor="return-revision-reason" className="mt-4 block text-sm font-medium">
-              Reason (at least 10 characters)
-            </label>
-            <Textarea
-              id="return-revision-reason"
-              value={returnReason}
-              onChange={(event) => setReturnReason(event.target.value)}
-              rows={4}
-              maxLength={1000}
-              disabled={reviewing}
-
-              aria-describedby="return-revision-help" className="mt-1 w-full" />
-            <p id="return-revision-help" className="mt-1 text-xs text-muted">
-              {returnReason.trim().length < 10
-                ? `${10 - returnReason.trim().length} more characters required.`
-                : 'Minimum length met.'}
-            </p>
-            {actionError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{actionError}</p>}
-            {reviewing && <p role="status" className="mt-3 text-sm text-muted">Returning request…</p>}
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={reviewing}
-                onClick={() => { setReturnDialogOpen(false); setActionError(''); }}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium disabled:opacity-50"
-              >Cancel</button>
-              <button
-                type="button"
-                disabled={reviewing || returnReason.trim().length < 10}
-                onClick={() => void decide('RETURNED', returnReason)}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >{reviewing ? 'Returning…' : 'Submit Return'}</button>
-            </div>
-          </section>
-        </div>
+        <PurchaseRequestDecisionDialog decision="return" record={request}
+          onClose={() => { setReturnDialogOpen(false); setActionError(''); }}
+          onConfirm={(reason) => decide('RETURNED', reason, true)} />
       )}
     </div>
   );

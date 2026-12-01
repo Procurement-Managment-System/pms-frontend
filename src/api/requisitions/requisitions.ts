@@ -64,6 +64,7 @@ export interface RequisitionTracking {
   submitted_at: string | null;
   updated_at: string;
   needs_changes: boolean;
+  returned_level?: number | null;
   latest_review: RequisitionTrackingReview | null;
   reviews?: RequisitionTrackingReview[];
   pending_approvers?: { id: number; name: string }[];
@@ -150,7 +151,7 @@ export interface RequisitionDraftItem {
   unit?: string;
   unit_price?: number | string | null;
   line_total?: number | string | null;
-  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string } | null;
+  budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string; issue?: string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
 }
@@ -159,6 +160,7 @@ export interface RequisitionDraftItem {
 export type RequisitionItemRecord = RequisitionDraftItem;
 
 export interface RequisitionRecord {
+  is_archived?: boolean;
   id: number;
   requester: number;
   requester_name?: string;
@@ -185,10 +187,13 @@ export interface RequisitionRecord {
   can_edit?: boolean;
   can_approve?: boolean;
   can_validate_budget?: boolean;
+  finance_outcome?: 'In Review' | 'Approved' | 'Returned' | 'Rejected';
   reviews?: RequisitionTrackingReview[];
   approval_completes_workflow?: boolean;
   estimated_total?: number | string | null;
   available_actions?: string[];
+  /** Plain-English reason the viewer cannot approve now; null when "approve" is in available_actions. */
+  approval_blocked_reason?: string | null;
   approval_stages?: RequisitionApprovalStage[];
   can_reject?: boolean;
   finance_budget_validation?: {
@@ -242,6 +247,7 @@ export interface RequisitionRecord {
   procurement_method?: string;
   procurement_method_display?: string;
   sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
+  purchase_order_award?: { solicitation_id: number; winning_quote_id: number } | null;
   proposed_supplier?: string;
   estimated_procurement_amount?: number | string | null;
   single_source_reason_category?: string;
@@ -445,12 +451,18 @@ export const requisitionsApi = {
     return records.map(normalizeRequisition);
   },
 
+  listFinanceHistory: async (signal?: AbortSignal) =>
+    (await listRecords<RawRequisition>('/api/finance/review/?page_size=100&history=1', signal)).map(normalizeRequisition),
+
   listForReview: async (signal?: AbortSignal, withoutAuth = false, search = '') => {
     const query = new URLSearchParams({ page_size: '100' });
     if (search.trim()) query.set('search', search.trim());
     const records = await listRecords<RawRequisition>(`/api/finance/review/?${query}`, signal, withoutAuth);
     return records.map(normalizeRequisition);
   },
+
+  listFinanceBudgetQueue: async (signal?: AbortSignal) =>
+    (await listRecords<RawRequisition>('/api/finance/review/?page_size=100&summary=budget', signal)).map(normalizeRequisition),
 
   getFinanceReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
@@ -490,13 +502,6 @@ export const requisitionsApi = {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;
     return normalizeRequisition(await apiRequest<RawRequisition>(`/api/requisitions/${id}/`, { signal }));
   },
-
-  recordSingleSourcePurchase: (requisition: number, supplier: number, justification: string) =>
-    request<{ id: number; requisition: number; supplier: number; justification: string }>('/api/requisitions/single-source/', {
-      method: 'POST',
-      body: JSON.stringify({ requisition, supplier, justification }),
-    }),
-
 
   getReview: async (id: number, signal?: AbortSignal, withoutAuth = false) => {
     const apiRequest = withoutAuth ? requestWithoutAuth : request;

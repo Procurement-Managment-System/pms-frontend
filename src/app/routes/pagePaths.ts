@@ -9,18 +9,27 @@
  * Addresses that existed before Phase 3 keep their meaning and are not listed here because
  * App.tsx resolves them first: /requisitions/:id/edit, ?requestId=, ?deliveryRequisitionId=,
  * /external-approval/:token, /committee-evaluation/:token, ?supplierInvitation=,
- * ?supplierOnboarding, and the Department Head workspace's /department-head/... and /budgets/...
+ * ?supplierOnboarding=<token>, and the Department Head workspace's /department-head/... and /budgets/...
  */
 export const PAGE_PATHS: Record<string, string> = {
   'Approval queue': '/approval-queue',
+  Approval: '/approval',
   'Approve request': '/approve-request',
   'Archive & retention': '/archive-and-retention',
+  'Audit activity': '/audit-activity',
+  'Audit exceptions': '/audit-exceptions',
+  'Audit findings': '/audit-findings',
+  'Audit issues': '/audit-issues',
+  'Audit overview': '/audit-overview',
+  'Audit reports': '/audit-reports',
+  'Audit requests': '/audit-requests',
   'Audit trail': '/audit-trail',
   'Audit Trail': '/audit-trail',
   'Bid Evaluation': '/bid-evaluation',
   'Board approvals': '/board-approvals',
   'Board exceptions': '/board-exceptional-approvals',
   'Budget availability': '/budget-availability',
+  'Budget controls': '/budget-controls',
   'Budget utilization': '/budget-utilization',
   'Catalogue approvals': '/catalogue-approvals',
   'Company Profile': '/company-profile',
@@ -45,6 +54,8 @@ export const PAGE_PATHS: Record<string, string> = {
   'Executive Dashboard': '/executive-dashboard',
   'Finance Dashboard': '/finance-dashboard',
   'Financial coding': '/financial-coding',
+  'Financial years': '/financial-years',
+  'Financial records': '/financial-records',
   'Goods Receipts': '/goods-receipts',
   'Receive Goods': '/receive-goods',
   'Goods Received Notes': '/goods-received-notes',
@@ -62,6 +73,7 @@ export const PAGE_PATHS: Record<string, string> = {
   Payments: '/payments',
   'Personal settings': '/personal-settings',
   'Procurement configuration': '/procurement-configuration',
+  'Procurement records': '/procurement-records',
   'Purchase Order Tracking': '/purchase-order-tracking',
   'Purchase orders': '/purchase-orders',
   'Purchase Orders': '/purchase-orders',
@@ -102,6 +114,7 @@ export const RESERVED_PATH_PREFIXES = [
   '/static',
   '/external-approval',
   '/committee-evaluation',
+  '/board-invitation',
   '/department-head',
   '/budgets',
 ];

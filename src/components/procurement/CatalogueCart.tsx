@@ -83,11 +83,12 @@ export function CatalogueCartButton({ onCheckout }: { onCheckout: () => void }) 
   useEffect(() => {
     if (!cart.open) return;
     const previousOverflow = document.body.style.overflow;
+    const triggerElement = trigger.current;
     document.body.style.overflow = 'hidden';
     panel.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
-      trigger.current?.focus();
+      triggerElement?.focus();
     };
   }, [cart.open]);
   const changeQuantity = (id: number, quantity: number) =>

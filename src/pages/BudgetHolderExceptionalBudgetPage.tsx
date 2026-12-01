@@ -1,3 +1,5 @@
+import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
+import { approvalBlockedReason } from '../lib/approvals/approvalBlockedReason.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
@@ -6,8 +8,14 @@ import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToo
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
-import { Select, Textarea } from '../design-system/ui/index.ts';
+import { Select } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
+import { DataTable } from '../components/data/index.ts';
+import { RequestDecisionDialog, type RequestDecision } from '../components/approvals/RequestDecisionDialog.tsx';
+import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
+import { emitToast } from '../hooks/useToast.ts';
+
+type Decision = RequestDecision | 'exception';
 
 function amountOf(record: RequisitionRecord): number | null {
   if (record.estimated_total != null && Number.isFinite(Number(record.estimated_total))) return Number(record.estimated_total);
@@ -28,17 +36,11 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const [error, setError] = useState('');
   const [trackingError, setTrackingError] = useState('');
   const [revision, setRevision] = useState(0);
-  const [resolution, setResolution] = useState('supplement');
-  const [reason, setReason] = useState('');
-  const [decisionReason, setDecisionReason] = useState('');
-  const [decisionBusy, setDecisionBusy] = useState(false);
-  const [decisionMessage, setDecisionMessage] = useState('');
-  const [decisionError, setDecisionError] = useState('');
+  const [review, setReview] = useState<RequisitionRecord | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void (async () => {
       const [reviewResult, budgetResult] = await Promise.allSettled([
         requisitionsApi.listForBudgetHolderReview(controller.signal),
@@ -74,6 +76,17 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const shortfall = requested != null && available != null ? Math.max(0, requested - available) : null;
 
   useEffect(() => {
+    if (selectedId == null) return;
+    const controller = new AbortController();
+    // The scoped review detail carries the server's decision eligibility for this holder.
+    // A detail for another request is ignored below (`reviewable`), so nothing is reset here.
+    requisitionsApi.getReview(selectedId, controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setReview(result); })
+      .catch(() => { if (!controller.signal.aborted) setReview(null); });
+    return () => controller.abort();
+  }, [selectedId, revision]);
+
+  useEffect(() => {
     if (selectedId == null) { setTracking(null); setTrackingError(''); return; }
     const controller = new AbortController();
     setTrackingLoading(true);
@@ -93,7 +106,11 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const yearLabel = budget?.financialYear?.name ?? 'Current financial year';
   const codeRows = useMemo(() => budget?.costCenters ?? [], [budget]);
   const reviews = tracking?.reviews ?? [];
-  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  }, []);
 
   const exportCsv = useCallback(() => {
     const rows = [
@@ -118,34 +135,39 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
     return () => onToolbarActionsChange?.(null);
   }, [exportCsv, loading, onToolbarActionsChange, records.length, refresh]);
 
-  async function decide(action: 'approve' | 'return' | 'reject') {
-    if (!selected) return;
-    const note = decisionReason.trim();
-    if (action !== 'approve' && !note) {
-      setDecisionError('Enter a reason before returning or rejecting this request.');
-      return;
+  // Same eligibility and calls as the Budget Holder review screen.
+  const reviewable = review?.id === selectedId ? review : null;
+  const allowed = (action: RequestDecision, flag: boolean | undefined) => reviewable?.available_actions
+    ? reviewable.available_actions.includes(action)
+    : flag === true;
+  const canApprove = allowed('approve', reviewable?.can_approve);
+  const canReturn = allowed('return', reviewable?.can_return);
+  const canReject = allowed('reject', reviewable?.can_reject);
+  const approveBlocked = approvalBlockedReason(reviewable, !canApprove);
+  const canRefer = reviewable?.status === 'SUBMITTED' && reviewable.can_review === true
+    && reviewable.department_budget?.requires_exception === true && !reviewable.budget_exception_requested_at;
+
+  async function decide(action: Decision, reason: string) {
+    if (!selected) throw new Error('Select a purchase request first.');
+    let message: string;
+    if (action === 'approve') {
+      await requisitionsApi.approve(selected.id, false, reason);
+      message = 'Request approved.';
+    } else if (action === 'reject') {
+      await requisitionsApi.reject(selected.id, reason);
+      message = 'Request rejected.';
+    } else if (action === 'exception') {
+      await requisitionsApi.requestBudgetException(selected.id, reason);
+      message = 'Sent for exception review.';
+    } else {
+      await requisitionsApi.returnForRevision(selected.id, reason);
+      message = 'Request sent back for changes.';
     }
-    setDecisionBusy(true);
-    setDecisionError('');
-    setDecisionMessage('');
-    try {
-      const updated = action === 'approve'
-        ? await requisitionsApi.approve(selected.id)
-        : action === 'return'
-          ? await requisitionsApi.returnForRevision(selected.id, note)
-          : await requisitionsApi.reject(selected.id, note);
-      setRecords((current) => current.map((record) => record.id === updated.id ? updated : record));
-      setDecisionReason('');
-      setDecisionMessage(action === 'approve' ? 'Request approved.' : action === 'return' ? 'Request returned to its requester.' : 'Request rejected.');
-      setRevision((value) => value + 1);
-    } catch (cause) {
-      setDecisionError(cause instanceof Error ? cause.message : 'The request decision could not be saved.');
-    } finally {
-      setDecisionBusy(false);
-    }
+    emitToast(message);
+    refresh();
   }
 
-  return <DashboardPageLayout eyebrow="Budget Holder / Budget / Exceptional Budget" title="Budget Exception Handling" description="Review live requests and budget balances. Exception submission and supplementary funding are not provided by the available Budget Holder APIs." className="budget-holder-exception-page">
+  return <DashboardPageLayout eyebrow="Budget Holder / Budget / Exceptional Budget" title="Budget Exception Handling" description="Review requests against your budget balances and refer requests that need an exception to Finance." className="budget-holder-exception-page">
     {error && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">{error}</div>}
 
     <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-request-select">
@@ -157,15 +179,15 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       </label>
     </section>
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <SummaryCard label="Requested Amount" value={formatMoney(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
       <SummaryCard label="Available Balance" value={formatMoney(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
       <SummaryCard label="Budget Shortfall" value={formatMoney(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
       <SummaryCard label="Request Status" value={selected?.status_display || selected?.status || (loading ? 'Loading' : '—')} note={tracking?.current_level_name || 'Current approval stage unavailable'} icon={<LuCalendarClock size={17}/>} />
     </div>
 
-    <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
-      <div className="grid gap-3">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
+      <div className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-budget-details">
           <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Review the request and its department budget.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -182,25 +204,30 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
             ['Available', formatMoney(Number(available ?? 0))],
             ['After request', formatMoney(Number(available ?? 0) - (requested ?? 0))],
           ].map(([label, value]) => <div key={label} className="rounded-lg bg-surface p-3"><span className="block text-[9px] text-muted">{label}</span><strong className="mt-1 block text-[10px]">{value}</strong></div>)}</div>
-          {codeRows.length > 0 && <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-[10px]"><thead><tr className="border-b border-line text-muted"><th className="py-2">Assigned budget code</th><th>Cost centre</th><th>Allocation</th></tr></thead><tbody>{codeRows.map((row) => <tr key={row.id} className="border-b border-line"><td className="py-2 font-semibold">{row.code}</td><td>{row.name}</td><td>{formatMoney(row.allocated)}</td></tr>)}</tbody></table></div>}
+          {codeRows.length > 0 && <div className="mt-4"><DataTable label="Assigned budget codes" framed={false} minWidthClass="min-w-0" rows={codeRows} rowKey={(row) => row.id}
+            columns={[
+              { key: 'code', header: 'Assigned budget code', className: 'font-semibold', cell: (row) => row.code },
+              { key: 'name', header: 'Cost centre', cell: (row) => row.name },
+              { key: 'allocated', header: 'Allocation', align: 'end', className: 'whitespace-nowrap', cell: (row) => formatMoney(row.allocated) },
+            ]} /></div>}
         </section>
 
-        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="resolution-options">
-          <div className="mb-3"><h2 id="resolution-options" className="m-0 text-sm font-bold">Proposed Resolution</h2><p className="mb-0 mt-1 text-[10px] text-muted">This is a preview. Your proposal has not been submitted.</p></div>
-          <label className="grid gap-1.5 text-[10px] font-semibold text-muted"><span>Proposed action</span><Select value={resolution} onChange={(event) => setResolution(event.target.value)}><option value="reallocate">Reallocate budget (proposal only)</option><option value="adjust">Adjust request (proposal only)</option><option value="supplement">Request extra funds (not available yet)</option></Select></label>
-          <label className="mt-3 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason / notes (not submitted)</span><Textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} placeholder="Add notes for your own reference." /><small className="text-right font-normal">{reason.length} / 1000</small></label>
-          <p role="status" className="mb-0 mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-[10px] text-amber-900">Finance or an administrator must authorize exceptions. You can review requests assigned to you.</p>
-          {decisionMessage && <p role="status" className="mt-3 text-xs text-emerald-700">{decisionMessage}</p>}
-          {decisionError && <p role="alert" className="mt-3 text-xs text-rose-700">{decisionError}</p>}
-          {selected?.status === 'SUBMITTED' && selected.can_review && <div className="mt-3 border-t border-line pt-3">
-            <h3 className="m-0 text-xs font-bold">Available review decision</h3>
-            <label className="mt-2 grid gap-1.5 text-[10px] font-semibold text-muted"><span>Reason for return or rejection</span><Textarea value={decisionReason} onChange={(event) => setDecisionReason(event.target.value)} maxLength={1000} placeholder="Required for return or rejection." /></label>
-            <div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" disabled={decisionBusy} onClick={() => void decide('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold disabled:opacity-50">Return</button><button type="button" disabled={decisionBusy} onClick={() => void decide('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold disabled:opacity-50">Reject</button><button type="button" disabled={decisionBusy || selected.can_approve === false} onClick={() => void decide('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-50">Approve</button></div>
-          </div>}
+        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-decision">
+          <div className="mb-3"><h2 id="exception-decision" className="m-0 text-sm font-bold">Review Decision</h2><p className="mb-0 mt-1 text-[10px] text-muted">Decisions use the same rules as the review queue. A referred exception goes to independent Finance review.</p></div>
+          {!selected ? <p className="m-0 text-xs text-muted">Select a request to see the decisions available to you.</p>
+            : !reviewable ? <p role="status" className="m-0 text-xs text-muted">Loading the decisions available to you…</p>
+            : !(canApprove || canReturn || canReject || canRefer || approveBlocked) ? <p className="m-0 text-xs text-muted">No Budget Holder decision is currently available for this request.</p>
+            : <div className="grid gap-2"><div className="flex flex-wrap justify-end gap-2">
+              {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Send back for changes</button>}
+              {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Reject</button>}
+              {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Request exception</button>}
+              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
+            </div>
+            <ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-[10px] text-muted" /></div>}
         </section>
       </div>
 
-      <aside className="grid gap-3">
+      <aside className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-[10px] text-muted">Follow the progress of this request.</p>
           {trackingError && <p role="alert" className="text-xs text-amber-800">{trackingError}</p>}
           {trackingLoading && <p className="text-xs text-muted">Loading timeline…</p>}
@@ -211,9 +238,15 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           </ol>}
           {!trackingLoading && !tracking && !trackingError && <p className="text-xs text-muted">Select a request to view its timeline.</p>}
         </section>
-        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><DetailList className="mt-3"><DetailItem label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><DetailItem label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><DetailItem label="Next step" value={selected?.can_review ? 'Use the review queue to approve, return, or reject if permitted.' : 'No Budget Holder decision is currently available.'} /></DetailList><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">You can view budget balances and track requests. Uploads, draft saving, escalation and extra-fund requests are not available here yet.</p></section>
+        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><DetailList className="mt-3"><DetailItem label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><DetailItem label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><DetailItem label="Next step" value={canApprove || canReturn || canReject || canRefer ? 'Use Review Decision to approve, send back, reject or refer an exception.' : 'No Budget Holder decision is currently available.'} /></DetailList><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">Supplementary funding and budget reallocation are handled by Finance.</p></section>
       </aside>
     </div>
+
+    {decision === 'exception' && <RequestDecisionDialog decision={decision}
+      reasonOptions={{ label: 'Reason for exception', minLength: 1, maxLength: 1000, description: 'Explain why this request needs an exception review.' }}
+      onClose={() => setDecision(null)} onConfirm={(reason) => decide(decision, reason)} />}
+    {decision && decision !== 'exception' && selected && <PurchaseRequestDecisionDialog decision={decision} record={selected}
+      onClose={() => setDecision(null)} onConfirm={(reason) => decide(decision, reason)} />}
   </DashboardPageLayout>;
 }
 

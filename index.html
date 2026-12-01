@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <script>
-      if (new URLSearchParams(location.search).has('supplierInvitation') ||
+      const tokenParams = new URLSearchParams(location.search);
+      if (tokenParams.has('supplierInvitation') || tokenParams.has('supplierOnboarding') ||
           /^\/(external-approval|committee-evaluation)\/[^/]+\/?$/.test(location.pathname)) {
         document.querySelector('meta[name="referrer"]').content = 'no-referrer';
       }

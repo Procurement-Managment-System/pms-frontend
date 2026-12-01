@@ -76,16 +76,20 @@ describe('approvals screen with another role’s endpoints', () => {
     expect(source.reject).not.toHaveBeenCalled();
   });
 
-  it('rejects with a reason through the existing reason dialog', async () => {
+  it('rejects with a reason through the two-step decline dialog', async () => {
     const source = fakeSource([record(8)]);
     renderScreen(source);
     await userEvent.click(await screen.findByRole('button', { name: 'Reject PR-0008' }));
-    const dialog = screen.getByRole('dialog', { name: 'Reason for rejection' });
+    const dialog = screen.getByRole('alertdialog', { name: 'Decline Requisition' });
     await userEvent.type(
       within(dialog).getByRole('textbox'),
       'Not in the strategic plan for this year.',
     );
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm rejection' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(source.reject).not.toHaveBeenCalled();
+    const confirm = screen.getByRole('alertdialog', { name: /^Decline .+\?$/ });
+    expect(within(confirm).getByText('Not in the strategic plan for this year.')).toBeVisible();
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Decline requisition' }));
     await waitFor(() =>
       expect(source.reject).toHaveBeenCalledWith(8, 'Not in the strategic plan for this year.'),
     );

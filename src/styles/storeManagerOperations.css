@@ -1,4 +1,22 @@
-.store-operations-workspace { max-width: none !important; padding: 0 !important; color: #172033; font-family: Inter, Arial, sans-serif; }
+#root .app.app-shell[data-role='store-manager'] main.workspace-main > .workspace-dashboard {
+  max-width: var(--dashboard-content-max-width);
+  margin-inline: auto;
+  padding: 0 !important;
+}
+
+.store-operations-workspace { max-width: none !important; padding: 0 !important; color: #172033; font-family:Montserrat, Arial, sans-serif; }
+.store-delivery-progress {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  appearance: none;
+  background: var(--color-table);
+}
+.store-delivery-progress::-webkit-progress-bar { background: var(--color-table); }
+.store-delivery-progress::-webkit-progress-value { background: var(--color-brand-500); }
+.store-delivery-progress::-moz-progress-bar { background: var(--color-brand-500); }
+.store-delivery-progress.is-complete::-webkit-progress-value { background: var(--color-success); }
+.store-delivery-progress.is-complete::-moz-progress-bar { background: var(--color-success); }
 .store-operations-workspace > :not([hidden]) ~ :not([hidden]) { margin-top: 12px; }
 .store-ops-demo-banner { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid #dbe8f5; border-radius: 7px; background: #f5faff; color: #28608e; }
 .store-ops-demo-banner span { flex: 0 0 auto; font-size: 8px; font-weight: 750; letter-spacing: .04em; }
@@ -23,14 +41,14 @@
 .store-ops-table th { height: 34px; padding: 0 10px; background: #f5f7fa; color: #5d6a7e; font-size: 8px; font-weight: 650; white-space: nowrap; }
 .store-ops-table td { height: 39px; padding: 5px 10px; border-bottom: 1px solid #edf0f4; white-space: nowrap; }
 .store-ops-table tbody tr:last-child td { border-bottom: 0; }
-.store-ops-table tbody tr:hover { background: #f8fbfe; }
+.store-ops-table tbody tr:hover { background: var(--surface); }
 .store-ops-status { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #e3f6e8; color: #287344; font-size: 8px; line-height: 1; }
 .store-ops-status.in-transit,.store-ops-status.pending-sync,.store-ops-status.pending { background: #fff2d8; color: #926300; }
 .store-ops-status.delayed,.store-ops-status.sync-failed { background: #ffe4e4; color: #b9313a; }
 .store-ops-status.delivered { background: #e6f1ff; color: #2768a8; }
 .store-ops-actions { display: flex; align-items: center; gap: 5px; }
-.store-ops-actions button,.store-ops-table td > button { padding: 5px 7px; border: 1px solid #dce3ed; border-radius: 5px; background: #fff; color: #315475; font-size: 8px; font-weight: 600; }
-.store-ops-actions button:hover,.store-ops-table td > button:hover { border-color: #8cc5fb; background: #f0f8ff; }
+.store-ops-actions button,.store-ops-table td > button { padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--content); font-size: 8px; font-weight: 600; }
+.store-ops-actions button:hover,.store-ops-table td > button:hover { border-color: var(--accent-soft-border); background: var(--accent-soft-hover); color: var(--accent-ink); }
 .store-ops-empty { padding: 25px; color: #6c788d; text-align: center; font-size: 10px; }
 .store-ops-modal-backdrop { position: fixed; inset: 0; z-index: 145; display: grid; place-items: center; overflow-y: auto; padding: 18px; background: rgb(19 30 49 / 35%); }
 .store-ops-modal { width: min(520px,100%); max-height: min(90vh,820px); overflow: auto; border: 1px solid #dce3ec; border-radius: 10px; background: #fff; color: #1c2940; box-shadow: 0 18px 58px #13213b40; }

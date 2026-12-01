@@ -1,0 +1,405 @@
+/* System Administrator catalogue workspace. Layout follows the cases list pattern;
+   colours, type and controls come from the design-system tokens and components. */
+.catalogue-admin {
+  display: grid;
+  gap: var(--dashboard-section-gap);
+  min-width: 0;
+}
+.catalogue-admin-header-actions,
+.catalogue-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Tabs sit on top of one card; each tab's table panel joins the card. */
+.catalogue-admin-tabs {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+/* Roomier tabs that wrap instead of scrolling (the shared tab list scrolls sideways). */
+.catalogue-admin-tabs [role='tablist'] {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) 0;
+  overflow: visible;
+}
+.catalogue-admin-tabs [role='tab'] {
+  height: auto;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-card-title);
+}
+.catalogue-admin-tabs .list-table-panel {
+  border: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: transparent;
+}
+.catalogue-admin-flag {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-size: var(--dashboard-caption-size);
+}
+.catalogue-admin-pills {
+  margin-bottom: var(--space-4);
+}
+
+/* Table cells */
+.catalogue-admin-code {
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+.catalogue-admin-name {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 160px;
+  max-width: 340px;
+}
+.catalogue-admin-name strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.catalogue-admin-name span,
+.catalogue-admin-status span,
+.catalogue-admin-note span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--dashboard-caption-size);
+  text-overflow: ellipsis;
+}
+.catalogue-admin-name span {
+  white-space: nowrap;
+}
+.catalogue-admin-status,
+.catalogue-admin-note {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin: 0;
+}
+.catalogue-admin-note {
+  max-width: 280px;
+}
+.catalogue-admin-note strong {
+  font-weight: 600;
+}
+.catalogue-admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.catalogue-admin-chips > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--dashboard-caption-size);
+  white-space: nowrap;
+}
+.catalogue-admin-chips button {
+  cursor: pointer;
+}
+.catalogue-admin-chips button:hover,
+.catalogue-admin-chips--accent > * {
+  border-color: var(--accent-soft-border);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.catalogue-admin-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--accent-soft-border);
+  border-radius: var(--radius-control);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: var(--dashboard-caption-size);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.catalogue-admin-source {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.catalogue-admin-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.catalogue-admin .catalogue-admin-icon-button {
+  width: var(--control-height-sm);
+  padding: 0;
+  color: var(--muted);
+}
+/* Keep the row's Edit and Delete icons side by side. */
+.catalogue-admin .catalogue-admin-actions {
+  flex-wrap: nowrap;
+}
+.catalogue-admin .catalogue-admin-edit {
+  color: var(--content);
+}
+/* Delete stays red so it is not mistaken for Edit next to it. */
+.catalogue-admin .catalogue-admin-delete {
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
+}
+.catalogue-admin .catalogue-admin-delete:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+/* Type label shared with the requester catalogue list. */
+.catalogue-admin .catalogue-browser-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.catalogue-admin .catalogue-browser-type svg {
+  color: var(--muted);
+}
+
+/* Import menu */
+.catalogue-admin-menu {
+  position: relative;
+}
+.catalogue-admin-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--content);
+  font-size: var(--dashboard-body-size);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.catalogue-admin-menu-button::-webkit-details-marker {
+  display: none;
+}
+.catalogue-admin-menu-button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.catalogue-admin-menu-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: var(--space-1);
+  width: min(360px, 90vw);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+.catalogue-admin-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--content);
+  font-size: var(--dashboard-caption-size);
+  text-decoration: none;
+  cursor: pointer;
+}
+.catalogue-admin-menu-item:hover,
+.catalogue-admin-menu-item:focus-within {
+  background: var(--accent-soft-bg);
+}
+.catalogue-admin-menu-item[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.catalogue-admin-menu-item svg {
+  margin-top: 2px;
+  color: var(--accent-ink);
+}
+.catalogue-admin-menu-item span {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+}
+.catalogue-admin-menu-item strong {
+  color: var(--content);
+  font-size: var(--dashboard-body-size);
+  font-weight: 600;
+}
+.catalogue-admin-menu-switch {
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* Drawers */
+.catalogue-admin-drawer-body {
+  display: grid;
+  gap: var(--space-4);
+}
+.catalogue-admin-info {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-control);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-size: var(--text-label);
+}
+.catalogue-admin-info span {
+  display: grid;
+  gap: 2px;
+}
+
+/* Upload review */
+.catalogue-admin-review {
+  display: grid;
+  gap: var(--space-4);
+}
+.catalogue-admin-review .list-table-panel {
+  padding: 0;
+  border: 0;
+}
+.catalogue-admin-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+.catalogue-admin-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  counter-increment: step;
+}
+.catalogue-admin-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: var(--dashboard-caption-size);
+  font-weight: 700;
+}
+.catalogue-admin-steps li + li::after {
+  order: -1;
+  width: 32px;
+  height: 1px;
+  background: var(--line);
+  content: '';
+}
+.catalogue-admin-steps li[data-state='done']::before {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+.catalogue-admin-steps li[data-state='current'] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.catalogue-admin-steps li[data-state='current']::before {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
+  color: var(--panel);
+}
+.catalogue-admin-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.catalogue-admin-review-head [role='switch'] {
+  flex: none;
+}
+.catalogue-admin-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.catalogue-admin-summary li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+.catalogue-admin-summary strong {
+  color: var(--content);
+  font-size: var(--text-card-title);
+}
+.catalogue-admin-summary li[data-tone='danger'] {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.catalogue-admin-summary li[data-tone='warning'] {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+.catalogue-admin-summary li[data-tone] strong {
+  color: inherit;
+}
+.catalogue-admin-review-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-label);
+}
+.catalogue-admin-review td {
+  min-width: 0;
+}
+.catalogue-admin-review td :is(input, select) {
+  min-width: 110px;
+}

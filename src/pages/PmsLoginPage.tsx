@@ -282,6 +282,9 @@ export function PmsLoginPage({ onLogin, message }: Props) {
           <p className="mt-10 text-center text-xs leading-6" style={{ color: '#94A3B8' }}>
             Secure access for authorised Greenhill Schools personnel.
           </p>
+          <p className="mt-2 text-center text-xs" style={{ color: '#475569' }}>
+            Suppliers register by invitation.
+          </p>
         </section>
       </div>
     </main>

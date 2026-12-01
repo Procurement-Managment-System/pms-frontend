@@ -1,6 +1,6 @@
 # Backend requests for frontend alignment
 
-Record each request here after checking the backend URL configuration, OpenAPI schema, views, filters and serializers, and the frontend route history. Checked against backend `dev` at `02455ea`.
+Record each request here after checking the backend URL configuration, OpenAPI schema, views, filters and serializers, and the frontend route history. Checked against backend `dev` at `02455ea`. Budget Holder rows were rechecked against backend `dev` at `080742d`.
 
 Status words: **DONE** means the route exists and the screen uses it. **WAITING FOR BACKEND** means the screen shows an availability message until the route exists. **SEPARATE JOB** means the separate Finance and Stores job owns it.
 
@@ -18,7 +18,10 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Stores | Store Manager purchase requests | SEPARATE JOB | Requester permissions for Store Manager | Requester rules |
 | Department Head, Store Manager | Support requests | WAITING FOR BACKEND | `GET`, `POST /api/support-requests/` | Active internal user, own tickets |
 | Department Head | Report export | DONE | `GET /api/reports/{id}/export/` | Internal with report rules |
-| Budget Holder | Purchase orders | WAITING FOR BACKEND | `GET /api/budget-holder/purchase-orders/` | Budget Holder, assigned departments |
+| Budget Holder | Approval eligibility explanation | DONE | `approval_blocked_reason` in `GET /api/requisitions/review/{id}/` and `GET /api/finance/review/{id}/` | Same access as the scoped review detail |
+| Budget Holder | Purchase orders | DONE | `GET /api/budget-holder/purchase-orders/` and `{id}/` | `IsBudgetHolder`, dispatched orders in budget line scope |
+| Budget Holder | Budget alert event | DONE | Budget usage alerts use event `budget_exhaustion` | Recipient's own notifications |
+| Budget Holder | Report export | DONE | `GET /api/reports/{id}/export/?export_format=csv\|json` | Internal with holder report scope |
 | Finance | Cost-centre budget totals | WAITING FOR BACKEND | `GET /api/finance/cost-centre-budgets/?financial_year={id}` | `CanAccessFinance` |
 | Procurement | Contract visibility | WAITING FOR BACKEND | Read-only Procurement contract list and detail | `CanAccessProcurement` plus contract scope |
 | Procurement | Budget summary | DONE (unused caller removed) | None needed | None |
@@ -26,6 +29,8 @@ Status words: **DONE** means the route exists and the screen uses it. **WAITING 
 | Supplier | Invoices and payments | WAITING FOR BACKEND | `GET /api/suppliers/me/invoices/` | `IsActiveSupplier`, own records |
 | Supplier | Contracts | WAITING FOR BACKEND | `GET /api/suppliers/me/contracts/` and detail | `IsActiveSupplier`, own records |
 | Supplier | Delivery documents | WAITING FOR BACKEND | `POST /api/suppliers/me/purchase-orders/{id}/delivery-documents/` and download | `IsActiveSupplier`, own orders |
+| Internal Auditor | Read-only audit API for records, financial records, exceptions, findings and form options | WAITING FOR BACKEND | `/api/audit/` records, documents, financial records, exceptions, findings and form options ([contract](auditor-api-contract.md)). Overview and reports are live | `CanAccessAudit`; read-only for procurement records. Also accept an `Internal Auditor` group name |
+| Internal Auditor | Overview date filter, monthly activity and money totals | REQUESTED | `GET /api/audit/overview/` accepts `date_from`/`date_to` and adds `activity` and `financial_position` ([contract](auditor-api-contract.md#overview--get-auditoverview-live)) | Optional; panels appear when sent |
 | Supplier | Document details and replacement | WAITING FOR BACKEND | `PATCH /api/suppliers/me/documents/{id}/` | `IsSupplier`, own documents |
 
 Outside this job: the System Administrator Users and Permissions screen still calls `frontend/staff/` and `frontend/roles/`, and the administrator Support and activity screen calls `frontend/support-tickets/`. None of these routes exist in the backend.
@@ -103,11 +108,23 @@ The Stores page shows that goods return notes are unavailable.
 
 ### Budget Holder purchase orders
 
-- Status: WAITING FOR BACKEND.
-- Blocked screen: Budget Holder Purchase orders. Show the unavailable message until a scoped view exists.
-- Search done: Searched all Django URL files and OpenAPI for purchase-order lists, detail, receiving and delivery tracking. The shared list and detail use Procurement or Store Manager permissions, Stores intake is receiving-scoped, and the supplier portal is supplier-scoped. Finance payment readiness by ID cannot list Budget Holder orders. Frontend history shows the former sample table.
-- Proposed route: `GET /api/budget-holder/purchase-orders/` with optional department and page filters. Return paginated order ID, reference, purchase request ID, supplier name, value, receiving status and expected delivery date.
-- Expected permission: An active Budget Holder may read orders for their assigned departments. Enforce the same department scope as the Budget Holder budget endpoint.
+- Status: DONE. The Budget Holder Purchase orders page lists `GET /api/budget-holder/purchase-orders/` with `q`, `receiving_status`, `page` and `page_size`, and opens `GET /api/budget-holder/purchase-orders/{id}/` read-only. Both return only dispatched orders for requests in the holder's budget line scope. Detail lines use the saved `name`, `details`, `quantity`, `unit`, `unit_price` and `total` fields.
+
+### Budget Holder report export
+
+- Status: DONE. Budget Holder downloads use `GET /api/reports/{id}/export/`, which renders, scopes and audits the saved snapshot. The server exports only `csv` and `json` (`REPORT_EXPORT_FORMATS`), so the Budget Holder screen offers only those. Excel and PDF stay browser-built for Finance. Adding them to the server export is a backend decision and is not requested here.
+
+### Budget Holder budget alert event
+
+- Status: DONE. The backend creates "High budget usage" and "Out of budget" with event `budget_exhaustion`, and a data migration moved existing budget item alerts from `general` to `budget_exhaustion`.
+- Screens: Budget Holder Overview (Budget Alerts and My Tasks) and the event alert panel on Notifications. `isBudgetAlert` (`src/lib/budgetHolder/overview.ts`) uses the event as its main rule. As a fallback it still accepts event `general` with `related_type` `configuration.BudgetItem`.
+- Expected permission: unchanged, the recipient's own notifications.
+
+### Budget Holder approval eligibility
+
+- Status: DONE. `GET /api/requisitions/review/{id}/` and `GET /api/finance/review/{id}/` return `approval_blocked_reason`, a string or null. It is null exactly when `approve` is in `available_actions`. Otherwise it explains why the viewer cannot approve: segregation of duties (they submitted the request or acted at another stage), a total above their approval limit, the request not being at their stage, or an outstanding budget, cost or Finance check. The approve endpoint returns the same text.
+- Screens: the Budget Holder review detail, the Exceptional Budget decision panel and the Finance review detail show the reason next to the disabled Approve button and as its tooltip (`src/components/approvals/ApprovalBlockedReason.tsx`).
+- Expected permission: Same access as the scoped review detail.
 
 ## Finance
 
@@ -175,3 +192,8 @@ The Stores page shows that goods return notes are unavailable.
 - Search done: `suppliers/me/documents/{id}/` supports `GET` and `DELETE` only.
 - Proposed route: `PATCH /api/suppliers/me/documents/{id}/` for expiry date and an optional replacement file while the document is still pending review.
 - Expected permission: `IsSupplier` and ownership of the document.
+
+### Supplier registration invitation integration
+
+- Available: GET and POST `/api/suppliers/invitations/`, POST resend and revoke actions, and public GET `/api/suppliers/register/invitation/{token}/`. Public code request and verification include `invitation_token`. The retired manual supplier POST is no longer called by the frontend.
+- Invitation lists provide `registered_supplier_status` and `rfq_invitation_status` for each RFQ invitee. No additional field is needed to distinguish approval from delivery.

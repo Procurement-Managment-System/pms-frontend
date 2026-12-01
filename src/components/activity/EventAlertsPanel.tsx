@@ -59,8 +59,14 @@ export function EventAlertsPanel({
 }) {
   const eventLabels = roleEvents[role];
   const alerts = notifications
-    .filter((item) => Object.hasOwn(eventLabels, item.event.trim().toLowerCase()))
+    .filter((item) => !item.is_read && Object.hasOwn(eventLabels, item.event.trim().toLowerCase()))
     .slice(0, 6);
+
+  function openRequest(item: NotificationRecord, requestId: number) {
+    if (!item.is_read) onMarkRead(item);
+    if (notificationIsDelivery(item)) onOpenDelivery(requestId);
+    else onOpenRequest(requestId);
+  }
 
   return (
     <section className="grid gap-3 rounded-xl border border-line bg-panel p-4" aria-label="Event alerts">
@@ -88,9 +94,11 @@ export function EventAlertsPanel({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {requestId !== null && <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => {
-                    if (onOpenAlert) onOpenAlert(item);
-                    else if (notificationIsDelivery(item)) onOpenDelivery(requestId);
-                    else onOpenRequest(requestId);
+                    if (onOpenAlert) {
+                      onOpenAlert(item);
+                      return;
+                    }
+                    openRequest(item, requestId);
                   }}>{notificationIsDelivery(item) ? 'Review delivery' : 'Open request'}</button>}
                   {!item.is_read && <button type="button" className="text-xs font-semibold text-muted hover:text-content" onClick={() => onMarkRead(item)}>Mark read</button>}
                 </div>

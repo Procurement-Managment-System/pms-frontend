@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuArrowLeft, LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -12,9 +12,14 @@ import { SearchInput, Textarea } from '../design-system/ui/index.ts';
 const configurationChangesPath = '/api/configuration/changes/?assigned=true&include_reviewed=true';
 const statuses = ['Pending review', 'Approved', 'Rejected'] as const;
 
-type Props = { focusChangeId?: string | null; onOpenSchools: () => void; onOpenConfigurations: () => void };
+type Props = {
+  focusChangeId?: string | null;
+  onOpenSchools: () => void;
+  onOpenConfigurations: () => void;
+  onBackToApproval?: () => void;
+};
 
-export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, onOpenConfigurations }: Props) {
+export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, onOpenConfigurations, onBackToApproval }: Props) {
   const api = useApiCollection<AdminConfigurationChange>(configurationChangesPath);
   const [status, setStatus] = useState<string>('Pending review');
   const [search, setSearch] = useState('');
@@ -73,9 +78,16 @@ export function CfoConfigurationApprovalsPage({ focusChangeId, onOpenSchools, on
       description="Review system administrator changes and approve them before they become active."
       className="cfo-approvals-page"
       controls={
-        <button type="button" onClick={api.reload} disabled={api.busy} className="cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50">
-          <LuRefreshCw aria-hidden="true" /> Refresh
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {onBackToApproval && (
+            <button type="button" onClick={onBackToApproval} className="cfo-refresh-button secondary-button !inline-flex items-center gap-2">
+              <LuArrowLeft aria-hidden="true" /> Back to Approval
+            </button>
+          )}
+          <button type="button" onClick={api.reload} disabled={api.busy} className="cfo-refresh-button cfo-configuration-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50">
+            <LuRefreshCw aria-hidden="true" /> Refresh
+          </button>
+        </div>
       }
     >
       <div className="cfo-approval-tabs" aria-label="Approval type">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LuCalendarDays,
   LuDownload,
@@ -8,7 +9,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
-import { reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
+import { orderedReportResults, reportsApi, type ReportHistoryItem, type ReportRun, type ReportType } from '../../api/reports/reports.ts';
 import { getDepartmentDashboard, type DepartmentDashboardResponse } from '../../api/department/departmentDashboardApi.ts';
 import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
@@ -109,6 +110,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   const currentReportingPeriod = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date());
   const typeForKind = (kind: ReportKind | '') => types.find((type) => reportKindFor(type) === kind);
   const selectedTypeDefinition = types.find((type) => type.report_type === typeForKind(filters.reportType)?.report_type);
+  const selectedReportResults = selectedReport ? orderedReportResults(selectedReport) : [];
 
   async function loadReports(showSpinner = false) {
     if (showSpinner) setRefreshing(true);
@@ -117,7 +119,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     const [typesResult, historyResult, dashboardResult] = await Promise.allSettled([
       reportsApi.types('department_head'),
       reportsApi.history(historyPage),
-      getDepartmentDashboard(),
+      getDepartmentDashboard(100),
     ]);
     if (dashboardResult.status === 'fulfilled') {
       setDepartmentSummary(dashboardResult.value);
@@ -156,7 +158,12 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
       const matchesCategory = categoryFilter === 'all' || item.filters.category === categoryFilter;
       return matchesSearch && matchesDepartment && matchesCategory && matchesPeriod(item, period);
     });
-  }, [categoryFilter, departmentFilter, departmentName, history, period, reportSearch]);
+  }, [categoryFilter, departmentFilter, history, period, reportSearch]);
+  const recentDepartmentActivity = (departmentSummary?.recent_activity ?? []).filter((item) => {
+    const isDashboardView = item.action.trim().toLowerCase() === 'view'
+      && item.details.trim().toLowerCase() === 'viewed department dashboard.';
+    return !isDashboardView;
+  });
   const pageCount = Math.max(1, Math.ceil(historyCount / 20));
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
@@ -306,7 +313,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
             {departmentSummary ? requestStatusRows.length ? <div className="space-y-2" aria-live="polite">{requestStatusRows.map(([status, count]) => <div className="grid grid-cols-[minmax(90px,1fr)_2fr_32px] items-center gap-2 text-[10px]" key={status}><span>{status.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase())}</span><span className="h-2 overflow-hidden rounded bg-slate-200"><span className="block h-full rounded bg-[#203468]" style={{ width: `${count ? count / maxStatusCount * 100 : 0}%` }} /></span><strong className="text-right">{count.toLocaleString()}</strong></div>)}</div> : <div className="dh-reports-unavailable"><span>0</span><p>No request status data is available.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading live department totals…'}</p></div>}
           </section>
           <section className="dh-reports-card" aria-labelledby="dh-activity-title"><div className="dh-reports-card-heading"><div><h2 id="dh-activity-title">Recent department activity</h2><p>Latest activity recorded for your department</p></div></div>
-            {departmentSummary ? departmentSummary.recent_activity.length ? <div className="space-y-2" aria-live="polite">{departmentSummary.recent_activity.slice(0, 5).map((item) => <div className="flex items-start justify-between gap-3 border-b border-line pb-2 text-xs last:border-0" key={item.id}><div className="min-w-0"><strong className="block truncate text-content">{item.action.replaceAll('_', ' ')}</strong>{item.details && <span className="block truncate text-muted">{item.details}</span>}</div><time className="shrink-0 text-muted">{formatDate(item.created_at)}</time></div>)}</div> : <div className="dh-reports-unavailable"><span>—</span><p>No recent activity is recorded.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading department activity…'}</p></div>}
+            {departmentSummary ? recentDepartmentActivity.length ? <div className="space-y-2" aria-live="polite">{recentDepartmentActivity.slice(0, 5).map((item) => <div className="flex items-start justify-between gap-3 border-b border-line pb-2 text-xs last:border-0" key={item.id}><div className="min-w-0"><strong className="block truncate text-content">{item.action.replaceAll('_', ' ')}</strong>{item.details && <span className="block truncate text-muted">{item.details}</span>}</div><time className="shrink-0 text-muted">{formatDate(item.created_at)}</time></div>)}</div> : <div className="dh-reports-unavailable"><span>—</span><p>No recent department actions are recorded.</p></div> : <div className="dh-reports-unavailable"><span>—</span><p>{summaryError || 'Loading department activity…'}</p></div>}
           </section>
         </div>
 
@@ -322,7 +329,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
         </section>
 
 
-    {selectedReport && <div className="dh-report-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedReport(null); }}><section className="dh-report-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-report-dialog-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-report-dialog-title">{selectedReport.title}</h2><p>{selectedReport.record_count.toLocaleString()} records · Generated {formatDate(selectedReport.generated_at)}</p></div><button type="button" aria-label="Close report" onClick={() => setSelectedReport(null)}><LuX size={17} /></button></div><div className="dh-report-dialog-body">{selectedReport.is_truncated && <p className="dh-reports-truncated-note">This report reached the reporting service’s record limit. Narrow the date range for a more complete result.</p>}<div className="dh-report-results-scroll"><table className="dh-reports-table"><thead><tr>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <th scope="col" key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{selectedReport.results.length ? selectedReport.results.map((row, index) => <tr key={`${selectedReport.id}-${index}`}>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <td key={column}>{displayValue(row[column])}</td>)}</tr>) : <tr><td colSpan={Math.max(selectedReport.columns.length, 1)} className="dh-reports-table-state">No records matched this report’s filters.</td></tr>}</tbody></table></div></div><div className="dh-report-dialog-actions"><button type="button" onClick={() => setShowExportOptions(true)} disabled={exporting !== null}><LuDownload size={13} /> Export</button></div></section></div>}
-    {showExportOptions && <div className="dh-report-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExportOptions(false); }}><section className="dh-report-dialog dh-export-options-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-export-options-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-export-options-title">Export report</h2><p>{selectedReport?.title ?? history[0]?.title ?? 'Choose a format for the latest report.'}</p></div><button type="button" aria-label="Close export options" onClick={() => setShowExportOptions(false)}><LuX size={17} /></button></div>{!exportAvailable && <p className="dh-export-options-note">There are no generated reports to export yet. Generate a report first, then return here to download it.</p>}<div className="dh-export-options-list"><button type="button" onClick={() => void exportReport('pdf')} disabled={exporting !== null}><LuFileText size={17} /><span><strong>PDF</strong><small>Print ready document</small></span></button><button type="button" onClick={() => void exportReport('excel')} disabled={exporting !== null}><LuFileText size={17} /><span><strong>Excel</strong><small>Spreadsheet workbook</small></span></button></div></section></div>}
+    {selectedReport && createPortal(<div className={`dh-report-dialog-backdrop ${dark ? 'theme-dark dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedReport(null); }}><section className="dh-report-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-report-dialog-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-report-dialog-title">{selectedReport.title}</h2><p>{selectedReport.record_count.toLocaleString()} records · Generated {formatDate(selectedReport.generated_at)}</p></div><button type="button" aria-label="Close report" onClick={() => setSelectedReport(null)}><LuX size={17} /></button></div><div className="dh-report-dialog-body">{selectedReport.is_truncated && <p className="dh-reports-truncated-note">This report reached the reporting service’s record limit. Narrow the date range for a more complete result.</p>}<div className="dh-report-results-scroll"><table className="dh-reports-table"><thead><tr>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <th scope="col" key={column}>{column.replaceAll('_', ' ')}</th>)}</tr></thead><tbody>{selectedReportResults.length ? selectedReportResults.map((row, index) => <tr key={`${selectedReport.id}-${index}`}>{(selectedReport.columns.length ? selectedReport.columns : ['message']).map((column) => <td key={column}>{displayValue(row[column])}</td>)}</tr>) : <tr><td colSpan={Math.max(selectedReport.columns.length, 1)} className="dh-reports-table-state">No records matched this report’s filters.</td></tr>}</tbody></table></div></div><div className="dh-report-dialog-actions"><button type="button" onClick={() => setShowExportOptions(true)} disabled={exporting !== null}><LuDownload size={13} /> Export</button></div></section></div>, document.body)}
+    {showExportOptions && createPortal(<div className={`dh-report-dialog-backdrop ${dark ? 'theme-dark dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExportOptions(false); }}><section className="dh-report-dialog dh-export-options-dialog" role="dialog" aria-modal="true" aria-labelledby="dh-export-options-title"><div className="dh-report-dialog-heading"><div><h2 id="dh-export-options-title">Export report</h2><p>{selectedReport?.title ?? history[0]?.title ?? 'Choose a format for the latest report.'}</p></div><button type="button" aria-label="Close export options" onClick={() => setShowExportOptions(false)}><LuX size={17} /></button></div>{!exportAvailable && <p className="dh-export-options-note">There are no generated reports to export yet. Generate a report first, then return here to download it.</p>}<div className="dh-export-options-list"><button type="button" onClick={() => void exportReport('pdf')} disabled={exporting !== null}><LuFileText size={17} /><span><strong>PDF</strong><small>Print ready document</small></span></button><button type="button" onClick={() => void exportReport('excel')} disabled={exporting !== null}><LuFileText size={17} /><span><strong>Excel</strong><small>Spreadsheet workbook</small></span></button></div></section></div>, document.body)}
   </DepartmentHeadFrame>;
 }

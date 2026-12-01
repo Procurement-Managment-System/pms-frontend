@@ -1,442 +1,237 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  LuArrowRight,
-  LuCheck,
-  LuClock3,
-  LuCoins,
-  LuRefreshCw,
-  LuWallet,
-} from 'react-icons/lu';
-import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
+import { useCallback, useEffect, useState } from 'react';
+import { LuChevronRight, LuCircleCheck, LuClock3, LuCoins, LuTriangleAlert, LuWallet } from 'react-icons/lu';
+import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
+import { getBudgetHolderOverview, type BudgetHolderOverview } from '../api/budgets/budgetHolderOverview.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { DataTable } from '../components/data/index.ts';
+import { DepartmentSpendBars } from '../components/layout/DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
-import '../styles/budget-holder/dashboard.css';
-import { formatDate, formatMoney } from '../lib/format/index.ts';
-import { requisitionStatus } from '../lib/status/index.ts';
-import { StatusBadge } from '../components/status/StatusBadge.tsx';
+import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
+import { RowActionsMenu } from '../components/dashboard/RowActionsMenu.tsx';
+import { Avatar, DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { CHART_COLOURS } from '../lib/chart/colours.ts';
-import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
+import { formatDate, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
+import { isAwaitingHolder, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, usedPercent, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
+import { requestAmount } from '../utils/approvalQueue.ts';
+import '../components/layout/procurementDashboardDesign.css';
+import '../styles/budget-holder/overview.css';
+
+export type BudgetHolderBudgetTab = 'Allocated Budget' | 'Committed Budget' | 'Available Budget';
 
 type DashboardProps = {
-  onOpenApprovals: () => void;
-  onOpenBudgets: (tab: 'Allocated Budget' | 'Committed Budget') => void;
-  onOpenRequests: () => void;
+  onOpenBudgets: (tab: BudgetHolderBudgetTab) => void;
+  /** Request Review, optionally filtered to one status group. */
+  onOpenRequests: (status?: RequestStatusGroup) => void;
+  /** Opens the request in the review dialog, where the decisions are. */
   onOpenRequest: (id: number) => void;
-  onCreateRequest: () => void;
-  onOpenReports: () => void;
+  /** Opens the read-only request details. */
+  onViewRequest: (id: number) => void;
+  onOpenNotifications: () => void;
 };
 
-const numeric = (value: number | string | null | undefined) => {
-  if (value == null || value === '') return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
+type Source<T> = { data: T | null; loading: boolean; error: boolean; retry: () => void };
 
-function requestAmount(record: RequisitionRecord) {
-  const estimated = numeric(record.estimated_total);
-  if (estimated != null) return formatMoney(estimated);
-  if (!record.items.length || record.items.some((item) => numeric(item.unit_price) == null))
-    return '—';
-  return formatMoney(
-    record.items.reduce((sum, item) => sum + (numeric(item.unit_price) ?? 0) * item.quantity, 0),
-  );
-}
-
-function totalIfComplete(values: Array<number | null | undefined>) {
-  if (!values.length || values.some((value) => value == null || !Number.isFinite(value)))
-    return null;
-  return values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-}
-
-export function BudgetHolderDashboardPage({
-  onOpenApprovals,
-  onOpenBudgets,
-  onOpenRequests,
-  onOpenRequest,
-  onCreateRequest,
-  onOpenReports,
-}: DashboardProps) {
-  const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
+/** One data source with its own loading, error and retry, so one failure affects only its cards. */
+function useSource<T>(load: (signal: AbortSignal) => Promise<T>, reloadOn: (path: string) => boolean): Source<T> {
+  const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
-  const [requestsLoading, setRequestsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [requestsError, setRequestsError] = useState('');
+  const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
+  const retry = useCallback(() => { setLoading(true); setRevision((value) => value + 1); }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setRequestsLoading(true);
-    setError('');
-    setRequestsError('');
-    const budgetTask = budgetsApi
-      .getAssignedDepartmentBudgets(controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setBudgets(value);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setBudgets([]);
-          setError(reason instanceof Error ? reason.message : 'Budget data could not be loaded.');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    const requestTask = requisitionsApi
-      .listReview('', 100, controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setRecords(value);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setRecords([]);
-          setRequestsError(
-            reason instanceof Error ? reason.message : 'Request activity could not be loaded.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setRequestsLoading(false);
-      });
-    void Promise.all([budgetTask, requestTask]);
+    load(controller.signal).then((value) => {
+      if (controller.signal.aborted) return;
+      setData(value);
+      setError(false);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setData(null);
+      setError(true);
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [revision]);
+  }, [load, revision]);
 
   useEffect(() => {
     const changed = (event: Event) => {
-      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
-      if (
-        [
-          '/api/requisitions/',
-          '/api/requisitions/review/',
-          '/api/cost-centers/',
-          '/api/requisitions/budget/',
-        ].some((prefix) => path.startsWith(prefix))
-      ) {
-        setRevision((value) => value + 1);
-      }
+      if (reloadOn((event as CustomEvent<{ path?: string }>).detail?.path ?? '')) retry();
     };
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
-  }, []);
+  }, [reloadOn, retry]);
 
-  const pending = records.filter((record) => record.status === 'SUBMITTED' && record.can_review);
-  const approved = records.filter((record) => record.status === 'APPROVED').length;
-  const rejected = records.filter((record) => record.status === 'REJECTED').length;
-  const returned = records.filter(
-    (record) => record.status === 'RETURNED' || record.status === 'RETURNED_FOR_REVISION',
-  ).length;
-  const pendingStatus = pending.length + returned;
-  const statusTotal = pendingStatus + approved + rejected;
-  const approvedPercent = statusTotal ? Math.round((approved / statusTotal) * 100) : 0;
-  const allocated = totalIfComplete(budgets.map((budget) => budget.allocation));
-  const committed = totalIfComplete(budgets.map((budget) => budget.committed));
-  const spent = totalIfComplete(budgets.map((budget) => budget.spent));
-  const remaining = totalIfComplete(budgets.map((budget) => budget.available));
-  const utilization =
-    allocated != null && allocated > 0 && spent != null && committed != null
-      ? Math.min(100, Math.round(((spent + committed) / allocated) * 100))
-      : allocated != null &&
-          allocated > 0 &&
-          budgets.every((budget) => budget.utilizationPercent != null)
-        ? Math.round(
-            budgets.reduce(
-              (sum, budget) => sum + (budget.utilizationPercent ?? 0) * (budget.allocation ?? 0),
-              0,
-            ) / allocated,
-          )
-        : null;
+  return { data, loading, error, retry };
+}
 
-  const departmentChart = [...budgets]
-    .filter(
-      (budget) =>
-        budget.allocation != null && budget.allocation > 0 &&
-        budget.spent != null && budget.available != null,
-    )
-    .sort((a, b) => (b.spent ?? 0) - (a.spent ?? 0))
-    .slice(0, 3);
-  const stackedBudgetTotal = (budget: DepartmentBudgetSnapshot) =>
-    Math.max(0, budget.spent ?? 0) + Math.max(0, budget.committed) + Math.max(0, budget.available ?? 0);
-  const maxStackedBudget = Math.max(
-    25_000_000,
-    ...departmentChart.map(stackedBudgetTotal),
+const loadOverview = (signal: AbortSignal) => getBudgetHolderOverview(signal);
+const loadRequests = (signal: AbortSignal) => requisitionsApi.listReview('', 100, signal);
+const loadAlerts = async (signal: AbortSignal) =>
+  (await notificationsApi.list(signal)).filter((item) => isBudgetAlert(item) && !item.is_read);
+const budgetChanged = (path: string) => ['/api/requisitions/', '/api/budget-allocations/', '/api/cost-centers/'].some((prefix) => path.startsWith(prefix));
+const requestsChanged = (path: string) => path.startsWith('/api/requisitions/');
+const alertsChanged = (path: string) => path.startsWith('/api/notifications/');
+
+/** This Budget Holder's real to-dos: requests waiting for them, then unread budget alerts. */
+function MyTasks({ requests, pending, alerts, onReview }: {
+  requests: Source<RequisitionRecord[]>;
+  pending: number;
+  alerts: Source<NotificationRecord[]>;
+  onReview: () => void;
+}) {
+  if (requests.loading || alerts.loading) return <p className="text-xs text-muted" role="status">Loading your tasks…</p>;
+  const unread = alerts.data ?? [];
+  if (!requests.error && !alerts.error && pending === 0 && unread.length === 0) {
+    return (
+      <div className="bh-tasks-empty grid place-items-center gap-2 p-5 text-center">
+        <LuCircleCheck size={28} className="text-success-text" aria-hidden="true" />
+        <strong className="text-sm">You're all caught up</strong>
+        <p className="m-0 text-xs text-muted">No requests are waiting for your review and you have no unread budget alerts.</p>
+      </div>
+    );
+  }
+  return (
+    <ul className="bh-tasks m-0 list-none divide-y divide-line p-0" aria-label="My tasks">
+      {requests.error ? <li className="py-3"><Unavailable what="Your pending requests" onRetry={requests.retry} /></li> : pending > 0 && (
+        <li className="py-3">
+          <button type="button" className="bh-task flex w-full items-center gap-3 text-left" onClick={onReview}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg role-dashboard-icon role-dashboard-icon--amber"><LuClock3 size={18} aria-hidden="true" /></span>
+            <span className="grid min-w-0 flex-1">
+              <strong className="text-sm">Review {pending} pending request{pending === 1 ? '' : 's'}</strong>
+              <small className="text-muted">Waiting for your budget decision</small>
+            </span>
+            <LuChevronRight size={16} className="text-muted" aria-hidden="true" />
+          </button>
+        </li>
+      )}
+      {alerts.error ? <li className="py-3"><Unavailable what="Budget alerts" onRetry={alerts.retry} /></li> : unread.map((alert) => (
+        <li key={alert.id} className="flex gap-3 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg role-dashboard-icon role-dashboard-icon--violet"><LuTriangleAlert size={18} aria-hidden="true" /></span>
+          <span className="grid min-w-0 flex-1">
+            <strong className="text-sm">{alert.title}</strong>
+            <span className="text-xs text-muted">{alert.message}</span>
+            <small className="text-muted">{formatDate(alert.created_at)}</small>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
-  const axisMaximum = Math.ceil(maxStackedBudget / 25_000_000) * 25_000_000;
-  const recentRequests = useMemo(
-    () =>
-      records
-        .sort(
-          (a, b) =>
-            new Date(b.updated_at || b.created_at).getTime() -
-            new Date(a.updated_at || a.created_at).getTime(),
-        )
-        .slice(0, 4),
-    [records],
-  );
+}
+
+function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return <div className="p-5 text-center text-xs text-muted" role="alert">{what} could not be loaded. <button type="button" className="font-semibold text-accent underline" onClick={onRetry}>Retry</button></div>;
+}
+
+export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpenRequest, onViewRequest, onOpenNotifications }: DashboardProps) {
+  const overview = useSource<BudgetHolderOverview>(loadOverview, budgetChanged);
+  const requests = useSource<RequisitionRecord[]>(loadRequests, requestsChanged);
+  const alerts = useSource<NotificationRecord[]>(loadAlerts, alertsChanged);
+
+  const records = requests.data ?? [];
+  const pending = records.filter(isAwaitingHolder);
+  const recent = [...records].sort((left, right) => right.updated_at.localeCompare(left.updated_at)).slice(0, 5);
+  const budget = overview.data;
+  const departments = (budget?.departments ?? []).filter((entry) => entry.has_budget);
+  const hasBudget = departments.length > 0;
+  // Largest use first; committed and spent are the same department rows that add up to the summary cards.
+  const departmentSpend = departments.map(({ department, spent, committed }) => ({ ...department, spent: Number(spent), committed: Number(committed) }))
+    .sort((left, right) => (right.committed + right.spent) - (left.committed + left.spent));
+  const topDepartments = departmentSpend.slice(0, 4);
+  // Used budget is committed plus spent, measured in exact cents against what is allocated.
+  const usage = budget && hasBudget ? {
+    used: usedPercent(budget.spent, budget.committed, budget.allocated),
+    spent: usedPercent(budget.spent, '0', budget.allocated),
+    committed: usedPercent('0', budget.committed, budget.allocated),
+  } : null;
+  const figure = (value: string | undefined, label: string) => ({
+    value: hasBudget ? formatMoneyCompact(value) : '—', label, description: hasBudget ? `${label}: ${formatMoney(value)}` : undefined,
+  });
+  const money = (value: string | null | undefined) => overview.loading ? '…' : formatMoney(hasBudget ? value : null);
 
   return (
     <RoleDashboardLayout
-      eyebrow="Home / Dashboard"
+      eyebrow="Budget Holder workspace"
       title="Overview"
-      description="Review your assigned department budgets and authorized requisition queue."
-      className="budget-holder-overview"
+      description="Review budgets and purchase requests for your assigned departments."
+      className="procurement-role-dashboard budget-holder-overview"
       metrics={[
-        {
-          label: 'Budget allocated',
-          value: formatMoney(allocated ?? 0),
-          detail: 'For assigned departments',
-          icon: LuWallet,
-          tone: 'blue',
-          onClick: () => onOpenBudgets('Allocated Budget'),
-        },
-        {
-          label: 'Total spend',
-          value: formatMoney(spent ?? 0),
-          detail: 'Paid to date',
-          icon: LuCoins,
-          tone: 'violet',
-          onClick: onOpenReports,
-        },
-        {
-          label: 'Committed budget',
-          value: formatMoney(committed ?? 0),
-          detail: 'Confirmed purchase orders only',
-          icon: LuWallet,
-          tone: 'green',
-          onClick: () => onOpenBudgets('Committed Budget'),
-        },
-        {
-          label: 'Approvals',
-          value: requestsLoading || requestsError ? '\u2014' : String(pending.length),
-          detail: 'Awaiting your review',
-          icon: LuClock3,
-          tone: 'amber',
-          onClick: onOpenApprovals,
-        },
+        { label: 'Pending approvals', value: requests.loading ? '…' : requests.error ? '—' : pending.length, detail: 'Awaiting your review', icon: LuClock3, tone: 'amber', onClick: () => onOpenRequests('awaiting') },
+        { label: 'Budget allocated', value: money(budget?.allocated), detail: 'This financial year', icon: LuWallet, tone: 'blue', onClick: () => onOpenBudgets('Allocated Budget') },
+        { label: 'Committed budget', value: money(budget?.committed), detail: 'Approved, not yet spent', icon: LuCoins, tone: 'violet', onClick: () => onOpenBudgets('Committed Budget') },
+        { label: 'Budget remaining', value: money(budget?.available), detail: 'Available to commit', icon: LuWallet, tone: 'green', onClick: () => onOpenBudgets('Available Budget') },
       ]}
-      actions={
-        <>
-          <button
-            type="button"
-            className="bho-refresh"
-            onClick={() => setRevision((value) => value + 1)}
-            disabled={loading || requestsLoading}
-          >
-            <LuRefreshCw
-              size={14}
-              className={loading || requestsLoading ? 'animate-spin' : ''}
-              aria-hidden="true"
-            />{' '}
-            Refresh
-          </button>
-          <button type="button" className="bho-new-request" onClick={onCreateRequest}>
-            New Request
-          </button>
-        </>
-      }
     >
-      {(error || requestsError) && (
-        <div className="bho-error" role="alert">
-          <span>{error || requestsError}</span>
-          <button type="button" onClick={() => setRevision((value) => value + 1)}>
-            Retry
-          </button>
+      <div className="proc-dashboard-content">
+        <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <DashboardPanel title="Request Status" className="min-h-[250px]">
+            {requests.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> :
+              requests.error ? <Unavailable what="Request status" onRetry={requests.retry} /> :
+              <OverviewStatusChart label="Request status distribution" value={records.length} caption="requests" emptyText="No requests yet"
+                items={requestStatusCounts(records).map(({ key, label, colour, value }) => ({ id: key, name: label, colour, value }))}
+                onSelect={(item) => onOpenRequests(parseRequestStatusGroup(item.id) ?? undefined)} />}
+          </DashboardPanel>
+          <DashboardPanel title="Spend by Department" className="min-h-[250px]">
+            {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> :
+              overview.error ? <Unavailable what="Department spend" onRetry={overview.retry} /> :
+              !topDepartments.length ? <p className="p-5 text-center text-xs text-muted">No department budget is assigned to you yet.</p> : <>
+                <DepartmentSpendBars variant="budget-holder" departments={topDepartments} emptyText="No spending recorded yet" />
+                {departmentSpend.length > topDepartments.length && <p className="m-0 mt-2 text-[11px] text-muted">Showing the {topDepartments.length} departments with the most use, of {departmentSpend.length}.</p>}
+              </>}
+          </DashboardPanel>
+          <DashboardPanel title="Budget Utilisation" className="min-h-[250px]">
+            {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilisation…</p> :
+              overview.error ? <Unavailable what="Budget utilisation" onRetry={overview.retry} /> :
+              !hasBudget ? <p className="p-5 text-center text-xs text-muted">No department budget is assigned to you yet.</p> :
+              <OverviewGauge percent={usage?.used ?? null} caption="Used" left={figure(budget?.spent, 'Spent')} right={figure(budget?.allocated, 'Allocated')}
+                description="Used budget is committed plus spent, against the allocated budget."
+                segments={[
+                  { label: 'Spent', percent: usage?.spent ?? 0, colour: CHART_COLOURS.purple },
+                  { label: 'Committed, not yet spent', percent: usage?.committed ?? 0, colour: CHART_COLOURS.lilac },
+                ]}
+                figures={[figure(budget?.spent, 'Spent'), figure(budget?.committed, 'Committed'), figure(budget?.allocated, 'Allocated')]} />}
+          </DashboardPanel>
         </div>
-      )}
-      <section className="overview-charts bho-charts" aria-label="Spend and request charts">
-        <DashboardPanel title="Request status" className="bho-status-panel">
-          <OverviewStatusChart
-            label="Request status distribution"
-            value={statusTotal ? `${approvedPercent}%` : '—'}
-            items={[
-              { name: 'Pending', value: pendingStatus, colour: CHART_COLOURS.amber },
-              { name: 'Approved', value: approved, colour: CHART_COLOURS.purple },
-              { name: 'Rejected', value: rejected, colour: CHART_COLOURS.coral },
-            ]}
-          />
-        </DashboardPanel>
-
-        <DashboardPanel
-          title="Spend by department"
-          description="Top 3 departments by spend, with share of budget used."
-          className="bho-department-panel"
-        >
-          {departmentChart.length ? (
-            <div className="bho-column-chart">
-              <div className="bho-axis">
-                {[1, 0.75, 0.5, 0.25, 0].map((fraction) => (
-                  <span key={fraction}>
-                    {fraction === 0 ? '0' : `${Math.round((axisMaximum * fraction) / 1_000_000)}M`}
-                  </span>
-                ))}
-              </div>
-              <div className="bho-chart-plot">
-                {departmentChart.map((budget) => {
-                  const allocation = budget.allocation ?? 0;
-                  const spent = Math.max(0, budget.spent ?? 0);
-                  const committed = Math.max(0, budget.committed);
-                  const remaining = Math.max(0, budget.available ?? 0);
-                  const total = spent + committed + remaining;
-                  const barHeight = axisMaximum ? (total / axisMaximum) * 100 : 0;
-                  const usedPercent = allocation
-                    ? Math.round(((spent + committed) / allocation) * 100)
-                    : 0;
-                  const segmentHeight = (value: number) =>
-                    total ? `${(value / total) * 100}%` : '0%';
-
-                  return (
-                    <div className="bho-bar-column" key={budget.department.id}>
-                      <div
-                        className="bho-stack"
-                        style={{ height: `${barHeight}%` }}
-                        title={`${budget.department.name}: spent ${formatMoney(spent)}, committed ${formatMoney(committed)}, remaining ${formatMoney(remaining)}, ${usedPercent}% of budget used`}
-                      >
-                        <i className="bho-remaining" style={{ height: segmentHeight(remaining) }} />
-                        <i className="bho-committed" style={{ height: segmentHeight(committed) }} />
-                        <i className="bho-spent" style={{ height: segmentHeight(spent) }} />
-                      </div>
-                      <small>{budget.department.name}</small>
-                      <strong className="bho-used-percent">{usedPercent}% used</strong>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <p className="bho-empty-chart">
-              {loading
-                ? 'Loading department spend…'
-                : 'Department spend data is unavailable.'}
-            </p>
-          )}
-          {departmentChart.length > 0 && (
-            <div className="bho-chart-legend" aria-label="Chart legend">
-              <span><i className="bho-spent" />Spent</span>
-              <span><i className="bho-committed" />Committed</span>
-              <span><i className="bho-remaining" />Remaining</span>
-            </div>
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel title="Budget utilization" className="bho-utilization-panel">
-          <OverviewGauge
-            percent={utilization}
-            caption="Utilised"
-            left={{
-              value: formatMoney(spent != null && committed != null ? spent + committed : null),
-              label: 'Used',
-              description: `Spent: ${formatMoney(spent)}; Committed: ${formatMoney(committed)}; Remaining: ${formatMoney(remaining)}`,
-            }}
-            right={{ value: formatMoney(allocated), label: 'Total' }}
-          />
-        </DashboardPanel>
-      </section>
-
-      <section className="overview-bottom bho-lower-grid">
-        <DashboardPanel
-          title="Recent requests"
-          action={<PanelLink onClick={onOpenRequests} />}
-          className="bho-requests-panel"
-        >
-          <div className="bho-table-scroll">
-            <table className="bho-table">
-              <thead>
-                <tr>
-                  <th>Request</th>
-                  <th>Department</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentRequests.map((record) => (
-                  <tr key={record.id}>
-                    <td>
-                      <button
-                        type="button"
-                        className="bho-request-link"
-                        onClick={() => onOpenRequest(record.id)}
-                      >
-                        <strong>{record.title}</strong>
-                        <small>REQ-{record.id}</small>
-                      </button>
-                    </td>
-                    <td>{record.department_name || '—'}</td>
-                    <td>{requestAmount(record)}</td>
-                    <td>
-                      <StatusBadge status={requisitionStatus(record.status)} />
-                    </td>
-                    <td>{formatDate(record.updated_at || record.created_at)}</td>
-                  </tr>
-                ))}
-                {!recentRequests.length && (
-                  <tr>
-                    <td colSpan={5} className="bho-empty-row">
-                      {requestsLoading
-                        ? 'Loading requests…'
-                        : requestsError || 'No recent requests are available.'}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </DashboardPanel>
-        <DashboardPanel
-          title="My tasks"
-          action={<PanelLink onClick={onOpenApprovals} />}
-          className="bho-tasks-panel"
-        >
-          {pending.length ? (
-            <>
-              <button type="button" className="bho-task-summary" onClick={onOpenApprovals}>
-                <span className="bho-task-check" />
-                <span>
-                  <strong>
-                    Review {pending.length} pending request{pending.length === 1 ? '' : 's'}
-                  </strong>
-                  <small>In your approval queue</small>
-                </span>
-              </button>
-              {pending.slice(0, 2).map((record) => (
-                <button
-                  key={record.id}
-                  type="button"
-                  className="bho-task-row"
-                  onClick={() => onOpenRequest(record.id)}
-                >
-                  <span className="bho-task-check" />
-                  <span>
-                    <strong>{record.title}</strong>
-                    <small>
-                      {record.department_name || 'Assigned department'} · {requestAmount(record)}
-                    </small>
-                  </span>
-                  <LuArrowRight size={13} />
-                </button>
-              ))}
-            </>
-          ) : (
-            <div className="bho-no-tasks">
-              <span>
-                <LuCheck size={16} />
-              </span>
-              <div>
-                <strong>{requestsLoading ? 'Loading your tasks' : 'You’re all caught up'}</strong>
-                <small>
-                  {requestsLoading
-                    ? 'Checking your approval queue'
-                    : 'No requests are waiting for your review.'}
-                </small>
-              </div>
-            </div>
-          )}
-        </DashboardPanel>
-      </section>
+        <div className="overview-bottom grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+          <DashboardPanel title="Recent Requests" action={<PanelLink onClick={() => onOpenRequests()} />}>
+            {requests.error ? <Unavailable what="Recent requests" onRetry={requests.retry} /> :
+              <DataTable label="Recent requests" framed={false} minWidthClass="min-w-0" rows={recent} rowKey={(record) => record.id} loading={requests.loading}
+                empty={{ title: 'No recent requests.' }}
+                columns={[
+                  { key: 'request', header: 'Request', className: 'w-full', cell: (record) => (
+                    <span className="flex min-w-32 items-center gap-3">
+                      <Avatar name={record.requester_name || 'Requester'} size="sm" />
+                      <span className="grid min-w-0">
+                        <button type="button" className="text-button truncate text-left" onClick={() => onViewRequest(record.id)}>{record.title || 'Purchase request'}</button>
+                        <small className="truncate text-muted">{[record.requester_name, record.department_name].filter(Boolean).join(' · ') || '—'}</small>
+                        {/* Phones: status and date sit under the title instead of in their own column. */}
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
+                          <WorkflowStatusBadge status={record.status_display} />
+                          <small className="text-muted">{formatMoney(requestAmount(record))} · {formatDate(record.updated_at)}</small>
+                        </span>
+                      </span>
+                    </span>
+                  ) },
+                  { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap', hideBelow: 'md', cell: (record) => formatMoney(requestAmount(record)) },
+                  { key: 'status', header: 'Status', hideBelow: 'md', cell: (record) => (
+                    <span className="grid justify-items-start gap-1">
+                      <WorkflowStatusBadge status={record.status_display} />
+                      <small className="whitespace-nowrap text-muted">Updated {formatDate(record.updated_at)}</small>
+                    </span>
+                  ) },
+                  { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'w-px !px-1', cell: (record) => (
+                    <RowActionsMenu label={`Actions for ${record.title || 'purchase request'}`} actions={[
+                      { label: 'View', onSelect: () => onViewRequest(record.id) },
+                      ...(isAwaitingHolder(record) ? [{ label: 'Review', onSelect: () => onOpenRequest(record.id) }] : []),
+                    ]} />
+                  ) },
+                ]} />}
+          </DashboardPanel>
+          <DashboardPanel title="My Tasks" action={<PanelLink onClick={onOpenNotifications} />}>
+            <MyTasks requests={requests} pending={pending.length} alerts={alerts} onReview={() => onOpenRequests('awaiting')} />
+          </DashboardPanel>
+        </div>
+      </div>
     </RoleDashboardLayout>
   );
 }

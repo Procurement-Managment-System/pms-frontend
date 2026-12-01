@@ -276,6 +276,28 @@
   .notification-button {
     @apply relative text-content;
   }
+  /* Shared unread counter for notification bells across every role and shell. */
+  .header-notification-count {
+    position: absolute;
+    top: -4px;
+    right: -5px;
+    z-index: 2;
+    display: grid;
+    min-width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    place-items: center;
+    padding: 0 4px;
+    border: 2px solid var(--surface);
+    border-radius: 999px;
+    background: #f34e72;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .notification-button i {
     @apply absolute top-0.5 right-1 size-[7px] rounded-full bg-rose-400;
   }
@@ -382,8 +404,44 @@
   .reports-page .report-link {
     @apply inline-flex items-center gap-1 py-1 text-xs font-semibold text-brand-300 hover:underline disabled:cursor-not-allowed disabled:opacity-50;
   }
+  .reports-page .report-refresh-link {
+    display: inline-flex;
+    min-height: var(--control-height-md);
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--panel);
+    color: var(--content);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .reports-page .report-refresh-link:hover:not(:disabled) {
+    border-color: var(--color-brand-200);
+    background: var(--surface);
+    text-decoration: none;
+  }
+  .reports-page .report-refresh-link svg {
+    color: var(--color-brand-500);
+  }
+  .reports-page .report-refresh-link:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  .reports-page .report-refresh-link:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
   .reports-page .report-builder {
     @apply p-5 lg:p-6;
+  }
+  .reports-page:not(.budget-holder-reports-page) .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+    box-shadow: var(--shadow-card);
   }
   .reports-page .report-label {
     @apply flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-muted;
@@ -392,15 +450,21 @@
   .reports-page .report-input {
     @apply flex min-h-10 w-full items-center gap-2 rounded-md border border-line bg-table px-3 text-[12px] font-normal text-content;
   }
+  .reports-page .report-input {
+    @apply bg-panel;
+  }
   .reports-page .report-label select {
     @apply min-w-0 flex-1 appearance-none border-0 bg-transparent p-0;
     background-image: none;
   }
-  .reports-page .report-label select[aria-label='Report type'] {
-    @apply min-h-10 rounded-md border border-line bg-table px-3;
+
+  .reports-page .report-label select.report-input {
+    @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 text-[12px] font-normal text-content;
+    appearance: auto;
+    background-image: none;
   }
   .reports-page .report-input select {
-    @apply appearance-none;
+    @apply min-h-9 min-w-0 flex-1 appearance-none rounded-md border border-line bg-panel px-3;
     background-image: none;
   }
   .reports-page .report-input:has(input[type='date']) {
@@ -434,6 +498,7 @@
   .reports-page .report-icon-button {
     @apply size-9 p-0;
   }
+
   .budget-holder-reports-page {
     @apply min-w-0 rounded-xl bg-[#f2f4fb] p-4 text-[#203468];
   }
@@ -475,10 +540,6 @@
   .budget-holder-reports-page .budget-report-form .report-label {
     @apply gap-1.5 text-[11px] text-[#24375e];
   }
-  .budget-holder-reports-page .budget-report-form .report-label select {
-    @apply h-9 min-h-9 w-full rounded-lg border border-[#d9deea] bg-white px-3 text-xs text-[#203468];
-    appearance: auto;
-  }
   .budget-report-generate {
     @apply h-9 rounded-lg bg-[#6254ee] px-4 text-xs font-semibold text-white hover:bg-[#5546df];
   }
@@ -518,6 +579,10 @@
   .budget-report-row-actions button {
     @apply inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[10px] font-semibold text-[#5448ec] hover:underline disabled:opacity-50;
   }
+  .budget-holder-reports-page .budget-report-row-actions button.report-row-action,
+  .reports-page .report-link.report-row-action {
+    @apply h-8 w-8 justify-center rounded-md p-0 text-brand-500 hover:bg-brand-50 hover:no-underline;
+  }
   .budget-report-pagination {
     @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#687b9d];
   }
@@ -547,9 +612,6 @@
   .dark .budget-holder-reports-page .budget-report-heading h2,
   .dark .budget-holder-reports-page .budget-report-form .report-label {
     @apply text-slate-100;
-  }
-  .dark .budget-holder-reports-page .budget-report-form .report-label select {
-    @apply border-slate-600 bg-slate-800 text-slate-100;
   }
   .dark .budget-holder-reports-page .budget-report-description {
     @apply border-slate-700 bg-slate-900 text-slate-200;
@@ -691,7 +753,12 @@
     @apply border-accent font-semibold text-brand-300;
   }
   .system-settings-filters {
-    @apply grid gap-2.5 md:grid-cols-[minmax(0,2fr)_minmax(130px,.7fr)_minmax(130px,.7fr)];
+    @apply mb-4 flex flex-wrap items-center justify-between gap-3 pt-3;
+  }
+  .system-settings-filters > div:first-child {
+    flex: 1 1 320px;
+    max-width: 560px;
+    min-width: 0;
   }
   .system-settings-filters label,
   .system-settings-filters select {
@@ -708,6 +775,15 @@
     min-width: 0;
     max-width: 100%;
     align-self: stretch;
+  }
+  .settings-table-heading {
+    @apply mb-3 flex flex-wrap items-baseline gap-3;
+  }
+  .settings-table-heading h2 {
+    @apply mb-0;
+  }
+  .settings-table-heading > span {
+    @apply text-xs text-muted;
   }
   .settings-panel {
     @apply min-w-0 rounded-xl bg-shell p-4;
@@ -756,7 +832,7 @@
     @apply text-warning;
   }
   .settings-count {
-    @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-subtle;
+    @apply mt-0 flex min-h-14 flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 text-xs text-subtle;
   }
   .settings-pagination {
     @apply flex items-center gap-2;
@@ -780,7 +856,7 @@
     @apply cursor-not-allowed opacity-50;
   }
   .settings-empty {
-    @apply py-8 text-center;
+    @apply py-14 text-center;
   }
   .settings-calendar {
     @apply flex flex-wrap items-start justify-between gap-4;
@@ -1039,7 +1115,7 @@
     @apply sm:col-span-2;
   }
   .department-workspace {
-    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+    @apply grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
   }
   .department-directory {
     @apply min-w-0;
@@ -1197,7 +1273,7 @@
     @apply my-0;
   }
   .cost-centre-workspace {
-    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+    @apply grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
   }
   .cost-centre-directory,
   .cost-centre-overview {
@@ -1350,7 +1426,7 @@
     @apply flex justify-end gap-2 border-t border-line pt-3;
   }
   .campus-layout {
-    @apply grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
+    @apply grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_290px];
   }
   .campus-directory {
     @apply min-w-0;
@@ -2051,6 +2127,16 @@
   }
 }
 
+/* Match System Admin report tables to the shared empty-table spacing. */
+#root .app.app-shell[data-role='system-admin'] .report-history .report-table tbody td[colspan] {
+  padding-block: 56px !important;
+}
+#root .app.app-shell[data-role='system-admin'] .report-history > .mt-3 {
+  margin-top: 0 !important;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
 /* Shared Department Head dropdown surfaces also work outside request-list pages. */
 .department-head-screen.theme-dark .dh-notifications-empty {
   color: var(--muted);
@@ -2191,22 +2277,18 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
 }
 
-/* Keep the established accent colors on admin, requester, and drafts KPIs in dark mode. */
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card,
-.app.app-shell:not(.light) .drafts-page .metric-card {
+/* Keep the established accent colors on dashboard KPIs in dark mode. */
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card {
   background: var(--color-brand-500) !important;
   color: #fff !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green,
-.app.app-shell:not(.light) .drafts-page .metric-card.green {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.green {
   background: #4bc576 !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow,
-.app.app-shell:not(.light) .drafts-page .metric-card.yellow {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.yellow {
   background: #b68b34 !important;
 }
-.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender,
-.app.app-shell:not(.light) .drafts-page .metric-card.lavender {
+.app.app-shell:not(.light) .dashboard-page .stat.metric-card.lavender {
   background: #e9607c !important;
 }
 .app.app-shell:not(.light) :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl),
@@ -2215,9 +2297,9 @@
   background: var(--gh-dark-card) !important;
 }
 
-/* Dark-theme fields. Design-system controls ([data-ds]) use the same colours from tokens. */
-.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds]),
-.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds]) {
+/* Dark-theme fields. Design-system controls and the shared top-bar search own their colours. */
+.app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)),
+.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)) {
   border-color: var(--gh-dark-border) !important;
   background-color: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;
@@ -2314,7 +2396,7 @@
   box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand-500) 24%,transparent) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
-  font-family:Poppins,Arial,sans-serif !important;
+  font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i] {
   min-width:0;
@@ -2331,7 +2413,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i]::placeholder {
   color:var(--muted);
   opacity:.9;
-  font-family:Poppins,Arial,sans-serif;
+  font-family:Montserrat,Arial,sans-serif;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]) > svg,
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) > svg {
@@ -2348,7 +2430,7 @@
   background-color:var(--panel) !important;
   color:var(--content) !important;
   box-shadow:0 1px 3px color-mix(in srgb,var(--content) 9%,transparent) !important;
-  font-family:Poppins,Arial,sans-serif !important;
+  font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
   border-color:#8a77f8 !important;
@@ -2361,7 +2443,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(label,div):has(input[placeholder*='search' i]) { border-radius:4px !important; }
 
 /* Shared presentation for visible native document upload controls. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]) {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]) {
   box-sizing:border-box;
   min-width:0;
   min-height:72px;
@@ -2370,11 +2452,11 @@
   border-radius:6px !important;
   background:var(--panel) !important;
   color:var(--muted) !important;
-  font-family:Poppins,Arial,sans-serif;
+  font-family:Montserrat,Arial,sans-serif;
   font-size:12px;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
   min-height:32px;
   margin:0 10px 0 0;
   padding:0 12px;
@@ -2385,35 +2467,35 @@
   font:500 12px Poppins,Arial,sans-serif;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
   border-color:var(--color-brand-500) !important;
   background:color-mix(in srgb,var(--color-brand-500) 4%,var(--panel)) !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
+#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
   outline:2px solid color-mix(in srgb,var(--color-brand-500) 35%,transparent);
   outline-offset:2px;
 }
 
-/* Primary button color for selected filters and option tabs in finance and department-head workspaces. */
+/* Selected filters and option tabs use the theme's quiet accent. */
 #root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle),
 #root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
-  border-color:var(--color-brand-500) !important;
-  background:var(--color-brand-500) !important;
-  color:#fff !important;
+  border-color:var(--accent-soft-border) !important;
+  background:var(--accent-soft-bg) !important;
+  color:var(--accent-ink) !important;
 }
 
 /* Procurement PO queue uses an underline to mark the selected view. */
 #root .app.app-shell .procurement-purchase-orders [role="tab"][aria-selected="true"] {
   border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
-  color:#a78bfa !important;
+  color:var(--accent-ink) !important;
 }
 
 /* Sourcing pipeline views also mark the selected tab with an underline only. */
 #root .app.app-shell [role="tablist"][aria-label="Sourcing record views"] [role="tab"][aria-selected="true"] {
   border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
-  color:#a78bfa !important;
+  color:var(--accent-ink) !important;
 }
 
 /* Bid Evaluation keeps its own selected styles: underlined section tabs and
@@ -2421,7 +2503,7 @@
 #root .app.app-shell .bid-evaluation-page [role="tab"][aria-selected="true"] {
   border-color:transparent transparent var(--color-brand-500) !important;
   background:transparent !important;
-  color:#a78bfa !important;
+  color:var(--accent-ink) !important;
 }
 #root .app.app-shell .bid-evaluation-page [aria-pressed="true"] {
   border-color:var(--color-brand-500) !important;
@@ -2456,32 +2538,42 @@
 .app.app-shell .cfo-approval-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  border-bottom: 1px solid #dfe3ed;
-  padding-bottom: 0.75rem;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
 }
 
+/* Underline tabs, the same look as the auditor workspace tabs. */
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab {
-  border: 1px solid #dfe3ed !important;
-  border-radius: 0.5rem;
-  background-color: #f4f5f8 !important;
-  color: #28324a !important;
-  padding: 0.5rem 0.75rem;
+  margin-bottom: -1px;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0;
+  background-color: transparent !important;
+  color: var(--muted) !important;
+  padding: 0.75rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: border-color 120ms ease, color 120ms ease;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:hover {
-  border-color: var(--color-brand-500) !important;
-  background-color: #ece9ff !important;
+  color: var(--content) !important;
 }
 
-.app.app-shell .cfo-approval-tabs button.cfo-approval-tab[aria-current='page'] {
-  border-color: var(--color-brand-500) !important;
-  background-color: var(--color-brand-500) !important;
-  color: #fff !important;
+.app.app-shell .cfo-approval-tabs button.cfo-approval-tab[aria-current='page'],
+.app.app-shell .cfo-approval-tabs button.cfo-approval-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-accent) !important;
+  background-color: transparent !important;
+  color: var(--color-accent) !important;
+}
+
+/* The shared "selected tab" fill (further down) must not paint these underline tabs. */
+#root .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:is([aria-current='page'], [aria-selected='true']),
+#root .app.app-shell .underline-tabs button[role='tab'][aria-selected='true'] {
+  border-color: transparent transparent var(--color-brand-500) !important;
+  background: transparent !important;
+  color: var(--color-brand-500) !important;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:focus-visible {
@@ -2518,7 +2610,7 @@
 }
 
 #root .app.app-shell .cfo-approvals-page .cfo-review-action--reject:not(.is-clicked) {
-  color: #b42318;
+  color: var(--color-danger-text);
 }
 
 #root .app.app-shell .cfo-approvals-page .cfo-review-action:hover:not(:disabled) {
@@ -2548,12 +2640,8 @@
   border-color: var(--color-brand-500) !important;
   background: var(--surface) !important;
 }
-.cfo-budget-oversight .cfo-budget-icon { background: #eef3ff; color: #1558a6; }
-.cfo-budget-oversight .cfo-budget-icon--green { background: #e6f6ec; color: #28784c; }
-.cfo-budget-oversight .cfo-budget-icon--violet { background: #efebff; color: var(--color-brand-500); }
-.cfo-budget-oversight .cfo-budget-icon--amber { background: #fff2da; color: #9a6712; }
 
-/* The CFO School approvals refresh action follows its selected purple tab. */
+/* The School approvals refresh action follows its active approval tab. */
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
   border-color: var(--color-brand-500) !important;
   background: var(--color-brand-500) !important;
@@ -2562,14 +2650,184 @@
 #root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
   border-color: #5d3be0 !important;
   background: #5d3be0 !important;
+}
+#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
   color: #fff !important;
 }
+#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+}
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
+  border-color: #704cf3 !important;
+  background: #704cf3 !important;
+  color: #fff !important;
+}
+#root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
+  border-color: #5d3be0 !important;
+  background: #5d3be0 !important;
+}
 
-.cfo-purchase-orders .cfo-po-icon { background: #fff2da; color: #9a6712; }
-.cfo-purchase-orders .cfo-po-icon--blue { background: #e8f2ff; color: #1764ba; }
-.cfo-purchase-orders .cfo-po-icon--violet { background: #efebff; color: var(--color-brand-500); }
-.cfo-purchase-orders .cfo-po-icon--green { background: #e6f6ec; color: #28784c; }
+.cfo-budget-oversight .cfo-budget-icon,
+.cfo-purchase-orders .cfo-po-icon--blue {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+.cfo-purchase-orders .cfo-po-icon:where(:not(.cfo-po-icon--blue, .cfo-po-icon--violet, .cfo-po-icon--green)),
+.cfo-budget-oversight .cfo-budget-icon--amber,
+.cfo-verification-reviews .cfo-vr-icon--amber {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+.cfo-budget-oversight .cfo-budget-icon--green,
+.cfo-purchase-orders .cfo-po-icon--green {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+.cfo-budget-oversight .cfo-budget-icon--violet,
+.cfo-purchase-orders .cfo-po-icon--violet,
+.cfo-verification-reviews .cfo-vr-icon:where(:not(.cfo-vr-icon--amber, .cfo-vr-icon--red)) {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+.cfo-verification-reviews .cfo-vr-icon--red {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
 
-.cfo-verification-reviews .cfo-vr-icon { background: #efebff; color: var(--color-brand-500); }
-.cfo-verification-reviews .cfo-vr-icon--amber { background: #fff2da; color: #9a6712; }
-.cfo-verification-reviews .cfo-vr-icon--red { background: #fff0f0; color: #c53a48; }
+/* Shared module search field: white frame with a softly filled input surface. */
+#root .app.app-shell .module-search-frame {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) {
+  position: static;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) svg {
+  width: 18px;
+  height: 18px;
+}
+#root .app.app-shell .module-search-frame > input {
+  grid-column: 2;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  outline: 0;
+  background: var(--gh-light-control);
+  color: var(--content);
+  font-size: var(--font-body) !important;
+}
+#root .app.app-shell .module-search-frame > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+#root .app.app-shell .module-search-frame > :is(button, span:last-child:not(:first-child)) {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#root .app.app-shell .module-search-frame > button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+#root .app.app-shell .module-search-frame:focus-within {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 2px rgb(112 76 243 / 16%);
+}
+#root .app.app-shell.dark .module-search-frame > input,
+#root .app.app-shell.theme-dark .module-search-frame > input {
+  background: var(--gh-dark-control);
+}
+#root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Refresh actions use the neutral bordered treatment from Archive & retention. */
+#root .app.app-shell main .refresh-action-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--content);
+  font-size: var(--font-body) !important;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+#root .app.app-shell main .refresh-action-button:hover:not(:disabled) {
+  background: var(--surface);
+}
+#root .app.app-shell main .refresh-action-button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+#root .app.app-shell main .refresh-action-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+#root .app.app-shell main .refresh-action-button svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+/* Keep report history values centered beneath their corresponding headings. */
+#root .app.app-shell main .report-history .report-table tbody td {
+  text-align: center;
+  vertical-align: middle;
+}
+#root .app.app-shell main .report-history .report-table tbody td:last-child > div {
+  justify-content: center;
+}
+
+.system-admin-activity-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dashboard-section-gap, 20px);
+  align-items: stretch;
+}
+.system-admin-activity-grid > .card {
+  min-width: 0;
+  height: 100%;
+}
+@media (min-width: 1280px) {
+  .system-admin-activity-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
+}
