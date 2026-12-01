@@ -41,12 +41,11 @@ export interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
-  { label: 'Schools', icon: LuBuilding2 },
+  { label: 'Organisations', displayLabel: 'Schools', icon: LuBuilding2 },
   { label: 'Departments', icon: LuUsers },
   { label: 'Services', icon: LuSettings },
   { label: 'Budget lines', icon: LuReceipt },
   { label: 'Cost centres', icon: LuWallet },
-  { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Financial years', icon: LuWallet },
   { label: 'Budget controls', icon: LuSlidersHorizontal },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
