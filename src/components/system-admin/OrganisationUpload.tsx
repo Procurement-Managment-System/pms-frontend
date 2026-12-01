@@ -4,7 +4,6 @@ import {
   LuDownload,
   LuFileText,
   LuRefreshCw,
-  LuShieldCheck,
   LuTrash2,
   LuTriangleAlert,
   LuUpload,
@@ -355,47 +354,6 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
               </span>
             </div>
           </div>
-          <aside
-            className="org-upload__guide rounded-xl border border-line bg-surface"
-            aria-label="Document guide"
-          >
-            <h3 className="text-content">Document guide</h3>
-            <p className="text-muted">
-              {kind === 'departments' ? 'Include this column' : 'Include these columns'}
-            </p>
-            <div className="org-upload__columns text-content">
-              <span className="border border-line bg-panel">
-                {kind === 'departments' ? 'Department' : 'Cost centre'}
-              </span>
-              {kind === 'cost-centres' && (
-                <>
-                  <span className="border border-line bg-panel">Department</span>
-
-                </>
-              )}
-            </div>
-            <p className="org-upload__hint text-muted">
-              {kind === 'departments'
-                ? 'Optional: Department Head (username) and Description.'
-                : 'Leave department blank to use the department in each row; selecting one applies it to every row. The Budget Holder for the school is preselected when their assignment is unambiguous.'}
-            </p>
-            <div className="org-upload__approval border-t border-line">
-              <LuShieldCheck size={19} className="text-accent" aria-hidden="true" />
-              <div>
-                <strong className="text-content">
-                  {kind === 'departments' ? 'School head approval' : 'Budget Holder approval'}
-                </strong>
-                <p className="text-muted">
-                  {kind === 'departments'
-                    ? 'New departments go to the school’s designated head.'
-                    : 'Approve departments before uploading their cost centres.'}
-                </p>
-              </div>
-            </div>
-            <small className="text-muted">
-              Budget amounts are uploaded separately by the Budget Holder.
-            </small>
-          </aside>
         </div>
         {rows.length > 0 && (
           <div className="mt-4">

@@ -26,7 +26,7 @@ import { request } from '../../api/client.ts';
 import {
   notificationAuditIssueId,
   openOversightIssue,
-} from '../../pages/auditor/OversightIssues.tsx';
+} from '../../lib/audit/oversightIssueLinks.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   playNotificationSound,
