@@ -2,6 +2,13 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-01
+
+### Department Head budget workspace
+
+- Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
+- Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
+
 ## 2026-11-30
 
 ### Catalogue & categories row actions
