@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+### Sign in again after a refresh
+
+- Refreshing the page (F5, Ctrl+R or the reload button) ends the session and shows the sign-in page with "For your security, please sign in again after refreshing the page." The address and saved drafts are kept, so the user returns to the same page after signing in. Opening the app from a link or a new tab is unchanged. Public links (supplier, committee, external approval) are not affected.
+- Browser tests that reloaded only to load data again now open the same address instead; the address test now checks the sign-in step after a refresh.
+
 ### Schools register
 
 - Replaced the selected-school profile view with a schools table showing each school’s code, head, delivery address, status and row-level Edit school action; kept Add school above the list.
