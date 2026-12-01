@@ -52,6 +52,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
+import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
@@ -73,8 +74,6 @@ const areaPages: Record<Area, string> = {
   changes: 'Support & activity',
   access: 'Users & Permissions',
 };
-const organisationViews = ['Schools', 'Services'] as const;
-type OrganisationView = (typeof organisationViews)[number];
 const balance = (value: number | null | undefined) => (value == null ? '—' : formatMoney(value));
 const emptyWorkspace: AdminWorkspace = {
   records: Object.fromEntries(
@@ -409,7 +408,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
-      Schools: 'Schools & departments',
       Departments: 'Schools & departments',
       Services: 'Schools & departments',
       Organisations: 'Schools & departments',
@@ -435,9 +433,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     }
     return section.tabs[0];
   });
-  const [organisationView, setOrganisationView] = useState<OrganisationView>(
-    page === 'Services' ? 'Services' : 'Schools',
-  );
   const scope = 'All schools';
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All statuses');
@@ -450,19 +445,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedSchool, setSelected] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
-  useEffect(() => {
-    if (loading) return;
-    const targetId = {
-      Departments: 'organisation-departments',
-      'Cost centres': 'organisation-cost-centres',
-      'Budget lines': 'organisation-budget-lines',
-    }[page];
-    if (!targetId) return;
-    const frame = requestAnimationFrame(() =>
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [loading, page]);
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -484,6 +466,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         (row) => Number(row.details?.allocation_id) === Number(centre.details?.allocation_id),
       )
     : [];
+  const isSchoolModule = page === 'Organisations';
+  const isDepartmentModule = page === 'Departments';
+  const isCostCentreModule = page === 'Cost centres';
+  const isBudgetLineModule = page === 'Budget lines';
   const [editingChangeId, setEditingChangeId] = useState<string>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -504,9 +490,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           ? nextTab
           : next.tabs[0],
       );
-      if (nextArea === 'organisation') {
-        setOrganisationView(nextTab === 'Services' ? nextTab : 'Schools');
-      }
       setSearch('');
       setStatus('All statuses');
     };
@@ -670,106 +653,139 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const scopedLineTotal = records['Budget lines']
     .filter((record) => scope === 'All schools' || record.scope === scope)
     .reduce((sum, record) => sum + (record.budget || 0), 0);
-  const fundingTables = (
-    <>
-      <div id="organisation-cost-centres">
-        <Surface
-          title="Records"
-          count={<small>{departmentCentres.length} records</small>}
-          note={
-            department
-              ? `${selected} / ${department.name}`
-              : 'Select a department above to see its cost centres.'
-          }
-          action={
-            <button
-              type="button"
-              className="sa-button"
-              onClick={() => {
-                if (!department) {
-                  setNotice(
-                    'Select a school and department in the organisation tree before adding a cost centre.',
-                  );
-                  return;
-                }
-                addOrganisationRecord('Cost centres');
-              }}
-            >
-              <LuPlus /> Add cost centre
-            </button>
-          }
+  const schoolTableColumns: DataTableColumn<(typeof schools)[number]>[] = [
+    {
+      key: 'school',
+      header: 'School',
+      cell: (item) => <b>{item.name}</b>,
+    },
+    {
+      key: 'code',
+      header: 'School code',
+      cell: (item) => item.code || 'Not recorded',
+    },
+    {
+      key: 'head',
+      header: 'Head of school',
+      cell: (item) =>
+        organisationRows.find((record) => record.id === item.record_id)?.owner || 'Unassigned',
+    },
+    {
+      key: 'address',
+      header: 'Delivery address',
+      cell: (item) => item.address || 'Not recorded',
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (item) => (
+        <Badge>
+          {organisationRows.find((record) => record.id === item.record_id)?.status ||
+            'Not configured'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (item) => {
+        const record = organisationRows.find((row) => row.id === item.record_id);
+        return record ? (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => edit(record, true, 'Schools & departments')}
+          >
+            Edit school <LuArrowUpRight />
+          </button>
+        ) : null;
+      },
+    },
+  ];
+  const costCentresTable = (
+    <Surface
+      title="Cost centres"
+      count={<small>{departmentCentres.length} records</small>}
+      note={department ? `${selected} / ${department.name}` : 'Select a department to see its cost centres.'}
+      action={
+        <button
+          type="button"
+          className="sa-button"
+          onClick={() => {
+            if (!department) {
+              setNotice('Select a department before adding a cost centre.');
+              return;
+            }
+            addOrganisationRecord('Cost centres');
+          }}
         >
-          <RecordTable
-            rows={departmentCentres}
-            onEdit={(row) => edit(row, true, 'Cost centres')}
-            onOpen={(row) => setSelectedCentre(row.id)}
-            expandedId={centre?.id}
-            nameHeading="Cost centre"
-            scopeHeading="School / owner"
-            valueHeading="Budget allocation"
-            renderValue={(row) => (
-              <>
-                {department?.name}
-                <small>Allocated {balance(row.budget)}</small>
-              </>
-            )}
-            editLabel="Edit cost centre"
-            readOnly={false}
-            emptyMessage="No cost centres yet."
-          />
-        </Surface>
-      </div>
-      {area === 'organisation' && <OrganisationUpload onSubmitted={reload} />}
-      <div id="organisation-budget-lines">
-        <Surface
-          title="Records"
-          count={<small>{allocationLines.length} records</small>}
-          note={
-            centre
-              ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
-              : 'Select a cost centre above to see the budget lines in its budget.'
-          }
-          action={
-            <button
-              type="button"
-              className="sa-button"
-              onClick={() => {
-                if (!centre) {
-                  setNotice('Select a cost centre before adding a budget line.');
-                  return;
-                }
-                if (!centre.details?.allocation_id) {
-                  setNotice(
-                    'Set a budget allocation for this cost centre before adding a budget line.',
-                  );
-                  return;
-                }
-                addOrganisationRecord('Budget lines');
-              }}
-            >
-              <LuPlus /> Add budget line
-            </button>
-          }
+          <LuPlus /> Add cost centre
+        </button>
+      }
+    >
+      <RecordTable
+        rows={departmentCentres}
+        onEdit={(row) => edit(row, true, 'Cost centres')}
+        onOpen={(row) => setSelectedCentre(row.id)}
+        expandedId={centre?.id}
+        nameHeading="Cost centre"
+        scopeHeading="School / owner"
+        valueHeading="Budget allocation"
+        renderValue={(row) => (
+          <>
+            {department?.name}
+            <small>Allocated {balance(row.budget)}</small>
+          </>
+        )}
+        editLabel="Edit cost centre"
+        readOnly={false}
+        emptyMessage="No cost centres yet."
+      />
+    </Surface>
+  );
+  const budgetLinesTable = (
+    <Surface
+      title="Budget lines"
+      count={<small>{allocationLines.length} records</small>}
+      note={
+        centre
+          ? `${department?.name} / ${centre.name} / ${data.financial_year?.name || 'Select a financial year'}`
+          : 'Select a cost centre to see its budget lines.'
+      }
+      action={
+        <button
+          type="button"
+          className="sa-button"
+          onClick={() => {
+            if (!centre) {
+              setNotice('Select a cost centre before adding a budget line.');
+              return;
+            }
+            if (!centre.details?.allocation_id) {
+              setNotice('Set a budget allocation for this cost centre before adding a budget line.');
+              return;
+            }
+            addOrganisationRecord('Budget lines');
+          }}
         >
-          {centre && !centre.details?.allocation_id && (
-            <p>
-              Set a budget allocation for this cost centre in the selected financial year before
-              adding budget lines.
-            </p>
-          )}
-          <RecordTable
-            rows={allocationLines}
-            onEdit={(row) => edit(row, true, 'Budget lines')}
-            nameHeading="Budget line"
-            valueHeading="Amount"
-            renderValue={(row) => balance(row.budget)}
-            editLabel="Edit budget line"
-            readOnly={false}
-            emptyMessage="No budget lines yet."
-          />
-        </Surface>
-      </div>
-    </>
+          <LuPlus /> Add budget line
+        </button>
+      }
+    >
+      {centre && !centre.details?.allocation_id && (
+        <p>Set a budget allocation for this cost centre in the selected financial year before adding budget lines.</p>
+      )}
+      <RecordTable
+        rows={allocationLines}
+        onEdit={(row) => edit(row, true, 'Budget lines')}
+        nameHeading="Budget line"
+        valueHeading="Amount"
+        renderValue={(row) => balance(row.budget)}
+        editLabel="Edit budget line"
+        readOnly={false}
+        emptyMessage="No budget lines yet."
+      />
+    </Surface>
   );
   if (loading) return <ConfigurationStatus />;
   return (
@@ -794,23 +810,16 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </div>
       </div>
       {area === 'access' && <UserOrganisationAssignments />}
-      {area !== 'policies' && (page === 'Organisations' || area !== 'organisation') && (
+      {area !== 'policies' && area !== 'organisation' && (
         <div role="tablist" aria-label={section.label} className="sa-tabs">
-          {(area === 'organisation' ? organisationViews : section.tabs).map((t) => (
+          {section.tabs.map((t) => (
             <button
               role="tab"
-              aria-selected={area === 'organisation' ? organisationView === t : tab === t}
+              aria-selected={tab === t}
               key={t}
-              onClick={() => {
-                if (area === 'organisation') {
-                  setOrganisationView(t as OrganisationView);
-                  setTab('Schools & departments');
-                  setSearch('');
-                  setStatus('All statuses');
-                } else chooseTab(t);
-              }}
+              onClick={() => chooseTab(t)}
             >
-              {area === 'organisation' ? t : configurationTabLabel(t)}
+              {configurationTabLabel(t)}
             </button>
           ))}
         </div>
@@ -879,7 +888,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
-      ) : area === 'organisation' && tab === 'Schools & departments' && organisationView !== 'Schools' ? (
+      ) : page === 'Services' ? (
         <Surface title="Services" note="Service structure">
           <p>
             Service departments, cost centres and budget lines will be added when the client
@@ -888,115 +897,63 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-content">
-          <div className="sa-org-selector">
-            <label htmlFor="organisation-school-select">School</label>
-            <SearchableSelect
-              id="organisation-school-select"
-              aria-label="Select a school"
-              value={selected}
-              onChange={(event) => {
-                setSelected(event.target.value);
-                setSelectedDepartment('');
-                setSelectedCentre('');
-              }}
-            >
-              {schools.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-              {schools.length === 0 && <option value="">No schools configured</option>}
-            </SearchableSelect>
-            <button
-              type="button"
-              className="sa-button"
-              onClick={() => addOrganisationRecord('Schools & departments', 'School')}
-            >
-              <LuPlus /> Add school
-            </button>
-          </div>
+          {!isSchoolModule && (
+            <div className="sa-org-selector">
+              <label htmlFor="organisation-school-select">School</label>
+              <SearchableSelect
+                id="organisation-school-select"
+                aria-label="Select a school"
+                value={selected}
+                onChange={(event) => {
+                  setSelected(event.target.value);
+                  setSelectedDepartment('');
+                  setSelectedCentre('');
+                }}
+              >
+                {schools.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+                {schools.length === 0 && <option value="">No schools configured</option>}
+              </SearchableSelect>
+            </div>
+          )}
           <div className="sa-rail">
-            <>
+            {isSchoolModule && (
               <Surface
-                title={selected || 'Schools & departments'}
-                note="School profile and financial structure"
+                title="Schools"
+                count={<small>{schools.length} records</small>}
                 action={
                   <button
                     type="button"
                     className="sa-button"
-                    onClick={() => {
-                      const row = organisationRows.find((item) => item.id === school?.record_id);
-                      if (row) edit(row, true, 'Schools & departments');
-                      else addOrganisationRecord('Schools & departments', 'School');
-                    }}
+                    onClick={() => addOrganisationRecord('Schools & departments', 'School')}
                   >
-                    {selected ? 'Edit school' : 'Add school'}
+                    <LuPlus /> Add school
                   </button>
                 }
               >
-                <div className="sa-metrics">
-                  <div>
-                    <small>Departments</small>
-                    <strong>
-                      {schools.find((s) => s.id === selected)?.departments.length || 0}
-                    </strong>
-                  </div>
-                  <div>
-                    <small>Cost centres</small>
-                    <strong>
-                      {records['Cost centres'].filter((r) => r.scope === selected).length}
-                    </strong>
-                  </div>
-                  <div>
-                    <small>Status</small>
-                    <Badge>
-                      {organisationRows.find(
-                        (row) => row.kind === 'School' && row.scope === selected,
-                      )?.status || 'Not configured'}
-                    </Badge>
-                  </div>
-                </div>
-                <details open>
-                  <summary>School profile</summary>
-                  <div className="sa-profile">
-                    <span>
-                      School code
-                      <b>{schools.find((school) => school.id === selected)?.code || '—'}</b>
-                    </span>
-                    <span>
-                      Head of school
-                      <b>
-                        {organisationRows.find(
-                          (row) => row.kind === 'School' && row.scope === selected,
-                        )?.owner || 'Unassigned'}
-                      </b>
-                    </span>
-                    <span>
-                      Delivery address<b>{schools.find((s) => s.id === selected)?.address}</b>
-                    </span>
-                    {['Added by', 'Effective date', 'Phone number'].map((label, index) => {
-                      const details = organisationRows.find(
-                        (row) => row.kind === 'School' && row.scope === selected,
-                      )?.details;
-                      return (
-                        <span key={label}>
-                          {label}
-                          <b>
-                            {String(
-                              details?.[['added_by', 'effective_from', 'phone'][index]] ||
-                                'Not recorded',
-                            )}
-                          </b>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </details>
+                <DataTable
+                  label="Schools"
+                  columns={schoolTableColumns}
+                  rows={schools}
+                  rowKey={(item) => item.id}
+                  minWidthClass="min-w-[760px]"
+                  framed={false}
+                  empty={{
+                    title: 'No schools configured yet',
+                    description: 'Add a school to start managing its departments and funding.',
+                  }}
+                />
               </Surface>
+            )}
+            {isDepartmentModule && (
               <div id="organisation-departments">
                 <Surface
                   title="Departments"
-                  note="Departments, their heads and funding."
+                  count={<small>{school?.departments.length || 0} records</small>}
+                  note="Departments for the selected school."
                   action={
                     <button
                       type="button"
@@ -1028,9 +985,72 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     readOnly={false}
                   />
                 </Surface>
+                <OrganisationUpload onSubmitted={reload} />
               </div>
-              {fundingTables}
-            </>
+            )}
+            {isCostCentreModule && (
+              <>
+                <div className="sa-org-selector">
+                  <label htmlFor="organisation-department-select">Department</label>
+                  <SearchableSelect
+                    id="organisation-department-select"
+                    aria-label="Select a department"
+                    value={selectedDepartment}
+                    onChange={(event) => {
+                      setSelectedDepartment(event.target.value);
+                      setSelectedCentre('');
+                    }}
+                  >
+                    <option value="">Select department</option>
+                    {(school?.departments || []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                </div>
+                {costCentresTable}
+              </>
+            )}
+            {isBudgetLineModule && (
+              <>
+                <div className="sa-org-selector">
+                  <label htmlFor="budget-line-department-select">Department</label>
+                  <SearchableSelect
+                    id="budget-line-department-select"
+                    aria-label="Select a department"
+                    value={selectedDepartment}
+                    onChange={(event) => {
+                      setSelectedDepartment(event.target.value);
+                      setSelectedCentre('');
+                    }}
+                  >
+                    <option value="">Select department</option>
+                    {(school?.departments || []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                  <label htmlFor="budget-line-centre-select">Cost centre</label>
+                  <SearchableSelect
+                    id="budget-line-centre-select"
+                    aria-label="Select a cost centre"
+                    value={selectedCentre}
+                    disabled={!department}
+                    onChange={(event) => setSelectedCentre(event.target.value)}
+                  >
+                    <option value="">Select cost centre</option>
+                    {departmentCentres.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                </div>
+                {budgetLinesTable}
+              </>
+            )}
           </div>
         </div>
       ) : tab === 'Catalogue & categories' ? (

@@ -4,6 +4,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+### Schools register
+
+- Replaced the selected-school profile view with a schools table showing each school’s code, head, delivery address, status and row-level Edit school action; kept Add school above the list.
+- Removed the redundant school selector from the Schools screen and removed Services from its navigation. School selectors remain on the modules where they scope department, cost-centre and budget-line records; Services keeps its own screen.
+
+### Separate organisation submodule content
+
+- Moved the department table and upload panel to Departments, and show school, cost-centre and budget-line records only in their respective modules.
+- Added department and cost centre selectors to the Cost centres and Budget lines screens so records remain scoped and actionable after separating the modules.
+
 ### System Admin sidebar organisation submodules
 
 - Reorganised System Admin navigation to show Schools, Departments, and Services in the Organisation & users group, with Budget lines, Financial years, Cost centres, and Budget controls in Finance.
