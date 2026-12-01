@@ -4,6 +4,38 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+### Sign in again after a refresh
+
+- Refreshing the page (F5, Ctrl+R or the reload button) ends the session and shows the sign-in page with "For your security, please sign in again after refreshing the page." The address and saved drafts are kept, so the user returns to the same page after signing in. Opening the app from a link or a new tab is unchanged. Public links (supplier, committee, external approval) are not affected.
+- Browser tests that reloaded only to load data again now open the same address instead; the address test now checks the sign-in step after a refresh.
+
+### Schools register
+
+- Replaced the selected-school profile view with a schools table showing each school’s code, head, delivery address, status and row-level Edit school action; kept Add school above the list.
+- Removed the redundant school selector from the Schools screen and removed Services from its navigation. School selectors remain on the modules where they scope department, cost-centre and budget-line records; Services keeps its own screen.
+
+### Separate organisation submodule content
+
+- Moved the department table and upload panel to Departments, and show school, cost-centre and budget-line records only in their respective modules.
+- Added department and cost centre selectors to the Cost centres and Budget lines screens so records remain scoped and actionable after separating the modules.
+
+### System Admin sidebar organisation submodules
+
+- Reorganised System Admin navigation to show Schools, Departments, and Services in the Organisation & users group, with Budget lines, Financial years, Cost centres, and Budget controls in Finance.
+- Kept the existing Organisations route for the Schools entry and added destinations for the new modules; Departments, Cost centres, and Budget lines bring their corresponding records into view.
+
+### System Admin organisation navigation
+
+- Replaced the Schools/Holdings/Services navigation and school tree with Schools and Services navigation plus a live school selector. The selected school now drives its profile, department table, cost centres and budget lines.
+- Removed Holdings from the organisation screen and replaced the Services list with a client-requirements placeholder until service structure is provided.
+- Removed the Document guide and all related copy from the department and cost-centre upload panel; kept the existing template download, upload, preview, and approval submission workflow.
+
+### Purchase rules navigation and simulator
+
+- Replaced the purchase-rule category tab row with a stage-specific Rule type select in the table toolbar. Changing the workflow stage refreshes its available rule types and the selected category still drives the existing data, search, status and edit actions.
+- Moved Test a purchase into the shared design-system dialog. The existing Run simulation flow and its separate simulation-result dialog remain in place.
+- Kept Document templates visible only for Contracts and Orders & receipts.
+
 ### Evaluation committee
 
 - Committee member page: show the conflict-of-interest step until the declaration has a `declared_at` (the server always sends a declaration object, so the old check skipped the step, hid the bids and made saving scores fail with `declaration_required`).
@@ -47,6 +79,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### System services tabs
 
 - Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
+
+### Approval matrix stages
+
+- Added a theme-aware divider after each stage in the approval route form so stage fields read as separate sections.
 
 ### "Requisition submitted" page
 

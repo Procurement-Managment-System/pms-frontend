@@ -35,14 +35,18 @@ test('System Admin: a broken workspace answer shows a message, and the sidebar k
 test('System Admin → Organisations: a broken import answer is contained to the page', async ({
   page,
 }) => {
-  await open(
+  const errors = await open(
     page,
     ['System Administrator'],
     { '/api/configuration/organisation-import': [] },
     '/organisations',
   );
-  await expect(page.getByRole('alert').filter({ hasText: 'couldn’t load' })).toBeVisible();
+  // The Organisations address now opens the Schools workspace. The broken answer must not blank
+  // it: the page, its table and the sidebar stay usable, with no browser errors.
+  await expect(page.getByRole('heading', { level: 2, name: 'Schools' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Schools' })).toBeVisible();
   await expect(page.locator('aside').first()).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('Finance: a broken budget dashboard answer shows a message instead of a white screen', async ({

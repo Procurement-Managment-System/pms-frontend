@@ -34,11 +34,11 @@ for (const width of [360, 768, 1280]) {
     await page.goto('/reports');
     await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
     const format = page.getByRole('combobox', { name: 'Report format' });
-    await expect(format.locator('option')).toHaveText(['CSV spreadsheet', 'JSON data']);
+    await expect(format.locator('option')).toHaveText(['Excel-compatible CSV', 'PDF document']);
 
     const exportRequest = page.waitForRequest((request) => request.url().includes('/api/reports/7/export/'));
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    await page.getByRole('button', { name: 'Download report', exact: true }).click();
     expect(new URL((await exportRequest).url()).searchParams.get('export_format')).toBe('csv');
     expect((await download).suggestedFilename()).toBe('Department spending-7.csv');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);

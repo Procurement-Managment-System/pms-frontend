@@ -43,8 +43,7 @@
 }
 .org-upload__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 290px);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 .org-upload__main {
@@ -162,54 +161,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-.org-upload__guide {
-  min-width: 0;
-  padding: 18px;
-}
-.sa-workspace .org-upload__guide h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
-}
-.org-upload__guide p {
-  margin: 9px 0;
-  font-size: 12px;
-  line-height: 1.65;
-}
-.org-upload__columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.org-upload__columns span {
-  padding: 5px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-}
-.org-upload__hint {
-  margin-top: 10px !important;
-}
-.org-upload__approval {
-  display: flex;
-  gap: 9px;
-  padding-top: 15px;
-  margin-top: 16px;
-}
-.org-upload__approval > svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.org-upload__approval strong {
-  font-size: 12px;
-}
-.org-upload__approval p {
-  margin: 4px 0 12px;
-}
-.org-upload__guide > small {
-  display: block;
-  font-size: 11px;
-  line-height: 1.6;
 }
 .org-upload__alert {
   display: flex;
