@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+### Evaluation committee
+
+- Committee member page: show the conflict-of-interest step until the declaration has a `declared_at` (the server always sends a declaration object, so the old check skipped the step, hid the bids and made saving scores fail with `declaration_required`).
+- Committee panel: after an invite or a new link, say the email was sent only when `delivery_status` is `SENT`; when it is `FAILED`, say the invitation was saved but the email could not be sent.
+- Tests for each declaration state and both delivery results, plus `e2e/committee-evaluation.spec.ts`.
+
 ### Public open tenders
 
 - Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
