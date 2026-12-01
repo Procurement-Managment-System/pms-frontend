@@ -54,7 +54,7 @@ test('Board members see Board pages only and cannot create requisitions', () => 
   const profile = roleProfiles['board-member'];
   assert.deepEqual(
     navigationForAccess(profile.pages).map((item) => item.label),
-    ['Board approvals', 'Board exceptions', 'Reports', 'Audit trail'],
+    ['Board approvals', 'Board exceptions', 'Reports', 'Audit trail', 'Audit issues'],
   );
   assert.equal(can(profile, 'createRequisition'), false);
   assert.equal(can(profile, 'approveRequests'), false);
