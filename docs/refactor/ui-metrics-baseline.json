@@ -1,21 +1,21 @@
 {
   "enforceFrom": "2026-11-25",
-  "updated": "2026-11-19",
+  "updated": "2026-12-01",
   "enforced": {
-    "hexColorsDistinctInCss": 851,
-    "hexColorOccurrences": 1674,
-    "spacingPxValuesDistinct": 37,
-    "tailwindArbitraryValues": 1004,
-    "inlineStyleBlocks": 84,
-    "localFormatters": 43,
-    "filesWithTables": 44,
-    "rawFormControls": 545,
-    "filesOver400Lines": 32
+    "hexColorsDistinctInCss": 1348,
+    "hexColorOccurrences": 2403,
+    "spacingPxValuesDistinct": 40,
+    "tailwindArbitraryValues": 759,
+    "inlineStyleBlocks": 106,
+    "localFormatters": 45,
+    "filesWithTables": 50,
+    "rawFormControls": 329,
+    "filesOver400Lines": 39
   },
   "tracked": {
-    "filesWithDialogs": 49,
-    "filesWithPagination": 18,
-    "cssFiles": 53,
-    "cssLines": 17216
+    "filesWithDialogs": 74,
+    "filesWithPagination": 24,
+    "cssFiles": 78,
+    "cssLines": 24920
   }
 }

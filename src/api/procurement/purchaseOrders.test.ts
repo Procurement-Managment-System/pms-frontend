@@ -36,7 +36,7 @@ describe('purchase order frontend API', () => {
 
   it('dispatches a saved PO through the existing dispatch action', async () => {
     vi.mocked(request).mockResolvedValue({ id: 7, delivery_status: 'SENT' });
-    await purchaseOrdersApi.dispatch(7);
-    expect(request).toHaveBeenCalledWith('/api/purchase-orders/7/dispatch/', { method: 'POST' });
+    await purchaseOrdersApi.dispatch(7, [3, 4]);
+    expect(request).toHaveBeenCalledWith('/api/purchase-orders/7/dispatch/', { method: 'POST', body: JSON.stringify({ recipients: [3, 4] }) });
   });
 });
