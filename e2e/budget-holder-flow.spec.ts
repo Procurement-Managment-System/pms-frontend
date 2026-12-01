@@ -54,9 +54,10 @@ for (const width of [360, 768, 1280]) {
     });
 
     const steps = [
-      { action: 'Send back for changes', dialog: 'Send back for changes', reason: 'Please attach a current quotation.', toast: 'Request sent back for changes.' },
-      { action: 'Reject', dialog: 'Reject request', reason: 'The work is already covered by a contract.', toast: 'Request rejected.' },
-      { action: 'Approve', dialog: 'Approve request', reason: '', toast: 'Request approved.' },
+      { action: 'Send back for changes', dialog: 'Send Back for Changes', submit: 'Send back for changes', reason: 'Please attach a current quotation.', toast: 'Request sent back for changes.' },
+      // Declining takes two steps: write the reason, Continue, then confirm.
+      { action: 'Reject', dialog: 'Decline Requisition', submit: 'Continue', confirm: 'Decline requisition', reason: 'The work is already covered by a contract.', toast: 'Request rejected.' },
+      { action: 'Approve', dialog: 'Approve Requisition', submit: 'Approve', reason: '', toast: 'Request approved.' },
     ];
     for (const step of steps) {
       // Open the queue, then the request.
@@ -67,13 +68,14 @@ for (const width of [360, 768, 1280]) {
       await expectNoSidewaysScroll(page, width);
 
       await details.getByRole('button', { name: step.action, exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: step.dialog, exact: true });
-      const confirm = dialog.getByRole('button', { name: step.dialog, exact: true });
+      const dialog = page.getByRole('alertdialog', { name: step.dialog, exact: true });
+      const confirm = dialog.getByRole('button', { name: step.submit, exact: true });
       if (step.reason) {
         await expect(confirm).toBeDisabled();
         await dialog.getByRole('textbox').fill(step.reason);
       }
       await confirm.click();
+      if (step.confirm) await page.getByRole('alertdialog').getByRole('button', { name: step.confirm, exact: true }).click();
       await expect(page.getByText(step.toast, { exact: true })).toBeVisible();
     }
     expect(posted).toEqual({
