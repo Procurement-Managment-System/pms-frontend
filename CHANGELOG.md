@@ -4,6 +4,19 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+### Contract Officer typography and department screen
+
+- Aligned Contracts repository title, description, panel heading, tabs and buttons with the design-system type scale.
+- Removed the bulk departments and cost-centres upload panel from the Departments screen.
+
+### Table text truncation
+
+- Added consistent ellipsis truncation for long static cell values across application tables, retaining full values in shared table cell titles and leaving editable/action and document-preview cells intact.
+
+### Dashboard activity chart typography
+
+- Balanced the chart's y-axis values and date labels at the shared 12px caption size.
+
 ### Schools register
 
 - Replaced the selected-school profile view with a schools table showing each school’s code, head, delivery address, status and row-level Edit school action; kept Add school above the list.

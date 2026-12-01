@@ -679,10 +679,24 @@
     background-color: var(--panel);
     color: var(--content);
   }
-  /* Long text wraps inside its own cell instead of running over the next column. Columns that
-     must stay on one line (amounts, dates, statuses) opt in with `whitespace-nowrap`. */
-  table :is(td, th) {
-    overflow-wrap: break-word;
+  /* Keep data rows compact: long static values end with an ellipsis instead of stretching rows.
+     Editable/action cells and document-preview tables retain their content layout. */
+  :is(.app, .department-head-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
+    td:not([colspan]):not(:has(button, input, select, textarea, a, svg, [role='button'])) {
+    box-sizing: border-box;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :is(.app, .department-head-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
+    td:not([colspan]):not(:has(button, input, select, textarea, a, svg, [role='button']))
+    > :is(p, span, strong, small, div) {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   th {
     @apply px-3 py-3 font-medium first:rounded-l last:rounded-r;

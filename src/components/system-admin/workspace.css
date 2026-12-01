@@ -364,8 +364,16 @@
 .sa-record-table th:nth-child(4) { width: 13%; }
 .sa-record-table th:nth-child(5) { width: 12%; }
 .sa-record-table td {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sa-record-table td:last-child {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
 }
 .sa-table-wrap th {
   @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
@@ -381,6 +389,10 @@
 }
 .sa-table-wrap td small {
   @apply mt-1 block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sa-table-wrap .sa-table-empty-row td {
   border-bottom: 0;

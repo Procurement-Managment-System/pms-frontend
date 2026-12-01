@@ -44,7 +44,6 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
-import { OrganisationUpload } from './OrganisationUpload.tsx';
 import { UserOrganisationAssignments } from '../users/UserOrganisationAssignments.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
@@ -394,7 +393,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate, reload } = useConfiguration();
+  const { data, loading, busy, mutate } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -985,7 +984,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     readOnly={false}
                   />
                 </Surface>
-                <OrganisationUpload onSubmitted={reload} />
               </div>
             )}
             {isCostCentreModule && (
