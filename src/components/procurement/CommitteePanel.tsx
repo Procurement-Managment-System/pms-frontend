@@ -6,6 +6,7 @@ import {
   isCommitteeUnavailable,
   type CommitteeAssignment,
   type CommitteeAssignmentStatus,
+  type CommitteeCriteriaPayload,
   type CommitteeDecision,
   type CommitteeOverview,
   type CommitteeSection,
@@ -53,9 +54,11 @@ export interface CommitteePanelProps {
   /** Called after the committee's recommendation is recorded, so the page reloads evaluations. */
   onRecommendationRecorded?: () => void;
   onOpenAward?: () => void;
+  /** Criteria set in the Criteria step, offered when the committee has none saved yet. */
+  initialCriteria?: CommitteeCriteriaPayload;
 }
 
-export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenAward }: CommitteePanelProps) {
+export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenAward, initialCriteria }: CommitteePanelProps) {
   const [overview, setOverview] = useState<CommitteeOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -120,7 +123,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     {notice && noticeTone === 'success' && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCircleCheck size={16}/>{notice}</div>}
     {loading && !overview && <p role="status" className="m-0 text-sm text-muted">Loading the committee…</p>}
     {overview && <>
-      <CriteriaSection key={`criteria-${overview.solicitation}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(overview.solicitation, payload), 'Criteria and weights saved.')} />
+      <CriteriaSection key={`criteria-${overview.solicitation}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} initial={initialCriteria} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(overview.solicitation, payload), 'Criteria and weights saved.')} />
       <MembersSection overview={overview} busy={busy}
         onInvite={(member) => act(() => committeeApi.invite(overview.solicitation, member), (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
         onResend={(assignment) => act(() => committeeApi.resend(overview.solicitation, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
@@ -131,13 +134,15 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   </section>;
 }
 
-function CriteriaSection({ overview, busy, onSave }: { overview: CommitteeOverview; busy: boolean; onSave: (payload: Parameters<typeof committeeApi.saveCriteria>[1]) => Promise<boolean> }) {
-  const [technicalWeight, setTechnicalWeight] = useState(overview.criteria.length ? String(Number(overview.technical_weight)) : '');
-  const [commercialWeight, setCommercialWeight] = useState(overview.criteria.length ? String(Number(overview.commercial_weight)) : '');
+function CriteriaSection({ overview, initial, busy, onSave }: { overview: CommitteeOverview; initial?: CommitteeCriteriaPayload; busy: boolean; onSave: (payload: Parameters<typeof committeeApi.saveCriteria>[1]) => Promise<boolean> }) {
+  const seed = !overview.criteria.length && initial?.criteria.length ? initial : null;
+  const [technicalWeight, setTechnicalWeight] = useState(overview.criteria.length ? String(Number(overview.technical_weight)) : seed?.technical_weight ?? '');
+  const [commercialWeight, setCommercialWeight] = useState(overview.criteria.length ? String(Number(overview.commercial_weight)) : seed?.commercial_weight ?? '');
   const [deadline, setDeadline] = useState(overview.deadline?.slice(0, 10) ?? '');
   const [rows, setRows] = useState<CriteriaDraft[]>(() => overview.criteria.length
     ? overview.criteria.map((item) => ({ key: String(item.id), section: item.section, name: item.name, weight: String(Number(item.weight)), guidance: item.guidance }))
-    : [newRow('technical'), newRow('commercial')]);
+    : seed ? seed.criteria.map((item) => ({ ...newRow(item.section), name: item.name, weight: item.weight, guidance: item.guidance }))
+      : [newRow('technical'), newRow('commercial')]);
   const [problems, setProblems] = useState<string[]>([]);
   const locked = overview.criteria_locked;
 

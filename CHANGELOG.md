@@ -2,6 +2,21 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-02
+
+### Bid Evaluation redesign (frontend only)
+
+- Bid Evaluation now opens on a “Ready for evaluation” list with Needs me / Waiting / Done / All filters and a next-step label per requisition. Opening one shows a four-step workspace (Bids, Criteria, Score, Award) in place of the nine tabs; documents and history moved into a “Record” drawer.
+- Step 1 shows each bid as a card (amount, difference from lowest, delivery, payment, response) with a full-bid drawer. Step 2 edits Technical / Financial weights and criteria; price is scored automatically. Step 3 lets the officer score alone in one side-by-side grid with live totals and ranking, or hand scoring to the committee (criteria carried over). Step 4 pre-selects the top bid and carries the reason into the award.
+- The conflict-of-interest check now opens before scoring or awarding.
+- Committee member link pages redesigned: light header with the member's name and due date, a Declare / Score / Review & submit bar, side-by-side scoring with reasons and autosave, a one-bid-at-a-time phone layout, a ranking review with a recommendation, and a locked thank-you page.
+- Frontend-only limits: criteria and draft officer scores stay in browser storage until the evaluation is saved; bidder names on the declare step and item names in a bid show only once the API sends `bidders` and line `description`.
+- Verification: `tsc -b` clean; 49 procurement/committee tests pass; `check:ui` arbitrary values 759→750, tables 50→48, raw controls 329→327, colours and inline styles unchanged. The existing files-over-400-lines failure (40 vs 39) predates this work; no new file is over 400 lines.
+
+### Tests
+
+- Updated two stale tests to the current page wording: the contracts page heading is now “Contracts”, and the department budget commitments footer reads “Showing x–y of n commitments”. Full suite: 535 of 535 pass.
+
 ## 2026-12-01
 
 <<<<<<< HEAD

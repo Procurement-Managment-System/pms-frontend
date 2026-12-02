@@ -32,7 +32,7 @@ describe('Contract Officer workspace', () => {
   it('shows the repository without registration controls or portfolio summary', async () => {
     vi.mocked(request).mockResolvedValue([]);
     render(<ContractOfficerWorkspace page="Contracts" navigate={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Contracts repository' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Contracts' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /new contract|register an agreement/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Contract portfolio')).not.toBeInTheDocument();
     await waitFor(() => expect(request).toHaveBeenCalled());

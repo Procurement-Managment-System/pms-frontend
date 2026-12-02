@@ -38,15 +38,15 @@ describe('EvaluationCommitteeMemberPage', () => {
     committeeMemberApi.get.mockResolvedValue(base);
     committeeMemberApi.declare.mockResolvedValue({ ...base, status: 'RECUSED', declaration: { status: 'recused', details: 'Family tie', declared_at: '2026-11-11T09:00:00Z' } });
     render(<EvaluationCommitteeMemberPage token="abc" />);
-    expect(await screen.findByText('Step 1 · Conflict of interest')).toBeInTheDocument();
+    expect(await screen.findByText('Before you see the bids: any conflict of interest?')).toBeInTheDocument();
     expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('radio', { name: /I have a conflict/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    await userEvent.click(screen.getByRole('radio', { name: /Yes, I have a link/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Step aside' }));
     expect(screen.getByText('Describe the conflict, for the record.')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Describe the conflict'), 'Family tie');
-    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Recuse me' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Step aside' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Step aside' }));
     expect(committeeMemberApi.declare).toHaveBeenCalledWith('abc', { status: 'recused', details: 'Family tie' });
     expect(await screen.findByText('You recused yourself')).toBeInTheDocument();
   });
@@ -57,25 +57,29 @@ describe('EvaluationCommitteeMemberPage', () => {
     committeeMemberApi.submit.mockResolvedValue({ ...declared, status: 'SUBMITTED', submitted_at: '2026-11-12T10:00:00Z', scores: [{ quote: 12, criterion: 1, score: '80', comment: 'Fits' }, { quote: 12, criterion: 2, score: '90', comment: '' }], recommendation: { decision: 'award', quote: 12, justification: 'Best value.' } });
     render(<EvaluationCommitteeMemberPage token="abc" />);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Submit evaluation' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Review & submit' }));
     expect(screen.getByText('Score every criterion for every bid first (2 missing).')).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Meets the specification score for Medline Supplies'), '80');
     await userEvent.type(screen.getByLabelText('Meets the specification reasons for Medline Supplies'), 'Fits');
     await userEvent.type(screen.getByLabelText('Price score for Medline Supplies'), '90');
-    expect(screen.getByText('84.00 / 100')).toBeInTheDocument();
+    expect(screen.getByText('84.00')).toBeInTheDocument();
+    expect(screen.getByText('2 of 2 scored')).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText('Recommended bid'), '12');
-    await userEvent.type(screen.getByLabelText('Reasons'), 'Best value.');
-    await userEvent.click(screen.getByRole('button', { name: 'Submit evaluation' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Submit and lock' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Review & submit' }));
+    expect(screen.getByText('Your ranking')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Award to Medline Supplies/ })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit and lock' }));
+    expect(screen.getByText('Give the reasons for your recommendation.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Why\?/), 'Best value.');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit and lock' }));
 
     expect(committeeMemberApi.saveScores).toHaveBeenCalledWith('abc', [
       { quote: 12, criterion: 1, score: '80', comment: 'Fits' },
       { quote: 12, criterion: 2, score: '90', comment: '' },
     ]);
     expect(committeeMemberApi.submit).toHaveBeenCalledWith('abc', { decision: 'award', quote: 12, justification: 'Best value.' });
-    expect(await screen.findByText('Your evaluation is submitted and locked')).toBeInTheDocument();
+    expect(await screen.findByText('Thank you. Your evaluation is submitted and locked')).toBeInTheDocument();
   });
 });
 
@@ -88,28 +92,28 @@ describe('EvaluationCommitteeMemberPage with the server’s declaration payload'
     committeeMemberApi.get.mockResolvedValue(notDeclared);
     committeeMemberApi.declare.mockResolvedValue(declared);
     render(<EvaluationCommitteeMemberPage token="abc" />);
-    expect(await screen.findByText('Step 1 · Conflict of interest')).toBeInTheDocument();
+    expect(await screen.findByText('Before you see the bids: any conflict of interest?')).toBeInTheDocument();
     expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('radio', { name: /I have no conflict of interest/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    await userEvent.click(screen.getByRole('radio', { name: /No, I have no link to them/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to scoring' }));
     expect(screen.getByText('Confirm the declaration before you continue.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: /I confirm this is true/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to scoring' }));
 
     expect(committeeMemberApi.declare).toHaveBeenCalledWith('abc', { status: 'none', details: '' });
     expect(await screen.findByLabelText('Price score for Medline Supplies')).toBeInTheDocument();
-    expect(screen.queryByText('Step 1 · Conflict of interest')).not.toBeInTheDocument();
+    expect(screen.queryByText('Before you see the bids: any conflict of interest?')).not.toBeInTheDocument();
   });
 
   it('ends the assignment with the recusal message when the member recuses', async () => {
     committeeMemberApi.get.mockResolvedValue(notDeclared);
     committeeMemberApi.declare.mockResolvedValue({ ...notDeclared, status: 'RECUSED', declaration: { status: 'recused', details: 'Family tie', declared_at: '2026-11-11T09:00:00Z' } });
     render(<EvaluationCommitteeMemberPage token="abc" />);
-    await userEvent.click(await screen.findByRole('radio', { name: /I have a conflict/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: /Yes, I have a link/ }));
     await userEvent.type(screen.getByLabelText('Describe the conflict'), 'Family tie');
-    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Recuse me' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Step aside' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Step aside' }));
     expect(await screen.findByText('You recused yourself')).toBeInTheDocument();
     expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
   });
@@ -118,7 +122,7 @@ describe('EvaluationCommitteeMemberPage with the server’s declaration payload'
     committeeMemberApi.get.mockResolvedValue(declared);
     render(<EvaluationCommitteeMemberPage token="abc" />);
     expect(await screen.findByLabelText('Price score for Medline Supplies')).toBeInTheDocument();
-    expect(screen.queryByText('Step 1 · Conflict of interest')).not.toBeInTheDocument();
+    expect(screen.queryByText('Before you see the bids: any conflict of interest?')).not.toBeInTheDocument();
     expect(committeeMemberApi.declare).not.toHaveBeenCalled();
   });
 });
