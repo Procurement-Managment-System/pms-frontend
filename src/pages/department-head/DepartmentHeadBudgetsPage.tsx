@@ -8,6 +8,7 @@ import '../../styles/department-head/compactWorkspaceTypography.css';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { SearchInput } from '../../design-system/ui/index.ts';
 import { Pagination } from '../../design-system/data/Pagination.tsx';
+import { WorkflowStatusBadge } from '../../components/status/WorkflowStatusBadge.tsx';
 
 const PAGE_SIZE = 5;
 type BudgetTab = 'cost-centres' | 'commitments';
@@ -24,13 +25,13 @@ function BudgetCommitmentsTable({ items, total, page, pageCount, onPageChange }:
       <tbody>{items.map((item) => <tr className="border-t border-line align-middle text-muted" key={item.id}>
         <td className="whitespace-normal px-3 py-2"><strong className="block text-content">{item.reference}</strong><small className="mt-0.5 block text-subtle">{item.title}</small></td>
         <td className="px-3 py-2">{item.costCentre}</td><td className="px-3 py-2">{item.requester}</td>
-        <td className="px-3 py-2"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${item.status.toLowerCase() === 'approved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>{item.status}</span></td>
+        <td className="px-3 py-2"><WorkflowStatusBadge status={item.status} /></td>
         <td className="px-3 py-2">{formatMoney(item.amount)}</td><td className="whitespace-nowrap px-3 py-2">{formatDate(item.date)}</td>
       </tr>)}</tbody>
     </table></div>
     <footer className="flex flex-col gap-2 border-t border-line px-3 py-2 text-[10px] text-muted sm:flex-row sm:items-center sm:justify-between">
       <span aria-live="polite">Showing {firstRecord}–{lastRecord} of {total} commitments</span>
-      <Pagination page={page} pageCount={pageCount} onPageChange={onPageChange} label="Commitment pages" showLabels />
+      <Pagination page={page} pageCount={pageCount} onPageChange={onPageChange} label="Commitment pages" showLabels showSinglePage />
     </footer>
   </section>;
 }
@@ -57,7 +58,7 @@ function CostCentresTable({ budget, search, page, onPageChange }: { budget: Depa
           <td className="min-w-[120px] px-3 py-2"><BudgetUtilizationProgress value={utilization} /></td>
         </tr>;
       })}</tbody>
-    </table></div><footer className="flex flex-col gap-2 border-t border-line px-3 py-2 text-[10px] text-muted sm:flex-row sm:items-center sm:justify-between"><span aria-live="polite">Showing {firstRecord}–{lastRecord} of {rows.length} cost centres</span><Pagination page={currentPage} pageCount={pageCount} onPageChange={onPageChange} label="Cost centre pages" showLabels /></footer></> : <BudgetEmptyState title={needle ? 'No matching cost centres' : 'No cost centres'} detail={needle ? 'Try another cost centre search.' : 'Cost centre allocations for this department will appear here.'} />}
+    </table></div><footer className="flex flex-col gap-2 border-t border-line px-3 py-2 text-[10px] text-muted sm:flex-row sm:items-center sm:justify-between"><span aria-live="polite">Showing {firstRecord}–{lastRecord} of {rows.length} cost centres</span><Pagination page={currentPage} pageCount={pageCount} onPageChange={onPageChange} label="Cost centre pages" showLabels showSinglePage /></footer></> : <BudgetEmptyState title={needle ? 'No matching cost centres' : 'No cost centres'} detail={needle ? 'Try another cost centre search.' : 'Cost centre allocations for this department will appear here.'} />}
   </section>;
 }
 

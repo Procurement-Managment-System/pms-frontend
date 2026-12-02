@@ -17,6 +17,15 @@
   box-sizing: border-box;
 }
 
+#root .app-shell-content.department-head-screen main.workspace-main.dh-budget-preview {
+  height: 100%;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  padding-bottom: 24px !important;
+}
+
 .dh-budget-preview .dh-budget-preview-note {
   display: flex;
   align-items: center;
