@@ -17,6 +17,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Updated two stale tests to the current page wording: the contracts page heading is now “Contracts”, and the department budget commitments footer reads “Showing x–y of n commitments”. Full suite: 535 of 535 pass.
 
+### UI metrics check
+
+- Moved the auditor request page's Files and Links lists into `src/pages/auditor/RequestRecordLists.tsx`, bringing `AuditRequestPage.tsx` from 403 to 324 lines. TS/TSX files over 400 lines is back to the baseline (39), so `check:ui` passes without raising the baseline. Auditor component (9) and browser (6) tests pass.
+
 ### Contract Officer register
 
 - Replaced the contract register's workflow tabs and card/table switch with one live, searchable contracts table.
