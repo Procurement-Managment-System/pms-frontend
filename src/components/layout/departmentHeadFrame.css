@@ -63,6 +63,42 @@
 #root .app-shell-content.department-head-screen main.workspace-main {
   min-height: calc(100dvh - 64px) !important;
 }
+
+#root .app-shell-content.department-head-screen .role-status-pill {
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+#root .app-shell-content.department-head-screen .role-status-pill > span[aria-hidden='true'] {
+  width: 5px;
+  height: 5px;
+}
+
+.department-head-screen :is(.approval-status, .review-status-badge) {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.department-head-screen :is(.approval-status, .review-status-badge)::before {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
 @media (max-width: 760px) {
   #root .app-shell-content.department-head-screen main.workspace-main {
     min-height: calc(100dvh - 46px) !important;

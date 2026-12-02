@@ -31,5 +31,5 @@ export function WorkflowStatusBadge({ status, children, className = '' }: {
   className?: string;
 }) {
   const label = children ?? status;
-  return <Badge tone={statusTone(status)} dot className={className || undefined}>{label}</Badge>;
+  return <Badge tone={statusTone(status)} dot className={['role-status-pill', className].filter(Boolean).join(' ')}>{label}</Badge>;
 }
