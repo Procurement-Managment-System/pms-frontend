@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-02
 
+### Committee loading message
+
+- The committee panel and the committee member page no longer say the server “does not support” committees when a reply has no reason code. A bare 404, a 502–504 from a server that is waking up, or a reply in the wrong shape now shows “The committee could not be loaded… Try again in a moment.” with a Try again button. The live backend was confirmed to serve the committee endpoints. Committee tests: 33 pass.
+
 ### Bid Evaluation redesign (frontend only)
 
 - Bid Evaluation now opens on a “Ready for evaluation” list with Needs me / Waiting / Done / All filters and a next-step label per requisition. Opening one shows a four-step workspace (Bids, Criteria, Score, Award) in place of the nine tabs; documents and history moved into a “Record” drawer.

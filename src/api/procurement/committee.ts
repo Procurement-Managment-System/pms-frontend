@@ -3,9 +3,9 @@ import { ApiError, request, requestWithoutAuth } from '../client.ts';
 /*
  * Evaluation committee API.
  *
- * These endpoints are the contract written up in "Evaluation Committee: backend changes needed".
- * Until the backend implements them, every call fails with a 404 that carries no `code`, and the
- * screens show `committeeUnavailableMessage` instead of an error.
+ * The backend answers its own refusals with a machine-readable `code`. A reply without one (a bare
+ * 404 from a server that is starting up or redeploying, or a 502-504 while it wakes) is treated as a
+ * temporary problem: the screens show `committeeUnavailableMessage` with a way to try again.
  */
 
 export type CommitteeSection = 'technical' | 'commercial';
@@ -150,12 +150,15 @@ export interface CommitteeMemberAssignment {
   submitted_at: string | null;
 }
 
+export const committeeUnavailableTitle = 'The committee could not be loaded';
 export const committeeUnavailableMessage =
-  'Committee evaluation is not available yet: the server does not support it. Ask the system team to deploy the committee update.';
+  'The server didn’t answer as expected. It may be starting up or restarting. Try again in a moment.';
 
-/** True when the server has no committee endpoints yet (a 404 without a `code`), as opposed to a real refusal. */
+/** True when the server did not answer properly (a 404 without a `code`, or 502-504), as opposed to a real refusal. */
 export function isCommitteeUnavailable(reason: unknown) {
-  if (!(reason instanceof ApiError) || reason.status !== 404) return false;
+  if (!(reason instanceof ApiError) || reason.status === undefined) return false;
+  if (reason.status >= 502 && reason.status <= 504) return true;
+  if (reason.status !== 404) return false;
   const body = reason.body;
   return !(body && typeof body === 'object' && 'code' in body);
 }

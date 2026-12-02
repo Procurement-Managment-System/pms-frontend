@@ -31,10 +31,21 @@ const complete: CommitteeOverview = {
 describe('CommitteePanel', () => {
   beforeEach(() => Object.values(committeeApi).forEach((fn) => fn.mockReset()));
 
-  it('says plainly when the server does not support committees yet', async () => {
-    committeeApi.get.mockRejectedValue(new ApiError('Not found.', 404, { detail: 'Not found.' }));
+  it('treats a reply without a code as temporary and lets the officer try again', async () => {
+    committeeApi.get.mockRejectedValueOnce(new ApiError('Not found.', 404, { detail: 'Not found.' }));
+    committeeApi.get.mockResolvedValueOnce(empty);
     render(<CommitteePanel solicitation={solicitation} />);
-    expect(await screen.findByText(/Committee evaluation is not available yet/)).toBeInTheDocument();
+    expect(await screen.findByText('The committee could not be loaded')).toBeInTheDocument();
+    expect(screen.queryByText(/does not support/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: /Criteria and weights/ })).toBeInTheDocument();
+    expect(committeeApi.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats a server that is waking up (503) the same way', async () => {
+    committeeApi.get.mockRejectedValue(new ApiError('Unavailable', 503, undefined));
+    render(<CommitteePanel solicitation={solicitation} />);
+    expect(await screen.findByText('The committee could not be loaded')).toBeInTheDocument();
   });
 
   it('checks the criteria before saving them, then invites a member', async () => {

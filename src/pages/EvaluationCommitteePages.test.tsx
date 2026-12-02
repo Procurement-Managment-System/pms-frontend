@@ -31,7 +31,8 @@ describe('EvaluationCommitteeMemberPage', () => {
     unmount();
     committeeMemberApi.get.mockRejectedValueOnce(new ApiError('Not found.', 404, undefined));
     render(<EvaluationCommitteeMemberPage token="abc" />);
-    expect(await screen.findByText('Committee evaluation is not available yet')).toBeInTheDocument();
+    expect(await screen.findByText('The committee could not be loaded')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('asks for a declaration before showing the bids, and confirms a recusal', async () => {

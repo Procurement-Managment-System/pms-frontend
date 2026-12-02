@@ -3,6 +3,7 @@ import { LuCircleAlert, LuCircleCheck, LuMail, LuPlus, LuRefreshCw, LuTrash2, Lu
 import {
   committeeApi,
   committeeUnavailableMessage,
+  committeeUnavailableTitle,
   isCommitteeUnavailable,
   type CommitteeAssignment,
   type CommitteeAssignmentStatus,
@@ -77,7 +78,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     void committeeApi.get(solicitationId, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
-        // An answer without the overview's shape means the server has no committee endpoint yet.
+        // An answer without the overview's shape means the server did not answer properly.
         if (!data || typeof data !== 'object' || !Array.isArray(data.assignments) || !Array.isArray(data.criteria)) setUnavailable(true);
         else setOverview(data);
       })
@@ -114,7 +115,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   </div>;
 
   if (!solicitation) return <section className={`${panel} space-y-4`}>{header}<p className="m-0 rounded-lg bg-surface p-4 text-sm text-muted">A committee can be set up once this requisition's RFQ or tender has closed.</p></section>;
-  if (unavailable) return <section className={`${panel} space-y-4`}>{header}<div role="status" className={warning}><span className="flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={16}/>{committeeUnavailableMessage}</span></div></section>;
+  if (unavailable) return <section className={`${panel} space-y-4`}>{header}<div role="status" className={warning}><span className="flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={16}/><span><strong className="block">{committeeUnavailableTitle}</strong>{committeeUnavailableMessage}</span></span><button type="button" className={secondary} onClick={() => setReloadKey((value) => value + 1)}><LuRefreshCw size={13} aria-hidden="true"/>Try again</button></div></section>;
 
   return <section className={`${panel} space-y-5`} aria-label="Evaluation committee">
     {header}

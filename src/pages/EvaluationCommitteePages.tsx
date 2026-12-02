@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LuArrowRight, LuCircleAlert, LuCircleCheck } from 'react-icons/lu';
+import { LuArrowRight, LuCircleAlert, LuCircleCheck, LuRefreshCw } from 'react-icons/lu';
 import {
   committeeErrorCode,
   committeeMemberApi,
   committeeUnavailableMessage,
+  committeeUnavailableTitle,
   isCommitteeUnavailable,
   type CommitteeDecision,
   type CommitteeMemberAssignment,
@@ -34,29 +35,31 @@ function Message({ tone = 'info', title, children }: { tone?: 'info' | 'warning'
 export function EvaluationCommitteeMemberPage({ token }: { token: string }) {
   const [assignment, setAssignment] = useState<CommitteeMemberAssignment | null>(null);
   const [loading, setLoading] = useState(true);
-  const [problem, setProblem] = useState<{ title: string; text: string } | null>(null);
+  const [problem, setProblem] = useState<{ title: string; text: string; retry?: boolean } | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    const unavailable = { title: committeeUnavailableTitle, text: committeeUnavailableMessage, retry: true };
     setLoading(true); setProblem(null);
     void committeeMemberApi.get(token, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
-        // An answer without the assignment's shape means the server has no committee endpoint yet.
-        if (!data || typeof data !== 'object' || !('solicitation' in data) || !Array.isArray(data.criteria)) setProblem({ title: 'Committee evaluation is not available yet', text: committeeUnavailableMessage });
+        // An answer without the assignment's shape means the server did not answer properly.
+        if (!data || typeof data !== 'object' || !('solicitation' in data) || !Array.isArray(data.criteria)) setProblem(unavailable);
         else setAssignment(data);
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        if (isCommitteeUnavailable(reason)) setProblem({ title: 'Committee evaluation is not available yet', text: committeeUnavailableMessage });
+        if (isCommitteeUnavailable(reason)) setProblem(unavailable);
         else setProblem(linkProblems[committeeErrorCode(reason) ?? ''] ?? { title: 'Your evaluation could not be opened', text: reason instanceof Error ? reason.message : 'Please try again in a moment.' });
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [token]);
+  }, [token, reloadKey]);
 
   if (loading) return <MemberShell><p role="status" className="m-0 text-center text-sm text-muted">Opening your evaluation…</p></MemberShell>;
-  if (problem || !assignment) return <MemberShell><Message tone="warning" title={problem?.title ?? 'Your evaluation could not be opened'}>{problem?.text}</Message></MemberShell>;
+  if (problem || !assignment) return <MemberShell><Message tone="warning" title={problem?.title ?? 'Your evaluation could not be opened'}>{problem?.text}{problem?.retry && <div className="mt-3"><Button size="sm" variant="outline" iconStart={<LuRefreshCw aria-hidden="true" />} onClick={() => setReloadKey((value) => value + 1)}>Try again</Button></div>}</Message></MemberShell>;
 
   const frame = { memberName: assignment.member_name, reference: assignment.solicitation.reference, title: assignment.solicitation.title || assignment.requisition.title, deadline: assignment.deadline };
   if (assignment.status === 'RECUSED') return <MemberShell {...frame}><Message tone="warning" title="You recused yourself">You declared a conflict of interest{assignment.declaration?.declared_at ? ` on ${formatDateTime(assignment.declaration.declared_at)}` : ''}, so you won’t see or score these bids. The procurement officer has been told. Thank you.</Message></MemberShell>;
