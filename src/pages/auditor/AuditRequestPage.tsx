@@ -325,11 +325,15 @@ function HistoryList({ events, loading }: { events: AuditActivityRecord[]; loadi
                   .join(' · ')}
               </small>
               {event.object_repr && <p className="auditor-timeline__text">{event.object_repr}</p>}
-              {changes.slice(0, 3).map((change) => (
-                <span key={change.field} className="auditor-change-chip">
-                  {change.field} <del>{change.before}</del> → <ins>{change.after}</ins>
+              {changes.length > 0 && (
+                <span className="auditor-change-chips">
+                  {changes.slice(0, 3).map((change) => (
+                    <span key={change.field} className="auditor-change-chip">
+                      {change.field} <del>{change.before}</del> → <ins>{change.after}</ins>
+                    </span>
+                  ))}
                 </span>
-              ))}
+              )}
             </div>
           </li>
         );

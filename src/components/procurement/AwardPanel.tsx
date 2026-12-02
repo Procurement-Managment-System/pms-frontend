@@ -19,6 +19,10 @@ export interface AwardPanelProps {
   onFinalized?: () => void;
   /** Opens purchase order creation once an award is final. */
   onCreatePurchaseOrder?: () => void;
+  /** Pre-selects the bid the evaluation ranked first. */
+  initialQuoteId?: number | null;
+  /** Carries the evaluation's reason into the award justification. */
+  initialJustification?: string;
 }
 
 const panel = 'rounded-xl border border-line bg-panel p-4 sm:p-5';
@@ -26,15 +30,15 @@ const warning = 'flex flex-wrap items-center justify-between gap-3 rounded-lg bo
 const primary = 'rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface disabled:opacity-50';
 
-export function AwardPanel({ solicitation, quotes, quotesLoading = false, evaluations, declaration, onOpenTab, onFinalized, onCreatePurchaseOrder }: AwardPanelProps) {
+export function AwardPanel({ solicitation, quotes, quotesLoading = false, evaluations, declaration, onOpenTab, onFinalized, onCreatePurchaseOrder, initialQuoteId = null, initialJustification = '' }: AwardPanelProps) {
   const [awards, setAwards] = useState<AwardRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [quoteId, setQuoteId] = useState<number | null>(null);
+  const [quoteId, setQuoteId] = useState<number | null>(initialQuoteId);
   const [evaluationId, setEvaluationId] = useState<number | null>(null);
-  const [justification, setJustification] = useState('');
+  const [justification, setJustification] = useState(initialJustification);
   const [formError, setFormError] = useState('');
   const [confirming, setConfirming] = useState<AwardRecord | null>(null);
   const solicitationId = solicitation?.id ?? null;
@@ -62,11 +66,13 @@ export function AwardPanel({ solicitation, quotes, quotesLoading = false, evalua
 
   useEffect(() => {
     setAwards([]); setNotice(''); setError(''); setFormError('');
-    setQuoteId(null); setJustification('');
+    setQuoteId(initialQuoteId); setJustification(initialJustification);
     if (solicitationId === null) return;
     const controller = new AbortController();
     void loadAwards(solicitationId, controller.signal);
     return () => controller.abort();
+    // The initial values only seed the form when the solicitation changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solicitationId]);
 
   useEffect(() => {
@@ -157,7 +163,7 @@ export function AwardPanel({ solicitation, quotes, quotesLoading = false, evalua
       <h4 className="m-0 text-sm font-bold">{drafts.length ? 'Draft another award' : 'Choose the winning quotation'}</h4>
       {quotesLoading ? <p role="status" className="m-0 text-sm text-muted">Loading quotations…</p> : rankedQuotes.length === 0 ? <div className={warning}><span>No quotations are available for this solicitation.</span><button type="button" className="font-bold underline" onClick={() => onOpenTab('quotes')}>View bids</button></div> :
         <fieldset className="m-0 space-y-2 border-0 p-0"><legend className="sr-only">Winning quotation</legend>{rankedQuotes.map((quote, index) => { const taken = takenQuoteIds.has(quote.id); return <label key={quote.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${quoteId === quote.id ? 'border-accent bg-accent/5' : 'border-line bg-surface'} ${taken ? 'cursor-not-allowed opacity-60' : ''}`}>
-          <input type="radio" name="winning-quote" value={quote.id} checked={quoteId === quote.id} disabled={taken} onChange={() => setQuoteId(quote.id)} className="mt-1 accent-[var(--accent)]"/>
+          <input type="radio" name="winning-quote" value={quote.id} checked={quoteId === quote.id} disabled={taken} onChange={() => setQuoteId(quote.id)} className="mt-1 accent-accent"/>
           <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center justify-between gap-2"><strong>{quote.supplier_name}</strong><span className="font-semibold tabular-nums">{formatMoney(quote.amount, { currency: quote.currency })}</span></span><span className="mt-1 block text-xs text-muted">{index === 0 ? 'Lowest price' : `#${index + 1} by price`} · Submitted {formatDate(quote.submitted_at)}{taken ? ' · Already has a draft award' : ''}</span></span>
         </label>; })}</fieldset>}
       <label className="block text-sm font-semibold">Supporting evaluation

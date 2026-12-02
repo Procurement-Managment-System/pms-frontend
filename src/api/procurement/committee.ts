@@ -122,7 +122,8 @@ export interface CommitteeQuote {
   delivery_date: string | null;
   delivery_terms: string;
   payment_terms: string;
-  lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string }>;
+  /** `description` is the item's name, when the server sends it. */
+  lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string; description?: string }>;
 }
 
 export interface CommitteeMemberAssignment {
@@ -137,6 +138,11 @@ export interface CommitteeMemberAssignment {
   commercial_weight: string;
   criteria: CommitteeCriterion[];
   declaration: CommitteeDeclaration | null;
+  /**
+   * Who bid, without prices or details, so the declaration names them. Optional: shown once the
+   * server sends it; until then the member sees the names only after declaring.
+   */
+  bidders?: Array<{ name: string; location?: string }>;
   /** Empty until the member declares no conflict. */
   quotes: CommitteeQuote[];
   scores: CommitteeScore[];

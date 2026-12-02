@@ -350,6 +350,72 @@
   background: var(--panel);
   color: var(--muted);
 }
+.contract-register-toolbar {
+  justify-content: space-between;
+  align-items: center;
+}
+.contract-register-search {
+  flex: 0 1 440px;
+  min-width: min(100%, 280px);
+}
+.contract-register-search .module-search-frame {
+  width: 100%;
+}
+.contract-register-status-filter {
+  margin-left: auto;
+}
+.contract-register-status-filter select {
+  min-height: var(--control-height-md);
+  min-width: 165px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--content);
+}
+.contract-register-table {
+  min-width: 1080px;
+  table-layout: fixed;
+}
+.contract-register-table th:nth-child(1) {
+  width: 20%;
+}
+.contract-register-table th:nth-child(2) {
+  width: 17%;
+}
+.contract-register-table th:nth-child(3) {
+  width: 15%;
+}
+.contract-register-table th:nth-child(4) {
+  width: 12%;
+}
+.contract-register-table th:nth-child(5) {
+  width: 23%;
+}
+.contract-register-table th:nth-child(6) {
+  width: 13%;
+}
+.contract-register-table :is(th, td).contract-value-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+.contract-register-table .contract-milestone-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .contract-register-toolbar {
+    align-items: stretch;
+  }
+  .contract-register-search {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .contract-register-status-filter {
+    margin-left: auto;
+  }
+}
 .operations-actions {
   display: flex;
   flex-wrap: wrap;
