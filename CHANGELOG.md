@@ -20,6 +20,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### UI metrics check
 
 - Moved the auditor request page's Files and Links lists into `src/pages/auditor/RequestRecordLists.tsx`, bringing `AuditRequestPage.tsx` from 403 to 324 lines. TS/TSX files over 400 lines is back to the baseline (39), so `check:ui` passes without raising the baseline. Auditor component (9) and browser (6) tests pass.
+- Updated the department budgets test to match single-page pagination: with one page of commitments the page buttons now stay visible and Next page is disabled.
 
 ### Contract Officer register
 

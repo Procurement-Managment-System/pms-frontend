@@ -72,5 +72,5 @@ it('filters before pagination and resets to the first page when search changes',
   expect(within(table).getAllByRole('row')).toHaveLength(2);
   expect(within(table).getByText('PR-0002')).toBeVisible();
   expect(screen.getByText('Showing 1–1 of 1 commitments')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
 });
