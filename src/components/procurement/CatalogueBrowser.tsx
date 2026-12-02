@@ -42,7 +42,6 @@ interface CatalogueBrowserProps {
   /** 'Goods & services', 'Goods', 'Service' or IN_REQUISITION. */
   type: string;
   usage?: string;
-  sort: string;
   quantities: Map<number, number>;
   demand: Map<number, number>;
   loading: boolean;
@@ -53,7 +52,6 @@ interface CatalogueBrowserProps {
   onQuery: (value: string) => void;
   onType: (value: string) => void;
   onUsage?: (value: string) => void;
-  onSort: (value: string) => void;
   onRequest: (item: CatalogueBrowserItem) => void;
   onRemove?: (item: CatalogueBrowserItem) => void;
   onDelete?: (item: CatalogueBrowserItem) => void;
@@ -71,7 +69,6 @@ export function CatalogueBrowser({
   query,
   type,
   usage = ANY_USAGE,
-  sort,
   quantities,
   demand,
   loading,
@@ -82,7 +79,6 @@ export function CatalogueBrowser({
   onQuery,
   onType,
   onUsage = () => {},
-  onSort,
   onRequest,
   onRemove,
   onDelete,
@@ -173,17 +169,6 @@ export function CatalogueBrowser({
                 <option>{ANY_USAGE}</option>
                 <option value="High">High usage</option>
                 <option value="Low">Low usage</option>
-              </SearchableSelect>
-            </div>
-            <div>
-              <SearchableSelect
-                aria-label="Sort catalogue"
-                value={sort}
-                onChange={(event) => onSort(event.target.value)}
-              >
-                <option>Most requested first</option>
-                <option>Name A-Z</option>
-                <option>Name Z-A</option>
               </SearchableSelect>
             </div>
           </>
@@ -321,7 +306,7 @@ export function CatalogueBrowser({
         rows={items}
         rowKey={(item) => item.id}
         pageSize={LIST_PAGE_SIZE}
-        pageResetKey={JSON.stringify([query, category, type, usage, sort])}
+        pageResetKey={JSON.stringify([query, category, type, usage])}
         loading={firstLoad}
         error={loadError || null}
         onRetry={onRetry}

@@ -41,6 +41,7 @@ export interface SolicitationRecord {
   closing_at: string;
   status: 'DRAFT' | 'PUBLISHED';
   effective_status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  public_link?: string | null;
   invitations?: Array<{ delivery_status: string; supplier_name?: string; last_error?: string }>;
 }
 

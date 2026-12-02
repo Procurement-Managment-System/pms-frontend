@@ -4,6 +4,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+<<<<<<< HEAD
 ### Bid Evaluation requisition list
 
 - The approved requisitions view now opens as a full-width searchable table with request, title, category, bid count, declaration, evaluation status and Evaluate action. Selecting Evaluate opens the existing evaluation workspace; existing committee and award deep links still open their workspace directly.
@@ -14,12 +15,110 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
 - Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
+=======
+### Contract Officer typography and department screen
+
+- Aligned Contracts repository title, description, panel heading, tabs and buttons with the design-system type scale.
+- Removed the bulk departments and cost-centres upload panel from the Departments screen.
+
+### Table text truncation
+
+- Added consistent ellipsis truncation for long static cell values across application tables, retaining full values in shared table cell titles and leaving editable/action and document-preview cells intact.
+
+### Dashboard activity chart typography
+
+- Balanced the chart's y-axis values and date labels at the shared 12px caption size.
+
+### Sign in again after a refresh
+
+- Refreshing the page (F5, Ctrl+R or the reload button) ends the session and shows the sign-in page with "For your security, please sign in again after refreshing the page." The address and saved drafts are kept, so the user returns to the same page after signing in. Opening the app from a link or a new tab is unchanged. Public links (supplier, committee, external approval) are not affected.
+- Browser tests that reloaded only to load data again now open the same address instead; the address test now checks the sign-in step after a refresh.
+
+### Schools register
+
+- Replaced the selected-school profile view with a schools table showing each school’s code, head, delivery address, status and row-level Edit school action; kept Add school above the list.
+- Removed the redundant school selector from the Schools screen and removed Services from its navigation. School selectors remain on the modules where they scope department, cost-centre and budget-line records; Services keeps its own screen.
+
+### Separate organisation submodule content
+
+- Moved the department table and upload panel to Departments, and show school, cost-centre and budget-line records only in their respective modules.
+- Added department and cost centre selectors to the Cost centres and Budget lines screens so records remain scoped and actionable after separating the modules.
+
+### System Admin sidebar organisation submodules
+
+- Reorganised System Admin navigation to show Schools, Departments, and Services in the Organisation & users group, with Budget lines, Financial years, Cost centres, and Budget controls in Finance.
+- Kept the existing Organisations route for the Schools entry and added destinations for the new modules; Departments, Cost centres, and Budget lines bring their corresponding records into view.
+
+### System Admin organisation navigation
+
+- Replaced the Schools/Holdings/Services navigation and school tree with Schools and Services navigation plus a live school selector. The selected school now drives its profile, department table, cost centres and budget lines.
+- Removed Holdings from the organisation screen and replaced the Services list with a client-requirements placeholder until service structure is provided.
+- Removed the Document guide and all related copy from the department and cost-centre upload panel; kept the existing template download, upload, preview, and approval submission workflow.
+
+### Purchase rules navigation and simulator
+
+- Replaced the purchase-rule category tab row with a stage-specific Rule type select in the table toolbar. Changing the workflow stage refreshes its available rule types and the selected category still drives the existing data, search, status and edit actions.
+- Moved Test a purchase into the shared design-system dialog. The existing Run simulation flow and its separate simulation-result dialog remain in place.
+- Kept Document templates visible only for Contracts and Orders & receipts.
+
+### Evaluation committee
+
+- Committee member page: show the conflict-of-interest step until the declaration has a `declared_at` (the server always sends a declaration object, so the old check skipped the step, hid the bids and made saving scores fail with `declaration_required`).
+- Committee panel: after an invite or a new link, say the email was sent only when `delivery_status` is `SENT`; when it is `FAILED`, say the invitation was saved but the email could not be sent.
+- Tests for each declaration state and both delivery results, plus `e2e/committee-evaluation.spec.ts`.
+
+### Public open tenders
+
+- Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
+- Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+>>>>>>> bb565da44a0f7311d1fbb3021dc9fe6d2c7dd504
 
 ## 2026-11-30
+
+### Purchase orders
+
+- Provide an editable, prefilled order template with a specification column, and accept the completed template against the saved approved order.
+- Add reusable staff signatures, procurement or CFO signing, and signed-order distribution to the supplier, CFO and selected store and finance users.
+
+### Internal Auditor: Activity, Requests and Issues
+
+- The auditor's seven pages (Overview, Procurement records, Financial records, Audit trail, Exceptions, Findings, Audit reports) are replaced by three: **Activity** (who did what, and when, filtered by role — All, Requesters, Dept heads, Budget holders, Finance, Procurement, More — and by area, with an event drawer that puts Raise issue first), **Requests** (search any number; a read-only request page with Details, Items, Approvals and a History panel with Changes, Files and Links tabs, open-issue banners and a Locked badge) and **Issues** (To review / Awaiting reply / Closed; an issue page with Finding, Recommendation, Evidence, Reply, Timeline, Follow up and Close). One Raise issue form (Title, Severity, Finding, Recommendation, Owner, Due, Evidence) is used everywhere.
+- New page keys `Audit activity`, `Audit requests`, `Audit issues` (`/audit-activity`, `/audit-requests`, `/audit-issues`); the auditor lands on Activity. An open request or issue is kept in the address (`?request=1042`, `?issue=5`). The read-only badge now says "Read-only".
+- New `src/api/audit/workspace.ts` follows docs/auditor-api-contract.md. Until the backend update ships: Activity hides the role tabs and keeps the module filter when `/api/audit-logs/role-counts/` is missing; a request shows only its own history and files when `/api/audit/requests/{id}/` is missing; Issues explains that issues are not available yet.
+- Only auditor files changed, plus the auditor's own entries in `navigation.ts`, `roleProfiles.ts`, `navGroups.ts` and `pagePaths.ts`. Removed the 16 retired auditor page files. Rewrote `e2e/auditor.spec.ts` and its fixture for the new screens.
+- CFO and board: a read-only **Audit issues** page (Reports & activity) listing the issues the auditor escalated as Critical (Awaiting reply / Replied / Closed), with the read-only issue page; the "Critical audit issue" notification opens it (`?issue=<id>`). It reuses the auditor's list and issue page. Shared files touched only for this: one menu item each in `executiveNavigation` and `boardNavigation`, one route and one header exclusion in `AdminApp.tsx`, one notification branch in `Header.tsx`. Until the backend update (doc 3.4) ships, the page says issues are not available yet.
+- Auditor issue page: Follow up and Close show only once the owner has replied (`to_review`), as the backend requires, or as the server's `permissions` say.
+
+### Supplier performance delivery table
+
+- Replaced the supplier performance cards and charts with a supplier-by-supplier delivery table for dispatched orders, including timing outcomes, disputes, totals and the on-time rate. The report uses purchase order and delivery update data and supports CSV export.
+- Applied the same supplier-by-supplier delivery table to the System Administrator performance overview, preserving its supplier/date filters and refresh action. Uses the shared design-system `DataTable` and theme tokens.
+- Removed the generic Records table and Configuration guidance rail from the System Administrator Performance screen; the supplier performance overview remains.
+- Tightened the empty state spacing for this wide performance table while retaining the shared table header, cell alignment, overflow, and theme tokens used by other modules.
+- Renamed the panel heading to Supplier performance and placed supplier search, delivery-status, supplier and date filters in the shared table toolbar directly above the table.
+- Removed the explanatory timing note from the Supplier performance table footer.
+
+### Purchase rules stepper labels
+
+- Removed the numbered circles from the Purchase rules navigation. Step names and the selected-step indicator remain available.
+
+### System services tabs
+
+- Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
+
+### Approval matrix stages
+
+- Added a theme-aware divider after each stage in the approval route form so stage fields read as separate sections.
+
+### "Requisition submitted" page
+
+- The confirmation after submitting a requisition is now a centred receipt card: a large green tick, "Requisition submitted", a line naming the request, the REQ number as a copy button beside a "Pending approval" badge, four details with icons (category, items, needed-by date, urgency) and View requisition / Create another / Back to requests. One column on phones. The estimated total was left out because requesters do not enter unit prices.
+- `RequisitionSubmissionConfirmation` takes optional `items`, `requiredDate` and `emergency`; `CreateRequisitionModal` passes them from the form. Removed the unused `.requisition-review-summary` style. Added `RequisitionSubmissionConfirmation.test.tsx`.
 
 ### Catalogue & categories row actions
 
 - Admin Catalogue & categories: Edit is now a pen icon button (no "Edit" text) beside a red-outlined Delete bin, kept side by side in the items and categories tables. The header Import menu now reads "Import catalogue". Buttons keep their "Edit …" / "Delete …" accessible names.
+- Deleting a catalogue item or category now asks in an in-app dialog (`catalogue-admin/CatalogueDeleteDialog.tsx`) instead of the browser's confirm box: a summary card, a red note on what deleting does (for a category, how many items go with it), and white Cancel / red Delete buttons. The delete requests themselves are unchanged. Added `CatalogueDeleteDialog.test.tsx`.
 - Test: the goods/services five-step test in `CreateRequisitionForm.test.tsx` now has a 15-second timeout; it types every field key by key and ran just over 5 seconds on a busy machine.
 
 ### Procurement Officer supplier directory and review dialogs
@@ -39,6 +138,24 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Verification: `tsc -p tsconfig.app.json --noEmit` passed and the changed test files type-check. Updated the Board approvals and Budget Holder send-back tests and added `PurchaseRequestDecisionDialog.test.tsx`. Vitest and the build could not run in the review environment, so run `npm run test:ui` and `npm run build` locally.
 
 ## 2026-11-29
+
+### System Administrator form order
+
+- Audited the System Administrator forms and documented the shared ordering: administrator-entered details first, generated and system-populated read-only information last. Existing forms already follow this order; forms without generated metadata remain unchanged.
+
+### Catalogue toolbar order
+
+- Reordered the Catalogue & categories actions to Add item, Add category, Import, then Refresh. Button behavior is unchanged.
+
+### Purchase rules navigation
+
+- Removed the horizontal connector lines between Purchase rules steps. The named sections remain directly selectable and are spaced across the stepper without implying a chronological sequence.
+
+### Catalogue search controls
+
+- Removed the sort dropdown from Item Categorization. Items remain in alphabetical order and can be found with the catalogue search field; category, usage, and type filters remain available.
+- The System Administrator Approved categories and Approved catalogue lists already use alphabetical ordering with search and no separate sort dropdown.
+- Updated the design guide to preserve this catalogue-search behavior in future UI work.
 
 ### Supplier onboarding layout and required documents
 
@@ -116,6 +233,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
 
 ## 2026-11-27
+
+### Purchase order readiness
+
+- Show eligible goods requests after their sourcing award is finalized, and load the winning quotation for the matching sourcing document.
 
 ### Sourcing
 

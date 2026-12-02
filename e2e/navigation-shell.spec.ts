@@ -55,7 +55,8 @@ for (const profile of Object.values(roleProfiles)) {
     await checkRail(page);
     expect(page.url()).toBe(address);
     expect(await page.locator('main h1').allTextContents()).toEqual(headings);
-    await page.reload();
+    // Open the page again (a refresh now asks to sign in again); the sidebar stays collapsed.
+    await page.goto(address);
     await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
     await page.getByRole('button', { name: 'Expand sidebar' }).click();
     await expect(sidebar).toHaveCSS('width', '248px');

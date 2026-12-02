@@ -117,15 +117,7 @@ export function referenceSidebarMenu({
     return {
       overview,
       groups: [
-        {
-          title: 'Records',
-          items: pick(pages, ['Procurement records', 'Financial records', 'Audit trail']),
-        },
-        {
-          title: 'Audit review',
-          items: pick(pages, ['Audit exceptions', 'Audit findings']),
-        },
-        { title: 'Reporting', items: pick(pages, ['Audit reports']) },
+        { title: 'Audit', items: pick(pages, ['Audit activity', 'Audit requests', 'Audit issues']) },
       ].filter((group) => group.items.length),
     };
   }
@@ -216,20 +208,18 @@ export function adminGroups({
     showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions')
       ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
       : [];
-  const organisation = pick(items, [
-    'Organisations',
-    'Financial years',
-    'Budget controls',
-    'Users & Permissions',
-  ]);
+  const organisation = pick(items, ['Organisations', 'Departments', 'Services']);
+  const finance = pick(items, ['Budget lines', 'Financial years', 'Cost centres', 'Budget controls']);
+  const users = pick(items, ['Users & Permissions']);
   const procurementPage = pick(items, [PROCUREMENT_CONFIGURATION_PAGE]);
   const procurement = procurementPage.length ? procurementConfigurationItems : [];
   const reports = pick(items, ['Reports', 'Support & activity']);
   const categorized = new Set(
-    [...organisation, ...procurementPage, ...reports].map(({ label }) => label),
+    [...organisation, ...finance, ...users, ...procurementPage, ...reports].map(({ label }) => label),
   );
   return [
-    { title: 'Organisation & users', items: [...organisation, ...directory] },
+    { title: 'Organisation & users', items: [...organisation, ...users, ...directory] },
+    { title: 'Finance', items: finance },
     { title: 'Procurement', items: procurement },
     { title: 'System', items: items.filter(({ label }) => !categorized.has(label)) },
     { title: 'Reports & support', items: reports },

@@ -94,7 +94,7 @@ export function QuotationPreparation({ search }: { search: string }) {
     <fieldset className="my-5 grid gap-3">
       <legend className="sr-only">Sourcing method</legend>
       {([
-        ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers.'],
+        ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers and the public.'],
         ['RESTRICTED_TENDER', 'Restricted tender', 'Choose the registered suppliers to invite.'],
         ['DIRECT', 'Direct procurement', 'Choose one registered supplier.'],
       ] as const).map(([value, label, description]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel p-4">
@@ -102,7 +102,7 @@ export function QuotationPreparation({ search }: { search: string }) {
         <span><strong className="block">{label}</strong><span className="text-muted">{description}</span></span>
       </label>)}
     </fieldset>
-    {method === 'OPEN_TENDER' && <p className="mb-4 text-muted">Public tender links are not yet available; this route currently sends to registered suppliers only.</p>}
+    {method === 'OPEN_TENDER' && <p className="mb-4 text-muted">Publish to share a public tender link and notify active registered suppliers.</p>}
     <div className="flex gap-3"><Button variant="ghost" onClick={() => setSourcing(null)}>Back</Button>
       <Button disabled={!method} onClick={() => setMethodConfirmed(true)}>Continue</Button></div>
   </section>;

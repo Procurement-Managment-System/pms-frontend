@@ -57,13 +57,31 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
 
   useEffect(() => {
     const controller = new AbortController();
-    supplierPortalApi.profile(controller.signal).then((profile) => {
+    let publicInvitationId: number | undefined;
+    supplierPortalApi.profile(controller.signal).then(async (profile) => {
       if (controller.signal.aborted) return [];
       setInactive(profile.status !== 'ACTIVE');
-      return profile.status === 'ACTIVE' ? supplierPortalApi.rfqs(controller.signal) : [];
+      if (profile.status !== 'ACTIVE') return [];
+      const token = sessionStorage.getItem('supplier-public-tender');
+      if (token) {
+        try {
+          const claimed = await supplierPortalApi.claimPublicTender(token, controller.signal);
+          publicInvitationId = claimed.invitation_id;
+          sessionStorage.removeItem('supplier-public-tender');
+        } catch (reason) {
+          if (controller.signal.aborted) return [];
+          setQuoteNotice(reason instanceof Error ? reason.message : 'Could not open the public tender.');
+        }
+      }
+      return supplierPortalApi.rfqs(controller.signal);
     }).then((records) => {
       if (controller.signal.aborted) return;
       const mapped = records.map(mapRFQ); setOpportunities(mapped); setError('');
+      const publicOpportunity = mapped.find((item) => item.invitation_id === publicInvitationId);
+      if (publicOpportunity) {
+        setSelected(publicOpportunity);
+        setScreen('details');
+      }
       if (initialScreen === 'new-quote') {
         const available = mapped.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > Date.now());
         if (available.length === 1) openQuote(available[0]);
@@ -215,6 +233,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   return <section className="supplier-opportunities" aria-label="Supplier opportunities">
     <header className="supplier-opportunities-heading"><div><h1>{tab === 'RFQs' ? 'Requisitions & RFQs' : 'Opportunities'}</h1><p>Discover published opportunities invited to your supplier account.</p></div></header>
     {error && <p role="alert" className="api-error-banner">{error}</p>}
+    {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}
     <section className="supplier-opportunity-stats" aria-label="Supplier opportunity summary"><article className="op-stat"><small>Total opportunities</small><strong>{opportunities.length}</strong></article><article className="op-stat"><small>Active RFQs</small><strong>{opportunities.filter((item) => item.effective_status === 'PUBLISHED').length}</strong></article><article className="op-stat"><small>My submissions</small><strong>{opportunities.filter((item) => item.quoted).length}</strong></article><article className="op-stat"><small>Closing soon</small><strong>{closingSoon}</strong></article></section>
     <div className="supplier-opportunity-subtabs"><button className={tab === 'Opportunities' ? 'selected' : ''} onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button><button className={tab === 'RFQs' ? 'selected' : ''} onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({opportunities.length})</button></div>
     <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by RFQ type" value={category} onChange={(event) => setCategory(event.target.value)}>{kinds.map((item) => <option key={item} value={item}>{item === 'All categories' ? item : item.replaceAll('_', ' ')}</option>)}</select><LuChevronDown/></label><label title="Campus is not shown for these requests"><select aria-label="Campus filter unavailable" value="Campus unavailable" disabled><option>Campus unavailable</option></select><LuChevronDown/></label><label><select aria-label="Filter by supplier submission status" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities by closing date" value={sort} onChange={(event) => setSort(event.target.value)}><option>Closing latest</option><option>Closing soon</option></select><LuChevronDown/></label><button className="op-map-toggle" type="button" disabled title="Location mapping is unavailable because RFQ records do not include map coordinates"><span>Show map</span></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>

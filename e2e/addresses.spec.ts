@@ -38,15 +38,24 @@ test.describe('every page has its own address', () => {
   // The first page load also compiles the app in the dev server, which is slow under load.
   test.describe.configure({ timeout: 60_000 });
 
-  test('the sidebar changes the address, and refresh keeps the page', async ({ page }) => {
-    const errors = await open(page, '/', ['General User']);
+  test('the sidebar changes the address, and refresh asks to sign in again on the same address', async ({ page }) => {
+    // Opened without the frozen clock: the fake clock also hides how the browser loaded the page,
+    // so the app could not tell that this was a refresh.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setTheme(page, 'light');
+    await mockApi(page, { roles: ['General User'] });
+    await page.goto('/');
+    await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
     await clickSidebar(page, 'Item Categorization');
     await expect(page).toHaveURL(/\/item-categorization$/);
     await expect(selected(page)).toHaveText(/Item Categorization/);
 
     await page.reload();
     await expect(page).toHaveURL(/\/item-categorization$/);
-    await expect(selected(page)).toHaveText(/Item Categorization/);
+    await expect(page.getByRole('alert')).toHaveText('For your security, please sign in again after refreshing the page.');
+    await expect(page.getByLabel('Email address or username')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

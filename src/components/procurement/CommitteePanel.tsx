@@ -16,6 +16,18 @@ import { formatDate, formatDateTime, formatMoney } from '../../lib/format/index.
 import { criteriaProblems, draftFromScores, weightedTotal, type CriteriaDraft } from '../../lib/procurement/committeeScoring.ts';
 
 const panel = 'rounded-xl border border-line bg-panel p-4 sm:p-5';
+/** What Procurement is told after an invite or resend: only claim "emailed" when the server says the email went. */
+const emailFailed = 'The invitation was saved, but the email could not be sent. Check that email is set up, then resend.';
+type Notice = { text: string; tone: 'success' | 'warning' };
+function deliveryNotice(assignment: CommitteeAssignment | undefined, sent: string): Notice {
+  if (assignment?.delivery_status === 'SENT') return { text: sent, tone: 'success' };
+  if (assignment?.delivery_status === 'FAILED') return { text: emailFailed, tone: 'warning' };
+  return { text: 'The invitation was saved.', tone: 'success' };
+}
+/** The newest assignment for an email address (an address can have an older, removed assignment). */
+function latestFor(overview: CommitteeOverview, email: string) {
+  return overview.assignments.filter((item) => item.member_email.toLowerCase() === email.toLowerCase()).sort((a, b) => b.id - a.id)[0];
+}
 const warning = 'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200';
 const primary = 'inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:opacity-50';
@@ -49,6 +61,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [noticeTone, setNoticeTone] = useState<Notice['tone']>('success');
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const solicitationId = solicitation?.id ?? null;
@@ -75,11 +88,13 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   }, [solicitationId, reloadKey]);
 
   /** Runs a committee action that answers with the updated overview. */
-  async function act(action: () => Promise<CommitteeOverview>, success: string) {
+  async function act(action: () => Promise<CommitteeOverview>, success: string | ((updated: CommitteeOverview) => Notice)) {
     setBusy(true); setError(''); setNotice('');
     try {
-      setOverview(await action());
-      setNotice(success);
+      const updated = await action();
+      setOverview(updated);
+      const result = typeof success === 'string' ? { text: success, tone: 'success' as const } : success(updated);
+      setNotice(result.text); setNoticeTone(result.tone);
       return true;
     } catch (reason) {
       if (isCommitteeUnavailable(reason)) setUnavailable(true);
@@ -101,13 +116,14 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   return <section className={`${panel} space-y-5`} aria-label="Evaluation committee">
     {header}
     {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"><LuCircleAlert className="mt-0.5 shrink-0" size={16}/>{error}</div>}
-    {notice && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCircleCheck size={16}/>{notice}</div>}
+    {notice && noticeTone === 'warning' && <div role="status" className={warning}><span className="flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={16}/>{notice}</span></div>}
+    {notice && noticeTone === 'success' && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCircleCheck size={16}/>{notice}</div>}
     {loading && !overview && <p role="status" className="m-0 text-sm text-muted">Loading the committee…</p>}
     {overview && <>
       <CriteriaSection key={`criteria-${overview.solicitation}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(overview.solicitation, payload), 'Criteria and weights saved.')} />
       <MembersSection overview={overview} busy={busy}
-        onInvite={(member) => act(() => committeeApi.invite(overview.solicitation, member), `Invitation emailed to ${member.email}.`)}
-        onResend={(assignment) => act(() => committeeApi.resend(overview.solicitation, assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`)}
+        onInvite={(member) => act(() => committeeApi.invite(overview.solicitation, member), (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
+        onResend={(assignment) => act(() => committeeApi.resend(overview.solicitation, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
         onRevoke={(assignment) => act(() => committeeApi.revoke(overview.solicitation, assignment.id), `${assignment.member_name} was removed from the committee. Their link no longer works.`)} />
       <ResultsSection overview={overview} busy={busy} onOpenAward={onOpenAward}
         onRecord={async (payload) => { if (await act(() => committeeApi.recordRecommendation(overview.solicitation, payload), 'The committee recommendation was recorded. It now supports the award.')) onRecommendationRecorded?.(); }} />

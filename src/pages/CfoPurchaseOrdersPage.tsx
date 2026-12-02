@@ -3,11 +3,13 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { DataTable } from '../components/data/index.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { formatMoney } from '../lib/format/index.ts';
+import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
 
 export function CfoPurchaseOrdersPage() {
   const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selected, setSelected] = useState<PurchaseOrderRecord | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     void purchaseOrdersApi.list(controller.signal).then(setOrders).catch(reason => {
@@ -26,7 +28,9 @@ export function CfoPurchaseOrdersPage() {
         { key: 'department', header: 'Department', cell: order => order.department_name },
         { key: 'total', header: 'Amount', cell: order => formatMoney(Number(order.total)) },
         { key: 'status', header: 'Status', cell: order => order.status.replaceAll('_', ' ') },
+        { key: 'signing', header: 'Signature', cell: order => order.signing_state.replaceAll('_', ' ') },
+        { key: 'action', header: 'Action', cell: order => <button type="button" onClick={() => setSelected(order)}>Open</button> },
       ]} />
-    <p>Purchase order signing is not yet connected.</p>
+    {selected && <PurchaseOrderSigningPanel order={selected} role="cfo" onChange={(order) => { setSelected(order); setOrders((current) => current.map((item) => item.id === order.id ? order : item)); }} />}
   </DashboardPageLayout>;
 }

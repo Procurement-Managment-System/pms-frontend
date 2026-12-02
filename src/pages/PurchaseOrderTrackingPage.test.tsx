@@ -5,7 +5,7 @@ import type { PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { PurchaseOrderTrackingPage } from './PurchaseOrderTrackingPage.tsx';
 import { orderStage } from '../lib/procurement/purchaseOrderStage.ts';
 
-const purchaseOrdersApi = vi.hoisted(() => ({ list: vi.fn(), dispatch: vi.fn(), deliveryUpdates: vi.fn() }));
+const purchaseOrdersApi = vi.hoisted(() => ({ list: vi.fn(), dispatch: vi.fn(), deliveryUpdates: vi.fn(), signatureStatus: vi.fn(), recipients: vi.fn(), downloadDocument: vi.fn() }));
 vi.mock('../api/procurement/purchaseOrders.ts', () => ({ purchaseOrdersApi }));
 
 const base: PurchaseOrderRecord = {
@@ -13,6 +13,7 @@ const base: PurchaseOrderRecord = {
   supplier_email: 'orders@chemlab.ug', requisition_title: 'Lab reagents', department_name: 'Clinical', lines: [], total: '9800000.00',
   currency: 'UGX', delivery_address: 'Main store', expected_delivery_date: '2026-12-01', terms: 'Net 30', generated_at: '2026-11-14T08:00:00Z',
   delivery_status: 'SENT', delivery_attempts: 1, last_error: '', dispatched_at: '2026-11-14T09:00:00Z', dispatched_by: 1,
+  signing_state: 'SIGNED', signed_by: 1, signed_at: '2026-11-14T08:30:00Z', distribution_recipient_ids: [],
   latest_delivery_update: { status: 'DELAYED', expected_date: '2026-12-05', actual_date: null, note: '' },
 };
 const failed: PurchaseOrderRecord = {
@@ -24,6 +25,8 @@ describe('PurchaseOrderTrackingPage', () => {
   beforeEach(() => {
     purchaseOrdersApi.list.mockReset().mockResolvedValue([base, failed]);
     purchaseOrdersApi.dispatch.mockReset();
+    purchaseOrdersApi.signatureStatus.mockResolvedValue({ configured: true });
+    purchaseOrdersApi.recipients.mockResolvedValue([{ id: 10, name: 'Store user', email: 'store@example.test', roles: ['store'] }, { id: 11, name: 'Finance user', email: 'finance@example.test', roles: ['finance'] }]);
     purchaseOrdersApi.deliveryUpdates.mockReset().mockResolvedValue([
       { id: 9, status: 'DELAYED', expected_date: '2026-12-05', actual_date: null, carrier_or_reference: 'DHL 123', delay_reason: 'Customs hold', note: '', created_at: '2026-11-20T10:00:00Z' },
     ]);
@@ -54,8 +57,10 @@ describe('PurchaseOrderTrackingPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Track PO-0002' }));
     const details = screen.getByRole('complementary', { name: 'Order tracking details' });
     expect(within(details).getByText(/Mail server rejected the message/)).toBeInTheDocument();
-    await userEvent.click(within(details).getByRole('button', { name: 'Retry sending' }));
-    expect(purchaseOrdersApi.dispatch).toHaveBeenCalledWith(2);
+    await userEvent.click(await within(details).findByLabelText(/Store user/));
+    await userEvent.click(within(details).getByLabelText(/Finance user/));
+    await userEvent.click(within(details).getByRole('button', { name: 'Retry sending signed order' }));
+    expect(purchaseOrdersApi.dispatch).toHaveBeenCalledWith(2, [10, 11]);
     expect(await screen.findByText('PO-0002 was sent to Medline Supplies.')).toBeInTheDocument();
   });
 });

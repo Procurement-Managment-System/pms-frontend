@@ -707,8 +707,25 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   font-size: 12px !important;
   line-height: 1.5;
 }
-#root .contract-workspace .operations-table :is(th, td, button, small) {
+#root .contract-workspace .operations-table td {
+  font-size: 14px !important;
+}
+#root .contract-workspace .operations-table th,
+#root .contract-workspace .operations-table button {
   font-size: 13px !important;
+}
+#root .contract-workspace .operations-table small {
+  font-size: 12px !important;
+}
+#root .contract-workspace .workspace-dashboard-header > div > p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+#root .contract-workspace .operations-panel-heading h2 {
+  font-size: 17px;
+}
+#root .contract-workspace .operations-button {
+  font-size: 14px;
 }
 #root .contract-workspace .operations-task small {
   font-size: 12px !important;
@@ -1141,7 +1158,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   white-space: nowrap;
 }
 .contract-workspace-tabs button {
-  font-size: 12px !important;
+  font-size: 14px !important;
   padding: 10px 9px;
 }
 .contract-view-description {
@@ -1500,4 +1517,15 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   max-height: 230px;
   overflow-y: auto;
   margin-top: 12px;
+}
+
+/* Keep Contract Officer repository headings on the shared design-system scale. */
+#root .app.operations-shell main .contract-workspace .workspace-dashboard-header h1 {
+  font-size: 28px !important;
+  line-height: 1.25 !important;
+}
+@media (max-width: 600px) {
+  #root .app.operations-shell main .contract-workspace .workspace-dashboard-header h1 {
+    font-size: 26px !important;
+  }
 }

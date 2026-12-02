@@ -78,3 +78,47 @@ describe('EvaluationCommitteeMemberPage', () => {
     expect(await screen.findByText('Your evaluation is submitted and locked')).toBeInTheDocument();
   });
 });
+
+// The server always sends a declaration object; declared_at is null until the member declares.
+describe('EvaluationCommitteeMemberPage with the server’s declaration payload', () => {
+  const notDeclared: CommitteeMemberAssignment = { ...base, declaration: { status: 'none', details: '', declared_at: null }, quotes: [] };
+  beforeEach(() => Object.values(committeeMemberApi).forEach((fn) => fn.mockReset()));
+
+  it('asks for the declaration first, then shows the bids after "no conflict"', async () => {
+    committeeMemberApi.get.mockResolvedValue(notDeclared);
+    committeeMemberApi.declare.mockResolvedValue(declared);
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByText('Step 1 · Conflict of interest')).toBeInTheDocument();
+    expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: /I have no conflict of interest/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    expect(screen.getByText('Confirm the declaration before you continue.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: /I confirm this is true/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+
+    expect(committeeMemberApi.declare).toHaveBeenCalledWith('abc', { status: 'none', details: '' });
+    expect(await screen.findByLabelText('Price score for Medline Supplies')).toBeInTheDocument();
+    expect(screen.queryByText('Step 1 · Conflict of interest')).not.toBeInTheDocument();
+  });
+
+  it('ends the assignment with the recusal message when the member recuses', async () => {
+    committeeMemberApi.get.mockResolvedValue(notDeclared);
+    committeeMemberApi.declare.mockResolvedValue({ ...notDeclared, status: 'RECUSED', declaration: { status: 'recused', details: 'Family tie', declared_at: '2026-11-11T09:00:00Z' } });
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+    await userEvent.click(await screen.findByRole('radio', { name: /I have a conflict/ }));
+    await userEvent.type(screen.getByLabelText('Describe the conflict'), 'Family tie');
+    await userEvent.click(screen.getByRole('button', { name: 'Save declaration' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Recuse me' }));
+    expect(await screen.findByText('You recused yourself')).toBeInTheDocument();
+    expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
+  });
+
+  it('goes straight to scoring when the declaration is already recorded', async () => {
+    committeeMemberApi.get.mockResolvedValue(declared);
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByLabelText('Price score for Medline Supplies')).toBeInTheDocument();
+    expect(screen.queryByText('Step 1 · Conflict of interest')).not.toBeInTheDocument();
+    expect(committeeMemberApi.declare).not.toHaveBeenCalled();
+  });
+});

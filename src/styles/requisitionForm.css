@@ -411,17 +411,89 @@
 .requisition-workflow .requisition-line {
   border-radius: 8px;
 }
+/* "Requisition submitted": a centred receipt card. */
+.requisition-success-page {
+  display: grid;
+  justify-items: center;
+  padding-block: 24px;
+}
 .requisition-success {
-  padding: 32px;
+  width: 100%;
+  max-width: 720px;
+  padding: 40px 40px 32px;
+  border-radius: 16px;
+  text-align: center;
 }
 .requisition-success-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 10px 0 22px;
+  border-radius: 999px;
+  background: var(--color-success-bg);
   color: var(--color-success-text);
-  margin-bottom: 16px;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-success-bg) 50%, transparent);
 }
-.requisition-review-summary {
-  margin-block: 20px;
-  padding-block: 20px;
-  border-block: 1px solid var(--line);
+.requisition-workflow .requisition-success-title {
+  margin: 0 0 6px;
+  color: var(--content);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.requisition-success-message {
+  max-width: 460px;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 15px;
+}
+.requisition-success-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent-soft-border);
+  border-radius: 10px;
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.requisition-success-code:hover {
+  background: var(--accent-soft-hover);
+}
+.requisition-success-code:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+/* The 1px gap shows the line colour between cells. */
+.requisition-success-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 28px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  text-align: left;
+}
+.requisition-success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+@media (max-width: 640px) {
+  .requisition-success {
+    padding: 28px 20px 24px;
+  }
+  .requisition-success-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .requisition-notice {
   margin: 16px 0 0;

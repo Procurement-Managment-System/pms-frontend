@@ -87,7 +87,7 @@ export function EvaluationCommitteeMemberPage({ token }: { token: string }) {
     </section>
     {assignment.status === 'RECUSED' ? <Message tone="warning" title="You recused yourself">You declared a conflict of interest{assignment.declaration?.declared_at ? ` on ${formatDateTime(assignment.declaration.declared_at)}` : ''}, so you won’t see or score these bids. The procurement officer has been told. Thank you.</Message>
       : assignment.status === 'SUBMITTED' ? <SubmittedView assignment={assignment} />
-        : !assignment.declaration ? <DeclarationStep token={token} assignment={assignment} onSaved={setAssignment} />
+        : !assignment.declaration?.declared_at ? <DeclarationStep token={token} assignment={assignment} onSaved={setAssignment} />
           : <ScoringStep token={token} assignment={assignment} onSaved={setAssignment} />}
   </Shell>;
 }

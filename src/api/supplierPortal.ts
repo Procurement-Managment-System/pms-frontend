@@ -62,6 +62,7 @@ export interface SupplierClarification {
 }
 
 export const supplierPortalApi = {
+  claimPublicTender: (token: string, signal?: AbortSignal) => request<{ invitation_id: number }>('/api/suppliers/me/public-tender/claim/', { method: 'POST', body: JSON.stringify({ token }), signal }),
   rfqs: (signal?: AbortSignal) => listRecords<SupplierRFQ>('/api/suppliers/me/rfqs/', signal),
   rfq: (id: number, signal?: AbortSignal) => request<SupplierRFQ>(`/api/suppliers/me/rfqs/${id}/`, { signal }),
   downloadRFQAttachment: (path: string, signal?: AbortSignal) => request<Blob>(path, { signal }, false, 'blob'),

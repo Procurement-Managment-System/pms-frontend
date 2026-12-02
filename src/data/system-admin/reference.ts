@@ -27,8 +27,6 @@ export const referenceSections = [
     description: 'Manage the services that keep procurement connected and accountable.',
     tabs: [
       'SAGE integration',
-      'Notifications',
-      'Notification delivery',
       'Document templates',
       'Documents & numbering',
       'Archive & retention',

@@ -52,7 +52,7 @@ test('auditor group names open the Internal Auditor workspace', () => {
   ]) {
     assert.equal(accessProfileForRoles([role])?.id, 'internal-auditor', role);
   }
-  assert.equal(profile.landingPage, 'Audit overview');
+  assert.equal(profile.landingPage, 'Audit activity');
 });
 
 test('an account that also holds an operational role keeps that role', () => {
@@ -86,17 +86,13 @@ test('the auditor sidebar lists the audit pages in order, grouped as designed', 
     showCreateRequisition: false,
     showUserDirectory: false,
   });
-  assert.equal(menu.overview?.label, 'Audit overview');
+  assert.equal(menu.overview, undefined);
   assert.deepEqual(
     menu.groups.map((group) => [
       group.title,
       group.items.map((item) => item.displayLabel || item.label),
     ]),
-    [
-      ['Records', ['Procurement records', 'Financial records', 'Audit trail']],
-      ['Audit review', ['Exceptions', 'Findings']],
-      ['Reporting', ['Audit reports']],
-    ],
+    [['Audit', ['Activity', 'Requests', 'Issues']]],
   );
 });
 
