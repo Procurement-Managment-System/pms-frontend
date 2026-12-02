@@ -2,6 +2,16 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-02
+
+### Contract Officer register
+
+- Replaced the contract register's workflow tabs and card/table switch with one live, searchable contracts table.
+- Kept the status filter at the far end of the search row without a visible redundant label, and retained the Status table column.
+- Added the live next-milestone value when supplied by the contracts API; missing or completed milestone data is described without inventing records.
+- Removed the register Refresh button while preserving loading/error feedback, retry actions, contract detail access, and existing workflows.
+- Verified with the focused Contract Officer UI tests (3 passed) and production build; Vite reports a large JavaScript chunk warning.
+
 ## 2026-12-01
 
 ### Contract Officer typography and department screen
@@ -185,6 +195,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Removed the Administration breadcrumb, System administration eyebrow, area title and area description from shared System Admin configuration pages.
 - Hid the generic page title and description on all System Admin routes while preserving their existing page actions.
 - Verification: `git diff --check` passed. The production build caught and prompted removal of an unreachable type check; a follow-up build did not return before interruption.
+
 ### System Administrator catalogue & categories
 
 - Rebuilt the admin catalogue page as three list tabs on the shared `ListTable`: Items (search, category, school and sort filters; Goods / Services / Change pending pills; Edit and Delete per row), Categories (item counts that open the filtered items, school types, availability, Edit and Delete) and Submissions (status, waiting time, Finance reviewer and note, Download, View and Correct and resend).
@@ -194,6 +205,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Split into `components/system-admin/catalogue-admin/`; moved `GroupedRows` to `CatalogueGroupedRows`. `CatalogueManagement` drops from 1,206 to about 670 lines.
 - Also removed an unused import left in `CatalogueBrowser.tsx` by the Board removal, which failed `tsc -b`.
 - Validation: `tsc -b --force`, Prettier, import boundaries and `git diff --check` passed; UI metrics did not rise (raw form controls and arbitrary Tailwind values down). Vitest could not run here; a new `CatalogueAdminWorkspace.test.tsx` is unrun. The real components were bundled with esbuild against mocked API responses and 32 browser checks passed (tabs, filters, edit and add drawers, category and item deletes, correction resend with `revision_of`, upload review and re-read, Finance view, 760px width).
+
 ### System Administrator organisation navigation
 
 - Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.
