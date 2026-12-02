@@ -86,7 +86,8 @@ export interface CommitteeRecommendation {
 }
 
 export interface CommitteeOverview {
-  solicitation: number;
+  /** The RFQ or tender, as the server sends it (an object, not just its id). */
+  solicitation: { id: number; reference: string; title: string; kind: string; closing_at: string };
   status: CommitteeStatus;
   /** Section weights in percent; they add up to 100. */
   technical_weight: string;

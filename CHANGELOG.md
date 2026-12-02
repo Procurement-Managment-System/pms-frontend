@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Committee loading message
 
+- Fixed saving committee criteria (and inviting, resending, removing members and recording the recommendation) failing on the live server. The server sends the committee's `solicitation` as an object, but the panel used it as a number, so every action went to `/solicitations/[object Object]/committee/…` and got a plain 404. Actions now use the RFQ's id, the type matches the server, and the panel tests use the real reply shape (3 of them fail without the fix).
 - The committee panel and the committee member page no longer say the server “does not support” committees when a reply has no reason code. A bare 404, a 502–504 from a server that is waking up, or a reply in the wrong shape now shows “The committee could not be loaded… Try again in a moment.” with a Try again button. The live backend was confirmed to serve the committee endpoints. Committee tests: 33 pass.
 
 ### Bid Evaluation redesign (frontend only)
