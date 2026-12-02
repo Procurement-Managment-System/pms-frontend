@@ -243,6 +243,39 @@
 .supplier-dashboard-refined .activity-card .axis-text { fill: var(--muted); font-size: 12px; }
 .supplier-dashboard-refined .activity-card .dashboard-month-label { fill: var(--muted); font-size: 11px; }
 .supplier-dashboard-refined .activity-card .chart circle[role='button'] { cursor: crosshair; }
+.supplier-dashboard-refined .activity-card .chart-point-visible { fill: var(--panel); stroke: var(--color-brand-500); stroke-width: 1.5px; }
+.supplier-dashboard-refined .activity-card .chart-point-hit-area { fill: transparent; stroke: transparent; }
+.supplier-dashboard-refined .dashboard-chart-period-control { position: relative; z-index: 3; }
+.supplier-dashboard-refined .dashboard-chart-period-control > summary { list-style: none; cursor: pointer; }
+.supplier-dashboard-refined .dashboard-chart-period-control > summary::-webkit-details-marker { display: none; }
+.supplier-dashboard-refined .dashboard-chart-period-control > summary svg:last-child { color: var(--muted); }
+.supplier-dashboard-refined .dashboard-chart-period-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 150px;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  padding: 5px;
+  box-shadow: var(--shadow-card);
+}
+.supplier-dashboard-refined .dashboard-chart-period-options button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 8px 10px;
+  color: var(--content);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.supplier-dashboard-refined .dashboard-chart-period-options button:hover,
+.supplier-dashboard-refined .dashboard-chart-period-options button[aria-pressed='true'] { background: var(--accent-soft-bg); color: var(--accent-ink); }
 .supplier-dashboard-refined .dashboard-chart-period {
   display: inline-flex;
   align-items: center;
@@ -321,11 +354,10 @@
 .supplier-dashboard-table td:nth-child(2) { overflow-wrap: anywhere; }
 .supplier-dashboard-table td:nth-child(3) { color: var(--muted); }
 .supplier-dashboard-reference { display: inline-block; max-width: 100%; overflow-wrap: anywhere; border: 1px solid var(--accent-soft-border); border-radius: 6px; background: var(--accent-soft-bg); padding: 4px 7px; color: var(--accent-ink); font-size: 10px !important; font-weight: 500; }
-.supplier-dashboard-status { display: inline-flex; align-items: center; gap: 5px; border: 1px solid currentColor; border-radius: 999px; padding: 4px 8px; font-size: 10px !important; font-weight: 500; line-height: 1.2; white-space: nowrap; }
-.supplier-dashboard-status::before { width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: currentColor; content: ''; }
+.supplier-dashboard-status { display: inline-flex; align-items: center; gap: 5px; border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; font-size: 11px !important; font-weight: 500; line-height: 1.2; white-space: nowrap; }
 .supplier-dashboard-status.open { border-color: var(--color-success-border); background: var(--color-success-bg); color: var(--color-success-text); }
 .supplier-dashboard-status.soon { border-color: var(--accent-soft-border); background: var(--accent-soft-bg); color: var(--accent-ink); }
-.supplier-dashboard-status.closed { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: var(--color-danger-text); }
+.supplier-dashboard-status.closed { border-color: var(--color-warning-border); background: var(--color-warning-bg); color: var(--color-warning-text); }
 .supplier-dashboard-row-link { display: inline-grid; width: 30px; height: 30px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--accent-ink); cursor: pointer; }
 .supplier-dashboard-row-link:hover { background: var(--accent-soft-bg); }
 .supplier-dashboard-row-link svg { width: 16px; height: 16px; }

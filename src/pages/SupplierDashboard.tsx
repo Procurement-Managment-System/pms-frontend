@@ -15,8 +15,8 @@ const requiredDocumentTypes = REQUIRED_SUPPLIER_DOCUMENTS.map(({ value, label })
 const emptyRfqs: SupplierDashboardData['rfqs'] = [];
 const emptyQuotations: SupplierDashboardData['quotations'] = [];
 
-function startDate() {
-  return kampalaDate(Date.now() - 29 * 86_400_000);
+function startDate(days: number) {
+  return kampalaDate(Date.now() - (days - 1) * 86_400_000);
 }
 
 function documentStatus(document?: SupplierDashboardDocument) {
@@ -73,7 +73,8 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const from = startDate();
+  const [periodDays, setPeriodDays] = useState(30);
+  const from = startDate(periodDays);
   const to = todayInKampala();
   const quoteFilter = 'All statuses';
 
@@ -190,7 +191,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
         { label: 'Awards', value: statValue(awards.filter((award) => award.outcome !== 'NOT_SELECTED').length), icon: LuAward },
       ]} />
       <div className="supplier-dashboard-grid supplier-dashboard-grid--charts">
-        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} />
+        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} days={periodDays} onPeriodChange={setPeriodDays} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} referenceStyle />
         <DashboardPanel title="Orders by status" className="supplier-order-status-panel">
           {data ? <div className="supplier-order-status-content">
             <div className="supplier-order-donut" style={{ background: orderRing }} role="img" aria-label={`${orderTotal} purchase orders by receiving status`}><div><strong>{orderTotal}</strong><span>Orders</span></div></div>
