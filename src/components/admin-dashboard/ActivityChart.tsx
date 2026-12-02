@@ -31,7 +31,8 @@ export function ActivityChart({
   const gradientId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
   const points = summaryUnavailable ? [] : buildActivityTimeline(activity.points, from, to);
-  const maximum = Math.max(2, Math.ceil(Math.max(0, ...points.map((point) => point.value)) / 2) * 2);
+  const minimum = 0;
+  const maximum = Math.max(2, Math.ceil(Math.max(minimum, ...points.map((point) => point.value)) / 2) * 2);
   const total = points.reduce((sum, point) => sum + point.value, 0);
   // Fixed reference markers match the axis labels. Intermediate records remain
   // in the line and reveal their marker only while hovered or keyboard focused.
@@ -41,7 +42,7 @@ export function ActivityChart({
   ));
   const coordinates = points.map((point, index) => ({
     x: points.length === 1 ? 310 : 30 + (index / (points.length - 1)) * 560,
-    y: 190 - (point.value / maximum) * 160,
+    y: 190 - ((point.value - minimum) / (maximum - minimum)) * 160,
   }));
   const line = coordinates
     .map((point, index) => {
@@ -86,6 +87,8 @@ export function ActivityChart({
               <svg
                 viewBox="0 0 600 240"
                 preserveAspectRatio="none"
+                data-y-min={minimum}
+                data-y-max={maximum}
                 role="img"
                 aria-label={`${title} from ${from} to ${to}`}
                 onPointerMove={(event) => {
@@ -118,10 +121,10 @@ export function ActivityChart({
                     {maximum}
                   </text>
                   <text x="3" y="114">
-                    {Math.round(maximum / 2)}
+                    {Math.ceil((minimum + maximum) / 2)}
                   </text>
                   <text x="3" y="194">
-                    0
+                    {minimum}
                   </text>
                 </g>
                 {first && last && (

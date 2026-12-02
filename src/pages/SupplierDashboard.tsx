@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowUpRight, LuAward, LuBell, LuBuilding2, LuCheck, LuClock3, LuFileCheck2, LuFileText, LuLayers, LuPackage, LuSearch, LuShoppingCart, LuTruck } from 'react-icons/lu';
+import { LuArrowUpRight, LuAward, LuBell, LuBuilding2, LuCheck, LuClock3, LuFileCheck2, LuFileText, LuLayers, LuPackage, LuRefreshCw, LuSearch, LuShoppingCart, LuTruck } from 'react-icons/lu';
 import { supplierDashboardApi, type SupplierDashboardData, type SupplierDashboardDocument } from '../api/supplierDashboard.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
@@ -19,10 +19,6 @@ function startDate() {
   return kampalaDate(Date.now() - 29 * 86_400_000);
 }
 
-function isVerified(document?: SupplierDashboardDocument) {
-  return (document?.effective_status || document?.status || '').toUpperCase() === 'VERIFIED';
-}
-
 function documentStatus(document?: SupplierDashboardDocument) {
   const status = (document?.effective_status || document?.status || '').toUpperCase();
   if (!document) return 'Missing';
@@ -30,6 +26,10 @@ function documentStatus(document?: SupplierDashboardDocument) {
   if (status === 'EXPIRED') return 'Expired';
   if (status === 'REJECTED') return 'Needs replacement';
   return 'Under review';
+}
+
+function isVerified(document?: SupplierDashboardDocument) {
+  return (document?.effective_status || document?.status || '').toUpperCase() === 'VERIFIED';
 }
 
 function quoteStatusLabel(value: string) {
@@ -52,7 +52,7 @@ function SupplierSummary({ data, openRFQs, activeOrders, awaitingQuotes }: { dat
     { icon: LuShoppingCart, label: 'Active purchase orders', value: String(activeOrders), ratio: activeOrders ? 100 : 0, tone: activeOrders ? 'success' : 'neutral' },
     { icon: LuClock3, label: 'Quotes under review', value: String(awaitingQuotes), ratio: awaitingQuotes ? 100 : 0, tone: awaitingQuotes ? 'warning' : 'success' },
   ];
-  return <div className="supplier-summary-list">{entries.map(({ icon: Icon, label, value, ratio, tone }) => <article className={`supplier-summary-row ${tone}`} key={label}><div><span><Icon/>{label}</span><strong>{value}</strong></div><i><b style={{ width: `${ratio}%` }}/></i></article>)}</div>;
+  return <div className="supplier-summary-list">{entries.map(({ icon: Icon, label, value, ratio, tone }) => <article className={`supplier-summary-row ${tone}`} key={label}><div><span><Icon />{label}</span><strong>{value}</strong></div><i><b style={{ width: `${ratio}%` }} /></i></article>)}</div>;
 }
 
 function SummaryState({ message }: { message: string }) {
@@ -76,7 +76,6 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   const from = startDate();
   const to = todayInKampala();
   const quoteFilter = 'All statuses';
-  const rfqFilter = 'All types';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,9 +114,9 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
   const rfqTypeCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const rfq of rfqs) if (rfqFilter === 'All types' || rfq.kind === rfqFilter) counts.set(rfq.kind, (counts.get(rfq.kind) ?? 0) + 1);
+    for (const rfq of rfqs) counts.set(rfq.kind, (counts.get(rfq.kind) ?? 0) + 1);
     return [...counts].map(([label, value]) => ({ label: label.replaceAll('_', ' '), value }));
-  }, [rfqs, rfqFilter]);
+  }, [rfqs]);
 
   const quoteStateCounts = useMemo(() => {
     const states = ['SUBMITTED', 'UNDER_EVALUATION', 'AWARDED', 'NOT_SELECTED'];
@@ -125,7 +124,11 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   }, [quotations]);
 
   const dataError = error && !data ? error : '';
-  const notice = loading ? <span role="status">Refreshing supplier data…</span> : error ? <span className="supplier-dashboard-retry"><span>{error}</span><button type="button" onClick={() => { setLoading(true); setError(''); setRevision((value) => value + 1); }}>Retry</button></span> : <span>Live data</span>;
+  const refreshDashboard = () => {
+    setLoading(true);
+    setError('');
+    setRevision((value) => value + 1);
+  };
   const documentRows = requiredDocumentTypes.map(([type, label]) => {
     const document = data?.documents.find((item) => item.document_type === type);
     return { label, status: documentStatus(document), tone: document ? documentStatus(document).toLowerCase().replaceAll(' ', '-') : 'missing' };
@@ -146,12 +149,14 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
   const orderStatusCounts = [
     { label: 'Completed', value: orders.filter((order) => ['RECEIVED', 'DELIVERED', 'COMPLETED'].includes(order.receiving_status.toUpperCase())).length, tone: 'complete' },
-    { label: 'In Progress', value: orders.filter((order) => ['IN_PROGRESS', 'IN TRANSIT', 'IN_TRANSIT', 'PARTIALLY_RECEIVED', 'PARTIALLY DELIVERED'].includes(order.receiving_status.toUpperCase())).length, tone: 'progress' },
-    { label: 'Pending Delivery', value: orders.filter((order) => !['RECEIVED', 'DELIVERED', 'COMPLETED', 'IN_PROGRESS', 'IN TRANSIT', 'IN_TRANSIT', 'PARTIALLY_RECEIVED', 'PARTIALLY DELIVERED'].includes(order.receiving_status.toUpperCase())).length, tone: 'pending' },
+    { label: 'In progress', value: orders.filter((order) => ['IN_PROGRESS', 'IN TRANSIT', 'IN_TRANSIT', 'PARTIALLY_RECEIVED', 'PARTIALLY DELIVERED'].includes(order.receiving_status.toUpperCase())).length, tone: 'progress' },
+    { label: 'Pending delivery', value: orders.filter((order) => !['RECEIVED', 'DELIVERED', 'COMPLETED', 'IN_PROGRESS', 'IN TRANSIT', 'IN_TRANSIT', 'PARTIALLY_RECEIVED', 'PARTIALLY DELIVERED'].includes(order.receiving_status.toUpperCase())).length, tone: 'pending' },
   ];
   const orderTotal = orders.length;
   const statusDegrees = orderStatusCounts.map(({ value }) => orderTotal ? value / orderTotal * 360 : 0);
-  const orderRing = `conic-gradient(var(--supplier-chart-green) 0deg ${statusDegrees[0]}deg, var(--supplier-chart-yellow) ${statusDegrees[0]}deg ${statusDegrees[0] + statusDegrees[1]}deg, var(--supplier-chart-blue) ${statusDegrees[0] + statusDegrees[1]}deg 360deg)`;
+  const orderRing = orderTotal
+    ? `conic-gradient(var(--supplier-chart-green) 0deg ${statusDegrees[0]}deg, var(--supplier-chart-yellow) ${statusDegrees[0]}deg ${statusDegrees[0] + statusDegrees[1]}deg, var(--supplier-chart-blue) ${statusDegrees[0] + statusDegrees[1]}deg 360deg)`
+    : 'var(--surface)';
   const recentEvents = [
     ...quotations.map((quote) => ({ key: `quote-${quote.id}`, icon: LuFileText, tone: 'purple', title: 'Quotation submitted', detail: `${quote.reference} · ${quote.solicitation_title}`, date: quote.submitted_at })),
     ...awards.filter((award) => award.finalized_at).map((award) => ({ key: `award-${award.id}`, icon: LuCheck, tone: 'green', title: 'Award update', detail: `${award.reference} · ${quoteStatusLabel(award.outcome || award.status)}`, date: award.finalized_at as string })),
@@ -166,6 +171,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
       title={`${getGreeting()}, ${data?.profile.name ?? (isLoading ? "Supplier" : "")}`}
       // eyebrow={<span className="supplier-eyebrow"> <i /></span>}
       description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
+      actions={<div className="supplier-dashboard-header-actions">{error && <span role="alert">{error}</span>}<button type="button" onClick={refreshDashboard} disabled={loading}><LuRefreshCw className={loading ? 'is-spinning' : ''} aria-hidden="true" />Refresh</button></div>}
       className="supplier-dashboard supplier-dashboard-refined"
     >
       {awaitingApproval && <DashboardPanel title={accountStatus === 'PENDING' ? 'Finish your registration' : 'Supplier account not active'} className="supplier-registration-panel">
@@ -178,14 +184,14 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
         </div>
       </DashboardPanel>}
       <DashboardStats presentation="reference" cards={[
-        { label: 'Open Opportunities', value: statValue(openRFQs), icon: LuSearch },
-        { label: 'Quotations Submitted', value: statValue(quotations.length), icon: LuFileText },
-        { label: 'Active Orders', value: statValue(activeOrders), icon: LuPackage },
+        { label: 'Open opportunities', value: statValue(openRFQs), icon: LuSearch },
+        { label: 'Quotations submitted', value: statValue(quotations.length), icon: LuFileText },
+        { label: 'Active orders', value: statValue(activeOrders), icon: LuPackage },
         { label: 'Awards', value: statValue(awards.filter((award) => award.outcome !== 'NOT_SELECTED').length), icon: LuAward },
       ]} />
       <div className="supplier-dashboard-grid supplier-dashboard-grid--charts">
-        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations Trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} />
-        <DashboardPanel title="Orders by Status" className="supplier-order-status-panel">
+        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} />
+        <DashboardPanel title="Orders by status" className="supplier-order-status-panel">
           {data ? <div className="supplier-order-status-content">
             <div className="supplier-order-donut" style={{ background: orderRing }} role="img" aria-label={`${orderTotal} purchase orders by receiving status`}><div><strong>{orderTotal}</strong><span>Orders</span></div></div>
             <div className="supplier-order-legend">{orderStatusCounts.map(({ label, value, tone }) => <div key={label}><span className={`supplier-order-dot ${tone}`} /><span>{label}</span><strong>{value} ({orderTotal ? Math.round(value / orderTotal * 100) : 0}%)</strong></div>)}</div>
@@ -197,30 +203,30 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
           {data ? rfqs.length ? <div className="supplier-dashboard-table-wrap"><table className="supplier-dashboard-table"><thead><tr><th>RFQ No.</th><th>Description</th><th>Deadline</th><th>Status</th><th><span className="sr-only">View opportunity</span></th></tr></thead><tbody>{rfqs.slice(0, 4).map((rfq) => {
             const isOpen = rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > Date.now();
             const isClosingSoon = isOpen && new Date(rfq.closing_at).getTime() - Date.now() < 7 * 86_400_000;
-            const status = !isOpen ? (rfq.effective_status.toUpperCase() === 'PUBLISHED' ? 'Closed' : quoteStatusLabel(rfq.effective_status)) : isClosingSoon ? 'Closing Soon' : 'Open';
+            const status = !isOpen ? (rfq.effective_status.toUpperCase() === 'PUBLISHED' ? 'Closed' : quoteStatusLabel(rfq.effective_status)) : isClosingSoon ? 'Closing soon' : 'Open';
             return <tr key={rfq.invitation_id}><td><span className="supplier-dashboard-reference">{rfq.reference}</span></td><td>{rfq.title}</td><td>{displayDate(rfq.closing_at)}</td><td><span className={`supplier-dashboard-status ${status === 'Open' ? 'open' : status === 'Closed' ? 'closed' : 'soon'}`}>{status}</span></td><td><button type="button" className="supplier-dashboard-row-link" aria-label={`View ${rfq.reference}`} onClick={() => navigate('Opportunities / RFQs')}><LuArrowUpRight aria-hidden="true" /></button></td></tr>;
           })}</tbody></table></div> : <SummaryState message="No opportunities are currently linked to this supplier account." /> : <SummaryState message={isLoading ? 'Loading opportunities…' : dataError} />}
         </DashboardPanel>
         <div className="supplier-dashboard-rail">
-          <DashboardPanel title="Recent Updates" action={<LuBell aria-hidden="true" className="supplier-dashboard-heading-icon" />} className="supplier-updates-panel">
+          <DashboardPanel title="Recent updates" action={<LuBell aria-hidden="true" className="supplier-dashboard-heading-icon" />} className="supplier-updates-panel">
             {data ? recentEvents.length ? <div className="supplier-update-list">{recentEvents.map(({ key, icon: Icon, tone, title, detail, date }) => <article className="supplier-update-row" key={key}><span className={`supplier-update-icon ${tone}`}><Icon aria-hidden="true" /></span><div><strong>{title}</strong><span>{detail}</span></div><time>{displayDate(date)}</time></article>)}</div> : <SummaryState message="No quotation or award updates are available yet." /> : <SummaryState message={isLoading ? 'Loading recent updates…' : dataError} />}
           </DashboardPanel>
-          <DashboardPanel title="Quick Actions" className="supplier-quick-actions-panel"><div className="supplier-quick-action-list">
-            <button type="button" onClick={() => navigate('Opportunities / RFQs')}><LuFileText aria-hidden="true" /><span>Create<br />Quotation</span><LuArrowUpRight aria-hidden="true" /></button>
-            <button type="button" onClick={() => navigate('Deliveries')}><LuTruck aria-hidden="true" /><span>Update<br />Delivery</span><LuArrowUpRight aria-hidden="true" /></button>
-            <button type="button" onClick={() => navigate('Purchase Orders')}><LuPackage aria-hidden="true" /><span>Track<br />Orders</span><LuArrowUpRight aria-hidden="true" /></button>
+          <DashboardPanel title="Quick actions" className="supplier-quick-actions-panel"><div className="supplier-quick-action-list">
+            <button type="button" onClick={() => navigate('Opportunities / RFQs')}><LuFileText aria-hidden="true" /><span>Create<br />quotation</span><LuArrowUpRight aria-hidden="true" /></button>
+            <button type="button" onClick={() => navigate('Deliveries')}><LuTruck aria-hidden="true" /><span>Update<br />delivery</span><LuArrowUpRight aria-hidden="true" /></button>
+            <button type="button" onClick={() => navigate('Purchase Orders')}><LuPackage aria-hidden="true" /><span>Track<br />orders</span><LuArrowUpRight aria-hidden="true" /></button>
           </div></DashboardPanel>
         </div>
       </div>
-      <details className="supplier-dashboard-more"><summary><LuLayers aria-hidden="true" /> Supplier account and more analytics</summary>
-        <div className="supplier-dashboard-notice">{notice}</div>
+      <details className="supplier-dashboard-more">
+        <summary><LuLayers aria-hidden="true" />Supplier account and more analytics</summary>
         <div className="supplier-dashboard-grid supplier-dashboard-grid--details">
           <DashboardPanel title="RFQs by type">{data ? <AdminActivityCharts records={[]} points={[]} total={rfqs.length} variant="procurement-module" title="RFQs by type" metricLabel="RFQs" groupsOverride={rfqTypeCounts} /> : <SummaryState message={isLoading ? 'Loading RFQ data…' : dataError} />}</DashboardPanel>
-          <DashboardPanel title="Quotation Status">{data ? <AdminActivityCharts records={[]} points={[]} total={quotations.length} variant="procurement-overview" title="Quotation Status" metricLabel="quotes" barsOverride={quoteStateCounts} /> : <SummaryState message={isLoading ? 'Loading quotation data…' : dataError} />}</DashboardPanel>
-          <DashboardPanel title="Supplier Account"><div className="supplier-account-summary">{data ? <><strong>{data.profile.name}</strong><span>{data.profile.contact_person || 'Contact person not set'}</span><span>{data.profile.email}</span><span>Account status <b className={`supplier-account-status ${data.profile.status.toLowerCase()}`}>{data.profile.status}</b></span><small>{profileCompleteCount} of {supplierProfileFields.length} key profile details recorded</small></> : <SummaryState message={isLoading ? 'Loading supplier profile…' : dataError} />}</div></DashboardPanel>
-          <DashboardPanel title="Purchase Order Summary">{data ? orders.length ? <div className="supplier-order-list">{orders.slice(0, 4).map((order) => { const received = order.receiving_status.toUpperCase() === 'RECEIVED'; return <article key={order.id}><div><strong>{order.reference}</strong><span>{order.lines?.length ? `${order.lines.length} order lines` : 'Purchase order'}</span></div><div><b>{formatMoney(Number(order.total), { currency: order.currency })}</b><small className={received ? 'delivered' : 'in-progress'}>{received ? 'Received' : order.receiving_status.replaceAll('_', ' ')}</small></div></article>; })}</div> : <SummaryState message="No purchase orders are linked to this supplier account." /> : <SummaryState message={isLoading ? 'Loading purchase orders…' : dataError} />}</DashboardPanel>
-          <DashboardPanel title="Required Documents">{data ? <div className="supplier-document-checklist">{documentRows.map(({ label, status, tone }) => <div key={label}><span><LuFileCheck2 />{label}</span><b className={tone}>{status}</b></div>)}<small>{data.documents.length} document records on the supplier account</small></div> : <SummaryState message={isLoading ? 'Loading document status…' : dataError} />}</DashboardPanel>
-          <DashboardPanel title="Supplier Summary" action={<button type="button" className="supplier-summary-refresh" aria-label="Refresh supplier summary" onClick={() => setRevision((value) => value + 1)}>Refresh</button>}>{data ? <SupplierSummary data={data} openRFQs={openRFQs} activeOrders={activeOrders} awaitingQuotes={awaitingQuotes} /> : <SummaryState message={isLoading ? 'Loading supplier summary…' : dataError} />}</DashboardPanel>
+          <DashboardPanel title="Quotation status">{data ? <AdminActivityCharts records={[]} points={[]} total={quotations.length} variant="procurement-overview" title="Quotation status" metricLabel="quotes" barsOverride={quoteStateCounts} /> : <SummaryState message={isLoading ? 'Loading quotation data…' : dataError} />}</DashboardPanel>
+          <DashboardPanel title="Supplier account"><div className="supplier-account-summary">{data ? <><strong>{data.profile.name}</strong><span>{data.profile.contact_person || 'Contact person not set'}</span><span>{data.profile.email}</span><span>Account status <b className={`supplier-account-status ${data.profile.status.toLowerCase()}`}>{data.profile.status}</b></span><small>{profileCompleteCount} of {supplierProfileFields.length} key profile details recorded</small></> : <SummaryState message={isLoading ? 'Loading supplier profile…' : dataError} />}</div></DashboardPanel>
+          <DashboardPanel title="Purchase order summary">{data ? orders.length ? <div className="supplier-order-list">{orders.slice(0, 4).map((order) => { const received = order.receiving_status.toUpperCase() === 'RECEIVED'; return <article key={order.id}><div><strong>{order.reference}</strong><span>{order.lines?.length ? `${order.lines.length} order lines` : 'Purchase order'}</span></div><div><b>{formatMoney(Number(order.total), { currency: order.currency })}</b><small className={received ? 'delivered' : 'in-progress'}>{received ? 'Received' : order.receiving_status.replaceAll('_', ' ')}</small></div></article>; })}</div> : <SummaryState message="No purchase orders are linked to this supplier account." /> : <SummaryState message={isLoading ? 'Loading purchase orders…' : dataError} />}</DashboardPanel>
+          <DashboardPanel title="Required documents">{data ? <div className="supplier-document-checklist">{documentRows.map(({ label, status, tone }) => <div key={label}><span><LuFileCheck2 />{label}</span><b className={tone}>{status}</b></div>)}<small>{data.documents.length} document records on the supplier account</small></div> : <SummaryState message={isLoading ? 'Loading document status…' : dataError} />}</DashboardPanel>
+          <DashboardPanel title="Supplier summary" action={<button type="button" className="supplier-summary-refresh" aria-label="Refresh supplier summary" onClick={refreshDashboard}>Refresh</button>}>{data ? <SupplierSummary data={data} openRFQs={openRFQs} activeOrders={activeOrders} awaitingQuotes={awaitingQuotes} /> : <SummaryState message={isLoading ? 'Loading supplier summary…' : dataError} />}</DashboardPanel>
         </div>
       </details>
     </DashboardFrame>
