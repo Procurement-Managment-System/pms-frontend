@@ -737,13 +737,13 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       ) : (
         <DashboardPageLayout
           eyebrow="Contract management"
-          title="Contracts repository"
-          description="Manage agreements, reviews and supplier follow-up in one workspace."
+          title="Contracts"
+          description="Manage agreements, reviews and supplier follow-up."
         >
           {feedback}
           <div className="contract-workspace-body">
             <Panel
-              title="Your contracts"
+              title="Contract register"
               action={
                 <button type="button" className={buttonClass} onClick={refresh}>
                   <LuRefreshCw size={15} />
@@ -809,16 +809,12 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                 {
                   {
                     'All contracts':
-                      'Your complete portfolio. Open a contract to manage its documents, milestones, changes and history.',
-                    Reviews:
-                      'Review pending agreements and proposed changes. Record the decision inside the contract.',
-                    Lifecycle: 'Follow contract periods, milestones and supplier obligations.',
-                    Documents:
-                      'Open a contract to upload or download its agreement and supporting documents.',
-                    'Service sign-off':
-                      'Review submitted delivery evidence and record acceptance, return or rejection.',
-                    Alerts:
-                      'Prioritise expiring and expired agreements, then plan the next action.',
+                      'Manage documents, milestones, changes and history from each contract.',
+                    Reviews: 'Review agreements and proposed changes.',
+                    Lifecycle: 'Track contract dates, milestones and obligations.',
+                    Documents: 'Access agreements and supporting documents.',
+                    'Service sign-off': 'Review delivery evidence and record acceptance.',
+                    Alerts: 'Prioritise agreements nearing or past expiry.',
                   }[workspaceView]
                 }
               </p>

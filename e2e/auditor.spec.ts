@@ -86,7 +86,8 @@ test('Activity keeps working before the server has roles on events', async ({ pa
     (url) => url.pathname.includes('/api/audit-logs/role-counts/'),
     (route) => route.fulfill({ status: 404, json: { detail: 'Not found.' } }),
   );
-  await page.reload();
+  // Open the page again so it loads with the route above (a refresh now asks to sign in again).
+  await page.goto(page.url());
   await expect(page.getByRole('heading', { level: 1, name: 'Activity' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Show activity of' })).toHaveCount(0);
   await expect(page.getByRole('cell', { name: /PAY-0560/ }).first()).toBeVisible();

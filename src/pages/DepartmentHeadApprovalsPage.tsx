@@ -273,7 +273,7 @@ export function DepartmentHeadApprovalsPage({
 
           {historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
-              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>Load history for a request you are authorized to view.</span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header>
+              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span></span></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">
                 <label className="approval-history-lookup">Request ID<input type="number" min="1" value={historyRequestId} onChange={(event) => setHistoryRequestId(event.target.value)} placeholder="Enter request ID" /></label>
                 <button type="button" disabled={historyLoading || !historyRequestId.trim()} onClick={() => void loadApprovalHistory()}>{historyLoading ? 'Loading history…' : 'Load history'}</button>
@@ -288,7 +288,7 @@ export function DepartmentHeadApprovalsPage({
                 </>}
                 {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
               </div>
-              <p className="approval-history-note"><LuDownload size={13} />You can view approval history for requests you have access to.</p>
+              <p className="approval-history-note"><LuDownload size={13} /></p>
             </section>
           </div>, document.body)}
     </>

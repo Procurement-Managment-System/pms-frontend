@@ -145,8 +145,9 @@ export function SupplierOnboarding() {
   const [step, setStep] = useState<Step>('email');
   const [token] = useState(() => new URLSearchParams(window.location.search).get('supplierOnboarding')?.trim() ?? '');
   const [lookup, setLookup] = useState<SupplierRegistrationDetails | string | null>(token ? null : invitationOnly);
+  const [publicEmail, setPublicEmail] = useState('');
   const lookupRequest = useRef<Promise<SupplierRegistrationDetails> | null>(null);
-  const email = typeof lookup === 'object' ? lookup?.email ?? '' : '';
+  const email = typeof lookup === 'object' ? (lookup?.public_tender ? publicEmail : lookup?.email ?? '') : '';
   const invitedName = typeof lookup === 'object' ? lookup?.company_name ?? '' : '';
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -161,7 +162,7 @@ export function SupplierOnboarding() {
     lookupRequest.current ??= lookupSupplierRegistration(token);
     let current = true;
     void lookupRequest.current.then(
-      (details) => { if (current) setLookup(details); },
+      (details) => { if (current) { setLookup(details); if (details.public_tender) sessionStorage.setItem('supplier-public-tender', token); } },
       (reason: unknown) => {
         if (!current) return;
         const status = reason instanceof ApiError ? reason.status : undefined;
@@ -314,7 +315,7 @@ export function SupplierOnboarding() {
             <>
               <div className="supplier-onboarding-intro">
                 <h1 id="supplier-onboarding-title">Register as a supplier</h1>
-                <p>Send a 6-digit verification code to your invited business email.</p>
+                <p>{lookup.public_tender ? `Register to respond to ${lookup.tender_title}.` : 'Send a 6-digit verification code to your invited business email.'}</p>
               </div>
               {error && (
                 <p role="alert" className="supplier-form-alert">
@@ -330,7 +331,8 @@ export function SupplierOnboarding() {
                     autoComplete="email"
                     disabled={busy}
                     value={email}
-                    readOnly
+                    readOnly={!lookup.public_tender}
+                    onChange={(event) => setPublicEmail(event.target.value)}
                     iconStart={<LuMail aria-hidden="true" />}
                     placeholder="supplier@company.com"
                   />

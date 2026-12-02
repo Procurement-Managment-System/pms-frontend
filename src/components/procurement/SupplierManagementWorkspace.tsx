@@ -1,7 +1,7 @@
 import type { StaffSupplier } from '../../api/suppliers.ts';
 import { csvCell } from '../../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { LuActivity, LuBuilding2, LuChevronRight, LuCircleAlert, LuCircleCheck, LuCircleX, LuDownload, LuEye, LuFileText, LuPlus, LuShieldCheck, LuUserPlus, LuUsers } from 'react-icons/lu';
+import { LuCircleAlert, LuCircleCheck, LuCircleX, LuDownload, LuEye, LuFileText, LuPlus, LuUsers } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ProcurementSuppliersSection } from './ProcurementSuppliersSection.tsx';
 import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.tsx';
@@ -71,12 +71,6 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
     inactive: suppliers.filter((supplier) => supplier.portalAccess === 'Inactive').length,
   }), [suppliers]);
   const latest = useMemo(() => [...suppliers].sort((left, right) => Number(right.id) - Number(left.id)).slice(0, 5), [suppliers]);
-  const statusRows = [
-    { label: 'Active', count: counts.active, tone: 'bg-emerald-500' },
-    { label: 'Suspended', count: counts.suspended, tone: 'bg-amber-400' },
-    { label: 'Inactive', count: counts.inactive, tone: 'bg-slate-400' },
-  ];
-
   useEffect(() => {
     if (section === 'Supplier Directory' && registerPending) {
       onRegisterSupplier();
@@ -108,57 +102,6 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
           <SummaryCard label="Active suppliers" value={api.loading ? '…' : counts.active} icon={<LuCircleCheck size={18} />} tone="green" />
           <SummaryCard label="Suspended suppliers" value={api.loading ? '…' : counts.suspended} icon={<LuCircleAlert size={18} />} tone="amber" />
           <SummaryCard label="Inactive suppliers" value={api.loading ? '…' : counts.inactive} icon={<LuCircleX size={18} />} tone="rose" />
-        </div>
-
-        <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
-          <section className="rounded-xl border border-line bg-panel p-4" aria-label="Supplier status breakdown">
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="m-0 text-sm font-bold">Supplier status</h2>
-                <p className="mb-0 mt-1 text-xs text-muted">Current portal access across registered suppliers.</p>
-              </div>
-              {!api.loading && <span className="rounded-full bg-surface px-2.5 py-1 text-[10px] font-semibold text-muted">{counts.total} total</span>}
-            </div>
-            {api.loading ? <div className="grid gap-4 py-1" aria-label="Loading supplier statuses">{statusRows.map((row) => <div key={row.label} className="grid gap-2"><div className="flex justify-between"><span className="h-3 w-20 animate-pulse rounded bg-surface" /><span className="h-3 w-8 animate-pulse rounded bg-surface" /></div><span className="h-2 rounded-full bg-surface" /></div>)}</div> : counts.total === 0 ? (
-              <p className="mb-0 rounded-lg bg-surface px-4 py-6 text-center text-xs text-muted">Supplier status will appear here after the first supplier is registered.</p>
-            ) : (
-              <div className="grid gap-4">
-                {statusRows.map((row) => {
-                  const percentage = counts.total ? Math.round(row.count / counts.total * 100) : 0;
-                  return (
-                    <div key={row.label} className="grid gap-2">
-                      <div className="flex items-center justify-between gap-3 text-xs">
-                        <span className="font-medium text-content">{row.label}</span>
-                        <span className="tabular-nums text-muted"><strong className="text-content">{row.count}</strong> · {percentage}%</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label={`${row.label} suppliers`} aria-valuemin={0} aria-valuemax={counts.total} aria-valuenow={row.count}>
-                        <div className={`h-full rounded-full ${row.tone}`} style={{ width: `${percentage}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-xl border border-line bg-panel p-4" aria-label="Quick actions">
-            <div className="mb-3 flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-lg bg-accent/10 text-accent"><LuActivity size={16} /></span>
-              <div><h2 className="m-0 text-sm font-bold">Quick actions</h2><p className="mb-0 mt-0.5 text-[11px] text-muted">Common supplier tasks</p></div>
-            </div>
-            <div className="grid gap-2">
-              <button type="button" onClick={registerSupplier} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-3 py-3 text-left text-xs font-semibold text-content hover:bg-surface">
-                <span className="flex items-center gap-2"><LuUserPlus size={15} className="text-accent" />Register a supplier</span><LuChevronRight size={15} className="text-muted" />
-              </button>
-              <button type="button" onClick={() => setSection('Supplier Directory')} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-3 py-3 text-left text-xs font-semibold text-content hover:bg-surface">
-                <span className="flex items-center gap-2"><LuBuilding2 size={15} className="text-accent" />Open supplier directory</span><LuChevronRight size={15} className="text-muted" />
-              </button>
-              <button type="button" onClick={() => setSection('Verification & Approval')} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-3 py-3 text-left text-xs font-semibold text-content hover:bg-surface">
-                <span className="flex items-center gap-2"><LuShieldCheck size={15} className="text-accent" />Review supplier status</span><LuChevronRight size={15} className="text-muted" />
-              </button>
-            </div>
-            <p className="mb-0 mt-4 border-t border-line pt-3 text-[11px] leading-5 text-muted">Use the sections above to manage registrations, verification, contracts, and performance.</p>
-          </section>
         </div>
 
         <DashboardPanel

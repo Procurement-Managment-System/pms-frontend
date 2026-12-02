@@ -2,7 +2,83 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-01
+
+<<<<<<< HEAD
+### Bid Evaluation requisition list
+
+- The approved requisitions view now opens as a full-width searchable table with request, title, category, bid count, declaration, evaluation status and Evaluate action. Selecting Evaluate opens the existing evaluation workspace; existing committee and award deep links still open their workspace directly.
+- Renamed the list heading to “Ready for evaluation” and set table rows and actions to a compact, medium-weight type size.
+- Financial Evaluation now includes a live relative-price comparison bar for loaded supplier quotes, with the lowest valid bid scaled to 100. The existing financial criteria editor and scoring calculations remain in place.
+
+### Department Head budget workspace
+
+- Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
+- Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
+=======
+### Contract Officer typography and department screen
+
+- Aligned Contracts repository title, description, panel heading, tabs and buttons with the design-system type scale.
+- Removed the bulk departments and cost-centres upload panel from the Departments screen.
+
+### Table text truncation
+
+- Added consistent ellipsis truncation for long static cell values across application tables, retaining full values in shared table cell titles and leaving editable/action and document-preview cells intact.
+
+### Dashboard activity chart typography
+
+- Balanced the chart's y-axis values and date labels at the shared 12px caption size.
+
+### Sign in again after a refresh
+
+- Refreshing the page (F5, Ctrl+R or the reload button) ends the session and shows the sign-in page with "For your security, please sign in again after refreshing the page." The address and saved drafts are kept, so the user returns to the same page after signing in. Opening the app from a link or a new tab is unchanged. Public links (supplier, committee, external approval) are not affected.
+- Browser tests that reloaded only to load data again now open the same address instead; the address test now checks the sign-in step after a refresh.
+
+### Schools register
+
+- Replaced the selected-school profile view with a schools table showing each school’s code, head, delivery address, status and row-level Edit school action; kept Add school above the list.
+- Removed the redundant school selector from the Schools screen and removed Services from its navigation. School selectors remain on the modules where they scope department, cost-centre and budget-line records; Services keeps its own screen.
+
+### Separate organisation submodule content
+
+- Moved the department table and upload panel to Departments, and show school, cost-centre and budget-line records only in their respective modules.
+- Added department and cost centre selectors to the Cost centres and Budget lines screens so records remain scoped and actionable after separating the modules.
+
+### System Admin sidebar organisation submodules
+
+- Reorganised System Admin navigation to show Schools, Departments, and Services in the Organisation & users group, with Budget lines, Financial years, Cost centres, and Budget controls in Finance.
+- Kept the existing Organisations route for the Schools entry and added destinations for the new modules; Departments, Cost centres, and Budget lines bring their corresponding records into view.
+
+### System Admin organisation navigation
+
+- Replaced the Schools/Holdings/Services navigation and school tree with Schools and Services navigation plus a live school selector. The selected school now drives its profile, department table, cost centres and budget lines.
+- Removed Holdings from the organisation screen and replaced the Services list with a client-requirements placeholder until service structure is provided.
+- Removed the Document guide and all related copy from the department and cost-centre upload panel; kept the existing template download, upload, preview, and approval submission workflow.
+
+### Purchase rules navigation and simulator
+
+- Replaced the purchase-rule category tab row with a stage-specific Rule type select in the table toolbar. Changing the workflow stage refreshes its available rule types and the selected category still drives the existing data, search, status and edit actions.
+- Moved Test a purchase into the shared design-system dialog. The existing Run simulation flow and its separate simulation-result dialog remain in place.
+- Kept Document templates visible only for Contracts and Orders & receipts.
+
+### Evaluation committee
+
+- Committee member page: show the conflict-of-interest step until the declaration has a `declared_at` (the server always sends a declaration object, so the old check skipped the step, hid the bids and made saving scores fail with `declaration_required`).
+- Committee panel: after an invite or a new link, say the email was sent only when `delivery_status` is `SENT`; when it is `FAILED`, say the invitation was saved but the email could not be sent.
+- Tests for each declaration state and both delivery results, plus `e2e/committee-evaluation.spec.ts`.
+
+### Public open tenders
+
+- Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
+- Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+>>>>>>> bb565da44a0f7311d1fbb3021dc9fe6d2c7dd504
+
 ## 2026-11-30
+
+### Purchase orders
+
+- Provide an editable, prefilled order template with a specification column, and accept the completed template against the saved approved order.
+- Add reusable staff signatures, procurement or CFO signing, and signed-order distribution to the supplier, CFO and selected store and finance users.
 
 ### Internal Auditor: Activity, Requests and Issues
 
@@ -29,6 +105,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### System services tabs
 
 - Removed Notifications and Notification delivery from the System Administrator System services tab bar. Existing notification data and delivery behavior are untouched.
+
+### Approval matrix stages
+
+- Added a theme-aware divider after each stage in the approval route form so stage fields read as separate sections.
 
 ### "Requisition submitted" page
 
@@ -153,6 +233,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Validation: 63 Node tests, 491 Vitest tests and eight focused browser tests passed. Full browser and responsive validation remains blocked. See the supplier invitation progress record.
 
 ## 2026-11-27
+
+### Purchase order readiness
+
+- Show eligible goods requests after their sourcing award is finalized, and load the winning quotation for the matching sourcing document.
 
 ### Sourcing
 

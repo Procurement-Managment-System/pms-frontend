@@ -75,7 +75,9 @@ test('loaded items remain usable while later catalogue pages are loading', async
 test('list view shows a shared item once while both categories remain navigable', async () => {
   const html = await render();
   assert.match(html, /<table/);
-  assert.equal((html.match(/ITM-0007/g) ?? []).length, 1);
+  // DataTable repeats the cell text in its title attribute for the hover tooltip.
+  // Count the rendered code element so tooltip metadata is not mistaken for a second item.
+  assert.equal((html.match(/class="catalogue-browser-code"/g) ?? []).length, 1);
   assert.match(html, /Classroom \(1\)/);
   assert.match(html, /Office \(1\)/);
   assert.match(html, /aria-label="Categories for Shared pens"/);

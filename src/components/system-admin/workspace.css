@@ -138,10 +138,10 @@
 .sa-content-grid {
   @apply grid items-stretch gap-5 xl:grid-cols-[minmax(0,2.5fr)_minmax(250px,1fr)];
 }
-.sa-org-grid {
-  @apply grid items-stretch gap-5 lg:grid-cols-[260px_minmax(0,1fr)];
+.sa-org-content {
+  @apply grid min-w-0 gap-5;
 }
-.sa-org-grid > * {
+.sa-org-content > * {
   min-width: 0;
 }
 .sa-workspace .sa-tabs,
@@ -150,9 +150,18 @@
   min-width: 0;
   max-width: 100%;
 }
-.sa-org-grid .sa-rail {
+.sa-org-content .sa-rail {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
+}
+.sa-org-selector {
+  @apply flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel p-4;
+}
+.sa-org-selector label {
+  @apply grid min-w-0 flex-1 gap-2 text-muted;
+}
+.sa-org-selector select {
+  @apply min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-content;
 }
 .sa-department-details {
   min-width: 0;
@@ -173,10 +182,6 @@
 .sa-expanded-row > td .sa-profile span {
   white-space: normal;
 }
-.sa-org-grid summary {
-  cursor: pointer;
-  color: var(--muted);
-}
 .sa-form-grid fieldset {
   min-width: 0;
   padding: 12px;
@@ -189,11 +194,6 @@
 }
 .sa-form-grid fieldset .sa-checkbox {
   margin-top: 10px;
-}
-@container (max-width: 900px) {
-  .sa-org-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @container (max-width: 640px) {
   .sa-expandable-table,
@@ -240,63 +240,6 @@
   .sa-expandable-table > tbody > .sa-expanded-row > td {
     padding: 8px;
   }
-}
-.sa-tree-root {
-  @apply flex w-full items-center gap-2 rounded-lg bg-surface p-3 text-left font-semibold text-content;
-}
-.sa-tree-root:hover {
-  @apply bg-accent-soft-hover;
-}
-.sa-tree-organisation-action {
-  @apply mb-2 ml-10 mt-2;
-}
-.sa-tree-org-section {
-  @apply mt-3 border-t border-line pt-3;
-}
-.sa-tree-organisation-unit {
-  @apply ml-10 flex w-[calc(100%-40px)] items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
-}
-.sa-tree-organisation-unit:hover {
-  @apply bg-accent-soft-hover text-accent;
-}
-.sa-tree-empty {
-  @apply ml-10 px-3 py-2 text-xs text-muted;
-}
-.sa-tree {
-  @apply mb-3;
-}
-.sa-tree-school {
-  @apply flex min-w-0 items-center gap-1;
-}
-.sa-tree-toggle,
-.sa-tree-toggle-placeholder {
-  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted;
-}
-.sa-tree-toggle:hover {
-  @apply bg-surface;
-}
-.sa-tree-disclosure-indicator {
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  border-left: 8px solid currentColor;
-}
-.sa-tree-disclosure-indicator.is-expanded {
-  transform: rotate(90deg);
-}
-.sa-tree-school-select {
-  @apply flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-muted;
-}
-.sa-tree-school-select[aria-pressed='true'],
-.sa-tree-department[aria-pressed='true'] {
-  @apply bg-accent/15 text-accent;
-}
-.sa-tree-department {
-  @apply ml-5 flex w-[calc(100%-20px)] items-center gap-2 rounded-lg px-3 py-2 text-left text-[11px] text-muted;
-}
-.sa-tree-department span {
-  @apply h-3 w-3 border-b border-l border-line;
 }
 /* Purchase navigation uses one presentation for every step and theme. */
 .sa-procurement-steps {
@@ -345,52 +288,6 @@
   color: var(--color-brand-700);
   font-weight: 600;
 }
-.sa-purchase-step-tabs {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.sa-purchase-step-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 8px 4px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.sa-purchase-step-tabs button:hover {
-  color: var(--content);
-}
-.sa-purchase-step-tabs button[aria-pressed='true'] {
-  border-bottom: 2px solid var(--accent);
-  color: var(--accent);
-  font-weight: 700;
-  padding-bottom: 8px;
-  font-size: 14px;
-}
-.sa-purchase-step-tabs small {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  place-items: center;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 12px;
-}
-.sa-purchase-step-tabs button[aria-pressed='true'] small {
-  background: var(--accent-soft-bg);
-  color: var(--accent-ink);
-}
 .sa-workspace .sa-tabs button[aria-selected='true'] {
   border-bottom: 3px solid var(--accent-indicator);
   color: var(--accent-ink);
@@ -398,7 +295,7 @@
   font-weight: 700;
   padding-bottom: calc(0.75rem - 1px);
 }
-.sa-procurement-steps :is(.sa-purchase-step, .sa-purchase-step-tabs button):focus-visible {
+.sa-procurement-steps .sa-purchase-step:focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
 }
@@ -410,13 +307,9 @@
   .sa-purchase-step {
     scroll-snap-align: center;
   }
-  .sa-purchase-step-tabs {
-    gap: 0 12px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sa-purchase-step,
-  .sa-purchase-step-tabs button {
+  .sa-purchase-step {
     transition: none;
   }
 }
@@ -471,8 +364,16 @@
 .sa-record-table th:nth-child(4) { width: 13%; }
 .sa-record-table th:nth-child(5) { width: 12%; }
 .sa-record-table td {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sa-record-table td:last-child {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
 }
 .sa-table-wrap th {
   @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
@@ -488,6 +389,10 @@
 }
 .sa-table-wrap td small {
   @apply mt-1 block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sa-table-wrap .sa-table-empty-row td {
   border-bottom: 0;
@@ -550,6 +455,10 @@
 }
 .sa-form-grid {
   @apply my-5 grid gap-4 sm:grid-cols-2;
+}
+.sa-approval-stage {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.25rem;
 }
 .sa-form-grid label,
 .sa-field {
@@ -725,9 +634,15 @@
 }
 .sa-purchase-rule-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, auto) auto auto;
   align-items: center;
   justify-content: space-between;
+}
+.sa-purchase-filter {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--text-caption);
 }
 .sa-purchase-rule-toolbar > .min-w-0 {
   width: 100%;
@@ -744,25 +659,20 @@
   font-size: var(--text-label);
   font-weight: 600;
 }
-.sa-purchase-test .sa-form-grid {
-  gap: var(--dashboard-section-gap);
-}
-.sa-purchase-test .sa-trace {
-  margin-top: var(--dashboard-section-gap);
-}
-.sa-purchase-test .sa-trace > div {
-  padding-bottom: var(--dashboard-section-gap);
-}
 @media (max-width: 760px) {
   .sa-purchase-rule-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .sa-purchase-rule-toolbar > .min-w-0 {
     grid-column: 1 / -1;
   }
   .sa-purchase-rule-toolbar > .min-w-0,
+  .sa-purchase-rule-toolbar .sa-purchase-filter,
   .sa-purchase-rule-toolbar select {
     width: 100%;
     max-width: none;
+  }
+  .sa-purchase-rule-toolbar .primary-button {
+    justify-self: end;
   }
 }

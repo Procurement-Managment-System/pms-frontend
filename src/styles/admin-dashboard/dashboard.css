@@ -219,7 +219,7 @@
 }
 .dashboard-page .axis-text {
   fill: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 .dashboard-page .chart-area {
   opacity: 1;
@@ -715,7 +715,7 @@
 }
 .dashboard-month-label {
   fill: var(--muted);
-  font-size: 14px;
+  font-size: 12px;
 }
 .dashboard-chart-interactive {
   position: relative;

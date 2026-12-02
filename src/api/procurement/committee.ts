@@ -33,7 +33,8 @@ export interface CommitteeScore {
 export interface CommitteeDeclaration {
   status: 'none' | 'recused';
   details: string;
-  declared_at: string;
+  /** Null until the member has declared; the server always sends the object. */
+  declared_at: string | null;
 }
 
 export interface CommitteeMemberRecommendation {
