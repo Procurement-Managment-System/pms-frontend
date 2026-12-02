@@ -938,7 +938,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   columns={schoolTableColumns}
                   rows={schools}
                   rowKey={(item) => item.id}
-                  minWidthClass="min-w-[760px]"
+                  minWidthClass="min-w-190"
                   framed={false}
                   empty={{
                     title: 'No schools configured yet',
