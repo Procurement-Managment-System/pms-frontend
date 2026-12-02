@@ -14,6 +14,18 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
+<<<<<<< HEAD
+### Bid Evaluation requisition list
+
+- The approved requisitions view now opens as a full-width searchable table with request, title, category, bid count, declaration, evaluation status and Evaluate action. Selecting Evaluate opens the existing evaluation workspace; existing committee and award deep links still open their workspace directly.
+- Renamed the list heading to “Ready for evaluation” and set table rows and actions to a compact, medium-weight type size.
+- Financial Evaluation now includes a live relative-price comparison bar for loaded supplier quotes, with the lowest valid bid scaled to 100. The existing financial criteria editor and scoring calculations remain in place.
+
+### Department Head budget workspace
+
+- Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
+- Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
+=======
 ### Contract Officer typography and department screen
 
 - Aligned Contracts repository title, description, panel heading, tabs and buttons with the design-system type scale.
@@ -69,6 +81,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
 - Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+>>>>>>> bb565da44a0f7311d1fbb3021dc9fe6d2c7dd504
 
 ## 2026-11-30
 
