@@ -3,6 +3,7 @@ import { request } from './client.ts';
 export type ContractRecord = {
   pending_changes?: number;
   pending_evidence?: number;
+  milestones?: ContractMilestone[];
   id: number;
   reference: string;
   title: string;

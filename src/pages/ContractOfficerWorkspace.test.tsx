@@ -29,11 +29,34 @@ describe('Contract Officer workspace', () => {
     expect(screen.queryByText(/sample data/i)).not.toBeInTheDocument();
   });
 
-  it('shows the repository without registration controls or portfolio summary', async () => {
+  it('shows one live, searchable contracts table without the removed views', async () => {
     vi.mocked(request).mockResolvedValue([]);
     render(<ContractOfficerWorkspace page="Contracts" navigate={vi.fn()} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Contracts' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /new contract|register an agreement/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Contracts' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'All contracts' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('searchbox', { name: 'Find a contract, supplier or owner' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Filter contracts by status')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Contract',
+      'Supplier',
+      'Value',
+      'End date',
+      'Next milestone',
+      'Status',
+    ]);
+    expect(
+      screen.getByText('No contracts match your search or selected status.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Reviews')).not.toBeInTheDocument();
+    expect(screen.queryByText('Lifecycle')).not.toBeInTheDocument();
+    expect(screen.queryByText('Service sign-off')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cards' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /new contract|register an agreement/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Contract portfolio')).not.toBeInTheDocument();
     await waitFor(() => expect(request).toHaveBeenCalled());
   });
