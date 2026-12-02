@@ -3,6 +3,7 @@ import { LuCircleAlert, LuCircleCheck, LuMail, LuPlus, LuRefreshCw, LuTrash2, Lu
 import {
   committeeApi,
   committeeUnavailableMessage,
+  committeeUnavailableTitle,
   isCommitteeUnavailable,
   type CommitteeAssignment,
   type CommitteeAssignmentStatus,
@@ -77,7 +78,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     void committeeApi.get(solicitationId, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
-        // An answer without the overview's shape means the server has no committee endpoint yet.
+        // An answer without the overview's shape means the server did not answer properly.
         if (!data || typeof data !== 'object' || !Array.isArray(data.assignments) || !Array.isArray(data.criteria)) setUnavailable(true);
         else setOverview(data);
       })
@@ -114,7 +115,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   </div>;
 
   if (!solicitation) return <section className={`${panel} space-y-4`}>{header}<p className="m-0 rounded-lg bg-surface p-4 text-sm text-muted">A committee can be set up once this requisition's RFQ or tender has closed.</p></section>;
-  if (unavailable) return <section className={`${panel} space-y-4`}>{header}<div role="status" className={warning}><span className="flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={16}/>{committeeUnavailableMessage}</span></div></section>;
+  if (unavailable) return <section className={`${panel} space-y-4`}>{header}<div role="status" className={warning}><span className="flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={16}/><span><strong className="block">{committeeUnavailableTitle}</strong>{committeeUnavailableMessage}</span></span><button type="button" className={secondary} onClick={() => setReloadKey((value) => value + 1)}><LuRefreshCw size={13} aria-hidden="true"/>Try again</button></div></section>;
 
   return <section className={`${panel} space-y-5`} aria-label="Evaluation committee">
     {header}
@@ -123,13 +124,13 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     {notice && noticeTone === 'success' && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCircleCheck size={16}/>{notice}</div>}
     {loading && !overview && <p role="status" className="m-0 text-sm text-muted">Loading the committee…</p>}
     {overview && <>
-      <CriteriaSection key={`criteria-${overview.solicitation}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} initial={initialCriteria} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(overview.solicitation, payload), 'Criteria and weights saved.')} />
+      <CriteriaSection key={`criteria-${solicitation.id}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} initial={initialCriteria} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(solicitation.id, payload), 'Criteria and weights saved.')} />
       <MembersSection overview={overview} busy={busy}
-        onInvite={(member) => act(() => committeeApi.invite(overview.solicitation, member), (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
-        onResend={(assignment) => act(() => committeeApi.resend(overview.solicitation, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
-        onRevoke={(assignment) => act(() => committeeApi.revoke(overview.solicitation, assignment.id), `${assignment.member_name} was removed from the committee. Their link no longer works.`)} />
+        onInvite={(member) => act(() => committeeApi.invite(solicitation.id, member), (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
+        onResend={(assignment) => act(() => committeeApi.resend(solicitation.id, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
+        onRevoke={(assignment) => act(() => committeeApi.revoke(solicitation.id, assignment.id), `${assignment.member_name} was removed from the committee. Their link no longer works.`)} />
       <ResultsSection overview={overview} busy={busy} onOpenAward={onOpenAward}
-        onRecord={async (payload) => { if (await act(() => committeeApi.recordRecommendation(overview.solicitation, payload), 'The committee recommendation was recorded. It now supports the award.')) onRecommendationRecorded?.(); }} />
+        onRecord={async (payload) => { if (await act(() => committeeApi.recordRecommendation(solicitation.id, payload), 'The committee recommendation was recorded. It now supports the award.')) onRecommendationRecorded?.(); }} />
     </>}
   </section>;
 }

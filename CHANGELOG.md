@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-02
 
+### Committee loading message
+
+- Fixed saving committee criteria (and inviting, resending, removing members and recording the recommendation) failing on the live server. The server sends the committee's `solicitation` as an object, but the panel used it as a number, so every action went to `/solicitations/[object Object]/committee/…` and got a plain 404. Actions now use the RFQ's id, the type matches the server, and the panel tests use the real reply shape (3 of them fail without the fix).
+- The committee panel and the committee member page no longer say the server “does not support” committees when a reply has no reason code. A bare 404, a 502–504 from a server that is waking up, or a reply in the wrong shape now shows “The committee could not be loaded… Try again in a moment.” with a Try again button. The live backend was confirmed to serve the committee endpoints. Committee tests: 33 pass.
+
 ### Bid Evaluation redesign (frontend only)
 
 - Bid Evaluation now opens on a “Ready for evaluation” list with Needs me / Waiting / Done / All filters and a next-step label per requisition. Opening one shows a four-step workspace (Bids, Criteria, Score, Award) in place of the nine tabs; documents and history moved into a “Record” drawer.
@@ -16,6 +21,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Tests
 
 - Updated two stale tests to the current page wording: the contracts page heading is now “Contracts”, and the department budget commitments footer reads “Showing x–y of n commitments”. Full suite: 535 of 535 pass.
+
+### UI metrics check
+
+- Moved the auditor request page's Files and Links lists into `src/pages/auditor/RequestRecordLists.tsx`, bringing `AuditRequestPage.tsx` from 403 to 324 lines. TS/TSX files over 400 lines is back to the baseline (39), so `check:ui` passes without raising the baseline. Auditor component (9) and browser (6) tests pass.
+- Updated the department budgets test to match single-page pagination: with one page of commitments the page buttons now stay visible and Next page is disabled.
 
 ### Contract Officer register
 
