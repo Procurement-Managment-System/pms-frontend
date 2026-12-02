@@ -1,4 +1,5 @@
 import { createElement, useId, useState } from 'react';
+import { LuCalendarDays } from 'react-icons/lu';
 import { DashboardPanel } from '../dashboard/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
@@ -13,6 +14,8 @@ interface ActivityChartProps {
   to: string;
   metricLabel?: string;
   summaryUnavailable?: boolean;
+  /** Optional display-only date range label; the underlying chart range remains unchanged. */
+  periodLabel?: string;
 }
 export function ActivityChart({
   activity,
@@ -22,6 +25,7 @@ export function ActivityChart({
   metricLabel,
   valueLabel = 'Recorded actions',
   summaryUnavailable = false,
+  periodLabel,
 }: ActivityChartProps) {
   const label = metricLabel ?? valueLabel;
   const gradientId = useId();
@@ -57,7 +61,8 @@ export function ActivityChart({
       className="activity-card"
       action={
         <span className="dashboard-chart-period">
-          {from} – {to}
+          {periodLabel && <LuCalendarDays aria-hidden="true" />}
+          {periodLabel ?? `${from} – ${to}`}
         </span>
       }
     >
