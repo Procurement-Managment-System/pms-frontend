@@ -4,6 +4,20 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-02
 
+### CFO refresh placement
+
+- Removed the current-financial-year chip and general Refresh button from Verification Reviews.
+- Added a CFO Overview Refresh action that reloads all Overview data sources together; kept Verification Reviews Retry for load errors.
+
+### CFO Verification Reviews
+
+- Removed the purchase-request document verification list and its Verify/Reject actions from CFO Verification Reviews. The shared component remains available on Invoice Verification.
+
+### CFO Overview spacing
+
+- Aligned CFO Overview panel padding and section gaps with the shared design-system tokens while keeping the shell's existing 24px desktop / 16px small-screen page gutter.
+- Verified with the production build; Vite reports a large JavaScript chunk warning.
+
 ### Contract Officer register
 
 - Replaced the contract register's workflow tabs and card/table switch with one live, searchable contracts table.
@@ -15,6 +29,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ## 2026-12-01
 
 <<<<<<< HEAD
+
 ### Bid Evaluation requisition list
 
 - The approved requisitions view now opens as a full-width searchable table with request, title, category, bid count, declaration, evaluation status and Evaluate action. Selecting Evaluate opens the existing evaluation workspace; existing committee and award deep links still open their workspace directly.
@@ -25,7 +40,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
 - Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
-=======
+  \=======
+
 ### Contract Officer typography and department screen
 
 - Aligned Contracts repository title, description, panel heading, tabs and buttons with the design-system type scale.
@@ -81,7 +97,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
 - Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
->>>>>>> bb565da44a0f7311d1fbb3021dc9fe6d2c7dd504
+
+> > > > > > > bb565da44a0f7311d1fbb3021dc9fe6d2c7dd504
 
 ## 2026-11-30
 
