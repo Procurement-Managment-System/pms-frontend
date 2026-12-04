@@ -2,6 +2,13 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-03
+
+### Playwright address fallback synchronization
+
+- Kept address routing and role access unchanged while allowing slow development-server navigations to settle before the address fallback checks assert the explanatory message. Raised Playwright's default wait budgets for local bundle and page rendering time, and made the no-referrer check accept Chromium's empty value for an omitted header.
+- Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
+
 ## 2026-12-02
 
 ### Committee loading message

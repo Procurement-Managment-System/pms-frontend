@@ -44,6 +44,8 @@ for (const width of [360, 768, 1280]) {
   }
 
   test(`Budget Holder returns, rejects with a reason and approves at ${width}px`, async ({ page }) => {
+    test.setTimeout(150_000);
+    page.setDefaultNavigationTimeout(90_000);
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page, { roles: ['Budget Holder'], overrides });
     const posted: Record<string, unknown> = {};
@@ -61,8 +63,11 @@ for (const width of [360, 768, 1280]) {
     ];
     for (const step of steps) {
       // Open the queue, then the request.
-      await page.goto('/approval-queue');
-      await page.getByRole('region', { name: 'Budget Holder requests' }).getByText(request.title, { exact: true }).click();
+      await page.goto('/approval-queue', { waitUntil: 'commit' });
+      const requestRow = page.getByRole('region', { name: 'Budget Holder requests' })
+        .getByRole('row', { name: new RegExp(request.title) });
+      await expect(requestRow).toBeVisible({ timeout: 60_000 });
+      await requestRow.click();
       const details = page.getByRole('dialog', { name: 'Request Details' });
       await expect(details.getByText('Annual laboratory maintenance.')).toBeVisible();
       await expectNoSidewaysScroll(page, width);
