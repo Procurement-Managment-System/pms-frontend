@@ -2,6 +2,15 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-04
+
+### Committee member pages: layout polish
+
+- The member page's top bar and content now share one centred column (`max-w-5xl`), so the logo and the member's name line up with the page. The page body had been running full width because a shared rule (`#root main { max-width: 100% }` in `responsiveShell.css`) overrode the cap on `<main>`; the cap now sits on an inner wrapper and the shared rule is untouched.
+- Scoring grid: each bid's header is now a small card with the supplier, the amount, delivery and payment as chips, and an outlined “View full bid” button (it was a small text link). “Score 0–100 · Technical/Commercial %” moved out of the table header into a heading above the table. Reason boxes read “Reason (optional)”, and the total reads “2 scores to go”. The phone layout uses the same bid card.
+- The thank-you page is a narrower centred card (`max-w-xl`) in the style of “Requisition submitted”: a ringed tick, “Evaluation submitted”, a Locked badge, the recommendation and totals in one box.
+- Verification: `tsc -b` and oxlint clean; 33 committee and procurement tests pass; `check:ui` passes with no metric above its baseline. Checked in a browser at 1600px and 390px with one and two bids, scoring and submitted.
+
 ## 2026-12-02
 
 ### Committee loading message
