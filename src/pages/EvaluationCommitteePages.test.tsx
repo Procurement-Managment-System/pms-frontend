@@ -80,7 +80,7 @@ describe('EvaluationCommitteeMemberPage', () => {
       { quote: 12, criterion: 2, score: '90', comment: '' },
     ]);
     expect(committeeMemberApi.submit).toHaveBeenCalledWith('abc', { decision: 'award', quote: 12, justification: 'Best value.' });
-    expect(await screen.findByText('Thank you. Your evaluation is submitted and locked')).toBeInTheDocument();
+    expect(await screen.findByText('Evaluation submitted')).toBeInTheDocument();
   });
 });
 

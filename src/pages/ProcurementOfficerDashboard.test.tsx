@@ -29,6 +29,16 @@ describe('Procurement estimates', () => {
     vi.spyOn(externalApprovalsApi, 'list').mockResolvedValue([]);
   });
 
+  it('opens Bid Evaluation for the row that was clicked, not the first requisition', async () => {
+    vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([{ ...request, sourcing_status: 'APPROVED' }]);
+    vi.spyOn(evaluationsApi, 'listSolicitations').mockResolvedValue([{ id: 7, requisition: 10, effective_status: 'CLOSED' } as Awaited<ReturnType<typeof evaluationsApi.listSolicitations>>[number]]);
+    vi.spyOn(evaluationsApi, 'listEvaluations').mockResolvedValue([{ id: 3, requisition: 10, recommendation: 'award' } as Awaited<ReturnType<typeof evaluationsApi.listEvaluations>>[number]]);
+    const onOpenStage = vi.fn();
+    render(<ProcurementOfficerDashboard navigate={vi.fn()} onOpenStage={onOpenStage} />);
+    (await screen.findByRole('button', { name: /Award and order for/ })).click();
+    expect(onOpenStage).toHaveBeenCalledWith('Award', 10);
+  });
+
   it('shows saved line values when the list API omits its total', async () => {
     vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([request]);
     render(<ProcurementOfficerDashboard navigate={vi.fn()} />);

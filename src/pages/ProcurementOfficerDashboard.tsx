@@ -71,7 +71,7 @@ const stepTone: Record<ProcurementNextStep['tone'], string> = {
   done: 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300',
 };
 
-export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigate: Navigate; onOpenStage?: (stage: string) => void }) {
+export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigate: Navigate; onOpenStage?: (stage: string, requisitionId?: number) => void }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
@@ -152,7 +152,8 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     .sort((a, b) => stepOrder[a.step.tone] - stepOrder[b.step.tone] || b.record.updated_at.localeCompare(a.record.updated_at)),
   [records, solicitations, evaluations, orders]);
   const awardsToMake = queue.filter(({ step }) => step.stage === 'Award').length;
-  const openStep = (step: ProcurementNextStep) => (step.stage && onOpenStage ? onOpenStage(step.stage) : navigate(step.page));
+  // The row's requisition goes along, so Bid Evaluation opens this one and not the first in its list.
+  const openStep = (step: ProcurementNextStep, requisitionId?: number) => (step.stage && onOpenStage ? onOpenStage(step.stage, requisitionId) : navigate(step.page));
   const unreadAlerts = notifications.filter((item) => !item.is_read).length;
   const activeExternalApprovals = externalLinks.filter((item) => item.is_active && !item.is_expired && !item.is_used).length;
   const statusData = [
@@ -261,7 +262,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
               { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
               { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(requisitionAmount(row)) },
               { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
-              { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },
+              { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep, row.id)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },
               { key: 'updated', header: 'Updated', className: 'text-muted', cell: (row) => formatDate(row.updated_at) },
             ]}
           />

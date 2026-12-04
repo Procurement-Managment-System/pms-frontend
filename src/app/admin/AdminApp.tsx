@@ -211,6 +211,7 @@ export function AdminApp({
     procurementSection,
     setProcurementSection,
     procurementWorkflowStage,
+    procurementRequisitionId,
     navigate,
     openConfigurationChange,
     navigateProcurementStage,
@@ -811,7 +812,7 @@ export function AdminApp({
                   />
                 ) : access.id === 'procurement-officer' && page === 'Bid Evaluation' ? (
                   <BidEvaluationPage
-                    key={procurementWorkflowStage ?? 'evaluation'}
+                    key={`${procurementWorkflowStage ?? 'evaluation'}-${procurementRequisitionId ?? 'list'}`}
                     initialTab={
                       procurementWorkflowStage === 'Award'
                         ? 'award'
@@ -819,6 +820,7 @@ export function AdminApp({
                           ? 'committee'
                           : undefined
                     }
+                    initialRequisitionId={procurementRequisitionId}
                     onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
                   />
                 ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (

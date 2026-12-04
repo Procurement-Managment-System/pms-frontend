@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LuArrowLeft, LuArrowRight } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowRight, LuFileText, LuTruck, LuWallet } from 'react-icons/lu';
 import type { CommitteeCriterion, CommitteeMemberAssignment, CommitteeQuote, CommitteeSection } from '../../../api/procurement/committee.ts';
 import { Badge, Button, Card, DataTable, FilterPills, Input, type DataTableColumn } from '../../../design-system/index.ts';
 import { formatMoney } from '../../../lib/format/index.ts';
@@ -41,9 +41,24 @@ function ScoreCell({ quote, criterion, draft, onChange }: { quote: CommitteeQuot
         value={entry?.score ?? ''} onChange={(event) => onChange(quote.id, criterion.id, 'score', event.target.value)} />
       {invalid && <span className="mt-1 block text-xs text-danger-text">0 to 100</span>}
     </div>
-    <Input size="sm" className="min-w-0 flex-1" placeholder="+ reason" maxLength={1000}
+    <Input size="sm" className="min-w-0 flex-1" placeholder="Reason (optional)" maxLength={1000}
       aria-label={`${criterion.name} reasons for ${quote.supplier_name}`}
       value={entry?.comment ?? ''} onChange={(event) => onChange(quote.id, criterion.id, 'comment', event.target.value)} />
+  </div>;
+}
+
+/** One bid at a glance: who, how much, the terms, and a clear way into the full bid. */
+function BidSummary({ quote, onViewBid }: { quote: CommitteeQuote; onViewBid: ScoreGridProps['onViewBid'] }) {
+  return <div className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-panel p-3 normal-case tracking-normal">
+    <div className="min-w-0 space-y-1.5">
+      <strong className="block text-sm text-content">{quote.supplier_name}</strong>
+      <strong className="block text-lg tabular-nums text-accent-ink">{formatMoney(quote.amount, { currency: quote.currency })}</strong>
+      <span className="flex flex-wrap gap-1.5 font-normal">
+        <Badge tone="neutral" icon={<LuTruck />}>{deliveryLabel(quote)}</Badge>
+        <Badge tone="neutral" icon={<LuWallet />}>{quote.payment_terms || 'Payment not stated'}</Badge>
+      </span>
+    </div>
+    <Button variant="outline" size="sm" iconStart={<LuFileText />} onClick={() => onViewBid(quote)} aria-label={`View full bid from ${quote.supplier_name}`}>View full bid</Button>
   </div>;
 }
 
@@ -60,7 +75,7 @@ export function ScoreGrid({ assignment, draft, onChange, onViewBid }: ScoreGridP
   const missingFor = (quote: number) => criteria.filter((item) => !validScore(draft[draftKey(quote, item.id)]?.score ?? '')).length;
   const totalCell = (quote: CommitteeQuote) => {
     const total = totals.find((item) => item.quote.id === quote.id)?.total ?? null;
-    if (total === null) return <span className="text-sm font-semibold text-muted">{missingFor(quote.id)} to go</span>;
+    if (total === null) { const left = missingFor(quote.id); return <span className="text-sm text-muted">{left} {left === 1 ? 'score' : 'scores'} to go</span>; }
     const rank = rankOf(quote.id);
     return <span className="inline-flex items-center gap-2"><strong className="text-lg tabular-nums text-accent-ink">{total.toFixed(2)}</strong><Badge tone={rank === 1 ? 'success' : 'neutral'}>{ordinal(rank)}</Badge></span>;
   };
@@ -70,8 +85,7 @@ export function ScoreGrid({ assignment, draft, onChange, onViewBid }: ScoreGridP
     const index = quotes.indexOf(quote);
     return <Card padding="sm" className="space-y-4">
       <FilterPills label="Bid to score" value={String(quote.id)} onValueChange={(value) => setPhoneBid(Number(value))} options={quotes.map((item) => ({ value: String(item.id), label: item.supplier_name }))} />
-      <div><strong className="block text-base">{quote.supplier_name}</strong><span className="block text-lg font-bold text-accent-ink">{formatMoney(quote.amount, { currency: quote.currency })}</span><span className="text-xs text-muted">{deliveryLabel(quote)} · {quote.payment_terms || 'Payment not stated'}</span>
-        <Button variant="ghost" size="sm" iconEnd={<LuArrowRight />} onClick={() => onViewBid(quote)}>View full bid</Button></div>
+      <BidSummary quote={quote} onViewBid={onViewBid} />
       {sections.map((section) => <section key={section} className="space-y-3"><h3 className="m-0 text-xs font-bold uppercase tracking-wide text-muted">{sectionLabel[section]} · {weightOf(section)}%</h3>
         {criteria.filter((item) => item.section === section).map((criterion) => <div key={criterion.id} className="space-y-1.5"><strong className="block text-sm">{criterion.name}</strong><span className="block text-xs text-muted">{Number(criterion.weight)}%{criterion.guidance ? ` · ${criterion.guidance}` : ''}</span><ScoreCell quote={quote} criterion={criterion} draft={draft} onChange={onChange} /></div>)}
       </section>)}
@@ -85,14 +99,13 @@ export function ScoreGrid({ assignment, draft, onChange, onViewBid }: ScoreGridP
 
   const rows: Row[] = sections.flatMap((section) => [{ kind: 'section' as const, section }, ...criteria.filter((item) => item.section === section).map((criterion) => ({ kind: 'criterion' as const, criterion }))]);
   const columns: DataTableColumn<Row>[] = [
-    { key: 'criterion', className: 'w-56 align-top', header: <span className="normal-case"><strong className="block text-sm text-content">Score 0–100</strong><span className="font-normal">Technical {weightOf('technical')}% · Commercial {weightOf('commercial')}%</span></span>,
+    { key: 'criterion', className: 'w-56 align-bottom', header: 'Criterion',
       cell: (row) => row.kind === 'section' ? <strong className="text-xs uppercase tracking-wide text-muted">{sectionLabel[row.section]} · {weightOf(row.section)}%</strong>
         : <span><strong className="block text-sm">{row.criterion.name}</strong><span className="block text-xs text-muted">{Number(row.criterion.weight)}%{row.criterion.guidance ? ` · ${row.criterion.guidance}` : ''}</span></span> },
     ...quotes.map((quote): DataTableColumn<Row> => ({
       key: `q${quote.id}`,
       className: 'align-top',
-      header: <span className="block normal-case"><strong className="block text-sm text-content">{quote.supplier_name}</strong><strong className="block text-base text-accent-ink">{formatMoney(quote.amount, { currency: quote.currency })}</strong><span className="block font-normal">{deliveryLabel(quote)} · {quote.payment_terms || 'payment not stated'}</span>
-        <button type="button" onClick={() => onViewBid(quote)} className="mt-1 font-semibold text-accent hover:underline">View full bid →</button></span>,
+      header: <BidSummary quote={quote} onViewBid={onViewBid} />,
       cell: (row) => {
         if (row.kind === 'section') { const score = sectionScore(draft, quote.id, criteria, row.section); return <span className="text-xs font-semibold tabular-nums text-muted">{score === null ? '' : `${score.toFixed(1)} / 100`}</span>; }
         return <ScoreCell quote={quote} criterion={row.criterion} draft={draft} onChange={onChange} />;
@@ -100,6 +113,6 @@ export function ScoreGrid({ assignment, draft, onChange, onViewBid }: ScoreGridP
     })),
   ];
 
-  return <DataTable label="Your scores" columns={columns} rows={rows} rowKey={(row) => row.kind === 'section' ? `s-${row.section}` : row.criterion.id}
+  return <DataTable label="Your scores" title="Score each criterion from 0 to 100" countLabel={`Technical ${weightOf('technical')}% · Commercial ${weightOf('commercial')}%`} columns={columns} rows={rows} rowKey={(row) => row.kind === 'section' ? `s-${row.section}` : row.criterion.id}
     totals={[{ key: 'total', label: 'Your total', values: Object.fromEntries(quotes.map((quote) => [`q${quote.id}`, totalCell(quote)])) }]} minWidthClass="min-w-200" />;
 }

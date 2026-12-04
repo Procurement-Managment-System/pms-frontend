@@ -52,6 +52,31 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Corrected the agreed contrast: dropdowns stay white, while text-entry fields, search bars, date inputs and textareas use the grey table surface in light theme.
 - Verification not run.
 
+### End-to-end time limits for two slow Budget Holder tests
+
+- `budget-holder-flow.spec.ts` “returns, rejects with a reason and approves” now uses `test.slow()`: it loads the approval queue three times (about 4 s each on the dev server) and ran into the 30 s default. It failed the same way on `origin/dev` before today's commits.
+- `budget-holder-spacing.spec.ts` time limit raised from 120 s to 240 s: each test loads about ten pages and waits for the network to settle, which passed two minutes when the whole suite shares one dev server. Both tests pass on their own; only the limits changed.
+- Verification: both spec files 24 of 24. Full local runs before the change: unit 279 of 279, component 539 of 539, e2e 293 passed with these two failing (other one-off failures passed on re-run).
+
+### Bid Evaluation opens the requisition that was clicked
+
+- The officer dashboard's “Award and order” / “Evaluate bids” links opened Bid Evaluation on the first approved requisition in its list, not the one in the clicked row (REQ-0015 opened REQ-0019). Stage links now carry the requisition id through `navigateProcurementStage` to `BidEvaluationPage`, which opens that requisition. A stage link with no requisition, or one that is no longer approved, now shows the “Ready for evaluation” list instead of guessing.
+- Verification: 3 new tests (dashboard passes the row's id; the page opens the named requisition; falls back to the list) fail on the old code and pass now. Full UI suite 539 of 539, `tsc -b` clean, `check:ui` passes, no new lint warnings.
+- Still open, backend: saving a draft award returns a 500 on PostgreSQL because the award-number counter is locked with `select_for_update()` outside a transaction (`requisitions/views.py`, `SolicitationAwardListCreateView.post`).
+
+### Committee member pages: layout polish
+
+- The member page's top bar and content now share one centred column (`max-w-5xl`), so the logo and the member's name line up with the page. The page body had been running full width because a shared rule (`#root main { max-width: 100% }` in `responsiveShell.css`) overrode the cap on `<main>`; the cap now sits on an inner wrapper and the shared rule is untouched.
+- Scoring grid: each bid's header is now a small card with the supplier, the amount, delivery and payment as chips, and an outlined “View full bid” button (it was a small text link). “Score 0–100 · Technical/Commercial %” moved out of the table header into a heading above the table. Reason boxes read “Reason (optional)”, and the total reads “2 scores to go”. The phone layout uses the same bid card.
+- The thank-you page is a narrower centred card (`max-w-xl`) in the style of “Requisition submitted”: a ringed tick, “Evaluation submitted”, a Locked badge, the recommendation and totals in one box.
+- Verification: `tsc -b` and oxlint clean; 33 committee and procurement tests pass; `check:ui` passes with no metric above its baseline. Checked in a browser at 1600px and 390px with one and two bids, scoring and submitted.
+
+### Supplier dashboard charts
+
+- Removed fixed heights from Quotations Trend and Orders by Status so the plot, axis labels, order ring, and legend fit inside their cards.
+- Let the full quotation date range wrap and kept the large chart hit areas transparent.
+- The order ring uses a neutral color when the supplier's live order list is empty.
+
 ## 2026-12-02
 
 ### CFO refresh placement
