@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-04
 
+### Award step: one clear next action, and a Finalize dialog like Approve Requisition
+
+- After a draft award is saved, the Award step no longer shows the “Draft another award” form and a second “Save draft award” button under the draft. It shows a progress line (Draft saved → Finalize → Purchase order) and the draft as one card: supplier, a “Draft · suppliers not told yet” badge, award amount, evaluation score, price rank, evaluator, justification and a single “Finalize award” button. Choosing another supplier is behind an “Award a different supplier instead” link, shown only when another bid is free; with one bid the page says there is nothing else to award. The green “draft saved” banner is now a screen-reader status, since the card says it.
+- After finalizing, the card turns green (“Final award”, suppliers notified, locked) and its one button is “Create purchase order”.
+- The Finalize dialog follows the Approve Requisition dialog: “Finalize Award” title and description, a summary box (supplier, award and RFQ references, Draft pill, amount, evaluation score, other bids), “What happens next”, “This can’t be undone”, Cancel and a green “Finalize award” button. A failed finalize now keeps the dialog open with the reason, like the approval dialogs.
+- Split into `components/procurement/award/` (`AwardProgress`, `AwardSummaryCard`, `AwardDraftForm`, `FinalizeAwardDialog`, `awardFacts`) so `AwardPanel.tsx` stays under 400 lines. No API changes.
+- Verification: `tsc -b` clean, no new lint warnings, `check:ui` and boundaries pass, Prettier clean on the changed files, unit 279 of 279, component 541 of 541 (new tests: draft card, one-bid message, “Award a different supplier” link, dialog content, failed finalize), build passes, 83 procurement officer browser tests pass. Checked in the app at 1440px and 390px: draft with one and two bids, the dialog, and finalized.
+
 ### End-to-end time limits for two slow Budget Holder tests
 
 - `budget-holder-flow.spec.ts` “returns, rejects with a reason and approves” now uses `test.slow()`: it loads the approval queue three times (about 4 s each on the dev server) and ran into the 30 s default. It failed the same way on `origin/dev` before today's commits.
