@@ -151,7 +151,9 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   ];
   const orderTotal = orders.length;
   const statusDegrees = orderStatusCounts.map(({ value }) => orderTotal ? value / orderTotal * 360 : 0);
-  const orderRing = `conic-gradient(var(--supplier-chart-green) 0deg ${statusDegrees[0]}deg, var(--supplier-chart-yellow) ${statusDegrees[0]}deg ${statusDegrees[0] + statusDegrees[1]}deg, var(--supplier-chart-blue) ${statusDegrees[0] + statusDegrees[1]}deg 360deg)`;
+  const orderRing = orderTotal === 0
+    ? 'var(--supplier-chart-gray)'
+    : `conic-gradient(var(--supplier-chart-green) 0deg ${statusDegrees[0]}deg, var(--supplier-chart-yellow) ${statusDegrees[0]}deg ${statusDegrees[0] + statusDegrees[1]}deg, var(--supplier-chart-blue) ${statusDegrees[0] + statusDegrees[1]}deg 360deg)`;
   const recentEvents = [
     ...quotations.map((quote) => ({ key: `quote-${quote.id}`, icon: LuFileText, tone: 'purple', title: 'Quotation submitted', detail: `${quote.reference} · ${quote.solicitation_title}`, date: quote.submitted_at })),
     ...awards.filter((award) => award.finalized_at).map((award) => ({ key: `award-${award.id}`, icon: LuCheck, tone: 'green', title: 'Award update', detail: `${award.reference} · ${quoteStatusLabel(award.outcome || award.status)}`, date: award.finalized_at as string })),

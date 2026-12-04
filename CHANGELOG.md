@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-04
+
+### Supplier dashboard charts
+
+- Removed fixed heights from Quotations Trend and Orders by Status so the plot, axis labels, order ring, and legend fit inside their cards.
+- Let the full quotation date range wrap and kept the large chart hit areas transparent.
+- The order ring uses a neutral color when the supplier's live order list is empty.
+
 ## 2026-12-02
 
 ### CFO refresh placement
