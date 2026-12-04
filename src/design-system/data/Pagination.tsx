@@ -10,6 +10,8 @@ export interface PaginationProps {
   label?: string;
   /** Shows Previous and Next text alongside the directional icons. */
   showLabels?: boolean;
+  /** Keeps the current page and disabled navigation visible when there is only one page. */
+  showSinglePage?: boolean;
 }
 
 const button =
@@ -17,8 +19,8 @@ const button =
 const labeledButton =
   'inline-flex h-8 w-auto min-w-8 items-center gap-1 rounded-control border px-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40';
 
-export function Pagination({ page, pageCount, onPageChange, label = 'Pages', showLabels = false }: PaginationProps) {
-  if (pageCount <= 1) return null;
+export function Pagination({ page, pageCount, onPageChange, label = 'Pages', showLabels = false, showSinglePage = false }: PaginationProps) {
+  if (pageCount <= 1 && !showSinglePage) return null;
   return (
     <nav aria-label={label} className="flex items-center gap-1">
       <button

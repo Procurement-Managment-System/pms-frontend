@@ -184,7 +184,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
         { label: 'Awards', value: statValue(awards.filter((award) => award.outcome !== 'NOT_SELECTED').length), icon: LuAward },
       ]} />
       <div className="supplier-dashboard-grid supplier-dashboard-grid--charts">
-        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} title="Quotations Trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} />
+        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations Trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} />
         <DashboardPanel title="Orders by Status" className="supplier-order-status-panel">
           {data ? <div className="supplier-order-status-content">
             <div className="supplier-order-donut" style={{ background: orderRing }} role="img" aria-label={`${orderTotal} purchase orders by receiving status`}><div><strong>{orderTotal}</strong><span>Orders</span></div></div>

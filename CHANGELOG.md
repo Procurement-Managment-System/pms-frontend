@@ -17,6 +17,28 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Aligned CFO Overview panel padding and section gaps with the shared design-system tokens while keeping the shell's existing 24px desktop / 16px small-screen page gutter.
 - Verified with the production build; Vite reports a large JavaScript chunk warning.
+### Committee loading message
+
+- Fixed saving committee criteria (and inviting, resending, removing members and recording the recommendation) failing on the live server. The server sends the committee's `solicitation` as an object, but the panel used it as a number, so every action went to `/solicitations/[object Object]/committee/…` and got a plain 404. Actions now use the RFQ's id, the type matches the server, and the panel tests use the real reply shape (3 of them fail without the fix).
+- The committee panel and the committee member page no longer say the server “does not support” committees when a reply has no reason code. A bare 404, a 502–504 from a server that is waking up, or a reply in the wrong shape now shows “The committee could not be loaded… Try again in a moment.” with a Try again button. The live backend was confirmed to serve the committee endpoints. Committee tests: 33 pass.
+
+### Bid Evaluation redesign (frontend only)
+
+- Bid Evaluation now opens on a “Ready for evaluation” list with Needs me / Waiting / Done / All filters and a next-step label per requisition. Opening one shows a four-step workspace (Bids, Criteria, Score, Award) in place of the nine tabs; documents and history moved into a “Record” drawer.
+- Step 1 shows each bid as a card (amount, difference from lowest, delivery, payment, response) with a full-bid drawer. Step 2 edits Technical / Financial weights and criteria; price is scored automatically. Step 3 lets the officer score alone in one side-by-side grid with live totals and ranking, or hand scoring to the committee (criteria carried over). Step 4 pre-selects the top bid and carries the reason into the award.
+- The conflict-of-interest check now opens before scoring or awarding.
+- Committee member link pages redesigned: light header with the member's name and due date, a Declare / Score / Review & submit bar, side-by-side scoring with reasons and autosave, a one-bid-at-a-time phone layout, a ranking review with a recommendation, and a locked thank-you page.
+- Frontend-only limits: criteria and draft officer scores stay in browser storage until the evaluation is saved; bidder names on the declare step and item names in a bid show only once the API sends `bidders` and line `description`.
+- Verification: `tsc -b` clean; 49 procurement/committee tests pass; `check:ui` arbitrary values 759→750, tables 50→48, raw controls 329→327, colours and inline styles unchanged. The existing files-over-400-lines failure (40 vs 39) predates this work; no new file is over 400 lines.
+
+### Tests
+
+- Updated two stale tests to the current page wording: the contracts page heading is now “Contracts”, and the department budget commitments footer reads “Showing x–y of n commitments”. Full suite: 535 of 535 pass.
+
+### UI metrics check
+
+- Moved the auditor request page's Files and Links lists into `src/pages/auditor/RequestRecordLists.tsx`, bringing `AuditRequestPage.tsx` from 403 to 324 lines. TS/TSX files over 400 lines is back to the baseline (39), so `check:ui` passes without raising the baseline. Auditor component (9) and browser (6) tests pass.
+- Updated the department budgets test to match single-page pagination: with one page of commitments the page buttons now stay visible and Next page is disabled.
 
 ### Contract Officer register
 
@@ -28,7 +50,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-01
 
-<<<<<<< HEAD
 
 ### Bid Evaluation requisition list
 
@@ -40,7 +61,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
 - Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
-  \=======
 
 ### Contract Officer typography and department screen
 
@@ -98,7 +118,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
 - Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
 
-> > > > > > > bb565da44a0f7311d1fbb3021dc9fe6d2c7dd504
 
 ## 2026-11-30
 

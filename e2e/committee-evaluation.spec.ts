@@ -30,13 +30,13 @@ test('a committee member declares no conflict before the bids are shown', async 
   });
 
   await page.goto(`/committee-evaluation/${token}`);
-  const step = page.getByRole('heading', { name: 'Step 1 · Conflict of interest' });
+  const step = page.getByRole('heading', { name: 'Before you see the bids: any conflict of interest?' });
   await expect(step).toBeVisible();
   await expect(page.getByText('Medline Supplies')).toHaveCount(0);
 
-  await page.getByRole('radio', { name: /I have no conflict of interest/ }).check();
+  await page.getByRole('radio', { name: /No, I have no link to them/ }).click();
   await page.getByRole('checkbox', { name: /I confirm this is true/ }).check();
-  await page.getByRole('button', { name: 'Save declaration' }).click();
+  await page.getByRole('button', { name: 'Continue to scoring' }).click();
 
   await expect(page.getByLabel('Price score for Medline Supplies')).toBeVisible();
   await expect(step).toHaveCount(0);
