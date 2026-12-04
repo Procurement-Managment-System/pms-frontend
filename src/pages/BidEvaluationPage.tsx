@@ -49,9 +49,10 @@ function committeeCriteria(criteria: OfficerCriteria): CommitteeCriteriaPayload 
   };
 }
 
-export function BidEvaluationPage({ initialTab = 'matrix', onCreatePurchaseOrder }: { initialTab?: BidEvaluationTab; onCreatePurchaseOrder?: () => void } = {}) {
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [workspaceOpen, setWorkspaceOpen] = useState(initialTab !== 'matrix');
+export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId = null, onCreatePurchaseOrder }: { initialTab?: BidEvaluationTab; initialRequisitionId?: number | null; onCreatePurchaseOrder?: () => void } = {}) {
+  const [selectedId, setSelectedId] = useState<number | null>(initialRequisitionId);
+  // A section link opens the workspace only for a named requisition; without one the officer picks from the list.
+  const [workspaceOpen, setWorkspaceOpen] = useState(initialTab !== 'matrix' && initialRequisitionId !== null);
   const [step, setStep] = useState<EvaluationStep>(stepForTab(initialTab));
   const data = useBidEvaluationData(selectedId);
   const { requisitions, evaluations, declarations, solicitations, quotesByRequisition } = data;
@@ -72,9 +73,10 @@ export function BidEvaluationPage({ initialTab = 'matrix', onCreatePurchaseOrder
   const [awardSeed, setAwardSeed] = useState<{ quoteId: number | null; reason: string }>({ quoteId: null, reason: '' });
 
   useEffect(() => {
-    // Entry points that name a section open the first requisition straight away, as before.
-    if (selectedId === null && workspaceOpen && requisitions.length) setSelectedId(requisitions[0].id);
-  }, [requisitions, selectedId, workspaceOpen]);
+    // A link to a requisition that is not in the list (no longer approved, say) falls back to the list.
+    if (data.loading || selectedId === null || requisitions.some((item) => item.id === selectedId)) return;
+    setSelectedId(null); setWorkspaceOpen(false);
+  }, [data.loading, requisitions, selectedId]);
 
   useEffect(() => {
     setNotice(''); setActionError(''); setScoreError(''); setReason(''); setDecision('award');

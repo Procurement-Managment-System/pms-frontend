@@ -46,6 +46,9 @@ for (const width of [360, 768, 1280]) {
   test(`Budget Holder returns, rejects with a reason and approves at ${width}px`, async ({ page }) => {
     test.setTimeout(150_000);
     page.setDefaultNavigationTimeout(90_000);
+    // Three full loads of the approval queue (about 4 s each on the dev server) plus the dialogs
+    // run close to the default 30 s limit, so this flow gets the slow-test allowance.
+    test.slow();
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page, { roles: ['Budget Holder'], overrides });
     const posted: Record<string, unknown> = {};

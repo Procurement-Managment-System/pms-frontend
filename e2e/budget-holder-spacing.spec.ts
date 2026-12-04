@@ -5,6 +5,8 @@ import { overviewOverrides } from './support/budgetHolderOverviewFixture.ts';
 // Budget Holder pages use the General User page padding and spacing:
 // the landing page matches the requester dashboard, other pages match "My requests".
 test.describe.configure({ timeout: 480_000 });
+// Each test loads about ten pages and waits for the network to settle on each; with every
+// worker sharing one dev server that can pass two minutes, so allow four.
 
 interface Spacing {
   padding: string;

@@ -25,17 +25,21 @@ export interface MemberShellProps {
   children: ReactNode;
 }
 
+/** Header and page share this width, so the logo and the member's name line up with the content. */
+const column = 'mx-auto w-full max-w-5xl';
+
 /** The committee member's page frame: the same white bar and logo as the app, without its sidebar. */
 export function MemberShell({ memberName, reference, title, deadline, step, done = [], children }: MemberShellProps) {
   const due = deadline ? dueLabel(deadline) : null;
   return <div className="public-light-page min-h-screen">
-    <header className="border-b border-line bg-panel">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <header className="border-b border-line bg-panel px-4 sm:px-6">
+      <div className={cx(column, 'flex items-center justify-between gap-4 py-3')}>
         <div className="flex items-center gap-3"><BrandLogo className="size-9" decorative /><span><strong className="block text-base font-bold leading-tight">GreenHill</strong><span className="block text-xs font-semibold uppercase tracking-widest text-muted">Procurement</span></span></div>
         {memberName && <div className="flex items-center gap-3 text-right"><span className="hidden sm:block"><span className="block text-sm font-semibold">{memberName}</span><span className="block text-xs text-muted">Committee member</span></span><Avatar name={memberName} size="sm" className="bg-accent-soft text-accent-ink" /></div>}
       </div>
     </header>
-    <main className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
+    {/* The cap sits on an inner div: a shared rule gives every <main> max-width: 100%. */}
+    <main className="px-4 py-6 sm:px-6 sm:py-8"><div className={cx(column, 'space-y-4')}>
       {title && <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0"><p className="m-0 text-xs font-bold uppercase tracking-widest text-accent">Evaluation committee{reference ? ` · ${reference}` : ''}</p><h1 className="m-0 mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1></div>
         {deadline && due && <span className={cx('inline-flex items-center gap-2 rounded-pill border px-3 py-1.5 text-sm', due === 'Past due' ? 'border-danger-border bg-danger-bg text-danger-text' : 'border-warning-border bg-warning-bg text-warning-text')}>
@@ -59,6 +63,6 @@ export function MemberShell({ memberName, reference, title, deadline, step, done
       </nav>}
       {children}
       <p className="m-0 flex items-center justify-center gap-1.5 text-center text-xs text-muted"><LuLock aria-hidden="true" />This link is personal to you. Please don’t forward it.</p>
-    </main>
+    </div></main>
   </div>;
 }
