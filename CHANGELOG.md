@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-04
 
+### Bid Evaluation opens the requisition that was clicked
+
+- The officer dashboard's “Award and order” / “Evaluate bids” links opened Bid Evaluation on the first approved requisition in its list, not the one in the clicked row (REQ-0015 opened REQ-0019). Stage links now carry the requisition id through `navigateProcurementStage` to `BidEvaluationPage`, which opens that requisition. A stage link with no requisition, or one that is no longer approved, now shows the “Ready for evaluation” list instead of guessing.
+- Verification: 3 new tests (dashboard passes the row's id; the page opens the named requisition; falls back to the list) fail on the old code and pass now. Full UI suite 539 of 539, `tsc -b` clean, `check:ui` passes, no new lint warnings.
+- Still open, backend: saving a draft award returns a 500 on PostgreSQL because the award-number counter is locked with `select_for_update()` outside a transaction (`requisitions/views.py`, `SolicitationAwardListCreateView.post`).
+
 ### Committee member pages: layout polish
 
 - The member page's top bar and content now share one centred column (`max-w-5xl`), so the logo and the member's name line up with the page. The page body had been running full width because a shared rule (`#root main { max-width: 100% }` in `responsiveShell.css`) overrode the cap on `<main>`; the cap now sits on an inner wrapper and the shared rule is untouched.

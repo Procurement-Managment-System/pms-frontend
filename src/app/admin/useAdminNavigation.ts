@@ -67,6 +67,8 @@ export function useAdminNavigation({
   const [sourcingDraftRoute, setSourcingDraftRoute] = useState<SourcingDraftRoute | null>(null);
   const [procurementSection, setProcurementSection] = useState('Catalogue');
   const [procurementWorkflowStage, setProcurementWorkflowStage] = useState<string | null>(null);
+  /** The requisition a stage link was opened for, so Bid Evaluation opens that one. */
+  const [procurementRequisitionId, setProcurementRequisitionId] = useState<number | null>(null);
 
   useEffect(() => {
     const handleHistoryNavigation = () => {
@@ -195,6 +197,7 @@ export function useAdminNavigation({
     if (destination !== 'Sourcing & RFQs') setSourcingDraftId(null);
     if (destination === 'My Drafts' && page !== 'Sourcing & RFQs') setSourcingDraftRoute(null);
     setProcurementWorkflowStage(quotationShortcut ? 'Quotations' : null);
+    setProcurementRequisitionId(null);
     if (destination === 'Procurement configuration') setProcurementSection('Catalogue');
     if (destination === 'Dashboard') reload();
     if (selectedRequestId !== null) {
@@ -227,7 +230,7 @@ export function useAdminNavigation({
     navigate('Configuration approvals');
   }
 
-  function navigateProcurementStage(stage: string) {
+  function navigateProcurementStage(stage: string, requisitionId?: number) {
     const destinations: Record<string, string> = {
       Requisition: 'Requisitions',
       Method: 'Requisitions',
@@ -244,7 +247,10 @@ export function useAdminNavigation({
     if (!destination) return;
     navigate(destination);
     // Bid Evaluation hosts the committee and the award; open the matching tab directly.
-    if (stage === 'Award' || stage === 'Committee') setProcurementWorkflowStage(stage);
+    if (stage === 'Award' || stage === 'Committee') {
+      setProcurementWorkflowStage(stage);
+      setProcurementRequisitionId(requisitionId ?? null);
+    }
   }
 
   function openRequest(id: number) {
@@ -362,6 +368,7 @@ export function useAdminNavigation({
     setProcurementSection,
     procurementWorkflowStage,
     setProcurementWorkflowStage,
+    procurementRequisitionId,
     selectPreviewRole,
     navigate,
     openConfigurationChange,
