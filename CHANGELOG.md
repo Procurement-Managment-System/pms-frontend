@@ -23,8 +23,27 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - The thank-you page is a narrower centred card (`max-w-xl`) in the style of “Requisition submitted”: a ringed tick, “Evaluation submitted”, a Locked badge, the recommendation and totals in one box.
 - Verification: `tsc -b` and oxlint clean; 33 committee and procurement tests pass; `check:ui` passes with no metric above its baseline. Checked in a browser at 1600px and 390px with one and two bids, scoring and submitted.
 
+### Supplier dashboard charts
+
+- Removed fixed heights from Quotations Trend and Orders by Status so the plot, axis labels, order ring, and legend fit inside their cards.
+- Let the full quotation date range wrap and kept the large chart hit areas transparent.
+- The order ring uses a neutral color when the supplier's live order list is empty.
+
 ## 2026-12-02
 
+### CFO refresh placement
+
+- Removed the current-financial-year chip and general Refresh button from Verification Reviews.
+- Added a CFO Overview Refresh action that reloads all Overview data sources together; kept Verification Reviews Retry for load errors.
+
+### CFO Verification Reviews
+
+- Removed the purchase-request document verification list and its Verify/Reject actions from CFO Verification Reviews. The shared component remains available on Invoice Verification.
+
+### CFO Overview spacing
+
+- Aligned CFO Overview panel padding and section gaps with the shared design-system tokens while keeping the shell's existing 24px desktop / 16px small-screen page gutter.
+- Verified with the production build; Vite reports a large JavaScript chunk warning.
 ### Committee loading message
 
 - Fixed saving committee criteria (and inviting, resending, removing members and recording the recommendation) failing on the live server. The server sends the committee's `solicitation` as an object, but the panel used it as a number, so every action went to `/solicitations/[object Object]/committee/…` and got a plain 404. Actions now use the RFQ's id, the type matches the server, and the panel tests use the real reply shape (3 of them fail without the fix).
@@ -57,6 +76,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Verified with the focused Contract Officer UI tests (3 passed) and production build; Vite reports a large JavaScript chunk warning.
 
 ## 2026-12-01
+
 
 ### Bid Evaluation requisition list
 
@@ -124,6 +144,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
 - Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+
 
 ## 2026-11-30
 
