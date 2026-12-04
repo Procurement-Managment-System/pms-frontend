@@ -268,7 +268,7 @@ export function CfoApprovalQueuePage({
       />
       <DataTable
         label="Executive approval requests"
-        minWidthClass="min-w-230"
+        minWidthClass="min-w-230 cfo-approval-queue-table-layout"
         rows={visible}
         rowKey={(record) => record.id}
         toolbar={
@@ -359,7 +359,7 @@ export function CfoApprovalQueuePage({
               const exception = isException(record);
               return (
                 <span
-                  className={`whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${
+                  className={`inline-block max-w-full whitespace-normal break-words rounded-full px-2 py-1 text-center text-[9px] font-semibold ${
                     !budget?.has_budget || exception
                       ? 'bg-amber-100 text-amber-800'
                       : 'bg-emerald-100 text-emerald-800'
@@ -429,7 +429,7 @@ export function CfoApprovalQueuePage({
                       ? setExceptionDetailId(record.id)
                       : setDetailId(record.id)
                   }
-                  className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content hover:border-accent hover:bg-surface"
+                  className="inline-flex max-w-full whitespace-normal break-words rounded-md border border-line px-2.5 py-1.5 text-center text-[10px] font-semibold text-content hover:border-accent hover:bg-surface"
                 >
                   {handleException ? 'Handle exception' : 'View'}
                 </button>

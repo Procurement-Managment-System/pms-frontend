@@ -5,6 +5,7 @@ export const unavailableWorkspaceMessage = 'This page is not available for your 
 
 const departmentHeadAddresses = new Set([
   '/department-head', '/department-head/approvals', '/department-head/purchase-requests',
+  '/department-head/contracts',
   '/department-head/technical-specifications', '/department-head/reports',
   '/department-head/help-support', '/department-head/profile', '/department-head/notifications',
   '/department-head/item-categorization', '/department-head/drafts', '/department-head/my-requests',

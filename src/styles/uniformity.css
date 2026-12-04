@@ -373,9 +373,15 @@
   line-height: 1.5 !important;
 }
 
-/* Keep dropdown surfaces consistent across every role and page. */
-#root :is(.app.app-shell.light, .department-head-screen.theme-light) select:not([multiple]) {
-  background-color: var(--gh-light-control) !important;
+/* Text-entry controls use grey; dropdowns use the white panel surface. */
+#root :is(.app.app-shell.light, .department-head-screen.theme-light) :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']):not(:disabled):not([readonly]),
+  textarea:not(:disabled):not([readonly])
+) {
+  background-color: var(--table) !important;
+}
+#root :is(.app.app-shell.light, .department-head-screen.theme-light) select:not([multiple]):not(:disabled) {
+  background-color: var(--panel) !important;
 }
 #root :is(.app.app-shell:not(.light), .department-head-screen.theme-dark) select:not([multiple]) {
   background-color: var(--gh-dark-control) !important;

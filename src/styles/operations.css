@@ -377,23 +377,8 @@
   min-width: 1080px;
   table-layout: fixed;
 }
-.contract-register-table th:nth-child(1) {
-  width: 20%;
-}
-.contract-register-table th:nth-child(2) {
-  width: 17%;
-}
-.contract-register-table th:nth-child(3) {
-  width: 15%;
-}
-.contract-register-table th:nth-child(4) {
-  width: 12%;
-}
-.contract-register-table th:nth-child(5) {
-  width: 23%;
-}
-.contract-register-table th:nth-child(6) {
-  width: 13%;
+.contract-register-table th:nth-child(n) {
+  width: 16.6667%;
 }
 .contract-register-table :is(th, td).contract-value-cell {
   text-align: right;

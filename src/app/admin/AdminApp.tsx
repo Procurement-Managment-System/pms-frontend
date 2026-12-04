@@ -118,7 +118,6 @@ import { SupplierDeliveriesPage } from '../../pages/SupplierDeliveriesPage.tsx';
 import { SupplierInvoicesPaymentsPage } from '../../pages/SupplierInvoicesPaymentsPage.tsx';
 import { SupplierOpportunitiesPage } from '../../pages/SupplierOpportunitiesPage.tsx';
 import { ProcurementDeliveriesPage } from '../../pages/ProcurementDeliveriesPage.tsx';
-import { ProcurementContractsPage } from '../../pages/ProcurementContractsPage.tsx';
 import { StoreManagerDashboard } from '../../pages/StoreManagerDashboard.tsx';
 import { StoreManagerModulePage } from '../../pages/StoreManagerModulePage.tsx';
 import { AuditorWorkspace } from '../../pages/auditor/AuditorWorkspace.tsx';
@@ -746,6 +745,8 @@ export function AdminApp({
                   />
                 ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
+                ) : (access.id === 'procurement-officer' || access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
+                  <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
                 ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
                   <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
                 ) : access.id === 'procurement-officer' && page === 'Supplier Management' ? (
@@ -828,8 +829,6 @@ export function AdminApp({
                   <PurchaseOrderTrackingPage navigate={navigate} />
                 ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (
                   <ProcurementDeliveriesPage />
-                ) : access.id === 'procurement-officer' && page === 'Contracts' ? (
-                  <ProcurementContractsPage />
                 ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
                   <PurchaseOrdersPage navigate={navigate} />
                 ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
