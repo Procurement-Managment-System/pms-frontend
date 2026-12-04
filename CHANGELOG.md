@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-04
 
+### End-to-end time limits for two slow Budget Holder tests
+
+- `budget-holder-flow.spec.ts` “returns, rejects with a reason and approves” now uses `test.slow()`: it loads the approval queue three times (about 4 s each on the dev server) and ran into the 30 s default. It failed the same way on `origin/dev` before today's commits.
+- `budget-holder-spacing.spec.ts` time limit raised from 120 s to 240 s: each test loads about ten pages and waits for the network to settle, which passed two minutes when the whole suite shares one dev server. Both tests pass on their own; only the limits changed.
+- Verification: both spec files 24 of 24. Full local runs before the change: unit 279 of 279, component 539 of 539, e2e 293 passed with these two failing (other one-off failures passed on re-run).
+
 ### Bid Evaluation opens the requisition that was clicked
 
 - The officer dashboard's “Award and order” / “Evaluate bids” links opened Bid Evaluation on the first approved requisition in its list, not the one in the clicked row (REQ-0015 opened REQ-0019). Stage links now carry the requisition id through `navigateProcurementStage` to `BidEvaluationPage`, which opens that requisition. A stage link with no requisition, or one that is no longer approved, now shows the “Ready for evaluation” list instead of guessing.
