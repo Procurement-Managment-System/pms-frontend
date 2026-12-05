@@ -41,6 +41,9 @@ for (const width of widths) {
 
     test('request status adds up and each status opens its own requests', async ({ page }) => {
       await openOverview(page, width);
+      // The overview heading renders before its async totals. Wait for the fixture-backed total
+      // instead of sampling the status legend while it is still in its loading state.
+      await expect(page.locator('.overview-status-ring .overview-chart-centre strong')).toHaveText('6');
       const legend = page.locator('.overview-status-legend');
       const values = (await legend.locator('strong').allTextContents()).map(Number);
       expect(values.reduce((sum, value) => sum + value, 0)).toBe(6);

@@ -1,9 +1,34 @@
-.gh-design.supplier-dashboard-refined {
-  --supplier-chart-green: rgb(30 191 76);
-  --supplier-chart-yellow: rgb(255 197 0);
-  --supplier-chart-gray: rgb(217 222 231);
-  --supplier-chart-blue: rgb(59 130 246);
-  --supplier-panel-shadow: 0 3px 12px rgb(24 39 75 / 8%);
+/* Supplier dashboard presentation. The shared AppShell owns the sidebar and topbar. */
+#root .app.app-shell[data-role='supplier'] {
+  min-width: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+}
+
+#root .app.app-shell[data-role='supplier'] > .app-shell-content {
+  min-width: 0;
+  display: grid;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+#root .app.app-shell[data-role='supplier'] main.workspace-main:has(> .gh-dashboard-frame.supplier-dashboard-refined) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--surface);
+  padding: 24px !important;
+}
+
+#root .app.app-shell[data-role='supplier'] .gh-design.supplier-dashboard-refined {
   display: grid;
   gap: 13px;
   max-width: 1500px;
@@ -41,27 +66,24 @@
 .supplier-dashboard-refined .card { min-width: 0; padding: 12px 13px; overflow: hidden; border: 1px solid rgb(100 116 139 / 10%); border-radius: 13px; background: var(--panel); box-shadow: var(--supplier-panel-shadow); }
 .supplier-dashboard-refined .card-heading { margin-bottom: 8px; }
 .supplier-dashboard-refined .card-heading h2 { color: var(--content); font-size: 13px !important; }
-.supplier-dashboard-refined .activity-card .card-heading h2::before,
-.supplier-dashboard-refined .supplier-order-status-panel .card-heading h2::before,
-.supplier-dashboard-refined .supplier-opportunities-panel .card-heading h2::before,
-.supplier-dashboard-refined .supplier-updates-panel .card-heading h2::before,
-.supplier-dashboard-refined .supplier-quick-actions-panel .card-heading h2::before { display: inline-block; margin-right: 6px; color: rgb(31 174 73); }
-.supplier-dashboard-refined .activity-card .card-heading h2::before { content: '⌁'; font-size: 17px; }
-.supplier-dashboard-refined .supplier-order-status-panel .card-heading h2::before { content: '⬡'; }
-.supplier-dashboard-refined .supplier-opportunities-panel .card-heading h2::before { content: '▱'; }
-.supplier-dashboard-refined .supplier-updates-panel .card-heading h2::before { content: '♧'; }
-.supplier-dashboard-refined .supplier-quick-actions-panel .card-heading h2::before { content: 'ϟ'; }
+.supplier-dashboard-refined .activity-card { height: 154px; }
+.supplier-dashboard-refined .activity-card .card-heading { margin-bottom: 2px; }
+.supplier-dashboard-refined .dashboard-chart-period { max-width: 150px; overflow: hidden; font-size: 9px !important; text-overflow: ellipsis; white-space: nowrap; }
 .supplier-dashboard-refined .activity-summary { display: none; }
+.supplier-dashboard-refined .activity-chart-body { height: calc(100% - 23px); }
+.supplier-dashboard-refined .activity-card .chart { padding-top: 0; }
+.supplier-dashboard-refined .activity-card .chart svg { height: 100%; }
 .supplier-dashboard-refined .activity-card .chart-line { stroke: var(--supplier-chart-green); }
 .supplier-dashboard-refined .activity-card svg stop { stop-color: var(--supplier-chart-green) !important; }
 .supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 9px; }
 
-.supplier-order-status-content { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-4); }
+.supplier-order-status-panel { height: 154px; }
+.supplier-order-status-content { display: flex; height: calc(100% - 25px); align-items: center; justify-content: space-around; gap: 12px; }
 .supplier-order-donut { display: grid; flex: 0 0 100px; width: 100px; height: 100px; place-items: center; border-radius: 50%; }
 .supplier-order-donut > div { display: grid; width: 68px; height: 68px; align-content: center; justify-items: center; border-radius: 50%; background: var(--panel); }
 .supplier-order-donut strong { color: var(--content); font-size: 20px !important; line-height: 1; }
 .supplier-order-donut span { margin-top: 3px; color: var(--muted); font-size: 9px !important; }
-.supplier-order-legend { display: grid; flex: 1 1 170px; gap: 8px; min-width: 0; }
+.supplier-order-legend { display: grid; flex: 1; gap: 8px; min-width: 0; }
 .supplier-order-legend > div { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 6px; color: var(--content); font-size: 9px !important; }
 .supplier-order-legend strong { padding: 2px 5px; border-radius: 99px; background: var(--surface); font-size: 8px !important; white-space: nowrap; }
 .supplier-order-dot { width: 8px; height: 8px; border-radius: 50%; }
@@ -90,7 +112,6 @@
 
 .supplier-dashboard-rail { display: grid; grid-template-rows: 1fr auto; gap: 10px; min-width: 0; }
 .supplier-updates-panel { min-height: 114px; }
-.supplier-dashboard-heading-icon { width: 14px; height: 14px; color: rgb(28 167 69); }
 .supplier-update-list { display: grid; gap: 8px; }
 .supplier-update-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 7px; }
 .supplier-update-icon { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; }
@@ -151,6 +172,8 @@
   .supplier-dashboard-refined .workspace-dashboard-header > div > p { max-width: 95%; }
   .supplier-dashboard-refined .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .supplier-dashboard-grid--charts, .supplier-dashboard-grid--main, .supplier-dashboard-grid--details { grid-template-columns: minmax(0, 1fr); }
+  .supplier-dashboard-refined .activity-card { height: 170px; }
+  .supplier-order-status-panel { height: 145px; }
   .supplier-dashboard-rail { grid-template-rows: auto; }
   .supplier-dashboard-table { min-width: 520px; }
   .supplier-filter-disclosure > .dashboard-filters { max-width: calc(100vw - 44px); overflow-x: auto; }
@@ -174,10 +197,23 @@
 .supplier-dashboard-refined .dashboard-metric-card {
   min-height: 72px;
   gap: 12px;
-  padding: 12px 14px;
-  border-color: rgb(100 116 139 / 13%);
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgb(24 39 75 / 8%);
+}
+
+.supplier-dashboard-header-actions > span {
+  color: var(--color-danger-text);
+  font-size: 12px !important;
+}
+
+.supplier-dashboard-header-actions button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  padding: 0 12px;
   color: var(--content);
 }
 .supplier-dashboard-refined .dashboard-metric-card__body,
@@ -204,6 +240,8 @@
 .supplier-dashboard-refined .card { padding: 16px 17px; border-color: rgb(100 116 139 / 12%); border-radius: 15px; box-shadow: var(--supplier-panel-shadow); }
 .supplier-dashboard-refined .card-heading { margin-bottom: 11px; }
 .supplier-dashboard-refined .card-heading h2 { font-size: 16px !important; letter-spacing: -.01em; }
+.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) { height: 180px; }
+.supplier-dashboard-refined .activity-chart-body { height: calc(100% - 31px); }
 .supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 10px; }
 .supplier-dashboard-refined .supplier-dashboard-table th { padding: 8px 9px; font-size: 11px !important; }
 .supplier-dashboard-refined .supplier-dashboard-table td { padding: 10px 9px; font-size: 12px !important; }
@@ -234,7 +272,6 @@
 .supplier-dashboard-refined :is(.supplier-dashboard-link, .supplier-dashboard-row-link, .supplier-quick-action-list button) { transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease; }
 .supplier-dashboard-refined .supplier-quick-action-list button:hover { box-shadow: 0 3px 9px rgb(24 39 75 / 9%); transform: translateY(-1px); }
 .supplier-dashboard-refined .supplier-dashboard-grid--details .card-heading h2 { font-size: 15px !important; }
-.supplier-dashboard-refined .card-heading h2::before { content: none !important; }
 
 #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.supplier-filter-disclosure > summary, .supplier-dashboard-more > summary) { font-size: 12px !important; }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__body { font-size: 12px !important; }
@@ -249,6 +286,16 @@
 #root .app.app-shell .gh-design.supplier-dashboard-refined .card-heading h2 { font-size: 16px !important; }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-link { font-size: 12px !important; }
 
+/* Give the quotation trend and order status panels more room on the supplier dashboard. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+  height: 220px !important;
+}
+@media (max-width: 680px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+    height: 200px !important;
+  }
+}
+
 .supplier-dashboard-refined .dashboard-metric-card:nth-child(n) {
   border-top: 0 !important;
   background: var(--panel) !important;
@@ -261,6 +308,7 @@
   .supplier-dashboard-refined .dashboard-metric-card__body { font-size: 11px !important; }
   .supplier-dashboard-refined .dashboard-metric-card__value strong { font-size: 19px !important; }
   .supplier-dashboard-refined .supplier-dashboard-table td { font-size: 12px !important; }
+  .supplier-dashboard-refined .activity-card { height: 180px; }
 }
 
 /* Registration checklist shown to suppliers who are not approved yet. */
@@ -296,23 +344,23 @@
   box-shadow: 0 2px 8px rgb(24 39 75 / 7%);
 }
 .supplier-dashboard-refined .dashboard-metric-card__icon {
-  width: 27px;
-  height: 27px;
-}
-.supplier-dashboard-refined .dashboard-metric-card__icon svg { width: 15px; height: 15px; }
-.supplier-dashboard-refined .dashboard-metric-card__body { gap: 1px; font-size: 9px !important; }
-.supplier-dashboard-refined .dashboard-metric-card__value strong { font-size: 17px !important; }
-.supplier-dashboard-grid { gap: 8px; }
-.supplier-dashboard-grid--charts { grid-template-columns: minmax(0, 1.18fr) minmax(270px, .82fr); }
-.supplier-dashboard-grid--main { grid-template-columns: minmax(0, 1.2fr) minmax(290px, .8fr); }
-.supplier-dashboard-refined .card {
-  padding: 9px 10px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
   border-radius: 11px;
   box-shadow: 0 2px 8px rgb(24 39 75 / 7%);
 }
 .supplier-dashboard-refined .card-heading { margin-bottom: 6px; }
 .supplier-dashboard-refined .card-heading h2 { font-size: 11px !important; }
+#root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+  height: 200px !important;
+}
+.supplier-dashboard-refined .activity-chart-body { height: calc(100% - 22px); }
 .supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 8px; }
+.supplier-dashboard-refined .dashboard-chart-period { max-width: 140px; font-size: 8px !important; }
+.supplier-dashboard-refined .supplier-order-status-content { height: calc(100% - 22px); gap: 8px; }
 .supplier-dashboard-refined .supplier-order-donut { flex-basis: 74px; width: 74px; height: 74px; }
 .supplier-dashboard-refined .supplier-order-donut > div { width: 54px; height: 54px; }
 .supplier-dashboard-refined .supplier-order-donut strong { font-size: 16px !important; }
@@ -350,6 +398,7 @@
   .supplier-dashboard-grid--charts,
   .supplier-dashboard-grid--main,
   .supplier-dashboard-grid--details { grid-template-columns: minmax(0, 1fr); }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) { height: 150px !important; }
   .supplier-dashboard-refined .supplier-dashboard-table { min-width: 520px; }
   .supplier-dashboard-refined .supplier-dashboard-rail { grid-template-rows: auto; }
 }
@@ -361,82 +410,462 @@
 #root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card svg stop {
   stop-color: var(--color-brand-500) !important;
 }
-#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart circle[role='button']:not([fill='transparent']) {
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart circle[role='button'] {
   fill: var(--panel) !important;
   stroke: var(--color-brand-500) !important;
   stroke-width: 1.5px;
 }
 .supplier-dashboard-refined .supplier-dashboard-status {
   align-items: center;
-  gap: 4px;
-  border: 1px solid currentColor;
-  line-height: 1.2;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
 }
-.supplier-dashboard-refined .supplier-dashboard-status::before {
-  width: 5px;
-  height: 5px;
-  flex: 0 0 5px;
-  border-radius: 50%;
-  background: currentColor;
-  content: '';
+
+#root .app.app-shell .gh-design.supplier-dashboard-refined .card-heading h2 {
+  margin: 0;
+  color: var(--content);
+  font-size: 15px !important;
+  font-weight: 600;
+  line-height: 1.3;
 }
-.supplier-dashboard-refined .supplier-dashboard-status.open {
-  border-color: var(--color-success-border);
+
+.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+  display: flex;
+  height: 280px;
+  min-height: 280px;
+  flex-direction: column;
 }
-.supplier-dashboard-refined .supplier-dashboard-status.closed {
-  border-color: var(--color-warning-border);
-  background: var(--color-warning-bg);
-  color: var(--color-warning-text);
+
+.supplier-dashboard-refined .activity-card { overflow: visible !important; }
+.supplier-dashboard-refined .activity-card .card-heading { flex: 0 0 auto; }
+.supplier-dashboard-refined .activity-chart-body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: auto;
 }
-.supplier-dashboard-refined .supplier-dashboard-status.soon {
-  border-color: var(--accent-soft-border);
-  background: var(--accent-soft-bg);
-  color: var(--accent-ink);
+
+.supplier-dashboard-refined .activity-summary { display: none; }
+.supplier-dashboard-refined .activity-card .chart {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 0;
 }
+
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart svg {
+  display: block;
+  width: 100%;
+  height: 100% !important;
+  min-height: 190px;
+  flex: 1 1 auto;
+  overflow: visible;
+}
+
+.supplier-dashboard-refined .activity-card .chart-line {
+  fill: none;
+  stroke: var(--color-brand-500) !important;
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.supplier-dashboard-refined .activity-card svg stop { stop-color: var(--color-brand-500) !important; }
+.supplier-dashboard-refined .activity-card .grid-lines line { stroke: var(--line); stroke-width: 1; }
+.supplier-dashboard-refined .activity-card .axis-text { fill: var(--muted); font-size: 12px; }
+.supplier-dashboard-refined .activity-card .dashboard-month-label { fill: var(--muted); font-size: 11px; }
+.supplier-dashboard-refined .activity-card .chart circle[role='button'] { cursor: crosshair; }
+.supplier-dashboard-refined .activity-card .chart-point-visible { fill: var(--panel); stroke: var(--color-brand-500); stroke-width: 1.5px; }
+.supplier-dashboard-refined .activity-card .chart-point-hit-area { fill: transparent; stroke: transparent; }
+.supplier-dashboard-refined .dashboard-chart-period-control { position: relative; z-index: 3; }
+.supplier-dashboard-refined .dashboard-chart-period-control > summary { list-style: none; cursor: pointer; }
+.supplier-dashboard-refined .dashboard-chart-period-control > summary::-webkit-details-marker { display: none; }
+.supplier-dashboard-refined .dashboard-chart-period-control > summary svg:last-child { color: var(--muted); }
+.supplier-dashboard-refined .dashboard-chart-period-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 150px;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  padding: 5px;
+  box-shadow: var(--shadow-card);
+}
+.supplier-dashboard-refined .dashboard-chart-period-options button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 8px 10px;
+  color: var(--content);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.supplier-dashboard-refined .dashboard-chart-period-options button:hover,
+.supplier-dashboard-refined .dashboard-chart-period-options button[aria-pressed='true'] { background: var(--accent-soft-bg); color: var(--accent-ink); }
 .supplier-dashboard-refined .dashboard-chart-period {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 5px 7px;
+  color: var(--muted);
+  font-size: 11px !important;
+  white-space: nowrap;
+}
+.supplier-dashboard-refined .dashboard-chart-period svg { width: 13px; height: 13px; color: var(--accent-ink); }
+
+.supplier-order-status-content {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(150px, .9fr) minmax(190px, 1.1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.supplier-order-donut {
+  display: grid;
+  width: 164px;
+  height: 164px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  justify-self: center;
+  border-radius: 50%;
+}
+
+.supplier-order-donut > div {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  align-content: center;
+  justify-items: center;
+  border-radius: 50%;
   background: var(--panel);
   padding: 3px 5px;
   color: var(--muted);
   line-height: 1.2;
 }
 .supplier-dashboard-refined .dashboard-chart-period svg { width: 10px; height: 10px; flex: 0 0 auto; color: var(--accent-ink); }
-.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel, .supplier-opportunities-panel, .supplier-updates-panel, .supplier-quick-actions-panel) .card-heading h2::before {
+.supplier-dashboard-refined .supplier-dashboard-link { color: var(--accent-ink); }
+
+/* Supplier dashboard content and quotation trend follow the supplied reference. */
+#root .app.app-shell[data-role='supplier'] main.workspace-main:has(> .gh-dashboard-frame.supplier-dashboard-refined) {
+  padding: var(--dashboard-page-padding) !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined {
+  gap: 12px;
+  --supplier-panel-shadow: var(--shadow-card);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header h1 {
+  margin: 0;
+  font-size: clamp(20px, 2.1vw, 28px) !important;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header > div > p {
+  margin-top: 4px;
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card {
+  min-height: 78px;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 11px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__icon svg {
+  width: 21px;
+  height: 21px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__body {
+  gap: 3px;
+  font-size: 13px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__value strong {
+  font-size: 24px !important;
+  line-height: 1.1;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid {
+  gap: 12px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--charts {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, .95fr);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--main {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .card-heading {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .card-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px !important;
+  line-height: 1.3;
+}
+.supplier-dashboard-refined .card-heading-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
   color: var(--accent-ink);
 }
-.supplier-dashboard-refined .supplier-dashboard-link,
-.supplier-dashboard-refined .supplier-dashboard-heading-icon { color: var(--accent-ink); }
-
-/* Let both chart cards size to their content, including the axis and legend. */
-.supplier-dashboard-grid--charts > :is(.activity-card, .supplier-order-status-panel) {
+.supplier-dashboard-refined .card-heading-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
   display: flex;
+  height: 220px !important;
+  min-height: 220px;
   flex-direction: column;
-  overflow: visible;
+  padding: 9px;
 }
-
-#root .app.app-shell .supplier-dashboard-refined .activity-card .card-heading {
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
+.supplier-dashboard-refined .activity-card { overflow: visible !important; }
+.supplier-dashboard-refined .activity-card .activity-chart-body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: auto;
 }
-
-.supplier-dashboard-refined .activity-card .dashboard-chart-period {
-  max-width: 100%;
-  margin-left: 0;
-  white-space: normal;
-}
-
 .supplier-dashboard-refined .activity-card .chart {
-  position: relative;
+  min-height: 0;
+  flex: 1 1 auto;
   padding: 0;
 }
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart {
+  min-height: 0 !important;
+  height: auto;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart svg {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: visible;
+}
+.supplier-dashboard-refined .activity-card .dashboard-empty-chart {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.supplier-dashboard-refined .activity-card .chart-line {
+  fill: none;
+  stroke: var(--color-brand-500) !important;
+  stroke-width: 1.7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.supplier-dashboard-refined .activity-card .chart-area { display: none; }
+.supplier-dashboard-refined .activity-card .grid-lines line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.supplier-dashboard-refined .activity-card .axis-text,
+.supplier-dashboard-refined .activity-card .dashboard-month-label { fill: var(--muted); }
+.supplier-dashboard-refined .activity-card .axis-text { font-size: 16px; }
+.supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 14px; }
+.supplier-dashboard-refined .dashboard-chart-period {
+  max-width: none;
+  overflow: visible;
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: 10px !important;
+  text-overflow: clip;
+}
+.supplier-dashboard-refined .dashboard-chart-period svg { width: 11px; height: 11px; }
+.supplier-dashboard-refined .activity-card .chart-point-visible {
+  fill: var(--panel);
+  stroke: var(--color-brand-500);
+  stroke-width: 1.5px;
+}
+.supplier-dashboard-refined .supplier-order-status-content {
+  grid-template-columns: minmax(72px, .7fr) minmax(0, 1.3fr);
+  gap: 8px;
+}
+.supplier-dashboard-refined .supplier-order-donut {
+  width: 82px;
+  height: 82px;
+  flex-basis: 82px;
+}
+.supplier-dashboard-refined .supplier-order-donut > div {
+  width: 58px;
+  height: 58px;
+}
+.supplier-dashboard-refined .supplier-order-donut strong { font-size: 17px !important; }
+.supplier-dashboard-refined .supplier-order-donut span { font-size: 9px !important; }
+.supplier-dashboard-refined .supplier-order-legend { gap: 8px; }
+.supplier-dashboard-refined .supplier-order-legend > div { font-size: 9px !important; }
+.supplier-dashboard-refined .supplier-order-legend strong { font-size: 9px !important; }
+.supplier-dashboard-refined .supplier-opportunities-panel,
+.supplier-dashboard-refined .supplier-updates-panel { min-height: 0; }
+.supplier-dashboard-refined .supplier-dashboard-table { min-width: 0; }
+.supplier-dashboard-refined .supplier-dashboard-table th { padding: 7px 8px; font-size: 11px !important; }
+.supplier-dashboard-refined .supplier-dashboard-table td { padding: 8px; font-size: 11px !important; }
+.supplier-dashboard-refined .supplier-dashboard-reference,
+.supplier-dashboard-refined .supplier-dashboard-status { font-size: 10px !important; }
+.supplier-dashboard-refined .supplier-dashboard-link { font-size: 12px !important; }
+.supplier-dashboard-refined .supplier-dashboard-rail { gap: 10px; }
+.supplier-dashboard-refined .supplier-update-list { gap: 8px; }
+.supplier-dashboard-refined .supplier-update-row {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--color-brand-500);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.supplier-dashboard-refined .supplier-update-icon { width: 26px; height: 26px; }
+.supplier-dashboard-refined .supplier-update-row strong { font-size: 11px !important; }
+.supplier-dashboard-refined .supplier-update-row > div > span,
+.supplier-dashboard-refined .supplier-update-row time { font-size: 10px !important; }
+.supplier-dashboard-refined .supplier-quick-action-list { gap: 8px; }
+.supplier-dashboard-refined .supplier-quick-action-list button {
+  display: grid;
+  min-height: 68px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  gap: 3px 5px;
+  padding: 8px;
+  border-radius: var(--radius-control);
+}
+.supplier-dashboard-refined .supplier-quick-action-list button:nth-child(1) { background: var(--accent-soft-bg); }
+.supplier-dashboard-refined .supplier-quick-action-list button:nth-child(2) { background: var(--color-info-bg); }
+.supplier-dashboard-refined .supplier-quick-action-list button:nth-child(3) { background: var(--color-success-bg); }
+.supplier-dashboard-refined .supplier-quick-action-list button > svg:first-child {
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 5px;
+  background: transparent;
+}
+.supplier-dashboard-refined .supplier-quick-action-list button > span {
+  grid-column: 1;
+  font-size: 10px !important;
+}
+.supplier-dashboard-refined .supplier-quick-action-list button > svg:last-child {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+}
 
-.supplier-dashboard-refined .activity-card .chart > svg {
-  display: block;
-  width: 100%;
-  height: clamp(190px, 20vw, 240px);
+@media (max-width: 760px) {
+  #root .app.app-shell[data-role='supplier'] main.workspace-main:has(> .gh-dashboard-frame.supplier-dashboard-refined) {
+    padding: var(--dashboard-mobile-page-padding) !important;
+  }
+}
+@media (max-width: 680px) and (min-width: 561px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--charts {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, .95fr);
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--main {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr);
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-table th,
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-table td {
+    padding: 6px 5px;
+    font-size: 10px !important;
+  }
+  .supplier-dashboard-refined .supplier-dashboard-reference,
+  .supplier-dashboard-refined .supplier-dashboard-status { padding: 3px 5px; font-size: 9px !important; }
+  .supplier-dashboard-refined .supplier-update-row { grid-template-columns: 24px minmax(0, 1fr); }
+  .supplier-dashboard-refined .supplier-update-row time { grid-column: 2; }
+  .supplier-dashboard-refined .supplier-quick-action-list button { padding: 6px; }
+}
+@media (max-width: 560px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--charts,
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--main,
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card {
+    min-height: 74px;
+    padding: 10px 11px;
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__body {
+    font-size: 12px !important;
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__value strong {
+    font-size: 22px !important;
+  }
+  .supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) { height: 200px !important; min-height: 200px; }
+  .supplier-dashboard-refined .supplier-dashboard-table { min-width: 520px; }
+  .supplier-dashboard-refined .supplier-dashboard-rail { grid-template-rows: auto; }
+  .supplier-dashboard-refined .supplier-update-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .supplier-dashboard-refined .supplier-update-row time { grid-column: auto; }
+}
+
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header {
+  display: flex !important;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header > div:last-child {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  justify-content: flex-end;
+}
+.supplier-dashboard-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .axis-text {
+  font-size: 13px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .dashboard-month-label {
+  font-size: 11px;
 }

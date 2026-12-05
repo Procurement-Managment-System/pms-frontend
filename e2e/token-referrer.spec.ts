@@ -15,6 +15,7 @@ for (const [pageName, path] of [
     });
     await page.goto(path);
     await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
-    expect(await (await outgoing).headerValue('referer')).toBeNull();
+    // Chromium exposes an omitted referrer as either null or an empty header value.
+    expect(await (await outgoing).headerValue('referer')).toBeFalsy();
   });
 }
