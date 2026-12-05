@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-05
 
+### Supplier quotation trend line
+
+- Simplified the supplier quotation trend to a clean line with its axes and date labels: removed the area fill, point markers, and decorative chart-heading icon while retaining the range control and hover details.
+
 ### Supplier Opportunities card layout
 
 - Reworked both Opportunities and RFQs into compact, responsive cards with category and submission-status badges, close dates, and clear quote, detail, and message actions, following the supplied reference.
