@@ -170,7 +170,9 @@ export function ActivityChart({
                       className={tickIndices.has(index) ? 'chart-point-visible' : 'chart-point-hit-area'}
                       cx={point.x}
                       cy={point.y}
-                      r={hovered === index && points[index].value > 0 ? 5 : tickIndices.has(index) ? 3 : 8}
+                      r={hovered === index && points[index].value > 0
+                        ? referenceStyle ? 2.5 : 5
+                        : tickIndices.has(index) ? referenceStyle ? 1.5 : 3 : 8}
                       fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? '#c4b8ff' : 'transparent'}
                       tabIndex={0}
                       role="button"

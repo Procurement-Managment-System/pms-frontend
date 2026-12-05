@@ -34,7 +34,7 @@ for (const width of [360, 768, 1280]) {
 test('Finance notifications keep the Finance feed and wording', async ({ page }) => {
   const paths = trackRequests(page);
   await mockApi(page, { roles: ['Finance Officer'], overrides: { '/api/finance/notifications/': [alert] } });
-  await page.goto('/notifications');
+  await page.goto('/notifications', { waitUntil: 'commit' });
 
   await expect(page.getByText('Finance / Notifications')).toBeVisible();
   await expect(page.getByText('Track Finance approvals, unread alerts, and requests that have passed their configured response time.')).toBeVisible();

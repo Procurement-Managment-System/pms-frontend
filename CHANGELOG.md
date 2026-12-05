@@ -4,14 +4,20 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-05
 
+### Finance notifications E2E navigation timeout
+
+- Changed the Finance notifications E2E navigation wait to `commit`, then retained the existing rendered-page, feed, and API request assertions. This prevents the test from timing out while waiting for delayed page load events.
+
 ### Supplier dashboard reference layout
 
 - Matched the supplier dashboard summary cards, quotation and order charts, opportunities table, recent updates, and quick actions to the supplied reference while retaining the shared Montserrat font and existing live data and navigation.
 - Matched the quotation and order status panels to the close-up reference with compact panel heights, a thin purple trend line, and the blue order ring. Kept the quotation trend’s date range control and interactive points.
 - Increased supplier KPI card height, icon size, label size, and metric size so the values remain easy to read on desktop and mobile.
 - Increased quotation chart axis and date-label legibility, removed date-range truncation, and kept timeline labels visible when supplier data is unavailable.
-- Set the quotation trend and adjacent order-status cards to 220px on desktop and 200px on narrower screens, and constrained the supplier workspace to the viewport so its content scrolls vertically.
+- Expanded the quotation trend and adjacent order-status cards to 300px on desktop and 260px on narrow screens, enlarged and centered the donut chart, and kept the expandable analytics section as a clear control at the bottom of the scrollable page.
 - Kept the supplier Refresh action in the upper-right of the dashboard heading and reduced the quotation chart’s axis and month-label sizes.
+- Restored a subtle quotation area fill and applied lowercase compact styling to status labels without changing their source values.
+- Reduced the supplier quotation trend’s visible marker radius while preserving hover and keyboard access to each chart point.
 - Contained the chart inside its panel and hid interactive markers until supplier data is available, while retaining the shared empty-series zero baseline.
 - Verification: `npm run test` passed (279/279), `npm run test:ui` passed (544/544), `npm run build` passed, and `npx playwright test` passed (296; 24 skipped, 0 failed).
 
