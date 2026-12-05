@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-05
 
+### Supplier Opportunities card layout
+
+- Reworked both Opportunities and RFQs into compact, responsive cards with category and submission-status badges, close dates, and clear quote, detail, and message actions, following the supplied reference.
+- Replaced the large summary tiles and pill tabs with a compact underlined tab row, and kept the live search, filters, sorting, account permissions, loading/error states, and quote workflows.
+- Kept campus filtering visibly unavailable because the current RFQ response does not provide campus values; the control uses the reference label without implying it is active.
+
 ### Finance notifications E2E navigation timeout
 
 - Changed the Finance notifications E2E navigation wait to `commit`, then retained the existing rendered-page, feed, and API request assertions. This prevents the test from timing out while waiting for delayed page load events.
