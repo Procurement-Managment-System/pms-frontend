@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-05
 
+### Frontend bundle splitting
+
+- Load workspaces, workspace pages, and public-link screens on demand. The production build now emits a 279.26 kB entry script and a 399.95 kB largest JavaScript chunk, below the existing 500 kB warning threshold. Verified with the production build and 72 Playwright checks against its preview.
+
 ### Supplier quotation trend line
 
 - Simplified the supplier quotation trend to a clean line with its axes and date labels: removed the area fill, point markers, and decorative chart-heading icon while retaining the range control and hover details.
