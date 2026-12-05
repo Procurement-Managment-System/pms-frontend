@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { LuArrowLeft, LuBuilding2, LuCheck, LuClock, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuArrowLeft, LuBuilding2, LuCheck, LuEye, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -7,7 +7,20 @@ import {
   type AdminConfigurationChange,
 } from '../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../api/activity/notifications.ts';
-import { SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
+import {
+  Badge,
+  Button,
+  Drawer,
+  ListTable,
+  SearchInput,
+  Select,
+  TableToolbar,
+  Textarea,
+} from '../design-system/index.ts';
+import { formatDate } from '../lib/format/index.ts';
+
+const schoolChangesPath = '/api/configuration/changes/?assigned=true&include_reviewed=true&kind=School';
+const statuses = ['Pending review', 'Approved', 'Rejected'] as const;
 
 type Props = {
   onOpenSchools: () => void;
@@ -16,28 +29,57 @@ type Props = {
   showHeader?: boolean;
 };
 
-export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations, onBackToApproval, showHeader = true }: Props) {
-  const api = useApiCollection<AdminConfigurationChange>(
-    '/api/configuration/changes/?assigned=true&include_reviewed=true&kind=School',
-  );
+function statusTone(status: AdminConfigurationChange['status']) {
+  if (status === 'Approved') return 'success' as const;
+  if (status === 'Rejected') return 'danger' as const;
+  if (status === 'Pending review') return 'warning' as const;
+  return 'neutral' as const;
+}
+
+export function CfoSchoolApprovalsPage({
+  onOpenSchools,
+  onOpenConfigurations,
+  onBackToApproval,
+  showHeader = true,
+}: Props) {
+  const api = useApiCollection<AdminConfigurationChange>(schoolChangesPath);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('Pending review');
+  const [status, setStatus] = useState('');
   const [selectedId, setSelectedId] = useState<string>();
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState('');
   const [clickedAction, setClickedAction] = useState<'approve' | 'reject' | null>(null);
-  const visible = useMemo(
-    () =>
-      api.records.filter(
-        (change) =>
-          (!status || change.status === status) &&
-          `${change.record.name} ${change.record.code} ${change.proposed_by_name}`
-            .toLowerCase()
-            .includes(search.toLowerCase()),
-      ),
-    [api.records, search, status],
-  );
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return api.records.filter((change) => {
+      const matchesStatus = !status || change.status === status;
+      const matchesSearch = !query || [
+        change.record.name,
+        change.record.code,
+        change.proposed_by_name,
+      ].some((value) => value?.toLowerCase().includes(query));
+      return matchesStatus && matchesSearch;
+    });
+  }, [api.records, search, status]);
+
   const selected = api.records.find((change) => change.id === selectedId);
+
+  function openDetails(change: AdminConfigurationChange) {
+    setSelectedId(change.id);
+    setNote('');
+    setNotice('');
+    setClickedAction(null);
+    api.setError('');
+  }
+
+  function closeDetails() {
+    if (api.busy) return;
+    setSelectedId(undefined);
+    setNote('');
+    setClickedAction(null);
+  }
+
   async function decide(action: 'approve' | 'reject') {
     if (!selected) return;
     setClickedAction(action);
@@ -67,6 +109,62 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations, on
     setSelectedId(undefined);
     setNote('');
   }
+
+  const actionError = api.error && api.records.length > 0 && !selected ? api.error : '';
+  const columns = [
+    {
+      key: 'school',
+      header: 'School',
+      cell: (change: AdminConfigurationChange) => (
+        <span className="flex min-w-0 flex-col">
+          <strong className="truncate font-semibold">
+            {change.record.name || change.record.code || 'School submission'}
+          </strong>
+          {change.record.code && (
+            <span className="truncate text-xs text-muted">{change.record.code}</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: 'proposer',
+      header: 'Added by',
+      cell: (change: AdminConfigurationChange) => change.proposed_by_name || 'System administrator',
+      hideBelow: 'md' as const,
+    },
+    {
+      key: 'effective',
+      header: 'Effective date',
+      cell: (change: AdminConfigurationChange) => formatDate(change.effective),
+      className: 'whitespace-nowrap',
+      hideBelow: 'lg' as const,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (change: AdminConfigurationChange) => (
+        <Badge tone={statusTone(change.status)}>{change.status}</Badge>
+      ),
+    },
+    {
+      key: 'action',
+      header: 'Action',
+      align: 'end' as const,
+      className: 'whitespace-nowrap',
+      cell: (change: AdminConfigurationChange) => (
+        <Button
+          variant="outline"
+          size="sm"
+          iconStart={<LuEye aria-hidden="true" />}
+          onClick={() => openDetails(change)}
+          aria-label={`View details for ${change.record.name || change.record.code || 'school submission'}`}
+        >
+          View details
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <DashboardPageLayout
       showHeader={showHeader}
@@ -75,232 +173,166 @@ export function CfoSchoolApprovalsPage({ onOpenSchools, onOpenConfigurations, on
       description="Review schools submitted by the system administrator. Approved schools become available throughout GreenHill."
       className={`cfo-approvals-page ${showHeader ? '' : '!p-0'}`}
       controls={
-        <div className="flex flex-wrap gap-2">
-          {onBackToApproval && (
-            <button
-              type="button"
-              className="secondary-button !inline-flex items-center gap-2"
-              onClick={onBackToApproval}
-            >
-              <LuArrowLeft aria-hidden="true" /> Back to Approval
-            </button>
-          )}
+        showHeader && onBackToApproval ? (
           <button
             type="button"
-            className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
-            disabled={api.busy || api.loading}
-            onClick={api.reload}
+            className="secondary-button !inline-flex items-center gap-2"
+            onClick={onBackToApproval}
           >
-            <LuRefreshCw aria-hidden="true" /> Refresh
+            <LuArrowLeft aria-hidden="true" /> Back to Approval
           </button>
-        </div>
+        ) : undefined
       }
     >
-      {!showHeader && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            className="cfo-school-refresh-button cfo-refresh-button secondary-button !inline-flex items-center gap-2 disabled:opacity-50"
-            disabled={api.busy || api.loading}
-            onClick={api.reload}
-          >
-            <LuRefreshCw aria-hidden="true" /> Refresh
-          </button>
-        </div>
-      )}
       <div className="cfo-approval-tabs" aria-label="Approval type">
-        <button type="button" aria-current="page" className="cfo-approval-tab" onClick={onOpenSchools}>School approvals</button>
-        <button type="button" className="cfo-approval-tab" onClick={onOpenConfigurations}>Configuration approvals</button>
+        <button type="button" aria-current="page" className="cfo-approval-tab" onClick={onOpenSchools}>
+          School approvals
+        </button>
+        <button type="button" className="cfo-approval-tab" onClick={onOpenConfigurations}>
+          Configuration approvals
+        </button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { label: 'Awaiting review', value: 'Pending review', icon: LuClock },
-          { label: 'Approved', value: 'Approved', icon: LuCheck },
-          { label: 'Rejected', value: 'Rejected', icon: LuX },
-        ].map(({ label, value, icon: Icon }) => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={status === value}
-            onClick={() => setStatus(value)}
-            className={`flex items-center gap-4 rounded-xl border bg-panel p-5 text-left ${status === value ? 'border-accent' : 'border-line'}`}
-          >
-            <Icon className="text-accent" size={24} aria-hidden="true" />
-            <span>
-              <span className="block text-sm text-muted">{label}</span>
-              <strong className="text-2xl">
-                {api.loading ? '—' : api.records.filter((change) => change.status === value).length}
-              </strong>
-            </span>
-          </button>
-        ))}
-      </div>
+
       {notice && (
         <p role="status" className="rounded-xl border border-line bg-panel p-4 text-sm">
           {notice}
         </p>
       )}
-      {api.error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600 dark:text-red-300"
-        >
-          {api.error}
+      {actionError && (
+        <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600 dark:text-red-300">
+          {actionError}
         </p>
       )}
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)]">
-        <section
-          className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5"
-          aria-label="School submissions"
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="m-0 text-lg font-semibold">School submissions</h2>
-            <span className="text-xs text-muted">{visible.length} schools</span>
-          </div>
-          <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="School name, code or added by" aria-label="Search school submissions" /></div>
-          <label className="mb-4 flex items-center gap-3 text-sm">
-            Status
-            <Select
-              aria-label="Filter school status"
 
-              value={status}
-              onChange={(event) => setStatus(event.target.value)} className="min-w-0">
-              <option value="">All decisions</option>
-              <option>Pending review</option>
-              <option>Approved</option>
-              <option>Rejected</option>
-            </Select>
-          </label>
-          {api.loading && (
-            <p role="status" className="text-sm text-muted">
-              Loading school submissions…
-            </p>
-          )}
-          {!api.loading && !api.error && !visible.length && (
-            <div className="py-10 text-center">
-              <LuBuilding2 size={32} className="mx-auto mb-3 text-muted" aria-hidden="true" />
-              <h3 className="text-sm font-semibold">No schools match this view</h3>
-              <p className="text-sm text-muted">
-                School registrations sent for your approval will appear here.
-              </p>
-            </div>
-          )}
-          <div className="grid gap-3">
-            {visible.map((change) => (
-              <button
-                type="button"
-                key={change.id}
-                onClick={() => {
-                  setSelectedId(change.id);
-                  setNote('');
-                  setClickedAction(null);
-                }}
-                aria-pressed={selectedId === change.id}
-                className={`w-full rounded-lg border p-4 text-left ${selectedId === change.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}
-              >
-                <div className="flex flex-wrap justify-between gap-2">
-                  <strong className="break-words text-sm">{change.record.name}</strong>
-                  <span className="text-xs text-muted">{change.status}</span>
-                </div>
-                <p className="mb-2 mt-1 text-xs text-muted">
-                  {change.record.code} · Effective {change.effective}
-                </p>
-                <p className="m-0 break-words text-xs">Added by {change.proposed_by_name}</p>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section
-          aria-label="School review details"
-          className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5"
-        >
-          {!selected ? (
-            <div className="py-12 text-center">
-              <LuBuilding2 className="mx-auto mb-3 text-accent" size={36} aria-hidden="true" />
-              <h2 className="text-lg font-semibold">Review a school</h2>
-              <p className="text-sm text-muted">
-                Select a submission to see its registration details and make a decision.
-              </p>
-            </div>
-          ) : (
-            <>
-              <h2 className="m-0 break-words text-lg font-semibold">{selected.record.name}</h2>
-              <p className="mt-2 text-sm text-muted">
-                {selected.status} · {selected.approval_route}
-              </p>
-              <dl className="my-5 grid gap-4 sm:grid-cols-2">
-                {Object.entries({
-                  'School code': selected.record.code,
-                  'Added by': selected.proposed_by_name,
-                  'Head of school': selected.record.owner,
-                  'Effective date': selected.effective,
-                  'Delivery address': selected.record.value,
-                  'School phone': selected.record.details?.phone,
-                  'Reason for change': selected.reason,
-                  'Decision by': selected.reviewed_by_name,
-                  'Decision note': selected.review_note,
-                })
-                  .filter(([, value]) => value)
-                  .map(([label, value]) => (
-                    <div
-                      key={label}
-                      className={
-                        label === 'Delivery address' || label.endsWith('note')
-                          ? 'sm:col-span-2'
-                          : ''
-                      }
-                    >
-                      <dt className="mb-1 text-xs text-muted">{label}</dt>
-                      <dd className="m-0 whitespace-pre-wrap break-words text-sm">
-                        {String(value)}
-                      </dd>
-                    </div>
-                  ))}
-              </dl>
-              {selected.status === 'Pending review' ? (
-                <div className="border-t border-line pt-5">
-                  <label className="grid gap-2 text-sm">
-                    Review note
-                    <Textarea
-                      rows={4}
-                      disabled={api.busy}
+      <ListTable
+        label="School submissions"
+        title="School submissions"
+        countLabel={`${visible.length} ${visible.length === 1 ? 'school' : 'schools'}`}
+        rows={visible}
+        rowKey={(change) => change.id}
+        columns={columns}
+        loading={api.loading && api.records.length === 0}
+        error={api.records.length === 0 ? api.error || null : null}
+        onRetry={api.reload}
+        pageSize={10}
+        pageResetKey={JSON.stringify([search, status])}
+        minWidthClass="min-w-[720px]"
+        empty={{
+          title: api.records.length ? 'No schools match these filters.' : 'No school submissions yet.',
+        }}
+        toolbar={
+          <TableToolbar
+            search={
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="School name, code or added by"
+                aria-label="Search school submissions"
+              />
+            }
+            filters={
+              <Select
+                aria-label="Filter school status"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+                options={[
+                  { value: '', label: 'All decisions' },
+                  ...statuses.map((value) => ({ value, label: value })),
+                ]}
+              />
+            }
+          />
+        }
+      />
 
-                      value={note}
-                      onChange={(event) => setNote(event.target.value)}
-                      placeholder="Required when rejecting. Explain what needs to change." className="w-full min-w-0" />
-                  </label>
-                  <p className="text-xs text-muted">
-                    Approval makes this school available to users. Rejection sends your reason back
-                    to the administrator.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      className={`cfo-review-action ${clickedAction === 'approve' ? 'is-clicked' : ''}`}
-                      disabled={api.busy}
-                      onClick={() => void decide('approve')}
-                    >
-                      <LuCheck aria-hidden="true" /> {api.busy ? 'Saving…' : 'Approve school'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`cfo-review-action cfo-review-action--reject ${clickedAction === 'reject' ? 'is-clicked' : ''}`}
-                      disabled={api.busy}
-                      onClick={() => void decide('reject')}
-                    >
-                      <LuX aria-hidden="true" /> Reject school
-                    </button>
+      <Drawer
+        open={Boolean(selected)}
+        onClose={closeDetails}
+        size="md"
+        title={selected?.record.name || selected?.record.code || 'School details'}
+        description={selected ? `${selected.status} · ${selected.approval_route || 'Chief Financial Officer'}` : undefined}
+        closeLabel="Close school details"
+      >
+        {selected && (
+          <div className="grid gap-5">
+            {api.error && <p role="alert" className="m-0 text-sm text-danger-text">{api.error}</p>}
+
+            <div className="flex items-center gap-3">
+              <LuBuilding2 size={20} className="shrink-0 text-accent" aria-hidden="true" />
+              <Badge tone={statusTone(selected.status)}>{selected.status}</Badge>
+            </div>
+
+            <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              {([
+                ['School code', selected.record.code],
+                ['Added by', selected.proposed_by_name],
+                ['Head of school', selected.record.owner],
+                ['Effective date', formatDate(selected.effective)],
+                ['Delivery address', selected.record.value],
+                ['School phone', String(selected.record.details?.phone ?? '')],
+                ['Reason for change', selected.reason],
+                ['Decision by', selected.reviewed_by_name],
+                ['Decision note', selected.review_note],
+              ] as [string, string][])
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <div
+                    key={label}
+                    className={
+                      label === 'Delivery address' || label === 'Reason for change' || label === 'Decision note'
+                        ? 'sm:col-span-2'
+                        : ''
+                    }
+                  >
+                    <dt className="mb-1 text-xs text-muted">{label}</dt>
+                    <dd className="m-0 whitespace-pre-wrap break-words text-sm">{value}</dd>
                   </div>
-                </div>
-              ) : (
-                <p className="rounded-lg border border-line bg-surface p-3 text-sm text-muted">
-                  {`Decision recorded by ${selected.reviewed_by_name || 'the assigned approver'}.`}
+                ))}
+            </dl>
+
+            {selected.status === 'Pending review' ? (
+              <div className="grid gap-4 border-t border-line pt-5">
+                <label className="grid gap-2 text-sm">
+                  Review note
+                  <Textarea
+                    rows={4}
+                    disabled={api.busy}
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="Required when rejecting. Explain what needs to change."
+                  />
+                </label>
+                <p className="m-0 text-xs text-muted">
+                  Approval makes this school available to users. Rejection sends your reason back to the administrator.
                 </p>
-              )}
-            </>
-          )}
-        </section>
-      </div>
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    iconStart={<LuCheck aria-hidden="true" />}
+                    loading={api.busy && clickedAction === 'approve'}
+                    disabled={api.busy}
+                    onClick={() => void decide('approve')}
+                  >
+                    Approve school
+                  </Button>
+                  <Button
+                    variant="danger"
+                    iconStart={<LuX aria-hidden="true" />}
+                    loading={api.busy && clickedAction === 'reject'}
+                    disabled={api.busy}
+                    onClick={() => void decide('reject')}
+                  >
+                    Reject school
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="m-0 rounded-lg border border-line bg-surface p-3 text-sm text-muted">
+                Decision recorded by {selected.reviewed_by_name || 'the assigned approver'}.
+              </p>
+            )}
+          </div>
+        )}
+      </Drawer>
     </DashboardPageLayout>
   );
 }

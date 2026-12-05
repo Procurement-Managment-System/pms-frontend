@@ -60,6 +60,7 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
+  { label: 'Contracts', icon: LuFileText },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
   { label: 'Audit issues', icon: LuFlag },
@@ -102,6 +103,7 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
   { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Contracts', icon: LuFileText },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
 ];
@@ -114,6 +116,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Contracts', icon: LuFileText },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [

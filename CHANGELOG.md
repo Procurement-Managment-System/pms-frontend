@@ -39,6 +39,54 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
 ## 2026-12-04
 
+### Contracts sidebar placement
+
+- Grouped Contracts under Work for Procurement, Department Head, Budget Holder and CFO.
+- Verification not run.
+
+### Contract register column spacing
+
+- Distributed the six Contracts table columns evenly across the table while retaining the existing value alignment and milestone truncation.
+- Verification not run.
+
+### CFO Budget oversight controls
+
+- Moved the financial-year selector and selected-period display from the Budget oversight heading into the Financial year & periods table toolbar. Removed the Refresh button and its page-specific reload state.
+- Aligned the budget utilization table headers and amount cells and brought its supporting text and status label up to the design-system type scale.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO Configuration approvals layout
+
+- Made the submitted-changes and review-details panels stretch to the same height in the two-column layout, while keeping their heights content-driven and allowing them to stack on smaller screens.
+- Verification not run; this was a layout-only adjustment.
+
+### CFO Configuration approvals table
+
+- Replaced the split changes list and always-visible details panel with the shared searchable, status-filtered list table. Added a row-level View details action that opens a shared drawer with the existing review information and pending approval/rejection actions.
+- Removed the Configuration approvals Refresh button; refresh remains on Overview only.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO School approvals table
+
+- Replaced the split school list and details panel with the shared searchable, status-filtered table and a row-level View details drawer. Preserved school registration details, review notes, approve/reject behavior, status filtering and success/error feedback.
+- Removed the School approvals Refresh button and its page-specific styling; refresh remains on Overview only.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO Approval queue table spacing
+
+- Set the Approval queue table to fixed equal-width columns so headers and values distribute evenly. Allowed longer budget states and row actions to wrap within their cells.
+- Verification not run.
+
+### Shared editable control surfaces
+
+- Set enabled dropdowns and user-editable text/date fields to the white panel surface in light theme; disabled and read-only controls retain their muted state styling.
+- Verification not run.
+
+### Shared control surface correction
+
+- Corrected the agreed contrast: dropdowns stay white, while text-entry fields, search bars, date inputs and textareas use the grey table surface in light theme.
+- Verification not run.
+
 ### End-to-end time limits for two slow Budget Holder tests
 
 - `budget-holder-flow.spec.ts` “returns, rejects with a reason and approves” now uses `test.slow()`: it loads the approval queue three times (about 4 s each on the dev server) and ran into the 30 s default. It failed the same way on `origin/dev` before today's commits.

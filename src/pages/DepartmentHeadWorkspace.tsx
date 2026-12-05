@@ -11,6 +11,7 @@ import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHe
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
 import { DepartmentHeadProfilePage } from './department-head/DepartmentHeadProfilePage.tsx';
 import { DepartmentHeadNotificationsPage } from './department-head/DepartmentHeadNotificationsPage.tsx';
+import { ContractOfficerWorkspace } from './ContractOfficerWorkspace.tsx';
 import type { DepartmentHeadNavPage } from '../components/layout/DepartmentHeadSidebar.tsx';
 import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
 import { DepartmentHeadNavigationContext, DepartmentHeadTopBarContext } from '../components/layout/departmentHeadNavigation.ts';
@@ -31,6 +32,7 @@ type WorkspaceView =
   | 'create'
   | 'delegated'
   | 'budgets'
+  | 'contracts'
   | 'reports'
   | 'purchase-orders'
   | 'profile'
@@ -44,6 +46,7 @@ function readViewFromUrl(): WorkspaceView {
   const params = new URLSearchParams(search);
   if (pathname === '/budgets') return 'budgets';
   if (pathname.startsWith('/budgets/')) return 'budgets';
+  if (pathname === '/department-head/contracts') return 'contracts';
   if (pathname === '/department-head/approvals')
     return params.get('view') === 'approval-detail' ? 'approval-detail' : 'approvals';
   if (pathname === '/department-head/purchase-requests') return 'dashboard';
@@ -127,6 +130,7 @@ const viewPath: Record<WorkspaceView, string> = {
   drafts: '/department-head/drafts',
   'my-requests': '/department-head/my-requests',
   budgets: '/budgets',
+  contracts: '/department-head/contracts',
 };
 
 function DepartmentHeadWorkspaceTool({
@@ -272,6 +276,7 @@ function DepartmentHeadWorkspaceContent() {
     else if (page === 'requests') navigateTo('dashboard');
     else if (page === 'approvals') navigateTo('approvals');
     else if (page === 'budgets') navigateTo('budgets');
+    else if (page === 'contracts') navigateTo('contracts');
     else if (page === 'reports') navigateTo('reports');
     else if (page === 'profile') navigateTo('profile');
     else if (page === 'help') navigateTo('help-support');
@@ -285,6 +290,7 @@ function DepartmentHeadWorkspaceContent() {
       else if (page === 'Create Purchase Request' || page === 'Create Requisition') openCreateRequest();
       else if (page === 'Technical specifications') navigateTo('delegated');
       else if (page === 'Reports') navigateTo('reports');
+      else if (page === 'Contracts') navigateTo('contracts');
       else if (page === 'Notifications') navigateTo('notifications');
       else if (page === 'Personal settings') navigateTo('profile');
       else if (page === 'My Drafts') navigateTo('drafts');
@@ -386,6 +392,16 @@ function DepartmentHeadWorkspaceContent() {
         </DepartmentHeadFrame>
       ) : view === 'reports' ? (
         <DepartmentHeadReportsPage dark={dark} toggleTheme={toggleTheme} />
+      ) : view === 'contracts' ? (
+        <DepartmentHeadFrame
+          layout="app"
+          dark={dark}
+          toggleTheme={toggleTheme}
+          activePage="contracts"
+          mainClassName="uniform-page"
+        >
+          <ContractOfficerWorkspace page="Contracts" navigate={() => undefined} readOnly />
+        </DepartmentHeadFrame>
       ) : view === 'profile' ? (
         <DepartmentHeadProfilePage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'notifications' ? (
