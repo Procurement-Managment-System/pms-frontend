@@ -291,6 +291,9 @@
   height: 220px !important;
 }
 @media (max-width: 680px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
   #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
     height: 200px !important;
   }
@@ -868,4 +871,87 @@
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .dashboard-month-label {
   font-size: 11px;
+}
+
+/* Final reference refinements for the supplier overview. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+  height: 300px !important;
+  min-height: 300px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart-area {
+  display: block;
+  opacity: .2;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-status,
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-account-status,
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-list small {
+  text-transform: lowercase;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-status {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px !important;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-legend {
+  text-transform: lowercase;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-document-checklist b {
+  text-transform: lowercase;
+}
+@media (max-width: 680px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
+    height: 260px !important;
+    min-height: 260px;
+  }
+}
+
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-donut {
+  width: 122px;
+  height: 122px;
+  flex-basis: 122px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-donut > div {
+  width: 86px;
+  height: 86px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-donut strong {
+  font-size: 22px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-donut span {
+  font-size: 11px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-legend {
+  gap: 12px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-legend > div {
+  font-size: 11px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-legend strong {
+  font-size: 10px !important;
+}
+.supplier-dashboard-refined .supplier-dashboard-more {
+  border-color: var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+.supplier-dashboard-refined .supplier-dashboard-more > summary {
+  min-height: 48px;
+  padding: 12px 16px;
+  font-size: 12px !important;
+}
+.supplier-dashboard-refined .supplier-dashboard-more > summary::after {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.supplier-dashboard-refined .supplier-dashboard-more[open] > summary::after {
+  transform: rotate(225deg);
 }
