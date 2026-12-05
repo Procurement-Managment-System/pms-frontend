@@ -4,6 +4,8 @@ import { cx } from '../../lib/cx.ts';
 
 export interface DashboardPanelProps {
   title: string;
+  /** Optional leading icon for the panel heading. */
+  titleIcon?: ReactNode;
   /** One short line under the title. */
   description?: ReactNode;
   /** Usually a PanelLink ("View all"). */
@@ -18,6 +20,7 @@ export interface DashboardPanelProps {
  */
 export function DashboardPanel({
   title,
+  titleIcon,
   description,
   action,
   className,
@@ -29,11 +32,11 @@ export function DashboardPanel({
       <div className="card-heading">
         {description ? (
           <div className="min-w-0">
-            <h2 id={titleId}>{title}</h2>
+            <h2 id={titleId}>{titleIcon && <span className="card-heading-icon">{titleIcon}</span>}{title}</h2>
             <p className="mb-0 mt-0.5 text-xs text-muted">{description}</p>
           </div>
         ) : (
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId}>{titleIcon && <span className="card-heading-icon">{titleIcon}</span>}{title}</h2>
         )}
         {action}
       </div>

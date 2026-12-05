@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowUpRight, LuAward, LuBell, LuBuilding2, LuCheck, LuClock3, LuFileCheck2, LuFileText, LuLayers, LuPackage, LuRefreshCw, LuSearch, LuShoppingCart, LuTruck } from 'react-icons/lu';
+import { LuArrowUpRight, LuAward, LuBell, LuBuilding2, LuCheck, LuClock3, LuFileCheck2, LuFileText, LuLayers, LuMegaphone, LuPackage, LuRefreshCw, LuSearch, LuShoppingCart, LuTruck, LuZap } from 'react-icons/lu';
 import { supplierDashboardApi, type SupplierDashboardData, type SupplierDashboardDocument } from '../api/supplierDashboard.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
@@ -190,7 +190,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
       ]} />
       <div className="supplier-dashboard-grid supplier-dashboard-grid--charts">
         <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} days={periodDays} onPeriodChange={setPeriodDays} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} referenceStyle />
-        <DashboardPanel title="Orders by status" className="supplier-order-status-panel">
+        <DashboardPanel title="Orders by status" titleIcon={<LuPackage aria-hidden="true" />} className="supplier-order-status-panel">
           {data ? <div className="supplier-order-status-content">
             <div className="supplier-order-donut" style={{ background: orderRing }} role="img" aria-label={`${orderTotal} purchase orders by receiving status`}><div><strong>{orderTotal}</strong><span>Orders</span></div></div>
             <div className="supplier-order-legend">{orderStatusCounts.map(({ label, value, tone }) => <div key={label}><span className={`supplier-order-dot ${tone}`} /><span>{label}</span><strong>{value} ({orderTotal ? Math.round(value / orderTotal * 100) : 0}%)</strong></div>)}</div>
@@ -198,7 +198,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
         </DashboardPanel>
       </div>
       <div className="supplier-dashboard-grid supplier-dashboard-grid--main">
-        <DashboardPanel title="Opportunities worth exploring" action={<button className="supplier-dashboard-link" type="button" onClick={() => navigate('Opportunities / RFQs')}>View all <LuArrowUpRight aria-hidden="true" /></button>} className="supplier-opportunities-panel">
+        <DashboardPanel title="Opportunities worth exploring" titleIcon={<LuMegaphone aria-hidden="true" />} action={<button className="supplier-dashboard-link" type="button" onClick={() => navigate('Opportunities / RFQs')}>View all <LuArrowUpRight aria-hidden="true" /></button>} className="supplier-opportunities-panel">
           {data ? rfqs.length ? <div className="supplier-dashboard-table-wrap"><table className="supplier-dashboard-table"><thead><tr><th>RFQ No.</th><th>Description</th><th>Deadline</th><th>Status</th><th><span className="sr-only">View opportunity</span></th></tr></thead><tbody>{rfqs.slice(0, 4).map((rfq) => {
             const isOpen = rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > Date.now();
             const isClosingSoon = isOpen && new Date(rfq.closing_at).getTime() - Date.now() < 7 * 86_400_000;
@@ -207,10 +207,10 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
           })}</tbody></table></div> : <SummaryState message="No opportunities are currently linked to this supplier account." /> : <SummaryState message={isLoading ? 'Loading opportunities…' : dataError} />}
         </DashboardPanel>
         <div className="supplier-dashboard-rail">
-          <DashboardPanel title="Recent updates" action={<LuBell aria-hidden="true" className="supplier-dashboard-heading-icon" />} className="supplier-updates-panel">
+          <DashboardPanel title="Recent updates" titleIcon={<LuBell aria-hidden="true" />} className="supplier-updates-panel">
             {data ? recentEvents.length ? <div className="supplier-update-list">{recentEvents.map(({ key, icon: Icon, tone, title, detail, date }) => <article className="supplier-update-row" key={key}><span className={`supplier-update-icon ${tone}`}><Icon aria-hidden="true" /></span><div><strong>{title}</strong><span>{detail}</span></div><time>{displayDate(date)}</time></article>)}</div> : <SummaryState message="No quotation or award updates are available yet." /> : <SummaryState message={isLoading ? 'Loading recent updates…' : dataError} />}
           </DashboardPanel>
-          <DashboardPanel title="Quick actions" className="supplier-quick-actions-panel"><div className="supplier-quick-action-list">
+          <DashboardPanel title="Quick actions" titleIcon={<LuZap aria-hidden="true" />} className="supplier-quick-actions-panel"><div className="supplier-quick-action-list">
             <button type="button" onClick={() => navigate('Opportunities / RFQs')}><LuFileText aria-hidden="true" /><span>Create<br />quotation</span><LuArrowUpRight aria-hidden="true" /></button>
             <button type="button" onClick={() => navigate('Deliveries')}><LuTruck aria-hidden="true" /><span>Update<br />delivery</span><LuArrowUpRight aria-hidden="true" /></button>
             <button type="button" onClick={() => navigate('Purchase Orders')}><LuPackage aria-hidden="true" /><span>Track<br />orders</span><LuArrowUpRight aria-hidden="true" /></button>

@@ -1,5 +1,5 @@
 import { createElement, useId, useRef, useState } from 'react';
-import { LuCalendarDays, LuChevronDown } from 'react-icons/lu';
+import { LuCalendarDays, LuChevronDown, LuTrendingUp } from 'react-icons/lu';
 import { DashboardPanel } from '../dashboard/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
@@ -68,6 +68,7 @@ export function ActivityChart({
   return (
     <DashboardPanel
       title={title}
+      titleIcon={referenceStyle ? <LuTrendingUp aria-hidden="true" /> : undefined}
       className="activity-card"
       action={
         onPeriodChange ? <details className="dashboard-chart-period-control" ref={periodPicker}>
@@ -165,7 +166,7 @@ export function ActivityChart({
                 })}
                 {coordinates.map((point, index) => (
                   <g key={`${points[index].label}-${index}`}>
-                    <circle
+                    {!summaryUnavailable && <circle
                       className={tickIndices.has(index) ? 'chart-point-visible' : 'chart-point-hit-area'}
                       cx={point.x}
                       cy={point.y}
@@ -176,8 +177,8 @@ export function ActivityChart({
                       aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
-                    />
-                    {tickIndices.has(index) && <text
+                    />}
+                    {!summaryUnavailable && tickIndices.has(index) && <text
                       className="dashboard-month-label"
                       x={point.x}
                       y="224"

@@ -2,6 +2,15 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-05
+
+### Supplier dashboard reference layout
+
+- Matched the supplier dashboard summary cards, quotation and order charts, opportunities table, recent updates, and quick actions to the supplied reference while retaining the shared Montserrat font and existing live data and navigation.
+- Matched the quotation and order status panels to the close-up reference with compact panel heights, a thin purple trend line, and the blue order ring. Kept the quotation trend’s date range control and interactive points.
+- Contained the chart inside its panel and hid interactive markers until supplier data is available, while retaining the shared empty-series zero baseline.
+- Verification: `npm run test` passed (279/279), `npm run test:ui` passed (544/544), `npm run build` passed, and `npx playwright test` passed (296; 24 skipped, 0 failed).
+
 ## 2026-12-03
 
 ### Playwright address fallback synchronization
