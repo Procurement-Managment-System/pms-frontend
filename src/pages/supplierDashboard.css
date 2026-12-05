@@ -1,12 +1,18 @@
 /* Supplier dashboard presentation. The shared AppShell owns the sidebar and topbar. */
 #root .app.app-shell[data-role='supplier'] {
   min-width: 0;
+  height: 100dvh;
+  max-height: 100dvh;
   min-height: 100dvh;
 }
 
 #root .app.app-shell[data-role='supplier'] > .app-shell-content {
   min-width: 0;
+  display: grid;
+  height: 100dvh;
+  max-height: 100dvh;
   min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
 }
 
@@ -14,8 +20,10 @@
   width: 100%;
   max-width: none;
   min-width: 0;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   background: var(--surface);
   padding: 24px !important;
 }
@@ -347,7 +355,7 @@
 .supplier-dashboard-refined .card-heading { margin-bottom: 6px; }
 .supplier-dashboard-refined .card-heading h2 { font-size: 11px !important; }
 #root .app.app-shell .gh-design.supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
-  height: 126px !important;
+  height: 200px !important;
 }
 .supplier-dashboard-refined .activity-chart-body { height: calc(100% - 22px); }
 .supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 8px; }
@@ -578,29 +586,29 @@
   gap: 10px;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card {
-  min-height: 60px;
-  gap: 10px;
-  padding: 9px 11px;
+  min-height: 78px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__icon {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   border-radius: 11px;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__icon svg {
-  width: 18px;
-  height: 18px;
+  width: 21px;
+  height: 21px;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__body {
-  gap: 2px;
-  font-size: 12px !important;
+  gap: 3px;
+  font-size: 13px !important;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__value strong {
-  font-size: 20px !important;
+  font-size: 24px !important;
   line-height: 1.1;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid {
@@ -641,8 +649,8 @@
 }
 .supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) {
   display: flex;
-  height: 138px !important;
-  min-height: 138px;
+  height: 220px !important;
+  min-height: 220px;
   flex-direction: column;
   padding: 9px;
 }
@@ -691,12 +699,15 @@
 }
 .supplier-dashboard-refined .activity-card .axis-text,
 .supplier-dashboard-refined .activity-card .dashboard-month-label { fill: var(--muted); }
-.supplier-dashboard-refined .activity-card .axis-text { font-size: 10px; }
-.supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 9px; }
+.supplier-dashboard-refined .activity-card .axis-text { font-size: 16px; }
+.supplier-dashboard-refined .activity-card .dashboard-month-label { font-size: 14px; }
 .supplier-dashboard-refined .dashboard-chart-period {
+  max-width: none;
+  overflow: visible;
   gap: 4px;
   padding: 4px 6px;
-  font-size: 9px !important;
+  font-size: 10px !important;
+  text-overflow: clip;
 }
 .supplier-dashboard-refined .dashboard-chart-period svg { width: 11px; height: 11px; }
 .supplier-dashboard-refined .activity-card .chart-point-visible {
@@ -808,9 +819,53 @@
   #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-grid--details {
     grid-template-columns: minmax(0, 1fr);
   }
-  .supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) { height: 176px !important; min-height: 176px; }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card {
+    min-height: 74px;
+    padding: 10px 11px;
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__body {
+    font-size: 12px !important;
+  }
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .dashboard-metric-card__value strong {
+    font-size: 22px !important;
+  }
+  .supplier-dashboard-refined :is(.activity-card, .supplier-order-status-panel) { height: 200px !important; min-height: 200px; }
   .supplier-dashboard-refined .supplier-dashboard-table { min-width: 520px; }
   .supplier-dashboard-refined .supplier-dashboard-rail { grid-template-rows: auto; }
   .supplier-dashboard-refined .supplier-update-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
   .supplier-dashboard-refined .supplier-update-row time { grid-column: auto; }
+}
+
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header {
+  display: flex !important;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .workspace-dashboard-header > div:last-child {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  justify-content: flex-end;
+}
+.supplier-dashboard-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .axis-text {
+  font-size: 13px;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .dashboard-month-label {
+  font-size: 11px;
 }

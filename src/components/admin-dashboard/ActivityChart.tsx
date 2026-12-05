@@ -178,7 +178,7 @@ export function ActivityChart({
                       onFocus={() => setHovered(index)}
                       onBlur={() => setHovered(null)}
                     />}
-                    {!summaryUnavailable && tickIndices.has(index) && <text
+                    {tickIndices.has(index) && <text
                       className="dashboard-month-label"
                       x={point.x}
                       y="224"
