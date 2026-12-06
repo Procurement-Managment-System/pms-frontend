@@ -601,6 +601,84 @@
   @apply shrink-0;
 }
 
+.sa-approval-routes-page {
+  @apply grid gap-5;
+}
+.sa-approval-routes-heading {
+  @apply mb-0;
+}
+.sa-approval-routes-heading h1 {
+  @apply mt-0 mb-1;
+}
+.sa-approval-routes-heading p {
+  @apply m-0 text-muted;
+}
+.sa-emergency-deadline-controls {
+  @apply flex flex-wrap items-end gap-3;
+}
+.sa-emergency-deadline-controls label {
+  @apply grid gap-1 text-sm text-muted;
+}
+.sa-emergency-deadline-controls input {
+  @apply min-h-10 w-28 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-content;
+}
+.sa-emergency-deadline-controls button {
+  @apply min-h-10;
+}
+.sa-approval-routes-toolbar {
+  @apply flex flex-wrap items-end gap-3;
+}
+.sa-approval-routes-search {
+  @apply min-w-56 flex-1;
+}
+.sa-approval-routes-toolbar > select {
+  @apply min-w-40;
+}
+.sa-approval-route-name {
+  @apply grid min-w-40 gap-1;
+}
+.sa-approval-route-name strong {
+  @apply truncate font-semibold text-content;
+}
+.sa-approval-route-name span,
+.sa-approval-trigger {
+  @apply block max-w-72 truncate text-muted;
+}
+.sa-approval-route-actions {
+  @apply flex items-center gap-2;
+}
+.sa-approval-route-actions .sa-button {
+  @apply whitespace-nowrap px-3 py-2;
+}
+.sa-approval-route-dialog {
+  @apply max-w-xl;
+}
+.sa-approval-route-setup {
+  @apply my-0 grid-cols-1;
+}
+.sa-approval-route-setup label {
+  @apply text-sm;
+}
+.sa-approval-route-setup input,
+.sa-approval-route-setup select {
+  @apply min-h-11 text-sm;
+}
+.sa-approval-stage-list {
+  @apply grid gap-3;
+}
+.sa-approval-stage-list > div {
+  @apply grid gap-1 rounded-lg border border-line bg-panel p-4;
+}
+.sa-approval-stage-list > div > span {
+  @apply text-xs font-medium text-muted;
+}
+.sa-approval-stage-list > div > strong {
+  @apply text-sm font-semibold text-content;
+}
+.sa-approval-stage-list > div > small {
+  @apply text-xs text-muted;
+}
+
 /* Keep every Procurement submodule focused on its active content. */
 .sa-procurement-page > .sa-breadcrumb,
 .sa-procurement-page > .sa-page-heading {
