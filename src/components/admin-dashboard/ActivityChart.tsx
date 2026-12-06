@@ -1,5 +1,5 @@
 import { createElement, useId, useRef, useState } from 'react';
-import { LuCalendarDays, LuChevronDown, LuTrendingUp } from 'react-icons/lu';
+import { LuCalendarDays, LuChevronDown } from 'react-icons/lu';
 import { DashboardPanel } from '../dashboard/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
@@ -68,7 +68,6 @@ export function ActivityChart({
   return (
     <DashboardPanel
       title={title}
-      titleIcon={referenceStyle ? <LuTrendingUp aria-hidden="true" /> : undefined}
       className="activity-card"
       action={
         onPeriodChange ? <details className="dashboard-chart-period-control" ref={periodPicker}>
@@ -152,7 +151,7 @@ export function ActivityChart({
                     {minimum}
                   </text>
                 </g>
-                {first && last && (
+                {first && last && !referenceStyle && (
                   <path
                     className="chart-area"
                     style={{ fill: `url(#${gradientId})` }}

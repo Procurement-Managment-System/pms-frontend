@@ -1,5 +1,5 @@
+import { lazy } from 'react';
 import { accessProfileForRoles } from './access/roleProfiles.ts';
-import { AdminApp } from './app/admin/AdminApp.tsx';
 import { publicScreenFor } from './app/public/publicLinks.tsx';
 import { AccessNotConfigured } from './app/session/AccessNotConfigured.tsx';
 import { UnavailableWorkspaceAddress } from './app/routes/UnavailableWorkspaceAddress.tsx';
@@ -7,8 +7,10 @@ import { canOpenWorkspaceAddress, unavailableWorkspaceMessage } from './app/rout
 import { useSession } from './app/session/useSession.ts';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
-import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
+
+const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
+const DepartmentHeadWorkspace = lazy(() => import('./pages/DepartmentHeadWorkspace.tsx').then(({ DepartmentHeadWorkspace }) => ({ default: DepartmentHeadWorkspace })));
 
 /**
  * The app's entry point. In order:

@@ -1,9 +1,10 @@
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { readSupplierRfqSelection, rememberSupplierRfq } from '../services/supplierRfqSelection.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuMessageCircle, LuSend, LuTrash2, LuUpload } from 'react-icons/lu';
 import './supplierOpportunities.css';
 import './supplierRequisitions.css';
+import './supplierOpportunitiesReference.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { SearchInput } from '../design-system/ui/index.ts';
 import { supplierPortalApi, type SupplierRFQ } from '../api/supplierPortal.ts';
@@ -18,6 +19,11 @@ function mapRFQ(rfq: SupplierRFQ): Opportunity {
   const details = lots.flatMap((lot) => [lot.scope, lot.specifications, ...(lot.items ?? []).map((item) => item.details)]).filter((value): value is string => Boolean(value?.trim()));
     const campus = 'Not provided by RFQ';
   return { ...rfq, category: rfq.kind, description: [...new Set(details)].join(' · ') || 'No description was provided by the RFQ.', campus, closes: formatDateTime(rfq.closing_at, { missing: 'Not provided' }), quoted: Boolean(rfq.quote_status) };
+}
+
+function opportunityKindLabel(kind: string) {
+  if (kind === 'RFQ' || kind === 'RFP') return kind;
+  return kind.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: { navigate: (page: string) => void; initialScreen?: 'list' | 'details' | 'new-quote' }) {
@@ -229,14 +235,42 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     </form>
   </section>;
 
-  const closingSoon = opportunities.filter((item) => Date.parse(item.closing_at) - Date.now() <= 7 * 86_400_000 && Date.parse(item.closing_at) > Date.now()).length;
   return <section className="supplier-opportunities" aria-label="Supplier opportunities">
-    <header className="supplier-opportunities-heading"><div><h1>{tab === 'RFQs' ? 'Requisitions & RFQs' : 'Opportunities'}</h1><p>Discover published opportunities invited to your supplier account.</p></div></header>
     {error && <p role="alert" className="api-error-banner">{error}</p>}
     {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}
-    <section className="supplier-opportunity-stats" aria-label="Supplier opportunity summary"><article className="op-stat"><small>Total opportunities</small><strong>{opportunities.length}</strong></article><article className="op-stat"><small>Active RFQs</small><strong>{opportunities.filter((item) => item.effective_status === 'PUBLISHED').length}</strong></article><article className="op-stat"><small>My submissions</small><strong>{opportunities.filter((item) => item.quoted).length}</strong></article><article className="op-stat"><small>Closing soon</small><strong>{closingSoon}</strong></article></section>
-    <div className="supplier-opportunity-subtabs"><button className={tab === 'Opportunities' ? 'selected' : ''} onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button><button className={tab === 'RFQs' ? 'selected' : ''} onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({opportunities.length})</button></div>
-    <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by RFQ type" value={category} onChange={(event) => setCategory(event.target.value)}>{kinds.map((item) => <option key={item} value={item}>{item === 'All categories' ? item : item.replaceAll('_', ' ')}</option>)}</select><LuChevronDown/></label><label title="Campus is not shown for these requests"><select aria-label="Campus filter unavailable" value="Campus unavailable" disabled><option>Campus unavailable</option></select><LuChevronDown/></label><label><select aria-label="Filter by supplier submission status" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities by closing date" value={sort} onChange={(event) => setSort(event.target.value)}><option>Closing latest</option><option>Closing soon</option></select><LuChevronDown/></label><button className="op-map-toggle" type="button" disabled title="Location mapping is unavailable because RFQ records do not include map coordinates"><span>Show map</span></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>
-    {tab === 'RFQs' ? <><p className="supplier-opportunity-count">{loading ? 'Loading invited RFQs…' : `Showing ${visible.length} of ${opportunities.length} RFQs`}</p><div className="supplier-rfq-table-wrap"><table className="supplier-rfq-table"><thead><tr><th>Reference</th><th>Title / Description</th><th>Category</th><th>School / Campus</th><th>Closing Date</th><th>Status</th><th>Action</th></tr></thead><tbody>{visible.map((item) => <tr key={item.invitation_id}><td>{item.reference}</td><td><strong>{item.title}</strong><small>{item.description}</small></td><td>{item.kind}</td><td>{item.campus}</td><td>{item.closes}</td><td><span className={`rfq-status ${item.quoted ? 'submitted' : 'open'}`}>{item.quote_status ?? item.effective_status}</span></td><td><button type="button" className="op-view" onClick={() => void openDetails(item)}>View</button></td></tr>)}</tbody></table>{!loading && !visible.length && <p className="supplier-opportunity-count">{error ? 'RFQs could not be loaded.' : 'No RFQs match your filters.'}</p>}</div></> : <><p className="supplier-opportunity-count">{loading ? 'Loading opportunities…' : `Showing ${visible.length} of ${opportunities.length} opportunities`}</p><div className="supplier-opportunity-grid">{visible.map((item, index) => <article className={`supplier-opportunity-card shade-${index % 4}`} key={item.invitation_id}><div className="opportunity-card-category"><span>{item.kind}</span></div><div className="opportunity-card-content"><h2>{item.title}</h2><small>{item.reference}</small><p>{item.description}</p><div className="opportunity-card-meta"><span>{item.campus}</span><span>Closes {item.closes}</span></div></div><div className="opportunity-card-actions"><button type="button" className="op-view" onClick={() => void openDetails(item)}>View details</button><button type="button" className="op-message" onClick={() => { rememberSupplierRfq(owner, item.invitation_id); navigate('Messages'); }}>Message</button>{item.quoted ? <button type="button" className="op-quoted" disabled><LuCheck/> {item.quote_status}</button> : <button type="button" className="op-submit" disabled={Date.parse(item.closing_at) <= Date.now()} onClick={() => openQuote(item)}>Quote</button>}</div></article>)}</div>{!loading && !visible.length && <p className="supplier-opportunity-count">{error ? 'Opportunities could not be loaded.' : 'No opportunities match your filters.'}</p>}</>}
+    <div className="supplier-opportunity-subtabs" role="group" aria-label="Opportunity type">
+      {tab === 'Opportunities'
+        ? <h1><button type="button" aria-pressed="true" className="selected" onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button></h1>
+        : <button type="button" aria-pressed="false" onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button>}
+      {tab === 'RFQs'
+        ? <h1><button type="button" aria-pressed="true" className="selected" onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({opportunities.length})</button></h1>
+        : <button type="button" aria-pressed="false" onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({opportunities.length})</button>}
+    </div>
+    <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by RFQ type" value={category} onChange={(event) => setCategory(event.target.value)}>{kinds.map((item) => <option key={item} value={item}>{item === 'All categories' ? item : item.replaceAll('_', ' ')}</option>)}</select><LuChevronDown/></label><label title="Campus is not available in the current RFQ data"><select aria-label="Campus filter unavailable" value="All campuses" disabled><option>All campuses</option></select><LuChevronDown/></label><label><select aria-label="Filter by supplier submission status" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities by closing date" value={sort} onChange={(event) => setSort(event.target.value)}><option>Closing latest</option><option>Closing soon</option></select><LuChevronDown/></label><button className="op-map-toggle" type="button" disabled title="Location mapping is unavailable because RFQ records do not include map coordinates"><span>Show map</span></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>
+    <p className="supplier-opportunity-count" aria-live="polite">{loading ? 'Loading opportunities…' : `Showing ${visible.length} of ${opportunities.length} ${tab === 'RFQs' ? 'RFQs' : 'opportunities'}`}</p>
+    <div className="supplier-opportunity-grid">
+      {visible.map((item) => {
+        const expired = Date.parse(item.closing_at) <= Date.now();
+        const statusLabel = item.quoted ? 'Submitted' : expired ? 'Closed' : item.effective_status === 'PUBLISHED' ? 'Open' : item.effective_status.replaceAll('_', ' ').toLowerCase();
+        const statusClass = item.quoted ? 'submitted' : expired ? 'closed' : item.effective_status === 'PUBLISHED' ? 'open' : 'pending';
+        return <article className="supplier-opportunity-card" key={item.invitation_id}>
+          <div className="opportunity-card-content">
+            <div className="opportunity-card-badges"><span className="opportunity-kind-badge">{opportunityKindLabel(item.kind)}</span><span className={`opportunity-status-badge ${statusClass}`}>{statusLabel}</span></div>
+            <h2>{item.title}</h2>
+            <small>{item.reference}</small>
+            <p>{item.description}</p>
+            <div className="opportunity-card-meta"><span><LuCalendarDays aria-hidden="true"/> Closes {item.closes}</span></div>
+          </div>
+          <div className="opportunity-card-actions">
+            {item.quoted
+              ? <button type="button" className="op-submit" onClick={() => navigate('My Quotations')}>View quote</button>
+              : <button type="button" className="op-submit" disabled={expired || item.effective_status !== 'PUBLISHED'} onClick={() => openQuote(item)}>Submit quote</button>}
+            <button type="button" className="op-view" onClick={() => void openDetails(item)}>View details</button>
+            <button type="button" className="op-message" aria-label={`Message about ${item.title}`} title="Message about this opportunity" onClick={() => { rememberSupplierRfq(owner, item.invitation_id); navigate('Messages'); }}><LuMessageCircle aria-hidden="true"/></button>
+          </div>
+        </article>;
+      })}
+    </div>
+    {!loading && !visible.length && <p className="supplier-opportunity-count">{error ? 'Opportunities could not be loaded.' : 'No opportunities match your filters.'}</p>}
   </section>;
 }

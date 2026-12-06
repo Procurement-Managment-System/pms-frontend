@@ -1,0 +1,308 @@
+.supplier-opportunities {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  color: var(--content);
+}
+
+.supplier-opportunity-subtabs {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.supplier-opportunity-subtabs h1 {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.supplier-opportunity-subtabs button {
+  min-height: 36px;
+  padding: 0 2px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.supplier-opportunity-subtabs button.selected {
+  border-bottom-color: var(--color-brand-500);
+  background: transparent;
+  color: var(--color-brand-700);
+  font-weight: 700;
+}
+
+.supplier-opportunity-subtabs button:focus-visible,
+.supplier-opportunity-filters button:focus-visible,
+.supplier-opportunity-filters select:focus-visible,
+.opportunity-card-actions button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+.supplier-opportunity-filters {
+  grid-template-columns: minmax(100px, 1.8fr) repeat(4, minmax(0, 1fr)) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.supplier-opportunity-filters label {
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+}
+
+.supplier-opportunity-filters label:focus-within {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 1px;
+}
+
+.supplier-opportunity-filters select,
+.supplier-opportunity-filters input {
+  overflow: hidden;
+  padding: 0 20px 0 8px;
+  color: var(--content);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.supplier-opportunity-filters label:has(select:disabled) {
+  opacity: 0.72;
+}
+
+.supplier-opportunity-filters .op-map-toggle,
+.supplier-opportunity-filters .op-reset {
+  min-height: 34px;
+  padding: 0 4px;
+  color: var(--color-brand-700);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.supplier-opportunity-filters .op-map-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.supplier-opportunity-filters .op-reset {
+  border: 0;
+  background: transparent;
+}
+
+.supplier-opportunity-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.supplier-opportunity-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.supplier-opportunity-card {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+
+.opportunity-card-content {
+  gap: 6px;
+  padding: 12px;
+}
+
+.opportunity-card-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.opportunity-kind-badge,
+.opportunity-status-badge {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.opportunity-kind-badge {
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
+}
+
+.opportunity-status-badge.open,
+.opportunity-status-badge.submitted {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.opportunity-status-badge.closed,
+.opportunity-status-badge.pending {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.opportunity-card-content h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--content);
+  font-size: 14px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.opportunity-card-content > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.opportunity-card-content p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.opportunity-card-meta {
+  justify-content: flex-start;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--content);
+  font-size: 12px;
+}
+
+.opportunity-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.opportunity-card-meta svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.opportunity-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+.opportunity-card-actions button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--radius-control);
+  font-size: 12px;
+}
+
+.opportunity-card-actions .op-submit {
+  border: 1px solid var(--color-brand-500);
+  background: var(--color-brand-500);
+  color: white;
+}
+
+.opportunity-card-actions .op-submit:disabled {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.opportunity-card-actions .op-view {
+  border: 1px solid var(--color-brand-500) !important;
+  background: var(--panel);
+  color: var(--color-brand-700);
+}
+
+.opportunity-card-actions .op-message {
+  width: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.opportunity-card-actions .op-message svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 520px) {
+  .supplier-opportunity-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .supplier-opportunity-filters > .min-w-0 {
+    grid-column: 1 / -1;
+  }
+
+  .supplier-opportunity-filters .op-map-toggle {
+    justify-content: flex-start;
+  }
+
+  .supplier-opportunity-filters .op-reset {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .supplier-opportunity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .opportunity-card-content {
+    padding: 9px;
+  }
+
+  .opportunity-card-actions {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    padding: 0 9px 9px;
+  }
+
+  .opportunity-card-actions .op-submit {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .opportunity-card-actions .op-view {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .opportunity-card-actions .op-message {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 360px) {
+  .supplier-opportunity-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -879,8 +879,13 @@
   min-height: 300px;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart-area {
-  display: block;
-  opacity: .2;
+  display: none !important;
+}
+/* Preserve pointer and keyboard targets without drawing point decorations. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined .activity-card .chart circle[role='button'] {
+  fill: transparent !important;
+  stroke: transparent !important;
+  stroke-width: 0 !important;
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-dashboard-status,
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-account-status,
