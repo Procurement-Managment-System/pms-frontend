@@ -43,9 +43,13 @@ function apiErrorMessage(reason: unknown, fallback: string) {
 export function PurchaseOrdersPage({
   navigate,
   createMode = false,
+  initialRequisitionId = null,
+  onInitialRequisitionHandled,
 }: {
   navigate: Navigate;
   createMode?: boolean;
+  initialRequisitionId?: number | null;
+  onInitialRequisitionHandled?: () => void;
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
@@ -112,6 +116,7 @@ export function PurchaseOrdersPage({
   );
   const selected = ready.find((record) => record.id === selectedId) ?? null;
   const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId) ?? null;
+  const awardedAmount = selected?.purchase_order_award?.requisition_quote_amount ?? selectedQuote?.amount;
   const awardSupplierId = selectedQuote ? selected?.purchase_order_award?.supplier_id : undefined;
   const selectedSupplier = awardSupplierId != null
     ? suppliers.find((item) => item.id === awardSupplierId)
@@ -171,6 +176,13 @@ export function PurchaseOrdersPage({
     }
   };
 
+  useEffect(() => {
+    if (loading || error || initialRequisitionId === null) return;
+    const requisition = ready.find((record) => record.id === initialRequisitionId);
+    onInitialRequisitionHandled?.();
+    if (requisition) void chooseRequisition(requisition);
+  });
+
   const preparePreview = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError('');
@@ -181,7 +193,7 @@ export function PurchaseOrdersPage({
     if (!deliveryAddress.trim()) return setFormError('Enter the delivery address.');
     if (!paymentTerms.trim()) return setFormError('Enter the purchase terms.');
     if (selected.items.some((item) => !Number.isFinite(Number(linePrices[item.id])) || Number(linePrices[item.id]) <= 0)) return setFormError('Enter a positive unit price for each approved item.');
-    if (selectedQuote && Math.abs(computedTotal - Number(selectedQuote.amount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
+    if (awardedAmount != null && Math.abs(computedTotal - Number(awardedAmount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
     setPreviewReady(true);
   };
 
@@ -329,7 +341,7 @@ export function PurchaseOrdersPage({
           {formError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900">{formError}</p>}
           <Button variant="outline" onClick={() => { quoteRequest.current?.abort(); setSelectedId(null); setCreatedOrder(null); setActionNotice(''); }}>Back to purchase orders</Button>
         </div> : <form className="grid gap-4 p-4" onSubmit={preparePreview}>
-          <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved requisition</p><dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Reference</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(selected.id)}</dd></div><div><dt className="text-muted">Description</dt><dd className="mb-0 mt-1 font-semibold text-content">{description}</dd></div><div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-semibold text-content">{selected.department_name || '—'}</dd></div><div><dt className="text-muted">Awarded amount</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedQuote ? formatMoney(selectedQuote.amount) : total == null ? 'Not provided' : formatMoney(total)}</dd></div></dl></div>
+          <div className="rounded-lg border border-line bg-surface p-3"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Approved requisition</p><dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Reference</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(selected.id)}</dd></div><div><dt className="text-muted">Description</dt><dd className="mb-0 mt-1 font-semibold text-content">{description}</dd></div><div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-semibold text-content">{selected.department_name || '—'}</dd></div><div><dt className="text-muted">Awarded amount</dt><dd className="mb-0 mt-1 font-semibold text-content">{awardedAmount != null ? formatMoney(awardedAmount) : total == null ? 'Not provided' : formatMoney(total)}</dd></div></dl></div>
           <section className="overflow-hidden rounded-lg border border-line" aria-label="Approved goods in purchase order"><div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto_180px] gap-4 bg-table px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted"><span>Product</span><span>Specification</span><span>Quantity</span><span>Unit price (UGX)</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto_180px] items-center gap-4 border-t border-line px-3 py-3 text-xs text-content"><span>{itemName(selected, index)}</span><span>{item.notes || item.custom_details || '?'}</span><span>{item.quantity} {item.unit || ''}</span><Input aria-label={`Unit price for ${itemName(selected, index)}`} type="number" min="0.01" step="0.01" required readOnly={selected.purchase_order_award?.line_prices?.[item.id] != null} value={linePrices[item.id] ?? ''} onChange={(event) => { setLinePrices((current) => ({ ...current, [item.id]: event.target.value })); setPreviewReady(false); }} /></div>) : <p className="m-0 p-3 text-xs text-muted">No goods lines were returned. An order requires at least one approved goods item.</p>}</section>
           {selected.procurement_method !== 'single_source' && (quotesLoading ? <p className="m-0 text-xs text-muted" role="status">Loading awarded supplier quote…</p> : quotesError ? <p className="m-0 text-xs text-amber-800" role="status">{quotesError}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-quote">Awarded quotation <span className="text-red-600">*</span><Select id="po-quote" required value={selectedQuoteId ?? ''} onChange={(event) => { const id = event.target.value ? Number(event.target.value) : null; setSelectedQuoteId(id); setPreviewReady(false); }}><option value="">Select awarded supplier quote</option>{quotes.map((quote) => <option key={quote.id} value={quote.id}>{quote.supplier_name} · {formatMoney(quote.amount, { currency: quote.currency })}</option>)}</Select></label>)}
           {supplierLoading ? <p className="m-0 text-xs text-muted" role="status">Loading active suppliers…</p> : supplierError ? <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-xs text-red-700 dark:text-red-300">{supplierError}</p><button type="button" onClick={retryLoad} className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content">Retry</button></div> : selected.procurement_method === 'single_source' ? <p className="m-0 text-xs text-muted">Single-source supplier: {selected.single_source_purchase?.supplier_name || selectedSupplier?.name || 'Supplier unavailable'}</p> : <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier <Select id="po-supplier" required disabled={Boolean(selectedQuote)} value={selectedQuote ? String(selectedSupplier?.id ?? '') : supplierId} onChange={(event) => { setSupplierId(event.target.value); setPreviewReady(false); }}><option value="">Select an active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</Select>{selectedQuote && !selectedSupplier && <span className="text-red-700">The awarded supplier is not in the active supplier list.</span>}</label>}

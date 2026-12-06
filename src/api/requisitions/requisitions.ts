@@ -250,6 +250,7 @@ export interface RequisitionRecord {
   purchase_order_award?: {
     solicitation_id: number;
     winning_quote_id: number;
+    requisition_quote_amount?: string;
     supplier_id?: number;
     line_prices?: Record<number, string>;
   } | null;
