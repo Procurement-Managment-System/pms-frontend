@@ -272,7 +272,15 @@ function ContractTable({
   );
 }
 
-export function ContractOfficerWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
+export function ContractOfficerWorkspace({
+  page,
+  navigate,
+  readOnly = false,
+}: {
+  page: string;
+  navigate: Navigate;
+  readOnly?: boolean;
+}) {
   const collection = useApiCollection<ContractRecord>('/api/contracts/');
   const [selected, setSelected] = useState<number | null>(() => {
     const value =
@@ -365,6 +373,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
     setNotice('');
   }
   function begin(next: Editor) {
+    if (readOnly) return;
     extractionRequest.current?.abort();
     setRegistrationStep('upload');
     setAgreementFile(null);
@@ -408,7 +417,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editor || saving) return;
+    if (readOnly || !editor || saving) return;
     if (editor.kind === 'new' && registrationStep === 'upload') return;
     const data = new FormData(event.currentTarget);
     const body: Record<string, unknown> = Object.fromEntries(data.entries());
@@ -523,7 +532,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
       )}
     </>
   );
-  const action = (label: string, actionName: string) => (
+  const action = (label: string, actionName: string) => readOnly ? null : (
     <button
       type="button"
       className={buttonClass}
@@ -806,7 +815,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     <strong>{detail.department_name}</strong>
                   </span>
                 </section>
-                <div className="operations-toolbar operations-actions">
+                {!readOnly && <div className="operations-toolbar operations-actions">
                   {['DRAFT', 'RETURNED'].includes(detail.status) && (
                     <>
                       <button
@@ -838,7 +847,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                       {action('Close contract', 'CLOSE')}
                     </>
                   )}
-                </div>
+                </div>}
                 <nav className="operations-tabs" aria-label="Contract sections">
                   {[
                     'Overview',
@@ -907,7 +916,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                           </p>
                         ))}
                       {!detail.milestones.length && (
-                        <Empty>Add milestones to monitor supplier obligations.</Empty>
+                        <Empty>{readOnly ? 'No milestones have been recorded.' : 'Add milestones to monitor supplier obligations.'}</Empty>
                       )}
                     </Panel>
                   </div>
@@ -916,7 +925,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   <Panel
                     title="Milestones & supplier obligations"
                     action={
-                      <button
+                      !readOnly && <button
                         type="button"
                         className={buttonClass}
                         onClick={() => begin({ kind: 'milestone' })}
@@ -939,7 +948,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                         </span>
                         {item.completed_at ? (
                           <Status value="Completed" />
-                        ) : detail.status === 'APPROVED' ? (
+                        ) : detail.status === 'APPROVED' && !readOnly ? (
                           <button
                             type="button"
                             className={buttonClass}
@@ -952,14 +961,16 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                         )}
                       </div>
                     ))}
-                    {!detail.milestones.length && <Empty>No milestones have been recorded.</Empty>}
+                    {!detail.milestones.length && (
+                      <Empty>{readOnly ? 'No milestones have been recorded.' : 'Add milestones to monitor supplier obligations.'}</Empty>
+                    )}
                   </Panel>
                 )}
                 {tab === 'Documents' && (
                   <Panel
                     title="Contract repository"
                     action={
-                      <button
+                      !readOnly && <button
                         type="button"
                         className={buttonClass}
                         onClick={() => begin({ kind: 'document' })}
@@ -994,7 +1005,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                       </div>
                     ))}
                     {!detail.documents.length && (
-                      <Empty>Upload the agreement before sending this contract for approval.</Empty>
+                      <Empty>{readOnly ? 'No contract documents have been recorded.' : 'Upload the agreement before sending this contract for approval.'}</Empty>
                     )}
                   </Panel>
                 )}
@@ -1002,7 +1013,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   <Panel
                     title="Variations, renewals & extensions"
                     action={
-                      detail.status === 'APPROVED' && (
+                      !readOnly && detail.status === 'APPROVED' && (
                         <button
                           type="button"
                           className={buttonClass}
@@ -1031,7 +1042,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                             : ''}
                         </small>
                         {item.decision_reason && <p>Decision: {item.decision_reason}</p>}
-                        {item.status === 'PENDING' && detail.status === 'APPROVED' && (
+                        {!readOnly && item.status === 'PENDING' && detail.status === 'APPROVED' && (
                           <button
                             type="button"
                             className={buttonClass}
@@ -1053,7 +1064,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                   <Panel
                     title="Service-delivery evidence"
                     action={
-                      detail.status === 'APPROVED' && (
+                      !readOnly && detail.status === 'APPROVED' && (
                         <button
                           type="button"
                           className={buttonClass}
@@ -1066,8 +1077,9 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                     }
                   >
                     <p className="operations-message">
-                      Approve evidence only after confirming that the supplier delivered the agreed
-                      service. Sign-off is recorded here; payment processing remains in Finance.
+                      {readOnly
+                        ? 'Review service-delivery evidence recorded for this contract.'
+                        : 'Approve evidence only after confirming that the supplier delivered the agreed service. Sign-off is recorded here; payment processing remains in Finance.'}
                     </p>
                     {detail.evidence.map((item) => (
                       <div key={item.id} className="operations-review-record">
@@ -1098,7 +1110,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
                             <LuDownload size={15} />
                             View evidence
                           </button>
-                          {item.status === 'PENDING' && detail.status === 'APPROVED' && (
+                          {!readOnly && item.status === 'PENDING' && detail.status === 'APPROVED' && (
                             <button
                               type="button"
                               className={buttonClass}
@@ -1159,7 +1171,7 @@ export function ContractOfficerWorkspace({ page, navigate }: { page: string; nav
           if (!saving) setEditor(null);
         }}
       >
-        {editor && (
+        {editor && !readOnly && (
           <form
             onSubmit={(event) => {
               void save(event);

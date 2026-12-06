@@ -18,8 +18,9 @@ export function controlClasses({
   className?: string;
 }) {
   return cx(
-    // Dark fields use the shell colour so they stand out slightly from the card (as the app does today).
-    'block w-full min-w-0 rounded-control border bg-panel text-content shadow-none transition-colors dark:bg-shell dark:scheme-dark',
+    // Text-entry fields use the quiet table surface; dropdowns remain on the white panel surface.
+    'block w-full min-w-0 rounded-control border text-content shadow-none transition-colors dark:bg-shell dark:scheme-dark',
+    select ? 'bg-panel' : 'bg-table',
     'placeholder:text-subtle focus:outline-2 focus:outline-offset-0 focus:outline-brand-500',
     'disabled:cursor-not-allowed disabled:bg-table disabled:text-muted',
     !select && 'read-only:bg-table',

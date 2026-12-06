@@ -2,6 +2,45 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-05
+
+### Frontend bundle splitting
+
+- Load workspaces, workspace pages, and public-link screens on demand. The production build now emits a 279.26 kB entry script and a 399.95 kB largest JavaScript chunk, below the existing 500 kB warning threshold. Verified with the production build and 72 Playwright checks against its preview.
+
+### Supplier quotation trend line
+
+- Simplified the supplier quotation trend to a clean line with its axes and date labels: removed the area fill, point markers, and decorative chart-heading icon while retaining the range control and hover details.
+
+### Supplier Opportunities card layout
+
+- Reworked both Opportunities and RFQs into compact, responsive cards with category and submission-status badges, close dates, and clear quote, detail, and message actions, following the supplied reference.
+- Replaced the large summary tiles and pill tabs with a compact underlined tab row, and kept the live search, filters, sorting, account permissions, loading/error states, and quote workflows.
+- Kept campus filtering visibly unavailable because the current RFQ response does not provide campus values; the control uses the reference label without implying it is active.
+
+### Finance notifications E2E navigation timeout
+
+- Changed the Finance notifications E2E navigation wait to `commit`, then retained the existing rendered-page, feed, and API request assertions. This prevents the test from timing out while waiting for delayed page load events.
+
+### Supplier dashboard reference layout
+
+- Matched the supplier dashboard summary cards, quotation and order charts, opportunities table, recent updates, and quick actions to the supplied reference while retaining the shared Montserrat font and existing live data and navigation.
+- Matched the quotation and order status panels to the close-up reference with compact panel heights, a thin purple trend line, and the blue order ring. Kept the quotation trend’s date range control and interactive points.
+- Increased supplier KPI card height, icon size, label size, and metric size so the values remain easy to read on desktop and mobile.
+- Increased quotation chart axis and date-label legibility, removed date-range truncation, and kept timeline labels visible when supplier data is unavailable.
+- Expanded the quotation trend and adjacent order-status cards to 300px on desktop and 260px on narrow screens, enlarged and centered the donut chart, and kept the expandable analytics section as a clear control at the bottom of the scrollable page.
+- Kept the supplier Refresh action in the upper-right of the dashboard heading and reduced the quotation chart’s axis and month-label sizes.
+- Restored a subtle quotation area fill and applied lowercase compact styling to status labels without changing their source values.
+- Reduced the supplier quotation trend’s visible marker radius while preserving hover and keyboard access to each chart point.
+- Contained the chart inside its panel and hid interactive markers until supplier data is available, while retaining the shared empty-series zero baseline.
+- Verification: `npm run test` passed (279/279), `npm run test:ui` passed (544/544), `npm run build` passed, and `npx playwright test` passed (296; 24 skipped, 0 failed).
+
+## 2026-12-03
+
+### Playwright address fallback synchronization
+
+- Kept address routing and role access unchanged while allowing slow development-server navigations to settle before the address fallback checks assert the explanatory message. Raised Playwright's default wait budgets for local bundle and page rendering time, and made the no-referrer check accept Chromium's empty value for an omitted header.
+- Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
 ## 2026-12-04
 
 ### Award step: one clear next action, and a Finalize dialog like Approve Requisition
@@ -11,6 +50,54 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - The Finalize dialog follows the Approve Requisition dialog: “Finalize Award” title and description, a summary box (supplier, award and RFQ references, Draft pill, amount, evaluation score, other bids), “What happens next”, “This can’t be undone”, Cancel and a green “Finalize award” button. A failed finalize now keeps the dialog open with the reason, like the approval dialogs.
 - Split into `components/procurement/award/` (`AwardProgress`, `AwardSummaryCard`, `AwardDraftForm`, `FinalizeAwardDialog`, `awardFacts`) so `AwardPanel.tsx` stays under 400 lines. No API changes.
 - Verification: `tsc -b` clean, no new lint warnings, `check:ui` and boundaries pass, Prettier clean on the changed files, unit 279 of 279, component 541 of 541 (new tests: draft card, one-bid message, “Award a different supplier” link, dialog content, failed finalize), build passes, 83 procurement officer browser tests pass. Checked in the app at 1440px and 390px: draft with one and two bids, the dialog, and finalized.
+
+### Contracts sidebar placement
+
+- Grouped Contracts under Work for Procurement, Department Head, Budget Holder and CFO.
+- Verification not run.
+
+### Contract register column spacing
+
+- Distributed the six Contracts table columns evenly across the table while retaining the existing value alignment and milestone truncation.
+- Verification not run.
+
+### CFO Budget oversight controls
+
+- Moved the financial-year selector and selected-period display from the Budget oversight heading into the Financial year & periods table toolbar. Removed the Refresh button and its page-specific reload state.
+- Aligned the budget utilization table headers and amount cells and brought its supporting text and status label up to the design-system type scale.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO Configuration approvals layout
+
+- Made the submitted-changes and review-details panels stretch to the same height in the two-column layout, while keeping their heights content-driven and allowing them to stack on smaller screens.
+- Verification not run; this was a layout-only adjustment.
+
+### CFO Configuration approvals table
+
+- Replaced the split changes list and always-visible details panel with the shared searchable, status-filtered list table. Added a row-level View details action that opens a shared drawer with the existing review information and pending approval/rejection actions.
+- Removed the Configuration approvals Refresh button; refresh remains on Overview only.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO School approvals table
+
+- Replaced the split school list and details panel with the shared searchable, status-filtered table and a row-level View details drawer. Preserved school registration details, review notes, approve/reject behavior, status filtering and success/error feedback.
+- Removed the School approvals Refresh button and its page-specific styling; refresh remains on Overview only.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO Approval queue table spacing
+
+- Set the Approval queue table to fixed equal-width columns so headers and values distribute evenly. Allowed longer budget states and row actions to wrap within their cells.
+- Verification not run.
+
+### Shared editable control surfaces
+
+- Set enabled dropdowns and user-editable text/date fields to the white panel surface in light theme; disabled and read-only controls retain their muted state styling.
+- Verification not run.
+
+### Shared control surface correction
+
+- Corrected the agreed contrast: dropdowns stay white, while text-entry fields, search bars, date inputs and textareas use the grey table surface in light theme.
+- Verification not run.
 
 ### End-to-end time limits for two slow Budget Holder tests
 
@@ -36,7 +123,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Removed fixed heights from Quotations Trend and Orders by Status so the plot, axis labels, order ring, and legend fit inside their cards.
 - Let the full quotation date range wrap and kept the large chart hit areas transparent.
 - The order ring uses a neutral color when the supplier's live order list is empty.
-
 ## 2026-12-02
 
 ### CFO refresh placement

@@ -156,7 +156,9 @@ export function referenceSidebarMenu({
       label,
     ),
   );
-  const finance = pages.filter(({ label }) => /budget|financial|payment/i.test(label));
+  const finance = pages.filter(
+    ({ label }) => /budget|financial|payment/i.test(label),
+  );
   const vendors = pages.filter(
     ({ label }) =>
       /supplier|vendor|comparison/i.test(label) && !finance.some((item) => item.label === label),
@@ -170,6 +172,7 @@ export function referenceSidebarMenu({
   const fulfilment = pages.filter(
     ({ label }) =>
       /purchase orders?|deliveries|contract/i.test(label) &&
+      !(role !== 'contract-officer' && label === 'Contracts') &&
       ![...finance, ...vendors, ...reports].some((item) => item.label === label),
   );
   const used = new Set(

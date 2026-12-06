@@ -66,9 +66,9 @@ test('admin pilot keeps its shared slots and supplier uses the refined dashboard
         [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
         4,
       );
-      assert.match(html, /Open Opportunities/);
-      assert.match(html, /Quotations Trend/);
-      assert.match(html, /Orders by Status/);
+      assert.match(html, /Open opportunities/);
+      assert.match(html, /Quotations trend/);
+      assert.match(html, /Orders by status/);
       assert.doesNotMatch(html, /dashboard-slot--/);
     } else {
       assert.deepEqual(

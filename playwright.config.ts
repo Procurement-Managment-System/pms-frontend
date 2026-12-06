@@ -4,6 +4,10 @@ import { defineConfig, devices } from '@playwright/test';
 // Locally: `npx playwright install chromium` once, then `npm run test:e2e`.
 export default defineConfig({
   testDir: './e2e',
+  // This frontend bundles many route chunks on first use; allow the dev server and browser to
+  // finish rendering under slower local machines without treating page-load latency as a defect.
+  timeout: 60_000,
+  expect: { timeout: 30_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
