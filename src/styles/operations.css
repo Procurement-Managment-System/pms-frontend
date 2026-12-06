@@ -1575,6 +1575,14 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   font-size: 28px !important;
   line-height: 1.25 !important;
 }
+/* The shell owns the page gutter for every role using the shared Contracts register. */
+#root .app.app-shell main.workspace-main .contract-workspace > .workspace-dashboard.contract-register-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0 !important;
+}
 @media (max-width: 600px) {
   #root .app.operations-shell main .contract-workspace .workspace-dashboard-header h1 {
     font-size: 26px !important;

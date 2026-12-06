@@ -2,7 +2,38 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-06
+
+### Finance audit table filters
+
+- Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
+- Verification: `npx oxlint src/pages/FinanceAuditTrailPage.tsx`, `npx vite build` and `git diff --check` passed. Lint reported the page's existing set-state-in-effect warning; the build reported the existing large-chunk warning.
+
+### System Admin approval routes
+
+- Replaced the approval matrix's three-panel designer with a searchable, filterable routes table that uses configured route records.
+- Added the referenced Create New Approval Route dialog and passed its details into the existing route proposal editor; route edits continue to use the same proposal and stage configuration workflow.
+- Added a route stages view and retained the route simulator and emergency deadline controls.
+- Verification: `npm run lint`, `npx vite build` and `git diff --check` passed. Lint reported existing project warnings; production build reported the existing large-chunk warning. `npm run typecheck` (`tsc -b`) did not finish during this run.
+
+### CFO search and approval actions; shared Contracts spacing
+
+- Kept CFO search fields on the grey table surface and made the School approvals Action cell icon-only, matching Configuration approvals.
+- Changed the Configuration approvals Back to Approval button to the shared purple primary style.
+- Removed the extra inner page padding from the shared Contracts register so the AppShell page gutter stays consistent across roles, including Department Head.
+- Verification not run.
+
 ## 2026-12-05
+
+### CFO typography scale
+
+- Matched CFO workspace typography to the System Administrator scale from the design system: 13px body and labels, 12px captions, 29px page titles, 17px panel headings and 14px subheadings.
+- Verification not run.
+
+### CFO Configuration approvals row action
+
+- Replaced the combined eye icon and “View details” label with the shared accessible icon-only button in the Action column.
+- Verification not run.
 
 ### Finance notifications E2E navigation timeout
 
