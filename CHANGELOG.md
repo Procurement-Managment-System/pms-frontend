@@ -4,6 +4,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-06
 
+<<<<<<< HEAD
 ### Finance audit table filters
 
 - Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
@@ -72,6 +73,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Kept address routing and role access unchanged while allowing slow development-server navigations to settle before the address fallback checks assert the explanatory message. Raised Playwright's default wait budgets for local bundle and page rendering time, and made the no-referrer check accept Chromium's empty value for an omitted header.
 - Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
+=======
+- Purchase order preparation prefills the winning supplier, matched quotation prices, and saved delivery date and terms. Unmatched prices require manual entry from the winning quotation.
+
+>>>>>>> 92cbeb3 (Prefill purchase orders from the winning quotation)
 ## 2026-12-04
 
 ### Contracts sidebar placement

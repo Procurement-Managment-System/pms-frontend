@@ -247,7 +247,12 @@ export interface RequisitionRecord {
   procurement_method?: string;
   procurement_method_display?: string;
   sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
-  purchase_order_award?: { solicitation_id: number; winning_quote_id: number } | null;
+  purchase_order_award?: {
+    solicitation_id: number;
+    winning_quote_id: number;
+    supplier_id?: number;
+    line_prices?: Record<number, string>;
+  } | null;
   proposed_supplier?: string;
   estimated_procurement_amount?: number | string | null;
   single_source_reason_category?: string;
