@@ -12,12 +12,6 @@ import '../styles/budget-holder/available-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
-import { requisitionEstimate, requisitionLinesTotal } from '../lib/requisitions/index.ts';
-
-/** The priced lines when every line has a price, otherwise the recorded estimate. */
-function requestAmount(record: RequisitionRecord): number | null {
-  return requisitionLinesTotal(record) ?? requisitionEstimate(record);
-}
 
 function isPendingCommitment(status: string) {
   return /pending|submitted|awaiting|in review/i.test(status);
@@ -52,10 +46,24 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
   const selectedRequests = requests.filter((record) => departmentId == null || record.department === departmentId)
     .sort((left, right) => new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime());
   const selectedRequest = selectedRequests.find((record) => record.id === selectedRequestId) ?? selectedRequests[0] ?? null;
-  const requestedAmount = selectedRequest ? requestAmount(selectedRequest) : null;
-  const available = budget?.available ?? null;
-  const canCheck = requestedAmount != null && available != null;
-  const sufficient = canCheck ? available >= requestedAmount! : null;
+  const activeRequestId = selectedRequest?.id;
+  const [review, setReview] = useState<RequisitionRecord | null>(null);
+  const [reviewError, setReviewError] = useState('');
+  const requestBudget = review?.id === activeRequestId ? review?.department_budget : null;
+  const sufficient = requestBudget?.has_budget && requestBudget.available_after_request != null
+    ? !requestBudget.exceeds_available && !requestBudget.item_budget_issue
+    : null;
+
+  useEffect(() => {
+    if (activeRequestId == null) return;
+    const controller = new AbortController();
+    setReview(null);
+    setReviewError('');
+    void requisitionsApi.getReview(activeRequestId, controller.signal)
+      .then((record) => { if (!controller.signal.aborted) setReview(record); })
+      .catch(() => { if (!controller.signal.aborted) setReviewError('Could not check the budget for this request.'); });
+    return () => controller.abort();
+  }, [activeRequestId]);
 
   useEffect(() => {
     if (!departments.some((item) => item.id === departmentId)) {
@@ -179,8 +187,17 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
             <h2>Is the budget available?</h2>
             <label>Request from your queue<SearchableSelect value={selectedRequest?.id ?? ''} onChange={(event) => setSelectedRequestId(event.target.value ? Number(event.target.value) : null)}><option value="">{requestsLoading ? 'Loading requests…' : selectedRequests.length ? 'Select a request' : 'No requests available'}</option>{selectedRequests.map((record) => <option key={record.id} value={record.id}>{record.title || 'Purchase request'} · REQ-{String(record.id).padStart(4, '0')}</option>)}</SearchableSelect></label>
             {selectedRequest ? <>
-              <dl><div><dt>Requested amount</dt><dd>{formatMoney(requestedAmount)}</dd></div><div><dt>Available balance</dt><dd>{formatMoney(available)}</dd></div></dl>
-              {sufficient == null ? <p className="bhav-result bhav-result-muted">A priced request and live department balance are needed to complete this check.</p> : sufficient ? <p role="status" className="bhav-result bhav-result-ok">Budget available · {formatMoney(available! - requestedAmount!)} would remain</p> : <><p role="status" className="bhav-result bhav-result-short">Insufficient budget · shortfall {formatMoney(requestedAmount! - available!)}</p><button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget} disabled={!onOpenExceptionalBudget}>Open in Exceptional Budget</button></>}
+              {selectedRequest.section_name && <p>Request section {selectedRequest.section_name}</p>}
+              <dl>
+                <div><dt>Requested amount</dt><dd>{formatMoney(requestBudget?.request_total)}</dd></div>
+                <div><dt>Applicable balance</dt><dd>{formatMoney(requestBudget?.available)}</dd></div>
+              </dl>
+              {reviewError && <p role="alert">{reviewError}</p>}
+              {!reviewError && !requestBudget && <p role="status">{review ? 'A budget check is unavailable for this request.' : 'Checking the applicable funds…'}</p>}
+              {requestBudget?.item_budget_issue && <p role="alert">{requestBudget.item_budget_issue}</p>}
+              {sufficient === true && <p role="status" className="bhav-result bhav-result-ok">Budget available · {formatMoney(requestBudget?.available_after_request)} would remain</p>}
+              {sufficient === false && <p role="status" className="bhav-result bhav-result-short">Applicable funds are insufficient.<button type="button" className="bhav-exception-button" onClick={onOpenExceptionalBudget}>Open in Exceptional Budget</button></p>}
+              {requestBudget && !requestBudget.has_budget && <p role="status">No applicable budget is allocated.</p>}
             </> : <p className="bhav-result bhav-result-muted">{requestsLoading ? 'Loading your submitted requests…' : 'No requests in your Budget Holder queue for this department.'}</p>}
           </aside>
         </div>
