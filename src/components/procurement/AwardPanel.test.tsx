@@ -158,6 +158,23 @@ describe('AwardPanel', () => {
     expect(screen.queryByRole('radio', { name: /Medline Supplies/ })).not.toBeInTheDocument();
   });
 
+  it('picks the only bid without asking and names the committee as evaluator', async () => {
+    awardsApi.create.mockResolvedValue(draft);
+    renderPanel({
+      quotes: [quotes[1]],
+      evaluations: [{ ...evaluation, criteria: 'Evaluation committee', evaluator_name: 'Ann' }],
+    });
+    expect(await screen.findByRole('radio', { name: /Medline Supplies/ })).toBeChecked();
+    expect(screen.getByText(/Evaluation committee/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Justification'), 'Only compliant bid.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft award' }));
+    expect(awardsApi.create).toHaveBeenCalledWith(5, {
+      winning_quote: 12,
+      bid_evaluation: 3,
+      justification: 'Only compliant bid.',
+    });
+  });
+
   it('says there is nothing else to award when the only bid has a draft', async () => {
     awardsApi.list.mockResolvedValue([draft]);
     renderPanel({ quotes: [quotes[1]] });

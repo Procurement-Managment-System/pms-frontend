@@ -7,6 +7,7 @@ import type {
 } from '../../../api/procurement/evaluations.ts';
 import { Select, Textarea } from '../../../design-system/ui/index.ts';
 import { formatDate, formatMoney } from '../../../lib/format/index.ts';
+import { evaluatorName } from './awardFacts.ts';
 
 export const awardWarning =
   'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200';
@@ -51,6 +52,9 @@ export function AwardDraftForm({
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const rankedQuotes = [...quotes].sort((a, b) => Number(a.amount) - Number(b.amount));
+  // With only one quotation left to choose, it is the winner: no need to tick it.
+  const choosable = rankedQuotes.filter((quote) => !takenQuoteIds.has(quote.id));
+  const selectedQuoteId = quoteId ?? (choosable.length === 1 ? choosable[0].id : null);
 
   // The chosen evaluation, or the first one that recommends an award.
   const evaluationId =
@@ -60,7 +64,7 @@ export function AwardDraftForm({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!quoteId) {
+    if (!selectedQuoteId) {
       setFormError('Choose the winning quotation.');
       return;
     }
@@ -73,7 +77,7 @@ export function AwardDraftForm({
     try {
       onSaved(
         await awardsApi.create(solicitationId, {
-          winning_quote: quoteId,
+          winning_quote: selectedQuoteId,
           bid_evaluation: evaluationId,
           justification: justification.trim(),
         }),
@@ -113,13 +117,13 @@ export function AwardDraftForm({
             return (
               <label
                 key={quote.id}
-                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${quoteId === quote.id ? 'border-accent bg-accent/5' : 'border-line bg-surface'} ${taken ? 'cursor-not-allowed opacity-60' : ''}`}
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${selectedQuoteId === quote.id ? 'border-accent bg-accent/5' : 'border-line bg-surface'} ${taken ? 'cursor-not-allowed opacity-60' : ''}`}
               >
                 <input
                   type="radio"
                   name="winning-quote"
                   value={quote.id}
-                  checked={quoteId === quote.id}
+                  checked={selectedQuoteId === quote.id}
                   disabled={taken}
                   onChange={() => setQuoteId(quote.id)}
                   className="mt-1 accent-accent"
@@ -153,7 +157,7 @@ export function AwardDraftForm({
         >
           {awardRecommendations.map((item) => (
             <option key={item.id} value={item.id}>
-              {formatDate(item.evaluation_date)} · {item.evaluator_name || 'Procurement Officer'} ·{' '}
+              {formatDate(item.evaluation_date)} · {evaluatorName(item)} ·{' '}
               {Number(item.score).toFixed(2)} / 100
             </option>
           ))}

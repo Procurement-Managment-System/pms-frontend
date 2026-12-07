@@ -4,6 +4,7 @@ import type { BidEvaluationRecord, ConflictDeclarationRecord } from '../../../ap
 import type { RequisitionAttachment } from '../../../api/requisitions/requisitions.ts';
 import { Badge, Drawer, EmptyState, Tabs } from '../../../design-system/ui/index.ts';
 import { formatDate, formatDateTime } from '../../../lib/format/index.ts';
+import { evaluatorName } from '../award/awardFacts.ts';
 
 export interface RecordDrawerProps {
   open: boolean;
@@ -34,7 +35,7 @@ export function RecordDrawer({ open, onClose, requisitionCode, attachments, docu
     : <ol className="mt-0 divide-y divide-line p-0">
       {evaluations.map((record) => <li key={record.id} className="list-none py-3">
         <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">Evaluation saved · {Number(record.score).toFixed(2)}</strong><Badge tone={decisionTone[record.recommendation]}>{record.recommendation === 'award' ? 'Award' : record.recommendation === 'rebid' ? 'Rebid' : 'Reject'}</Badge></div>
-        <p className="m-0 text-xs text-muted">{record.evaluator_name || 'Procurement officer'} · {formatDateTime(record.evaluation_date)}</p>
+        <p className="m-0 text-xs text-muted">{evaluatorName(record)} · {formatDateTime(record.evaluation_date)}</p>
         <details className="mt-1 text-sm"><summary className="cursor-pointer text-accent">Full breakdown</summary><p className="m-0 mt-2 whitespace-pre-wrap text-xs text-muted">{record.criteria}{record.notes ? `\n${record.notes}` : ''}</p></details>
       </li>)}
       {declaration && <li className="list-none py-3">

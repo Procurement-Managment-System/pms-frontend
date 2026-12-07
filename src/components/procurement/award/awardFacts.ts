@@ -5,6 +5,18 @@ import type {
 } from '../../../api/procurement/evaluations.ts';
 import { formatDate, formatMoney } from '../../../lib/format/index.ts';
 
+/** The backend records a committee's recommendation with this as the evaluation's criteria. */
+const COMMITTEE_CRITERIA = 'Evaluation committee';
+
+/**
+ * Who evaluated: the evaluation committee, or the officer who scored alone.
+ * Until the backend says so directly (backend note B6), the committee is recognised by the
+ * criteria text it records.
+ */
+export function evaluatorName(evaluation: Pick<BidEvaluationRecord, 'criteria' | 'evaluator_name'>) {
+  return evaluation.criteria.trim() === COMMITTEE_CRITERIA ? 'Evaluation committee' : evaluation.evaluator_name || 'Procurement Officer';
+}
+
 /** The figures shown for an award: amount, evaluation score, price rank and evaluator. */
 export function awardFacts(
   award: AwardRecord,
@@ -22,7 +34,7 @@ export function awardFacts(
     score: evaluation ? `${Number(evaluation.score).toFixed(2)} / 100` : '—',
     rank: rank === 0 ? '—' : rank === 1 ? `Lowest of ${bids}` : `#${rank} of ${bids}`,
     evaluator: evaluation
-      ? `${evaluation.evaluator_name || 'Procurement Officer'} · ${formatDate(evaluation.evaluation_date)}`
+      ? `${evaluatorName(evaluation)} · ${formatDate(evaluation.evaluation_date)}`
       : '—',
   };
 }
