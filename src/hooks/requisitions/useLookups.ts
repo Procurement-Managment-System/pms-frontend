@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
-import type { RequestKind } from '../../types';
+import type { LineKind, RequestKind } from '../../types';
 import {
   lookupService,
   type LookupCategory,
@@ -8,7 +8,7 @@ import {
   type LookupService,
 } from '../../api/requisitions/LookupService.ts';
 
-/** Loads organisation records once and the catalogue whenever Goods/Services changes. */
+/** Loads organisation records once and the catalogue whenever the request type changes. */
 export function useLookups(
   kind: RequestKind | '',
   campus: string,
@@ -63,9 +63,16 @@ export function useLookups(
     let cancelled = false;
     setCatalogue([]);
     setCatalogueLoading(true);
-    service
-      .catalogue(kind, category)
-      .then((options) => !cancelled && setCatalogue(options))
+    // A Goods & services request draws on both catalogues; each option remembers which one.
+    const kinds: LineKind[] = kind === 'mixed' ? ['goods', 'services'] : [kind];
+    Promise.all(
+      kinds.map((lineKind) =>
+        service
+          .catalogue(lineKind, category)
+          .then((options) => options.map((option) => ({ ...option, kind: lineKind }))),
+      ),
+    )
+      .then((lists) => !cancelled && setCatalogue(lists.flat()))
       .catch(() => !cancelled && setError("Couldn't load the catalogue."))
       .finally(() => !cancelled && setCatalogueLoading(false));
     return () => {

@@ -614,6 +614,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     if (kind === 'Department')
       record.details = { campus_ids: school ? [Number(school.record_id.split(':')[1])] : [] };
     if (targetTab === 'Cost centres') {
+      // A department can serve several schools; the backend needs the one this centre belongs to.
+      record.scope = selected || 'All schools';
       record.budget = null;
       record.details = {
         department_id: Number(department?.id.split(':')[1]),

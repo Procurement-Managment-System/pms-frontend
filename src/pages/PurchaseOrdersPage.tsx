@@ -13,6 +13,7 @@ import { Badge, Button, Input, Select, Textarea } from '../design-system/ui/inde
 import { DataTable } from '../components/data/index.ts';
 import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
 import { PurchaseOrderDispatchPanel } from '../components/procurement/PurchaseOrderDispatchPanel.tsx';
+import { needsPurchaseOrder, withPurchaseOrderItems } from '../utils/purchaseOrderLines.ts';
 
 type OrderTab = 'Ready for PO' | 'Issued POs';
 
@@ -105,9 +106,9 @@ export function PurchaseOrdersPage({
 
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const ready = useMemo(
-    () => approved.filter((record) => record.request_type === 'goods' && (record.procurement_method === 'single_source'
+    () => approved.filter((record) => needsPurchaseOrder(record) && (record.procurement_method === 'single_source'
       ? Boolean(record.single_source_purchase)
-      : Boolean(record.purchase_order_award))),
+      : Boolean(record.purchase_order_award))).map(withPurchaseOrderItems),
     [approved],
   );
   const selected = ready.find((record) => record.id === selectedId) ?? null;
@@ -181,7 +182,9 @@ export function PurchaseOrdersPage({
     if (!deliveryAddress.trim()) return setFormError('Enter the delivery address.');
     if (!paymentTerms.trim()) return setFormError('Enter the purchase terms.');
     if (selected.items.some((item) => !Number.isFinite(Number(linePrices[item.id])) || Number(linePrices[item.id]) <= 0)) return setFormError('Enter a positive unit price for each approved item.');
-    if (selectedQuote && Math.abs(computedTotal - Number(selectedQuote.amount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
+    // On a Goods & services request the quotation also covers the services, which go to a contract.
+    if (selectedQuote && selected.request_type === 'mixed' && computedTotal - Number(selectedQuote.amount) > 0.01) return setFormError('The goods prices cannot exceed the awarded quotation amount.');
+    if (selectedQuote && selected.request_type !== 'mixed' && Math.abs(computedTotal - Number(selectedQuote.amount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
     setPreviewReady(true);
   };
 

@@ -106,6 +106,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Dashboard',
       'Create Requisition',
       ...budgetHolderNavigation.map((item) => item.label),
+      'Configuration approvals',
       ...requestPages,
       'My Drafts',
       ...personalPages,
@@ -133,6 +134,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     pages: [
       ...procurementOfficerNavigation.map((item) => item.label),
       'Create Purchase Order',
+      'Create Contract',
       'Purchase Order Tracking',
       'Item Categorization',
       'Supplier Quotations',

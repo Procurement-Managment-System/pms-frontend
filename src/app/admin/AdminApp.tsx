@@ -117,6 +117,9 @@ const ProcurementRequisitionsPage = lazy(() =>
 const ProcurementConfigurationPage = lazy(() =>
   import('../../pages/ProcurementConfigurationPage.tsx').then(({ ProcurementConfigurationPage }) => ({ default: ProcurementConfigurationPage })),
 );
+const ProcurementContractsPage = lazy(() =>
+  import('../../pages/ProcurementContractsPage.tsx').then(({ ProcurementContractsPage }) => ({ default: ProcurementContractsPage })),
+);
 const PurchaseOrdersPage = lazy(() =>
   import('../../pages/PurchaseOrdersPage.tsx').then(({ PurchaseOrdersPage }) => ({ default: PurchaseOrdersPage })),
 );
@@ -591,6 +594,7 @@ export function AdminApp({
                       'Review Requests',
                       'Incoming requests',
                       'Review request',
+                      'Configuration approvals',
                     ].includes(page)
                   ) &&
                   !(access.id === 'budget-holder' && page === 'Purchase orders') &&
@@ -606,6 +610,7 @@ export function AdminApp({
                   page !== 'My Drafts' &&
                   page !== 'Create Requisition' &&
                   page !== 'Create Purchase Order' &&
+                  page !== 'Create Contract' &&
                   page !== 'Purchase Order Tracking' &&
                   page !== 'Deliveries' &&
                   page !== 'Contracts' &&
@@ -893,7 +898,9 @@ export function AdminApp({
                   />
                 ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
-                ) : (access.id === 'procurement-officer' || access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
+                ) : access.id === 'procurement-officer' && (page === 'Contracts' || page === 'Create Contract') ? (
+                  <ProcurementContractsPage key={page} navigate={navigate} createMode={page === 'Create Contract'} />
+                ) : (access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
                 ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
                   <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
@@ -1002,6 +1009,12 @@ export function AdminApp({
                     onOpenSchools={() => navigate('School approvals')}
                     onOpenConfigurations={() => navigate('Configuration approvals')}
                     onBackToApproval={() => navigate('Approval')}
+                  />
+                ) : access.id === 'budget-holder' && page === 'Configuration approvals' ? (
+                  <CfoConfigurationApprovalsPage
+                    eyebrow="Budget Holder / Approvals"
+                    description="Review cost centre and budget line changes assigned to you."
+                    focusChangeId={configurationChangeId}
                   />
                 ) : access.id === 'cfo' && page === 'Purchase orders' ? (
                   <CfoPurchaseOrdersPage />

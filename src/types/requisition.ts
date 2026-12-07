@@ -1,4 +1,5 @@
 import type {
+  LineKind,
   RequestKind,
   RequisitionItem,
   RequisitionPayload,
@@ -7,10 +8,21 @@ import type {
 import { MIN_EMERGENCY_JUSTIFICATION_LENGTH } from '../utils/requisitionFormUtils.ts';
 import { urgencyForDate } from '../utils/requisitionUrgency.ts';
 
-export const KIND_REQUIRED = 'Please select Goods or Services to continue.';
+export const KIND_REQUIRED = 'Please select Goods, Services or Goods & services to continue.';
 
-export const amountKeyFor = (kind: RequestKind): 'quantity' | 'duration' =>
-  kind === 'goods' ? 'quantity' : 'duration';
+/** Which amount field a line uses. Pass a line kind (see `lineKind`) for mixed requests. */
+export const amountKeyFor = (kind: LineKind | RequestKind): 'quantity' | 'duration' =>
+  kind === 'services' ? 'duration' : 'quantity';
+
+const REQUEST_KIND_LABELS: Record<string, string> = {
+  goods: 'Goods',
+  services: 'Services',
+  mixed: 'Goods & services',
+};
+
+/** Display label for a request type, e.g. on lists and review screens. */
+export const requestKindLabel = (kind: string | null | undefined, fallback = 'Not set') =>
+  REQUEST_KIND_LABELS[String(kind ?? '').toLowerCase()] ?? fallback;
 
 export const createItem = (): RequisitionItem => ({
   id: crypto.randomUUID(),

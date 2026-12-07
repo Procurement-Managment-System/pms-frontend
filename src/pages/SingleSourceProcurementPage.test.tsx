@@ -63,11 +63,20 @@ describe('Sourcing overview', () => {
     expect(await within(metric).findByText('2')).toBeVisible();
   });
 
+  it('opens the single-source form from the overview and returns to it', async () => {
+    render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Record single-source purchase' }));
+    expect(await screen.findByRole('heading', { name: 'Record a single-source purchase' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('heading', { name: 'Sourcing & RFQs' })).toBeVisible();
+  });
+
   it('shows a load failure without misleading zero cards or create controls', async () => {
     vi.mocked(solicitationsApi.list).mockRejectedValue(new Error('Could not load sourcing.'));
     render(<SingleSourceProcurementPage navigate={vi.fn()} onViewDrafts={vi.fn()} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load sourcing.');
     expect(screen.queryByRole('button', { name: 'Create RFQ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Record single-source purchase' })).not.toBeInTheDocument();
     const metric = screen.getByText('Active sourcing').closest('article')!;
     expect(within(metric).getByText('—')).toBeVisible();
   });

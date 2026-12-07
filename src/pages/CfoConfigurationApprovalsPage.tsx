@@ -25,8 +25,11 @@ const statuses = ['Pending review', 'Approved', 'Rejected'] as const;
 
 type Props = {
   focusChangeId?: string | null;
-  onOpenSchools: () => void;
-  onOpenConfigurations: () => void;
+  /** Budget holders reuse this page for changes assigned to them, without the CFO's tabs. */
+  eyebrow?: string;
+  description?: string;
+  onOpenSchools?: () => void;
+  onOpenConfigurations?: () => void;
   onBackToApproval?: () => void;
 };
 
@@ -39,6 +42,8 @@ function statusTone(status: AdminConfigurationChange['status']) {
 
 export function CfoConfigurationApprovalsPage({
   focusChangeId,
+  eyebrow = 'Chief Financial Officer / Oversight',
+  description = 'Review system administrator changes and approve them before they become active.',
   onOpenSchools,
   onOpenConfigurations,
   onBackToApproval,
@@ -173,9 +178,9 @@ export function CfoConfigurationApprovalsPage({
 
   return (
     <DashboardPageLayout
-      eyebrow="Chief Financial Officer / Oversight"
+      eyebrow={eyebrow}
       title="Configuration approvals"
-      description="Review system administrator changes and approve them before they become active."
+      description={description}
       className="cfo-approvals-page"
       controls={onBackToApproval ? (
         <Button
@@ -187,7 +192,7 @@ export function CfoConfigurationApprovalsPage({
         </Button>
       ) : undefined}
     >
-      <div className="cfo-approval-tabs" aria-label="Approval type">
+      {onOpenSchools && onOpenConfigurations && <div className="cfo-approval-tabs" aria-label="Approval type">
         <button type="button" className="cfo-approval-tab" onClick={onOpenSchools}>
           School approvals
         </button>
@@ -199,7 +204,7 @@ export function CfoConfigurationApprovalsPage({
         >
           Configuration approvals
         </button>
-      </div>
+      </div>}
 
       {actionError && (
         <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600">

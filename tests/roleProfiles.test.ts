@@ -171,3 +171,8 @@ test('workspaces omit destinations whose backend denies every data call', () => 
     assert.ok(profile.pages.includes('Notifications'));
   }
 });
+
+test('Budget Holder can open the configuration changes assigned to them', () => {
+  // Cost centre and budget line changes wait for the owning budget holder's approval.
+  assert.ok(roleProfiles['budget-holder'].pages.includes('Configuration approvals'));
+});

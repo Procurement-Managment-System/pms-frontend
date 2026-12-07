@@ -1,7 +1,9 @@
-import type { RequestKind } from '../../types';
+import type { LineKind, RequestKind } from '../../types';
 import { request, requestWithoutAuth } from '../client.ts';
 import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
+import { requestKindLabel } from '../../types/requisition.ts';
+import type { RequisitionContractSummary, RequisitionPurchaseOrderSummary } from './fulfilment.ts';
 export type RequisitionType = Exclude<RequestKind, ''>;
 
 export type RequisitionStatus =
@@ -154,6 +156,8 @@ export interface RequisitionDraftItem {
   budget_details?: { cost_centre: string; start_date: string; end_date: string; allocated: number | string; spent: number | string; reserved: number | string; available: number | string; projected_remaining: number | string; issue?: string } | null;
   estimated_unit_cost?: number | string | null;
   notes?: string;
+  /** Per-line type, sent back on Goods & services (`mixed`) requests. */
+  item_type?: LineKind | null;
 }
 
 // Alias so any file still importing the old name keeps working.
@@ -260,6 +264,12 @@ export interface RequisitionRecord {
   single_source_evidence_name?: string;
   single_source_evidence_url?: string | null;
   single_source_purchase?: { id: number; supplier: number; supplier_name: string; justification: string } | null;
+  /** Set while the requisition's services are ready for a contract; null once one exists. */
+  contract_award?: { award_id?: number; winning_quote_id?: number; supplier_id: number } | null;
+  /** The service contract prepared from this requisition, once there is one. */
+  contract?: RequisitionContractSummary | null;
+  /** The purchase order prepared from this requisition's goods, once there is one. */
+  purchase_order?: RequisitionPurchaseOrderSummary | null;
   items: RequisitionItemRecord[];
   technical_specifications: string;
   submitted_at: string | null;
@@ -270,6 +280,7 @@ export interface RequisitionRecord {
 export type RequisitionDraft = RequisitionRecord;
 
 export interface DraftItemInput {
+  item_type?: LineKind;
   catalogue_item?: number | null;
   custom_name?: string;
   custom_details?: string;
@@ -343,6 +354,7 @@ function normalizeItem(raw: RawItem): RequisitionDraftItem {
     line_total: raw.line_total ?? null,
     budget_details: raw.budget_details ?? null,
     notes: raw.notes ?? '',
+    item_type: raw.item_type ?? null,
   };
 }
 
@@ -364,7 +376,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     department: raw.department ?? null,
     department_name: raw.department_name ?? null,
     request_type: raw.request_type ?? '',
-    request_type_display: raw.request_type_display ?? '',
+    request_type_display: raw.request_type_display || requestKindLabel(raw.request_type, ''),
     status,
     status_display: raw.status_display ?? status,
     return_reason: raw.return_reason ?? raw.rejection_reason,
@@ -400,6 +412,7 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
           items: items.map((item) => {
             const catalogueItem = item.catalogue_item ?? null;
             return {
+              ...(item.item_type ? { item_type: item.item_type } : {}),
               catalogue_item: catalogueItem,
               custom_name: catalogueItem === null ? (item.custom_name ?? '').trim() : (item.custom_name ?? ''),
               custom_details: item.custom_details ?? '',

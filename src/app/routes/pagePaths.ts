@@ -43,6 +43,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Contract Sign-off': '/contract-sign-off',
   Contracts: '/contracts',
   'Contracts / Awards': '/contracts-awards',
+  'Create Contract': '/create-contract',
   'Create Purchase Order': '/create-purchase-order',
   'Create Purchase Request': '/create-purchase-request',
   'Create Requisition': '/requisitions/new',

@@ -315,7 +315,7 @@ function SingleSourceWorkspace({
   const remaining = readiness.filter(([, ready]) => !ready).map(([label]) => label.toLowerCase());
   const attachments = selectedRecords.flatMap((record) => (record.attachments ?? []).map((file) => ({ record, file })));
 
-  return <DashboardPageLayout eyebrow="Sourcing / Single-source" title="Record a single-source purchase" description="For an approved requisition bought directly from one supplier. Recording is final." controls={<Button variant="outline" onClick={onBack}>Change route</Button>}>
+  return <DashboardPageLayout eyebrow="Sourcing / Single-source" title="Record a single-source purchase" description="For an approved requisition bought directly from one supplier. Recording is final." controls={<Button variant="outline" onClick={onBack}>Back to sourcing</Button>}>
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <SingleSourceStep number={1} title="Requisition">
         {selectedRecords.map((record) => <div key={record.id} className="flex items-start justify-between gap-3 rounded-lg bg-surface p-3">
@@ -860,6 +860,12 @@ export function SingleSourceProcurementPage({
         title="Sourcing & RFQs"
         description="Track sourcing from method assignment through supplier quotations and award."
         className="procurement-sourcing-overview"
+        controls={overviewError ? undefined :
+          // Single source has no other entry point now that the old route selector is retired.
+          <Button variant="secondary" iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => { setRouteChoice('single_source'); setSourcingRoute('single_source'); setPageView('single-source-create'); }}>
+            Record single-source purchase
+          </Button>
+        }
       >
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
           <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading || overviewError ? '\u2014' : summary.active} detail="Approved requisitions with a method" />
@@ -1089,7 +1095,7 @@ export function SingleSourceProcurementPage({
       rulesLoading={rulesLoading}
       rulesError={rulesError}
       onViewDrafts={() => onViewDrafts('Single-source')}
-      onBack={() => setPageView('route-select')}
+      onBack={() => { setRouteChoice(''); setPageView('overview'); }}
     />;
   }
 

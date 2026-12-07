@@ -446,7 +446,8 @@ export default function RequestDetailsPage({
       stages={trackerStages} currentLabel={trackerCurrentLabel} tone={trackerTone}
       reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
       previews={attachmentPreviews} onDownload={downloadAttachment}
-      onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest} />;
+      onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest}
+      onChanged={() => setRevision((value) => value + 1)} />;
   }
 
   if (approvalReviewDesign) {
