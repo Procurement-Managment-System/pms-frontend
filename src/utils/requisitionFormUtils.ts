@@ -1,6 +1,6 @@
 import { requiredDateError, urgencyForDate } from './requisitionUrgency.ts';
 
-export type RequestKind = 'goods' | 'services' | '';
+export type RequestKind = 'goods' | 'services' | 'mixed' | '';
 
 export interface RequisitionItem {
   id: string;

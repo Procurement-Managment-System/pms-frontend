@@ -3145,7 +3145,6 @@ function DocumentTemplates({
   onEdit: (record: RecordItem) => void;
 }) {
   const { data } = useConfiguration();
-  const [fields, setFields] = useState<Record<string, string>>({});
   const [sources, setSources] = useState<{ id: number; name: string }[]>([]);
   const [order, setOrder] = useState('');
   const [kind, setKind] = useState('purchase_order');
@@ -3153,10 +3152,9 @@ function DocumentTemplates({
   const [generating, setGenerating] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all([adminConfigurationApi.templateFields(), adminConfigurationApi.templateSources()])
-      .then(([metadata, items]) => {
+    adminConfigurationApi.templateSources()
+      .then((items) => {
         if (active) {
-          setFields(metadata.fields);
           setSources(items);
         }
       })
@@ -3275,24 +3273,6 @@ function DocumentTemplates({
           </button>
         </form>
         {!sources.length && <p>No saved purchase orders are available.</p>}
-      </Surface>
-      <Surface
-        title="Prepare a template"
-        note="In Word, insert the field name in double braces, for example {{supplier_name}}. In a PDF, create a text form field with that name. Plain, non-fillable PDFs cannot be filled automatically."
-      >
-        <details>
-          <summary>Supported fields</summary>
-          <dl className="sa-profile">
-            {Object.entries(fields).map(([name, description]) => (
-              <div key={name}>
-                <dt>
-                  <code>{`{{${name}}}`}</code>
-                </dt>
-                <dd>{description}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
       </Surface>
     </div>
   );
