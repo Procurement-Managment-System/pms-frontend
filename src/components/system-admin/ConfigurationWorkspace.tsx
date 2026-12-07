@@ -12,6 +12,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FormEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -21,9 +22,10 @@ import {
   LuChevronDown,
   LuChevronRight,
   LuDownload,
+  LuEye,
   LuFileText,
-  LuGitBranch,
   LuLayers,
+  LuPencil,
   LuPlus,
   LuServer,
   LuShield,
@@ -1072,12 +1074,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         />
       ) : tab === 'Approval matrix' ? (
         <>
-        <EmergencyDeadlineControl />
-        <WorkflowDesigner
-          rows={filtered}
-          onEdit={edit}
-          onSimulate={() => chooseTab('Approval levels')}
-        />
+          <ApprovalRoutesPage
+            rows={rows}
+            onEdit={(record) => edit(record, true, 'Approval matrix')}
+            onAdd={(record) => edit(record, false, 'Approval matrix')}
+            scope={scope}
+          />
         </>
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={(record) => edit(record, false)} />
@@ -1267,6 +1269,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
+                    : tab === 'Approval matrix'
+                      ? `${editing.id.includes(':') ? 'Edit' : 'Design'} approval route`
                     : editing.name
                       ? 'Edit rule'
                       : 'Add rule'}
@@ -1416,6 +1420,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     ? editing.kind === 'School'
                       ? 'Delivery address'
                       : 'Description'
+                    : tab === 'Approval matrix'
+                      ? 'Description'
                     : 'Control / configuration value'}
                   <textarea
                     value={editing.value}
@@ -1512,7 +1518,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'}{' '}
+                {tab === 'Approval matrix'
+                  ? data.approval_required_tabs?.includes(tab)
+                    ? 'Send route proposal'
+                    : 'Save route'
+                  : data.approval_required_tabs?.includes(tab)
+                    ? 'Send for approval'
+                    : 'Save changes'}{' '}
                 <LuArrowRight />
               </button>
             </div>
@@ -3442,146 +3454,284 @@ function EmergencyDeadlineControl() {
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not disable the emergency deadline.'); }
     finally { setBusy(false); }
   }
-  return <Surface title="Emergency deadline" note="Requests needed within this number of calendar days are automatically classified as emergencies and follow a matching emergency route.">
-    <label>Calendar days <input type="number" min="0" max="3650" step="1" value={days} onChange={(event) => setDays(event.target.value)} disabled={!loaded || busy} /></label>{' '}
-    <button type="button" disabled={!loaded || busy} onClick={() => void save()}>Save deadline</button>
-    {id && <button type="button" disabled={!loaded || busy} onClick={() => void disable()}>Disable automatic classification</button>}
-    {loaded && !id && <p>Not configured.</p>}
-    {message && <p role="status">{message}</p>}
-  </Surface>;
+  return (
+    <Surface
+      title="Emergency deadline"
+      note="Requests needed within this number of calendar days are automatically classified as emergencies and follow a matching emergency route."
+    >
+      <div className="sa-emergency-deadline-controls">
+        <label>
+          Calendar days
+          <input
+            type="number"
+            min="0"
+            max="3650"
+            step="1"
+            value={days}
+            onChange={(event) => setDays(event.target.value)}
+            disabled={!loaded || busy}
+          />
+        </label>
+        <button type="button" className="sa-button" disabled={!loaded || busy} onClick={() => void save()}>
+          Save deadline
+        </button>
+        {id && (
+          <button type="button" className="sa-button" disabled={!loaded || busy} onClick={() => void disable()}>
+            Disable automatic classification
+          </button>
+        )}
+      </div>
+      {loaded && !id && <p>Not configured.</p>}
+      {message && <p role="status">{message}</p>}
+    </Surface>
+  );
 }
 
-function WorkflowDesigner({
+function ApprovalRoutesPage({
   rows,
   onEdit,
-  onSimulate,
+  onAdd,
+  scope,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
-  onSimulate: () => void;
+  onAdd: (row: RecordItem) => void;
+  scope: string;
 }) {
   const { data } = useConfiguration();
-  const [routeId, setRouteId] = useState(rows[0]?.id || '');
-  const [selectedStage, setSelectedStage] = useState(0);
-  const route = rows.find((row) => row.id === routeId) || rows[0];
-  const stages = (route?.details?.stages || []) as {
-    name: string;
-    order: number;
-    approval_level: number | null;
-    is_parallel: boolean;
-    is_required: boolean;
-  }[];
-  const stage = stages[selectedStage];
-  const level = data.approval_levels.find((level) => level.id === stage?.approval_level);
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('All requisition types');
+  const [statusFilter, setStatusFilter] = useState('All statuses');
+  const [departmentFilter, setDepartmentFilter] = useState('All departments');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [routeName, setRouteName] = useState('');
+  const [description, setDescription] = useState('');
+  const [routeType, setRouteType] = useState('any');
+  const [routeDepartment, setRouteDepartment] = useState('');
+  const [stagesRoute, setStagesRoute] = useState<RecordItem | null>(null);
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
+  const departments = data.records['Schools & departments'].filter((row) => row.id.startsWith('department:'));
+  const statuses = [...new Set(rows.map((row) => row.status))].sort();
+  const requisitionTypes = [...new Set(rows.map((row) => String(row.details?.requisition_type || 'any')))].sort();
+  const visibleRows = rows.filter((row) => {
+    const department = departments.find((item) => item.id === `department:${row.details?.requester_department}`);
+    const type = String(row.details?.requisition_type || 'any');
+    const searchable = `${row.name} ${row.code || ''} ${row.value} ${row.owner} ${String(row.details?.requester_role || '')} ${department?.name || ''}`;
+    return (
+      searchable.toLowerCase().includes(query.toLowerCase()) &&
+      (typeFilter === 'All requisition types' || type === typeFilter) &&
+      (statusFilter === 'All statuses' || row.status === statusFilter) &&
+      (departmentFilter === 'All departments' || String(row.details?.requester_department || '') === departmentFilter)
+    );
+  });
+  const stageList = (route: RecordItem) =>
+    (Array.isArray(route.details?.stages) ? route.details.stages : []) as {
+      name?: string;
+      order?: number;
+      approval_level?: number | null;
+      is_parallel?: boolean;
+      is_required?: boolean;
+    }[];
+  const routeColumns: DataTableColumn<RecordItem>[] = [
+    {
+      key: 'route',
+      header: 'Route name / description',
+      cell: (row) => (
+        <div className="sa-approval-route-name">
+          <strong>{row.name}</strong>
+          <span>{row.code || row.value || 'No description'}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'trigger',
+      header: 'Trigger conditions',
+      cell: (row) => {
+        const department = departments.find((item) => item.id === `department:${row.details?.requester_department}`);
+        return (
+          <span className="sa-approval-trigger" title={`${row.details?.requester_role || 'Any role'} · ${department?.name || 'Any department'}`}>
+            Priority {String(row.details?.selection_priority ?? 1000)} · {String(row.details?.requester_role || 'Any role')} · {department?.name || 'Any department'}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'stages',
+      header: 'Approval stages',
+      cell: (row) => `${stageList(row).length} ${stageList(row).length === 1 ? 'stage' : 'stages'}`,
+      className: 'whitespace-nowrap',
+    },
+    { key: 'status', header: 'Status', cell: (row) => <Badge>{row.status}</Badge> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      className: 'whitespace-nowrap',
+      cell: (row) => (
+        <div className="sa-approval-route-actions">
+          <button type="button" className="sa-button" onClick={() => setStagesRoute(row)}>
+            <LuEye aria-hidden="true" /> View stages
+          </button>
+          <button type="button" className="sa-button" onClick={() => onEdit(row)}>
+            <LuPencil aria-hidden="true" /> Edit
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  function createRoute(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const selectedDepartment = departments.find((department) => department.id === routeDepartment);
+    const record: RecordItem = {
+      id: crypto.randomUUID(),
+      name: routeName.trim(),
+      scope: 'All schools',
+      owner: 'System Administrator',
+      value: description.trim(),
+      status: 'Draft',
+      code: '',
+      details: {
+        requisition_type: routeType,
+        requester_department: selectedDepartment ? Number(selectedDepartment.id.split(':')[1]) : null,
+        is_emergency_path: false,
+        selection_priority: 1000,
+        stages: [],
+      },
+    };
+    setCreateOpen(false);
+    setRouteName('');
+    setDescription('');
+    setRouteType('any');
+    setRouteDepartment('');
+    onAdd(record);
+  }
+
   return (
-    <div className="sa-designer-grid">
-      <Surface
-        title="Approval routes"
-        note="Existing configured workflow routes"
-        action={
-          <button
-            className="sa-button"
-            onClick={() =>
-              onEdit({
-                id: crypto.randomUUID(),
-                name: '',
-                code: '',
-                scope: 'All schools',
-                owner: 'System Administrator',
-                value: '',
-                status: 'Draft',
-                details: { requisition_type: 'any', is_emergency_path: false, stages: [] },
-              })
-            }
-          >
-            <LuPlus />
-            New route
-          </button>
-        }
-      >
-        <div className="sa-route-list">
-          {rows.map((row) => (
-            <button
-              key={row.id}
-              aria-pressed={route?.id === row.id}
-              onClick={() => {
-                setRouteId(row.id);
-                setSelectedStage(0);
-              }}
-            >
-              <LuGitBranch />
-              <h3>{row.name}</h3>
-              <small>{row.code}</small>
-              <Badge>{row.status}</Badge>
-            </button>
-          ))}
+    <div className="sa-approval-routes-page">
+      <div className="sa-page-heading sa-approval-routes-heading">
+        <div>
+          <h1>Approval Routes</h1>
+          <p>Configure approval routes and the stages requests follow.</p>
         </div>
-        {!rows.length && <p>No routes are configured. Create approval levels, then add a route.</p>}
+        <div className="sa-actions">
+          <button type="button" className="sa-button" onClick={() => setSimulatorOpen(true)}>
+            Test route <LuArrowRight aria-hidden="true" />
+          </button>
+          <button type="button" className="primary-button" onClick={() => setCreateOpen(true)}>
+            <LuPlus aria-hidden="true" /> Add New Route
+          </button>
+        </div>
+      </div>
+
+      <EmergencyDeadlineControl />
+
+      <Surface title="Approval routes" count={<small>{visibleRows.length} routes</small>}>
+        <div className="sa-toolbar sa-approval-routes-toolbar">
+          <div className="sa-approval-routes-search">
+            <SearchInput
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search routes..."
+              aria-label="Search approval routes"
+            />
+          </div>
+          <SearchableSelect aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+            <option>All requisition types</option>
+            {requisitionTypes.map((type) => <option key={type} value={type}>{type === 'any' ? 'Any type' : type}</option>)}
+          </SearchableSelect>
+          <SearchableSelect aria-label="Filter by route status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option>All statuses</option>
+            {statuses.map((status) => <option key={status}>{status}</option>)}
+          </SearchableSelect>
+          <SearchableSelect aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+            <option>All departments</option>
+            {departments.map((department) => <option key={department.id} value={department.id.split(':')[1]}>{department.name}</option>)}
+          </SearchableSelect>
+        </div>
+        <DataTable
+          label="Approval routes"
+          columns={routeColumns}
+          rows={visibleRows}
+          rowKey={(row) => row.id}
+          minWidthClass="min-w-240"
+          framed={false}
+          empty={{
+            title: rows.length ? 'No routes match these filters.' : 'No approval routes configured yet.',
+            description: rows.length ? undefined : 'Add a route to define the approval stages for matching requests.',
+          }}
+          footerNote={`${rows.length} configured ${rows.length === 1 ? 'route' : 'routes'}`}
+        />
       </Surface>
-      <Surface
-        title={route?.name || 'Approval designer'}
-        note="Stages are loaded from the selected route."
-        action={
-          <button className="sa-button" onClick={onSimulate}>
-            Test route <LuArrowRight />
-          </button>
+
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Create new approval route"
+        description="Add route details, then design the approval stages."
+        size="md"
+        className="sa-approval-route-dialog"
+        footer={
+          <>
+            <button type="button" className="sa-button" onClick={() => setCreateOpen(false)}>Cancel</button>
+            <button type="submit" form="sa-create-approval-route" className="primary-button">
+              Create &amp; design route <LuArrowRight aria-hidden="true" />
+            </button>
+          </>
         }
       >
-        {route && <p className="text-xs">Priority: {String(route.details?.selection_priority ?? 1000)} · Requester role: {String(route.details?.requester_role || 'Any role')} · Department: {data.records['Schools & departments'].find((row) => row.id === `department:${route.details?.requester_department}`)?.name || 'Any department'}</p>}
-        <div className="sa-route-canvas">
-          {stages.map((stage, index) => (
-            <div key={stage.order}>
-              <button
-                aria-pressed={selectedStage === index}
-                onClick={() => setSelectedStage(index)}
-              >
-                <span className="sa-symbol">
-                  <LuGitBranch />
-                </span>
-                <div>
-                  <small>Stage {stage.order}</small>
-                  <h3>{stage.name}</h3>
-                  <p>
-                    {stage.is_parallel ? 'Parallel' : 'Sequential'} ·{' '}
-                    {stage.is_required ? 'Required' : 'Optional'}
-                  </p>
+        <form id="sa-create-approval-route" className="sa-form-grid sa-approval-route-setup" onSubmit={createRoute}>
+          <label className="sa-wide">
+            Route name
+            <input autoFocus required value={routeName} onChange={(event) => setRouteName(event.target.value)} placeholder="e.g. Capital expenditure approval" />
+          </label>
+          <label className="sa-wide">
+            Description
+            <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What this route is for" />
+          </label>
+          <label className="sa-wide">
+            Default requisition type
+            <SearchableSelect value={routeType} onChange={(event) => setRouteType(event.target.value)}>
+              <option value="any">Any</option>
+              <option value="goods">Goods</option>
+              <option value="services">Services</option>
+            </SearchableSelect>
+          </label>
+          <label className="sa-wide">
+            Applicable department
+            <SearchableSelect value={routeDepartment} onChange={(event) => setRouteDepartment(event.target.value)}>
+              <option value="">Any department</option>
+              {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+            </SearchableSelect>
+          </label>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(stagesRoute)}
+        onClose={() => setStagesRoute(null)}
+        title={stagesRoute?.name || 'Approval stages'}
+        description={stagesRoute?.code || 'Configured route stages'}
+        size="md"
+        className="sa-approval-route-dialog"
+        footer={<button type="button" className="sa-button" onClick={() => setStagesRoute(null)}>Close</button>}
+      >
+        {stagesRoute && (
+          <div className="sa-approval-stage-list">
+            {stageList(stagesRoute).length ? stageList(stagesRoute).map((stage, index) => {
+              const level = data.approval_levels.find((item) => item.id === stage.approval_level);
+              return (
+                <div key={`${stage.order || index + 1}-${stage.name || 'stage'}`}>
+                  <span>Stage {stage.order || index + 1}</span>
+                  <strong>{stage.name || 'Unnamed stage'}</strong>
+                  <small>{level ? `${level.name} · ${level.role}` : 'Approval authority not assigned'} · {stage.is_parallel ? 'Parallel' : 'Sequential'} · {stage.is_required === false ? 'Optional' : 'Required'}</small>
                 </div>
-                <LuChevronRight />
-              </button>
-              {index < stages.length - 1 && <span className="sa-connector" />}
-            </div>
-          ))}
-        </div>
-        {!stages.length && (
-          <div className="sa-empty">
-            <LuGitBranch size={30} />
-            <p>No stages have been configured for this route.</p>
+              );
+            }) : <p className="m-0 text-muted">No approval stages have been configured for this route.</p>}
           </div>
         )}
-      </Surface>
-      <Surface title="Stage configuration" note={stage?.name || 'Select an approval stage'}>
-        <div className="sa-profile">
-          <span>
-            Approval authority<b>{level ? level.name + ' · ' + level.role : 'Unassigned'}</b>
-          </span>
-          <span>
-            Mode<b>{stage?.is_parallel ? 'Parallel' : 'Sequential'}</b>
-          </span>
-          <span>
-            Requisition type<b>{String(route?.details?.requisition_type || 'Any')}</b>
-          </span>
-          <span>
-            Emergency route<b>{route?.details?.is_emergency_path ? 'Yes' : 'No'}</b>
-          </span>
-        </div>
-        <button
-          className="primary-button w-full"
-          disabled={!route}
-          onClick={() => route && onEdit(route)}
-        >
-          Edit route proposal
-        </button>
-      </Surface>
+      </Dialog>
+
+      <RouteSimulator scope={scope} open={simulatorOpen} onClose={() => setSimulatorOpen(false)} />
     </div>
   );
 }

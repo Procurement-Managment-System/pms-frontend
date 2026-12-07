@@ -726,6 +726,7 @@ export function ContractOfficerWorkspace({
           eyebrow="Contract management"
           title="Contracts"
           description="Manage agreements, reviews and supplier follow-up."
+          className="contract-register-page"
         >
           {feedback}
           <div className="contract-workspace-body">

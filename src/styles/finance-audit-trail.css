@@ -8,6 +8,21 @@
 .finance-audit-page input[type=date]::-webkit-calendar-picker-indicator{opacity:.68;cursor:pointer}
 .finance-audit-page input[type=date]{color-scheme:light}
 .app:not(.light) .finance-audit-page input[type=date]{color-scheme:dark}
+.finance-audit-toolbar-card{display:grid;gap:16px;margin-bottom:16px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel)}
+.finance-audit-toolbar-main{display:grid;grid-template-columns:minmax(260px,1.4fr) minmax(280px,1fr);align-items:center;gap:12px}
+.finance-audit-date-range{display:flex;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface);color:var(--muted)}
+.finance-audit-date-range input{width:100%;min-width:0;border:0;background:transparent;color:var(--content);font-size:12px}
+.finance-audit-toolbar-filters{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr)) auto;align-items:end;gap:12px}
+.finance-audit-filter-label{display:grid;min-width:0;gap:5px;color:var(--muted);font-size:12px;font-weight:600}
+.finance-audit-toolbar-card input[data-ds]{background:var(--surface);box-shadow:none}
+.finance-audit-toolbar-card .finance-audit-toolbar-main [data-ds]{min-height:40px}
+.finance-audit-clear-filters,.finance-audit-download{display:inline-flex;min-height:38px;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--line);border-radius:var(--radius-control);padding:0 12px;background:var(--panel);color:var(--content);font-size:12px;font-weight:600}
+.finance-audit-clear-filters{color:var(--accent-ink,var(--accent))}
+.finance-audit-clear-filters:hover,.finance-audit-download:hover{background:var(--surface)}
+.finance-audit-download:disabled{cursor:not-allowed;opacity:.5}
+.finance-audit-toolbar-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}
+@media(max-width:1100px){.finance-audit-toolbar-main{grid-template-columns:minmax(0,1fr)}.finance-audit-toolbar-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.finance-audit-toolbar-card{padding:12px}.finance-audit-toolbar-filters{grid-template-columns:minmax(0,1fr)}.finance-audit-toolbar-footer{align-items:stretch}.finance-audit-download{width:100%}}
 @keyframes audit-detail-in{from{transform:translateX(12px);opacity:.6}to{transform:translateX(0);opacity:1}}
 /* Match Budget Holder metric cards: icon beside the figures. */
 .budget-holder-audit [aria-label="Audit activity summary"] > article > div{display:flex;align-items:center;gap:12px}

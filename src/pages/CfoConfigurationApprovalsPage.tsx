@@ -11,6 +11,7 @@ import {
   Badge,
   Button,
   Drawer,
+  IconButton,
   ListTable,
   SearchInput,
   Select,
@@ -158,15 +159,14 @@ export function CfoConfigurationApprovalsPage({
       align: 'end' as const,
       className: 'whitespace-nowrap',
       cell: (change: AdminConfigurationChange) => (
-        <Button
+        <IconButton
           variant="outline"
           size="sm"
-          iconStart={<LuEye aria-hidden="true" />}
+          icon={<LuEye aria-hidden="true" />}
           onClick={() => openDetails(change)}
           aria-label={`View details for ${change.record.name || change.record.code || change.tab}`}
-        >
-          View details
-        </Button>
+          title="View details"
+        />
       ),
     },
   ];
@@ -178,13 +178,13 @@ export function CfoConfigurationApprovalsPage({
       description="Review system administrator changes and approve them before they become active."
       className="cfo-approvals-page"
       controls={onBackToApproval ? (
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          iconStart={<LuArrowLeft aria-hidden="true" />}
           onClick={onBackToApproval}
-          className="cfo-refresh-button secondary-button !inline-flex items-center gap-2"
         >
-          <LuArrowLeft aria-hidden="true" /> Back to Approval
-        </button>
+          Back to Approval
+        </Button>
       ) : undefined}
     >
       <div className="cfo-approval-tabs" aria-label="Approval type">

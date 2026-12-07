@@ -5,8 +5,42 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ## 2026-12-07
 
 - Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.
+- Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
+- Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
+- Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
+
+## 2026-12-06
+
+### Finance audit table filters
+
+- Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
+- Verification: `npx oxlint src/pages/FinanceAuditTrailPage.tsx`, `npx vite build` and `git diff --check` passed. Lint reported the page's existing set-state-in-effect warning; the build reported the existing large-chunk warning.
+
+### System Admin approval routes
+
+- Replaced the approval matrix's three-panel designer with a searchable, filterable routes table that uses configured route records.
+- Added the referenced Create New Approval Route dialog and passed its details into the existing route proposal editor; route edits continue to use the same proposal and stage configuration workflow.
+- Added a route stages view and retained the route simulator and emergency deadline controls.
+- Verification: `npm run lint`, `npx vite build` and `git diff --check` passed. Lint reported existing project warnings; production build reported the existing large-chunk warning. `npm run typecheck` (`tsc -b`) did not finish during this run.
+
+### CFO search and approval actions; shared Contracts spacing
+
+- Kept CFO search fields on the grey table surface and made the School approvals Action cell icon-only, matching Configuration approvals.
+- Changed the Configuration approvals Back to Approval button to the shared purple primary style.
+- Removed the extra inner page padding from the shared Contracts register so the AppShell page gutter stays consistent across roles, including Department Head.
+- Verification not run.
 
 ## 2026-12-05
+
+### CFO typography scale
+
+- Matched CFO workspace typography to the System Administrator scale from the design system: 13px body and labels, 12px captions, 29px page titles, 17px panel headings and 14px subheadings.
+- Verification not run.
+
+### CFO Configuration approvals row action
+
+- Replaced the combined eye icon and “View details” label with the shared accessible icon-only button in the Action column.
+- Verification not run.
 
 ### Frontend bundle splitting
 
@@ -45,6 +79,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Kept address routing and role access unchanged while allowing slow development-server navigations to settle before the address fallback checks assert the explanatory message. Raised Playwright's default wait budgets for local bundle and page rendering time, and made the no-referrer check accept Chromium's empty value for an omitted header.
 - Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
+
+### Purchase order preparation
+
+- Purchase order preparation prefills the winning supplier, matched quotation prices, and saved delivery date and terms. Unmatched prices require manual entry from the winning quotation.
+
 ## 2026-12-04
 
 ### Contracts sidebar placement

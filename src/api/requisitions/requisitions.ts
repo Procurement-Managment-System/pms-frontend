@@ -157,7 +157,7 @@ export interface RequisitionDraftItem {
 }
 
 // Alias so any file still importing the old name keeps working.
-export type RequisitionItemRecord = RequisitionDraftItem;
+export type RequisitionItemRecord = RequisitionDraftItem & { item_type?: 'goods' | 'services' };
 
 export interface RequisitionRecord {
   is_archived?: boolean;
@@ -247,7 +247,13 @@ export interface RequisitionRecord {
   procurement_method?: string;
   procurement_method_display?: string;
   sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
-  purchase_order_award?: { solicitation_id: number; winning_quote_id: number } | null;
+  purchase_order_award?: {
+    solicitation_id: number;
+    winning_quote_id: number;
+    requisition_quote_amount?: string;
+    supplier_id?: number;
+    line_prices?: Record<number, string>;
+  } | null;
   proposed_supplier?: string;
   estimated_procurement_amount?: number | string | null;
   single_source_reason_category?: string;
@@ -314,6 +320,7 @@ export interface WorkflowRoute {
   stages: WorkflowRouteStage[];
 }
 type RawItem = Partial<Omit<RequisitionDraftItem, 'catalogue_item_name'>> & {
+  item_type?: RequisitionItemRecord['item_type'];
   catalogue_item_name?: string | null;
   estimated_unit_cost?: number | string | null;
   item_name?: string | null;
@@ -323,10 +330,11 @@ export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
   items?: RawItem[];
 };
 
-function normalizeItem(raw: RawItem): RequisitionDraftItem {
+function normalizeItem(raw: RawItem): RequisitionItemRecord {
   const displayName = raw.item_name ?? '';
   return {
     id: raw.id ?? 0,
+    item_type: raw.item_type,
     catalogue_item: raw.catalogue_item ?? null,
     catalogue_item_name: raw.catalogue_item_name ?? (raw.catalogue_item != null ? displayName : ''),
     item_name: displayName || raw.custom_name || raw.catalogue_item_name || '',
