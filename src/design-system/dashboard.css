@@ -18,6 +18,7 @@
 }
 .gh-dashboard-frame {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dashboard-section-gap);
 }
 #root .app.app-shell .gh-design :is(p, span, strong, div, td, button, label, input, select) {
@@ -69,6 +70,7 @@
 #root .app.app-shell .gh-design .dashboard-slot {
   grid-area: auto;
   grid-column: span 4;
+  min-width: 0;
   height: auto;
   min-height: 0;
 }
@@ -168,6 +170,39 @@
 #root .app.app-shell .gh-design .dashboard-metric-card__body {
   min-width: 0;
 }
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-height: 96px;
+  padding: clamp(12px, 1.25cqi, 18px);
+  container-type: inline-size;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__body {
+  display: contents;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__value {
+  grid-column: 1 / -1;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__value strong {
+  font-size: clamp(16px, 10cqi, 24px) !important;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__prefix {
+  font-size: 0.65em !important;
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  #root .app.app-shell .gh-design.admin-dashboard-pilot
+    :is(.dashboard-slot--activity, .dashboard-slot--modules) > .card {
+    min-height: clamp(220px, 38dvh, 280px);
+  }
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .activity-card .chart {
+    min-height: clamp(144px, 25dvh, 190px);
+  }
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-radar {
+    max-height: clamp(160px, 30dvh, 220px);
+  }
+}
 #root .app.app-shell .gh-design .activity-card .chart {
   min-height: 190px;
 }
@@ -228,6 +263,16 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@container dashboard (min-width: 651px) {
+  #root .app.app-shell .admin-dashboard-pilot :is(.dashboard-slot--activity, .dashboard-slot--modules) {
+    grid-column: span 6;
+  }
+}
+@container dashboard (max-width: 760px) {
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @container dashboard (max-width:650px) {
   #root .app.app-shell .gh-design .dashboard-slot {
     grid-column: 1/-1;
@@ -248,22 +293,23 @@
     padding: var(--dashboard-mobile-page-padding);
   }
 }
-@media (max-width: 380px) {
-  #root .app.app-shell .gh-design .dashboard-filter-controls {
-    grid-template-columns: 1fr;
+@container dashboard (max-width: 460px) {
+  #root .app.app-shell .gh-design .dashboard-filter-controls,
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* The admin greeting follows the requester workspace type scale and heading treatment. */
 #root .app.app-shell .gh-design.admin-dashboard-pilot {
-  --dashboard-heading-size: 29px;
+  --dashboard-heading-size: clamp(23px, 2.05vw, 29px);
   --dashboard-body-size: 13px;
   --dashboard-panel-heading-size: 17px;
   --dashboard-caption-size: 12px;
   font-family: Montserrat, Arial, sans-serif;
 }
 #root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header {
-  min-height: 77px;
+  min-height: 0;
   align-items: center;
   gap: 24px;
 }
@@ -276,7 +322,7 @@
 }
 #root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header h1 {
   margin: 8px 0;
-  font-size: 29px !important;
+  font-size: var(--dashboard-heading-size) !important;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.5px;

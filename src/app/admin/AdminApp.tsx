@@ -339,6 +339,7 @@ export function AdminApp({
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const { language, setLanguage } = useLanguagePreference();
+  const [orderRequisitionId, setOrderRequisitionId] = useState<number | null>(null);
   const navigation = useAdminNavigation({
     access,
     rolePreview,
@@ -975,7 +976,10 @@ export function AdminApp({
                           : undefined
                     }
                     initialRequisitionId={procurementRequisitionId}
-                    onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
+                    onCreatePurchaseOrder={(requisitionId) => {
+                      setOrderRequisitionId(requisitionId);
+                      navigate('Create Purchase Order');
+                    }}
                     onPrepareContract={(requisitionId) => {
                       navigate('Create Contract');
                       // The request lives in the address, so Create Contract opens straight into its form.
@@ -985,7 +989,12 @@ export function AdminApp({
                 ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
                   <ExternalApprovalsPage />
                 ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
-                  <PurchaseOrdersPage navigate={navigate} createMode />
+                  <PurchaseOrdersPage
+                    navigate={navigate}
+                    createMode
+                    initialRequisitionId={orderRequisitionId}
+                    onInitialRequisitionHandled={() => setOrderRequisitionId(null)}
+                  />
                 ) : access.id === 'procurement-officer' && page === 'Purchase Order Tracking' ? (
                   <PurchaseOrderTrackingPage navigate={navigate} />
                 ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (

@@ -178,6 +178,8 @@ export interface RequisitionRecord {
   comments?: string;
   department?: number | null;
   department_name?: string | null;
+  section_name?: string | null;
+  physical_campus_name?: string | null;
   request_type: RequisitionType | '';
   request_type_display: string;
   status: RequisitionStatus;
@@ -254,6 +256,7 @@ export interface RequisitionRecord {
   purchase_order_award?: {
     solicitation_id: number;
     winning_quote_id: number;
+    requisition_quote_amount?: string;
     supplier_id?: number;
     line_prices?: Record<number, string>;
   } | null;
@@ -339,7 +342,7 @@ export type RawRequisition = Partial<Omit<RequisitionRecord, 'items'>> & {
   items?: RawItem[];
 };
 
-function normalizeItem(raw: RawItem): RequisitionDraftItem {
+function normalizeItem(raw: RawItem): RequisitionItemRecord {
   const displayName = raw.item_name ?? '';
   return {
     id: raw.id ?? 0,
@@ -375,6 +378,8 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     comments: raw.comments ?? '',
     department: raw.department ?? null,
     department_name: raw.department_name ?? null,
+    section_name: raw.section_name ?? null,
+    physical_campus_name: raw.physical_campus_name ?? null,
     request_type: raw.request_type ?? '',
     request_type_display: raw.request_type_display || requestKindLabel(raw.request_type, ''),
     status,

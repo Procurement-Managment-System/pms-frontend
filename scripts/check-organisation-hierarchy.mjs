@@ -730,7 +730,7 @@ try {
   }
   await click('Manage document templates');
   await settle();
-  assert.ok(await evaluate(`document.body.textContent.includes('Prepare a template')`));
+  assert.ok(await evaluate(`!document.body.textContent.includes('Prepare a template')`));
   await click('Add template');
   assert.ok(
     await evaluate(
@@ -743,7 +743,6 @@ try {
     ),
   );
   await closeDialog();
-  await click('Supported fields', 'summary');
   for (const width of [1440, 960, 375]) {
     await send('Emulation.setDeviceMetricsOverride', {
       width,

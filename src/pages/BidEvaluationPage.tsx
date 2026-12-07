@@ -49,7 +49,7 @@ function committeeCriteria(criteria: OfficerCriteria): CommitteeCriteriaPayload 
   };
 }
 
-export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId = null, onCreatePurchaseOrder, onPrepareContract }: { initialTab?: BidEvaluationTab; initialRequisitionId?: number | null; onCreatePurchaseOrder?: () => void; onPrepareContract?: (requisitionId: number) => void } = {}) {
+export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId = null, onCreatePurchaseOrder, onPrepareContract }: { initialTab?: BidEvaluationTab; initialRequisitionId?: number | null; onCreatePurchaseOrder?: (requisitionId: number) => void; onPrepareContract?: (requisitionId: number) => void } = {}) {
   const [selectedId, setSelectedId] = useState<number | null>(initialRequisitionId);
   // A section link opens the workspace only for a named requisition; without one the officer picks from the list.
   const [workspaceOpen, setWorkspaceOpen] = useState(initialTab !== 'matrix' && initialRequisitionId !== null);
@@ -248,7 +248,7 @@ export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId 
       committee={<CommitteePanel solicitation={solicitation} initialCriteria={criteriaReady ? committeeCriteria(criteria) : undefined} onEditCriteria={() => goTo('criteria')} onRecommendationRecorded={data.reload} onOpenAward={() => goTo('award')} />} />}
     {step === 'award' && <AwardPanel key={`${selected.id}-${awardQuoteId ?? 'none'}-${awardReason ? 'reason' : ''}`} solicitation={solicitation} quotes={quotes} quotesLoading={quotesLoading} evaluations={selectedEvaluations} declaration={declaration}
       initialQuoteId={awardQuoteId} initialJustification={awardReason}
-      onOpenTab={(tab) => tab === 'declaration' ? goTo('award') : setStep(tab === 'quotes' ? 'bids' : 'score')} onFinalized={data.reloadQuotes} onCreatePurchaseOrder={onCreatePurchaseOrder} onPrepareContract={onPrepareContract && (() => onPrepareContract(selected.id))} requestType={selected.request_type} />}
+      onOpenTab={(tab) => tab === 'declaration' ? goTo('award') : setStep(tab === 'quotes' ? 'bids' : 'score')} onFinalized={data.reloadQuotes} onCreatePurchaseOrder={onCreatePurchaseOrder && (() => onCreatePurchaseOrder(selected.id))} onPrepareContract={onPrepareContract && (() => onPrepareContract(selected.id))} requestType={selected.request_type} />}
 
     <RecordDrawer open={recordOpen} onClose={() => setRecordOpen(false)} requisitionCode={requestCode(selected.id)} attachments={data.attachments} documentsLoading={data.documentsLoading} evaluations={selectedEvaluations} declaration={declaration} />
     <ConflictDialog open={conflictFor !== null} requisitionCode={requestCode(selected.id)} supplierNames={quotes.map((quote) => quote.supplier_name)} saving={conflictSaving} error={conflictError} onCancel={() => setConflictFor(null)} onSubmit={(input) => void declare(input)} />

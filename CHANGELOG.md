@@ -4,6 +4,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+### Merged origin/dev
+
+- **Award to next document:** from a finalized award, Create purchase order opens with that request chosen, and Prepare contract still opens the contract form.
+- **Service purchase orders:** service requests can now get a purchase order. A Goods & services order still uses only the goods lines, and its prices may be below the awarded quotation because the quotation also covers the services.
+- **One line type:** request lines declare `item_type` once (goods, services or none).
+- **Design-system fields:** the campus, section and reviewer forms and the item budget fields use the shared Input, Select and Checkbox. check:ui raw form controls went from 329 to 328 and the baseline was lowered to match.
+- **Changelog:** removed conflict markers left from an earlier merge.
+- **Checked:** type-check, check:ui and all 582 tests pass.
+
 ### Awards lead to a contract for services
 
 - **The right next step:** a finalized award now offers the document the request needs:
@@ -111,6 +120,27 @@ A services request was taken through the whole workflow in the local app, from r
 - The items table shows a service icon and, on Goods & services requests, each line's type and the purchase order or contract fulfilling it.
 - Frontend only. The fields and endpoint it needs are in `docs/service-confirmation-api-contract.md`.
 
+### Campuses and sections, Sage supplier sync, CFO purchase orders, compact layouts
+
+- Grouped schools under campuses and sections under schools on the Organizations page. Departments now show every assigned school in one directory entry.
+- Verification: the campus hierarchy and school-scoped section creation UI test passed.
+
+- Added campus and section setup to Organizations and scoped reviewer assignments to Users & Permissions. Reviewers reuse the existing approval workspace.
+- Added request origin to review screens and section and shared department information to budget uploads and item budgets.
+- Verification: TypeScript type-check and all 12 role-profile tests passed.
+
+- Extended the Sage sync button with read-only previews of items, GL data, purchase orders, receipts, and invoices.
+- Let Procurement Officers choose an existing GreenHill supplier when the Sage vendor uses a different name.
+- Added a Sage supplier pilot to Procurement Supplier Management. Procurement Officers can preview Sage vendors and confirm an existing supplier match.
+- Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.
+- Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
+- Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
+- Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
+- Adjusted shared workspace sizing and dashboard grids for narrow content areas. The admin budget card keeps the full amount readable as the cards reflow. Chrome verified the budget amount at seven widths from 320px to 1920px.
+- Stacked the Supplier Company Profile actions below its heading on narrow screens. Chrome verified the route sweep across all 12 role profiles at 360px, 768px, and 1280px using mocked API responses.
+- Made shared desktop navigation and page spacing adapt to short windows. The System Administrator dashboard keeps four summary cards and two aligned charts on desktop, with the currency and budget amount on one line at the tested desktop sizes. Tablet navigation fits on one row.
+- Used the actual workspace gutter for Finance Budget Availability actions and reflowed Supplier RFQ filters based on the space beside navigation.
+
 ## 2026-12-06
 
 ### Contracts from approved requisitions (procurement officer)
@@ -127,7 +157,6 @@ A services request was taken through the whole workflow in the local app, from r
 - Saving sends `request_type: "mixed"` and a per-line `item_type`. Purchase-order screens accept mixed requests and use only their goods lines. Lists fall back to the label “Goods & services”.
 - Documented the backend contract in `docs/goods-and-services-request-api-contract.md`. Saving a mixed request fails until the backend supports it.
 
-<<<<<<< HEAD
 ### Finance audit table filters
 
 - Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
@@ -196,10 +225,11 @@ A services request was taken through the whole workflow in the local app, from r
 
 - Kept address routing and role access unchanged while allowing slow development-server navigations to settle before the address fallback checks assert the explanatory message. Raised Playwright's default wait budgets for local bundle and page rendering time, and made the no-referrer check accept Chromium's empty value for an omitted header.
 - Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
-=======
+
+### Purchase order preparation
+
 - Purchase order preparation prefills the winning supplier, matched quotation prices, and saved delivery date and terms. Unmatched prices require manual entry from the winning quotation.
 
->>>>>>> 92cbeb3 (Prefill purchase orders from the winning quotation)
 ## 2026-12-04
 
 ### Award step: one clear next action, and a Finalize dialog like Approve Requisition
