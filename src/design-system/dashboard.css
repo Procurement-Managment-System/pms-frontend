@@ -18,6 +18,7 @@
 }
 .gh-dashboard-frame {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dashboard-section-gap);
 }
 #root .app.app-shell .gh-design :is(p, span, strong, div, td, button, label, input, select) {
@@ -69,6 +70,7 @@
 #root .app.app-shell .gh-design .dashboard-slot {
   grid-area: auto;
   grid-column: span 4;
+  min-width: 0;
   height: auto;
   min-height: 0;
 }
@@ -168,6 +170,22 @@
 #root .app.app-shell .gh-design .dashboard-metric-card__body {
   min-width: 0;
 }
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  container-type: inline-size;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__body {
+  display: contents;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__value {
+  grid-column: 1 / -1;
+}
+#root .app.app-shell .admin-dashboard-pilot .dashboard-stats .dashboard-metric-card__value strong {
+  font-size: clamp(18px, 12cqi, 26px) !important;
+}
 #root .app.app-shell .gh-design .activity-card .chart {
   min-height: 190px;
 }
@@ -228,6 +246,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@container dashboard (max-width: 880px) {
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @container dashboard (max-width:650px) {
   #root .app.app-shell .gh-design .dashboard-slot {
     grid-column: 1/-1;
@@ -248,9 +271,10 @@
     padding: var(--dashboard-mobile-page-padding);
   }
 }
-@media (max-width: 380px) {
-  #root .app.app-shell .gh-design .dashboard-filter-controls {
-    grid-template-columns: 1fr;
+@container dashboard (max-width: 460px) {
+  #root .app.app-shell .gh-design .dashboard-filter-controls,
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

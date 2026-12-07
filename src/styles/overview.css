@@ -273,6 +273,11 @@
     grid-column: auto;
   }
 }
+@container (max-width: 480px) {
+  #root .shared-overview .overview-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 600px) {
   #root
     :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
