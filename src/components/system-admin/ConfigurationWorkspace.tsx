@@ -950,7 +950,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 />
               </Surface>
             )}
-            {isSchoolModule && <CampusAndSectionSettings />}
+            {isSchoolModule && (
+              <CampusAndSectionSettings key={schools.map((item) => item.record_id).join(',')} />
+            )}
             {isDepartmentModule && (
               <div id="organisation-departments">
                 <Surface

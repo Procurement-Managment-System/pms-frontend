@@ -1,5 +1,4 @@
 ﻿import type { FormEvent } from 'react';
-import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { Button, SearchableSelect } from '../../design-system/ui/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
@@ -18,37 +17,20 @@ export function CampusAndSectionSettings() {
   async function addCampus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const name = new FormData(form).get('name');
-    const saved = await campuses.run(() =>
-      request<Campus>(endpoint + 'physical-campuses/', {
-        method: 'POST',
-        body: JSON.stringify({ name }),
-      }),
-    );
-    if (saved) {
-      campuses.setRecords((rows) => [...rows, saved]);
-      form.reset();
-    }
+    const saved = await campuses.save({ name: String(new FormData(form).get('name') || '') });
+    if (saved) form.reset();
   }
 
   async function addSection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const saved = await sections.run(() =>
-      request<Section>(endpoint + 'sections/', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: data.get('name'),
-          school: Number(data.get('school')),
-          parent: Number(data.get('parent')) || null,
-        }),
-      }),
-    );
-    if (saved) {
-      sections.setRecords((rows) => [...rows, saved]);
-      form.reset();
-    }
+    const saved = await sections.save({
+      name: String(data.get('name') || ''),
+      school: Number(data.get('school')),
+      parent: Number(data.get('parent')) || null,
+    });
+    if (saved) form.reset();
   }
 
   return (
@@ -75,18 +57,8 @@ export function CampusAndSectionSettings() {
             aria-label={`Campus for ${school.name}`}
             value={school.physical_campus ?? ''}
             disabled={schools.busy}
-            onChange={async (event) => {
-              const physical_campus = Number(event.target.value) || null;
-              const saved = await schools.run(() =>
-                request<School>(`${endpoint}schools/${school.id}/`, {
-                  method: 'PATCH',
-                  body: JSON.stringify({ physical_campus }),
-                }),
-              );
-              if (saved)
-                schools.setRecords((rows) =>
-                  rows.map((row) => (row.id === saved.id ? saved : row)),
-                );
+            onChange={(event) => {
+              void schools.save({ id: school.id, physical_campus: Number(event.target.value) || null });
             }}
           >
             <option value="">No campus assigned</option>
@@ -100,18 +72,8 @@ export function CampusAndSectionSettings() {
             aria-label={`School type for ${school.name}`}
             value={school.school_type}
             disabled={schools.busy}
-            onChange={async (event) => {
-              const school_type = event.target.value;
-              const saved = await schools.run(() =>
-                request<School>(`${endpoint}schools/${school.id}/`, {
-                  method: 'PATCH',
-                  body: JSON.stringify({ school_type }),
-                }),
-              );
-              if (saved)
-                schools.setRecords((rows) =>
-                  rows.map((row) => (row.id === saved.id ? saved : row)),
-                );
+            onChange={(event) => {
+              void schools.save({ id: school.id, school_type: event.target.value });
             }}
           >
             <option value="">No school type</option>
