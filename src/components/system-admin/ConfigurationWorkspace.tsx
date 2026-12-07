@@ -1,4 +1,6 @@
-import { CampusAndSectionSettings } from './CampusAndSectionSettings.tsx';
+import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
   CatalogueAvailabilityEditor,
@@ -55,7 +57,7 @@ import type { Navigate } from '../../types';
 import './workspace.css';
 import { MISSING, formatAmount, formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
-import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -877,7 +879,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           <div className="sa-rail">
             {isSchoolModule && (
               <Surface
-                title="Campuses, schools and sections"
+                title="Schools"
+                count={<small>{schools.length} records</small>}
                 action={
                   <button type="button" className="sa-button"
                     onClick={() => addOrganisationRecord('Schools & departments', 'School')}>
@@ -888,30 +891,21 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <CampusAndSectionSettings
                   key={schools.map((item) => item.record_id).join(',')}
                   onSchoolDeleted={reload}
-                  schoolEditAction={(id) => {
+                  schools={schools.map((school) => {
+                    const record = organisationRows.find((entry) => entry.id === school.record_id);
+                    return {
+                      id: Number(school.record_id.split(':')[1]),
+                      name: school.name,
+                      campusId: Number(record?.details?.physical_campus) || null,
+                      code: school.code,
+                      owner: record?.owner || '',
+                      address: school.address,
+                      status: record?.status || '',
+                    };
+                  })}
+                  onEditSchool={(id) => {
                     const record = organisationRows.find((entry) => entry.id === `campus:${id}`);
-                    return record ? (
-                      <IconButton
-                        title="Edit school"
-                        aria-label={`Edit school ${record.name}`}
-                        size="sm"
-                        icon={<LuPencil />}
-                        onClick={() => edit(record, true, 'Schools & departments')}
-                      />
-                    ) : null;
-                  }}
-                  schoolDetails={(id) => {
-                    const item = schools.find((entry) => entry.record_id === `campus:${id}`);
-                    const record = organisationRows.find((entry) => entry.id === item?.record_id);
-                    if (!record || !item) return null;
-                    return (
-                      <div className="flex flex-wrap items-center gap-3 text-sm">
-                        {item.code && <span>{item.code}</span>}
-                        <span>Head of school: {record.owner || 'Unassigned'}</span>
-                        {item.address && <span>Delivery: {item.address}</span>}
-                        <Badge>{record.status}</Badge>
-                      </div>
-                    );
+                    if (record) void edit(record, true, 'Schools & departments');
                   }}
                 />
               </Surface>
@@ -1523,6 +1517,8 @@ function WorkspaceFields({
   onChange: (record: RecordItem) => void;
 }) {
   const { data } = useConfiguration();
+  const isSchool = tab === 'Schools & departments' && record.kind === 'School';
+  const campuses = useApiCollection<CampusOption>(campusDirectoryEndpoint, isSchool);
   const details = record.details || {};
   const setDetail = (key: string, value: unknown) =>
     onChange({
@@ -1917,8 +1913,13 @@ function WorkspaceFields({
       )}
       {tab === 'Schools & departments' && (
         <>
-          {record.kind === 'School' &&
-            select('Head of school', 'owner_id', data.users, false)}
+          {record.kind === 'School' && (
+            <>
+              {select('Campus', 'physical_campus', campuses.records)}
+              <ApiFeedback {...campuses} />
+              {select('Head of school', 'owner_id', data.users, false)}
+            </>
+          )}
           {record.kind === 'Department' && (
             <>
               {select('Department head', 'head_id', data.users, false)}

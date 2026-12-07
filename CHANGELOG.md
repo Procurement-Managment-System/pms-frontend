@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Restored the Schools table, moved campus assignment into the school form, and opened sections from the selected school row.
+
 - Grouped the school edit and delete icons under Actions on each school card.
 
 - Added a confirmation dialog for deleting unused schools from the campus directory.
