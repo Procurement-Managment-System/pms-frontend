@@ -31,8 +31,11 @@ describe('One-page RFP preview', () => {
     expect(screen.getByText('Buwaate · Science block')).toBeVisible();
     expect(within(screen.getByRole('list', { name: 'What we need' })).getAllByRole('listitem')).toHaveLength(2);
     const partA = screen.getByRole('region', { name: 'Part A, your proposal' });
-    expect(partA).toHaveTextContent('How you will do it, safely · Method 35 pts');
-    expect(partA).toHaveTextContent('Two past clients we can call (optional)');
+    // Each criterion's points appear once, above the items it scores; unscored items come last.
+    expect(within(partA).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Part A · Your proposal', 'Method · 35 pts', 'Not scored']);
+    expect(within(partA).getAllByText(/35 pts/)).toHaveLength(1);
+    expect(partA).toHaveTextContent('Method · 35 ptsHow you will do it, safely');
+    expect(partA).toHaveTextContent('Not scoredTwo past clients we can call (optional)');
     expect(screen.getByText('Quality · 70%')).toBeVisible();
     expect(screen.getByText('60 of 100 on quality')).toBeVisible();
     expect(screen.getAllByText('Supplier to provide')).toHaveLength(3);

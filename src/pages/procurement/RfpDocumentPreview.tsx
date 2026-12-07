@@ -42,7 +42,11 @@ export function RfpDocumentPreview({ file, details, sourcing }: { file: Quotatio
   const notSent = 'Set when the RFP is sent';
   const closes = sourcing ? formatDateTime(sourcing.closing_at) : notSent;
   const where = [content.schools.map((school) => school.name).join(', '), details.location].filter(Boolean).join(' · ') || 'Not specified';
-  const criterion = (id: string | null) => details.criteria.find((entry) => entry.id === id);
+  // Part A items sit under the criterion that scores them, so each criterion's points appear once.
+  const partAGroups = [
+    ...details.criteria.map((entry) => ({ key: entry.id, label: `${entry.name} · ${entry.weight} pts`, items: details.submission_items.filter((item) => item.criterion_id === entry.id) })),
+    { key: 'unscored', label: details.criteria.length ? 'Not scored' : '', items: details.submission_items.filter((item) => !details.criteria.some((entry) => entry.id === item.criterion_id)) },
+  ].filter((group) => group.items.length);
   const instructions = ownInstructions(content.instructions, details);
   let section = 0;
   const heading = (label: string, extra?: string) => <h3><span>{++section}</span>{label}{extra && <small>{extra}</small>}</h3>;
@@ -80,10 +84,10 @@ export function RfpDocumentPreview({ file, details, sourcing }: { file: Quotatio
     <div className="rfp-document__parts">
       <section aria-label="Part A, your proposal">
         <h4>Part A · Your proposal</h4>
-        <ul>{details.submission_items.map((item) => {
-          const scored = criterion(item.criterion_id);
-          return <li key={item.id}>{item.name}{!item.required && ' (optional)'}{scored && <small> · {scored.name} {scored.weight} pts</small>}</li>;
-        })}</ul>
+        {partAGroups.map((group) => <div key={group.key} className="rfp-document__group">
+          {group.label && <h5>{group.label}</h5>}
+          <ul>{group.items.map((item) => <li key={item.id}>{item.name}{!item.required && ' (optional)'}</li>)}</ul>
+        </div>)}
         <p>No prices here.</p>
       </section>
       <section aria-label="Part B, your price">

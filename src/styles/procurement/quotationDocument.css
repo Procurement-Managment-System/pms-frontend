@@ -52,7 +52,8 @@
 .rfp-document__parts section{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--doc-cell);border-radius:8px}
 .rfp-document__parts h4{margin:0;font-size:12px;font-weight:800}
 .rfp-document__parts ul{margin:0;padding-left:18px}
-.rfp-document__parts small{color:var(--doc-muted)}
+.rfp-document__group{display:grid;gap:4px}
+.rfp-document__group h5{margin:0;color:var(--doc-muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .rfp-document__parts p{margin:0;color:var(--doc-muted);font-style:italic}
 .rfp-document__weights{display:flex;gap:12px}
 .rfp-document__weights strong{flex:1;padding:8px 10px;border-radius:8px;background:var(--doc-ink);color:var(--doc-paper);text-align:center}

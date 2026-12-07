@@ -11,6 +11,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
   - Sections: What we need, What to send (Part A and Part B), How we choose, Price form, Key dates.
   - `src/pages/procurement/RfpDocumentPreview.tsx`, with tests.
 - **When it shows:** only when the backend returns the RFP details (B15). Until then RFPs keep the general layout, so existing documents don't change.
+- **Part A by criterion:** Part A items sit under the criterion that scores them, so each criterion's points show once ("Method · 35 pts"). Unscored items come last, under "Not scored".
 - **No repeats:** the copy of the RFP details that Prepare RFP writes into the instructions is not shown twice. Only the officer's own instructions appear, under "Other instructions".
 - **Styles:** reuse the document's existing colours and spacing; check:ui counts stay under the baseline.
 - **Checked:** in the running app, by adding the RFP details to the existing RFP in the browser tab only. Nothing was saved.
