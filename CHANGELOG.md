@@ -4,6 +4,21 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+### Small fixes from the walkthrough
+
+- **Sourcing drafts keep their suppliers.** Saving an RFQ draft no longer closes it, and reopening a saved draft keeps the ticked suppliers until it is published.
+- **Choice cards are named.** Each option in the bid evaluation choice cards is labelled by its title and described by its help text.
+- **Criteria are entered once.** The committee panel shows the criteria from the Criteria step, with a button to change them there, instead of a second form.
+- **Awards:**
+  - With only one bid, it is chosen without ticking.
+  - An evaluation recorded by the committee shows "Evaluation committee" as the evaluator.
+- **Single-source services:** the success message says a contract (or a contract and a purchase order) can be prepared. A failed overview load shows its error on the RFQ preparation tab again.
+- **Contracts:** the lists reload when a contract is saved, the saved confirmation stays on screen, and "Back to contracts" returns to the list.
+- **Dashboards:** on the Budget Holder and Department Head dashboards, a request waiting for your decision opens the review screen. Other requests still open the details.
+- **Catalogue units:** a catalogue line's unit is filled from the catalogue and locked again. Ids came as text from the catalogue and as numbers from saved lines, so the lookup never matched.
+- **Page search:** the admin's "Find a page" lists Catalogue and opens Procurement configuration.
+- **No change needed:** the catalogue form text boxes already have labels.
+
 ### Backend handover for RFQs and RFPs
 
 - `docs/rfp-and-procurement-backend-needs.md` is now a single handover for the backend team. It opens with a table showing which backend items each new screen needs, and the order to build them in.
