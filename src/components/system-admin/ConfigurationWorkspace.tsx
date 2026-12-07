@@ -1,3 +1,4 @@
+import { CampusAndSectionSettings } from './CampusAndSectionSettings.tsx';
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
   CatalogueAvailabilityEditor,
@@ -648,7 +649,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   }
   const readOnly = area === 'access';
   const scopedCentres = records['Cost centres'].filter(
-    (record) => scope === 'All schools' || record.scope === scope,
+    (record) => scope === 'All schools' || record.scope === scope || record.details?.shared_department === true,
   );
   const scopedAllocation = scopedCentres.reduce((sum, record) => sum + (record.budget || 0), 0);
   const scopedLineTotal = records['Budget lines']
@@ -949,6 +950,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 />
               </Surface>
             )}
+            {isSchoolModule && <CampusAndSectionSettings />}
             {isDepartmentModule && (
               <div id="organisation-departments">
                 <Surface
@@ -1475,7 +1477,20 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <>
                   <label>
                     School
-                    <input readOnly value={editing.scope} />
+                    {editing.details?.shared_department ? (
+                      <input readOnly value="Shared across department schools" />
+                    ) : (
+                      <SearchableSelect
+                        required
+                        value={editing.scope === 'All schools' ? '' : editing.scope}
+                        onChange={(event) => setEditing({ ...editing, scope: event.target.value })}
+                      >
+                        <option value="">Select school</option>
+                        {data.schools.filter((school) => school.departments.some(
+                          (entry) => entry.id === `department:${editing.details?.department_id}`,
+                        )).map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+                      </SearchableSelect>
+                    )}
                   </label>
                   <label>
                     Department
@@ -2007,6 +2022,11 @@ function WorkspaceFields({
       )}
       {tab === 'Cost centres' && (
         <>
+          <label className="sa-checkbox">
+            <input type="checkbox" checked={details.shared_department === true}
+              onChange={(event) => setDetail('shared_department', event.target.checked)} />
+            Shared across the department's schools
+          </label>
           {select('Accountable user', 'owner_id', data.users, false)}
           {select(
             'Financial year',

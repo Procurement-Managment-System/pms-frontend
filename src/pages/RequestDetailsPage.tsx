@@ -435,7 +435,9 @@ export default function RequestDetailsPage({
   const displayAmount = (value: number | string | null | undefined) => value == null ? 'Not available' : formatMoney(value);
   const byline = [
     `Submitted by ${request.requester_name || '—'}`,
+    request.physical_campus_name,
     request.campus,
+    request.section_name,
     request.department_name || 'Department not selected',
   ]
     .filter(Boolean)

@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Added campus and section setup to Organizations and scoped reviewer assignments to Users & Permissions. Reviewers reuse the existing approval workspace.
+- Added request origin to review screens and section and shared department information to budget uploads and item budgets.
+- Verification: TypeScript type-check and all 12 role-profile tests passed.
+
 - Extended the Sage sync button with read-only previews of items, GL data, purchase orders, receipts, and invoices.
 - Let Procurement Officers choose an existing GreenHill supplier when the Sage vendor uses a different name.
 - Added a Sage supplier pilot to Procurement Supplier Management. Procurement Officers can preview Sage vendors and confirm an existing supplier match.
@@ -11,6 +15,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
 - Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
 - Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
+- Adjusted shared workspace sizing and dashboard grids for narrow content areas. The admin budget card keeps the full amount readable as the cards reflow. Chrome verified the budget amount at seven widths from 320px to 1920px.
 
 ## 2026-12-06
 
