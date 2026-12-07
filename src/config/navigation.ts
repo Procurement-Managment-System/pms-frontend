@@ -8,7 +8,6 @@ import {
   LuSettings2,
   LuWallet,
   LuReceipt,
-  LuUsers,
   LuSlidersHorizontal,
   LuWorkflow,
   LuLayoutDashboard,
@@ -41,8 +40,7 @@ export interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
-  { label: 'Organisations', displayLabel: 'Schools', icon: LuBuilding2 },
-  { label: 'Departments', icon: LuUsers },
+  { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Services', icon: LuSettings },
   { label: 'Budget lines', icon: LuReceipt },
   { label: 'Cost centres', icon: LuWallet },

@@ -1,4 +1,7 @@
 import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
+import { ShopDirectory } from './ShopDirectory.tsx';
+import { useOrganisationPagination } from './useOrganisationPagination.ts';
+import { Pagination } from '../../design-system/data/Pagination.tsx';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
@@ -414,7 +417,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
-      Departments: 'Schools & departments',
       Services: 'Schools & departments',
       Organisations: 'Schools & departments',
       'Cost centres': 'Cost centres',
@@ -473,7 +475,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       )
     : [];
   const isSchoolModule = page === 'Organisations';
-  const isDepartmentModule = page === 'Departments';
+  const departmentRows = organisationRows.filter((row) => row.id.startsWith('department:'));
+  const departmentPage = useOrganisationPagination(departmentRows);
   const isCostCentreModule = page === 'Cost centres';
   const isBudgetLineModule = page === 'Budget lines';
   const [editingChangeId, setEditingChangeId] = useState<string>();
@@ -854,7 +857,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-content">
-          {!isSchoolModule && !isDepartmentModule && (
+          {!isSchoolModule && (
             <div className="sa-org-selector">
               <label htmlFor="organisation-school-select">School</label>
               <SearchableSelect
@@ -910,11 +913,11 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 />
               </Surface>
             )}
-            {isDepartmentModule && (
+            {isSchoolModule && (
               <div id="organisation-departments">
                 <Surface
                   title="Departments"
-                  count={<small>{organisationRows.filter((row) => row.id.startsWith('department:')).length} records</small>}
+                  count={<small>{departmentRows.length} records</small>}
                   note="A department can serve more than one school."
                   action={
                     <button
@@ -934,8 +937,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   }
                 >
                   <RecordTable
-                    rows={organisationRows
-                      .filter((row) => row.id.startsWith('department:'))}
+                    rows={departmentPage.rows}
                     onEdit={(row) => edit(row, true, 'Schools & departments')}
                     nameHeading="Department"
                     scopeHeading="Assigned schools / head"
@@ -951,8 +953,14 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     editIconOnly
                     readOnly={false}
                   />
+                  <Pagination {...departmentPage.pagination} label="Department pages" />
                 </Surface>
               </div>
+            )}
+            {isSchoolModule && (
+              <Surface title="Shops">
+                <ShopDirectory />
+              </Surface>
             )}
             {isCostCentreModule && (
               <>

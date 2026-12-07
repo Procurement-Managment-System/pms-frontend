@@ -4,6 +4,7 @@ import { LuPencil, LuTrash2 } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { Badge, Button, DataTable, Dialog, IconButton } from '../../design-system/index.ts';
+import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
 export const campusDirectoryEndpoint = '/api/organisation-structure/physical-campuses/';
@@ -49,6 +50,9 @@ export function CampusAndSectionSettings({
   const [deletedSchools, setDeletedSchools] = useState<number[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const page = useOrganisationPagination(
+    schools.filter((school) => !deletedSchools.includes(school.id)),
+  );
   const selected = schools.find((school) => school.id === selectedId);
   const sectionPanel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -119,7 +123,15 @@ export function CampusAndSectionSettings({
       <DataTable
         label="Schools"
         framed={false}
-        rows={schools.filter((school) => !deletedSchools.includes(school.id))}
+        rows={page.rows}
+        pagination={{
+          ...page.pagination,
+          onPageChange: (number) => {
+            setSelectedId(null);
+            setAddingSection(false);
+            page.pagination.onPageChange(number);
+          },
+        }}
         rowKey={(school) => school.id}
         activeRow={{
           activeKey: selectedId,

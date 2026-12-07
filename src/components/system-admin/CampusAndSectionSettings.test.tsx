@@ -88,3 +88,19 @@ test('asks for confirmation before deleting a school', async () => {
     method: 'DELETE',
   });
 });
+
+test('paginates the school directory', () => {
+  vi.mocked(request).mockResolvedValue([]);
+  const schools = Array.from({ length: 11 }, (_, index) => ({
+    ...kibuliSchool,
+    id: index + 1,
+    name: `School ${index + 1}`,
+  }));
+
+  render(<CampusAndSectionSettings schools={schools} />);
+  expect(screen.getByText('School 10', { exact: true })).toBeVisible();
+  expect(screen.queryByText('School 11', { exact: true })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  expect(screen.getByText('School 11', { exact: true })).toBeVisible();
+  expect(screen.queryByText('School 10', { exact: true })).toBeNull();
+});

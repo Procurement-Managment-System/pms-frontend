@@ -147,6 +147,7 @@ export function pageForPath(
 ): string | null {
   const path = normalise(pathname);
   if (path === ROOT_PATH) return landingPage;
+  if (path === '/departments' && allowedPages.includes('Organisations')) return 'Organisations';
   for (const page of allowedPages) {
     const candidate = PAGE_PATHS[page];
     if (candidate && candidate.toLowerCase() === path) return page;

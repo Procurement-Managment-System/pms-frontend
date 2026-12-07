@@ -211,7 +211,7 @@ export function adminGroups({
     showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions')
       ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
       : [];
-  const organisation = pick(items, ['Organisations', 'Departments', 'Services']);
+  const organisation = pick(items, ['Organisations', 'Services']);
   const finance = pick(items, ['Budget lines', 'Financial years', 'Cost centres', 'Budget controls']);
   const users = pick(items, ['Users & Permissions']);
   const procurementPage = pick(items, [PROCUREMENT_CONFIGURATION_PAGE]);

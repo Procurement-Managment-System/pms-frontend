@@ -2,7 +2,6 @@ export const configurationPageAreas: Record<
   string,
   'organisation' | 'policies' | 'services' | 'changes' | 'access'
 > = {
-  Departments: 'organisation',
   Services: 'organisation',
   'Cost centres': 'organisation',
   'Budget lines': 'organisation',
@@ -21,5 +20,6 @@ export function isConfigurationPage(page: string) {
 
 // Old history entries open the consolidated screen, never a second workflow page.
 export function normalizeConfigurationPage(page: string) {
+  if (page === 'Departments') return 'Organisations';
   return page === 'Workflow configuration' ? 'Procurement configuration' : page;
 }

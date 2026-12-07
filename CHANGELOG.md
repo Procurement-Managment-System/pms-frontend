@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Consolidated the paginated Schools and Departments tables under Organisations and added a shop register.
+
 - Replaced the Edit department text action with a pencil icon in the System Admin department table.
 
 - Restored the Schools table, moved campus assignment into the school form, and opened sections from the selected school row.
