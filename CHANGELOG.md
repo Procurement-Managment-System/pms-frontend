@@ -4,6 +4,22 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+### Separate Prepare RFQ and Prepare RFP
+
+- **Two buttons:** RFQ preparation has **Prepare RFQ** and **Prepare RFP** instead of one button with a document type drop-down.
+- **Prepare RFQ:** adds where to deliver, how long prices must stay valid (30 days to start), and payment terms.
+- **Prepare RFP:** a short form in the five sections of the one-page RFP:
+  1. The work.
+  2. What we need.
+  3. What to send in Part A, scored under a criterion.
+  4. How we choose: quality and price weights, pass mark and quality criteria.
+  5. Key dates.
+
+  It checks the criteria add up to the quality weight, the pass mark is 1–100, and the site visit comes before the last day for questions.
+- **Saving the new fields for now:** the new fields are sent under the names agreed in B15 and B17. Until the backend stores them, they are also written into the document's instructions, so suppliers see them on the preview, PDF and email (`src/pages/procurement/sourcingDocumentText.ts`).
+- **Supplier screens:** an RFP says "Request for proposal" and **Submit proposal**. Tender types show in words ("Restricted Tender") instead of codes.
+- **Checked:** both forms in the running app, using a stand-in item in the browser only (no approved items were waiting). Nothing was saved.
+
 ### Small fixes from the walkthrough
 
 - **Sourcing drafts keep their suppliers.** Saving an RFQ draft no longer closes it, and reopening a saved draft keeps the ticked suppliers until it is published.
