@@ -174,6 +174,7 @@ export interface RequisitionRecord {
   comments?: string;
   department?: number | null;
   department_name?: string | null;
+  section?: number | null;
   section_name?: string | null;
   physical_campus_name?: string | null;
   request_type: RequisitionType | '';

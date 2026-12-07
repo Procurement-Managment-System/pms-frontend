@@ -144,15 +144,23 @@ export function CreateRequisitionForm({
     error: lookupError,
     loading: lookupsLoading,
   } = useLookups(form.requestKind, form.campus, form.department, form.category);
-  const { organisation, error: organisationError } = useRequesterOrganisation();
+  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation();
+  const [changedAssignment, setChangedAssignment] = useState(false);
+  const useDraftAssignment = Boolean(draftId && !changedAssignment && assignments.length > 1 && form.campus && form.department);
+  const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
+    entry.campus === form.campus && entry.department === form.department && (entry.section ?? null) === (form.section ?? null),
+  ) : null;
   useEffect(() => {
-    if (!organisation || formLoading || draftLoadError) return;
+    if (!organisation || formLoading || draftLoadError || useDraftAssignment) return;
+    const section = organisation.section ?? (assignments.length ? null : undefined);
+    if (form.section !== section) setField('section', section);
     if (form.campus !== organisation.campus) setField('campus', organisation.campus);
     if (form.department !== organisation.department) {
       setField('department', organisation.department);
       setField('costCentre', '');
     }
-  }, [organisation, formLoading, draftLoadError, form.campus, form.department, setField]);
+  }, [organisation, assignments.length, useDraftAssignment, formLoading, draftLoadError,
+    form.campus, form.department, form.section, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   const addItemButton = useRef<HTMLButtonElement>(null);
@@ -328,6 +336,26 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
+                    {assignments.length > 1 && (
+                      <FormField id="organisation-assignment" label="Organisation assignment" className="requisition-field-wide">
+                        {(control) => (
+                          <SearchableSelect
+                            {...control}
+                            value={useDraftAssignment ? (draftAssignment ? String(assignments.indexOf(draftAssignment)) : '') : String(selectedIndex ?? 0)}
+                            onChange={(event) => {
+                              if (event.target.value === '') return;
+                              setChangedAssignment(true);
+                              selectAssignment?.(Number(event.target.value));
+                            }}
+                          >
+                            {useDraftAssignment && !draftAssignment && <option value="">Choose an assignment</option>}
+                            {assignments.map((entry, index) => <option key={index} value={index}>
+                              {[entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
+                            </option>)}
+                          </SearchableSelect>
+                        )}
+                      </FormField>
+                    )}
                     <FormField
                       id="campus"
                       label="School"
@@ -351,7 +379,7 @@ export function CreateRequisitionForm({
                       {(control) => (
                         <input
                           {...control}
-                          value={organisation?.department_name || ''}
+                          value={draftAssignment?.department_name || departments.find((entry) => String(entry.id) === form.department)?.name || organisation?.department_name || ''}
                           readOnly
                           placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
                         />

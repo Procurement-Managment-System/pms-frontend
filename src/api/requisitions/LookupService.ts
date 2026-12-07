@@ -24,11 +24,17 @@ export interface LookupCategory {
 
 type Listing<T> = T[] | { results: T[]; next: string | null };
 
-export interface RequesterOrganisation {
+export interface RequesterAssignment {
   campus: string;
   department: string;
   department_name: string;
+  section?: number;
+  section_name?: string;
+}
+
+export interface RequesterOrganisation extends RequesterAssignment {
   message: string;
+  assignments?: RequesterAssignment[];
 }
 
 /** Reads organisation records and approved catalogue items for the requisition form. */

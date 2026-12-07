@@ -52,7 +52,6 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
-import { UserOrganisationAssignments } from '../users/UserOrganisationAssignments.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
@@ -768,7 +767,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      {area === 'access' && <UserOrganisationAssignments />}
       {area !== 'policies' && area !== 'organisation' && (
         <div role="tablist" aria-label={section.label} className="sa-tabs">
           {section.tabs.map((t) => (

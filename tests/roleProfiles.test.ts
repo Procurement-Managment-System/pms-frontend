@@ -4,6 +4,7 @@ import { navigationForAccess } from '../src/config/navigation.ts';
 
 import {
   accessProfileForRoles,
+  assignedWorkspaceProfiles,
   roleProfiles,
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
@@ -170,4 +171,11 @@ test('workspaces expose supported destinations and omit unavailable destinations
     assert.ok(!profile.pages.includes('Personal settings'));
     assert.ok(profile.pages.includes('Notifications'));
   }
+});
+
+test('accounts can switch among assigned workspaces while restrictive roles retain precedence', () => {
+  const ids = (roles: string[]) => assignedWorkspaceProfiles(roles).map((role) => role.id);
+  assert.deepEqual(ids(['General User', 'Finance Officer', 'Finance']), ['general-user', 'finance']);
+  assert.deepEqual(ids(['Supplier', 'Finance Officer']), ['supplier']);
+  assert.deepEqual(ids(['Store Manager', 'General User']), ['store-manager']);
 });

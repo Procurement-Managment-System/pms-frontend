@@ -896,6 +896,8 @@ export function AdminApp({
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
                 ) : (access.id === 'procurement-officer' || access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
+                ) : access.id === 'system-admin' && page === 'Users & Permissions' ? (
+                  <UsersPermissionsPage key={staffRevision} />
                 ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
                   <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
                 ) : access.id === 'procurement-officer' && page === 'Supplier Management' ? (
@@ -1264,8 +1266,6 @@ export function AdminApp({
                       )
                     }
                   />
-                ) : page === 'Users & Permissions' ? (
-                  <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
                 ) : (
                   <ModulePage
                     key={page}

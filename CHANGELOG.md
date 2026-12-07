@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Rebuilt Users & Permissions around a user table with multi-role and organisation assignment controls. Staff can select an assigned school, section and department on requisitions.
+
 - Removed the standalone Services page and sidebar link from System Admin.
 
 - Consolidated the paginated Schools and Departments tables under Organisations and added a shop register.

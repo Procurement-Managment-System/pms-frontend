@@ -15,6 +15,7 @@ export interface RequisitionItem {
 }
 
 export interface RequisitionPayload {
+  section?: number | null;
   title: string;
   campus: string;
   department: string;

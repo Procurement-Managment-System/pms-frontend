@@ -10,6 +10,7 @@ import type { RequisitionRecord } from './requisitions.ts';
 import { urgencyForDate } from '../../utils/requisitionUrgency.ts';
 
 export interface RequisitionRequest {
+  section?: number | null;
   title: string;
   campus: string;
   cost_centre: string;
@@ -72,6 +73,7 @@ export class RequisitionMapper {
     return {
       title: form.title,
       campus: form.campus,
+      ...(form.section === undefined ? {} : { section: form.section }),
       cost_centre: form.costCentre,
       category: form.category,
       justification: form.justification,
@@ -112,6 +114,7 @@ export class RequisitionMapper {
     return {
       title: record.title ?? '',
       campus: record.campus ?? '',
+      ...(record.section == null ? {} : { section: record.section }),
       department: record.department == null ? '' : String(record.department),
       costCentre: record.cost_centre ?? '',
       category: record.category ?? '',
