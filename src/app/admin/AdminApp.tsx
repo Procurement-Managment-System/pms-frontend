@@ -976,6 +976,7 @@ export function AdminApp({
                     }
                     initialRequisitionId={procurementRequisitionId}
                     onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
+                    onPrepareContract={() => navigate('Create Contract')}
                   />
                 ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
                   <ExternalApprovalsPage />

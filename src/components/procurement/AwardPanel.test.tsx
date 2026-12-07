@@ -229,6 +229,41 @@ describe('AwardPanel', () => {
     expect(props.onCreatePurchaseOrder).toHaveBeenCalled();
   });
 
+  it('leads a services award to the contract instead of a purchase order', async () => {
+    awardsApi.list.mockResolvedValue([draft]);
+    renderPanel({ requestType: 'services', onPrepareContract: vi.fn() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Finalize award' }));
+    const dialog = screen.getByRole('dialog', { name: 'Finalize Award' });
+    expect(within(dialog).getByText('The contract can then be prepared.')).toBeVisible();
+  });
+
+  it('offers the contract for a finalized services award', async () => {
+    const onPrepareContract = vi.fn();
+    awardsApi.list.mockResolvedValue([{ ...draft, status: 'FINALIZED', finalized_at: '2026-11-14T10:00:00Z' }]);
+    const props = renderPanel({ requestType: 'services', onPrepareContract });
+    await userEvent.click(await screen.findByRole('button', { name: /Prepare contract/ }));
+    expect(onPrepareContract).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Create purchase order/ })).not.toBeInTheDocument();
+    expect(props.onCreatePurchaseOrder).not.toHaveBeenCalled();
+    expect(screen.getByText('The award is final. Prepare the contract next.')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Award progress' })).toHaveTextContent(/Contract \(current step\)/);
+  });
+
+  it('offers both documents for a goods and services award, and follows the backend when it decides', async () => {
+    const finalized = { ...draft, status: 'FINALIZED' as const, finalized_at: '2026-11-14T10:00:00Z' };
+    awardsApi.list.mockResolvedValue([finalized]);
+    renderPanel({ requestType: 'mixed', onPrepareContract: vi.fn() });
+    expect(await screen.findByRole('button', { name: /Prepare contract/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Create purchase order for the goods' })).toBeVisible();
+  });
+
+  it('uses the next document the backend gives over the request type', async () => {
+    awardsApi.list.mockResolvedValue([{ ...draft, status: 'FINALIZED', finalized_at: '2026-11-14T10:00:00Z', next_document: 'PURCHASE_ORDER' }]);
+    renderPanel({ requestType: 'mixed', onPrepareContract: vi.fn() });
+    expect(await screen.findByRole('button', { name: /^Create purchase order/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Prepare contract/ })).not.toBeInTheDocument();
+  });
+
   it('explains that an award waits for a closed solicitation', () => {
     renderPanel({ solicitation: null });
     expect(screen.getByText(/no closed RFQ or tender/)).toBeInTheDocument();

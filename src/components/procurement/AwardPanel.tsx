@@ -25,6 +25,8 @@ import {
 import { AwardProgress, type AwardStage } from './award/AwardProgress.tsx';
 import { AwardSummaryCard } from './award/AwardSummaryCard.tsx';
 import { FinalizeAwardDialog } from './award/FinalizeAwardDialog.tsx';
+import { Button } from '../../design-system/index.ts';
+import { nextDocumentFor, nextDocumentWords } from '../../utils/nextDocument.ts';
 
 export interface AwardPanelProps {
   /** The closed solicitation of the selected requisition, or null when none has closed yet. */
@@ -40,6 +42,10 @@ export interface AwardPanelProps {
   onFinalized?: () => void;
   /** Opens purchase order creation once an award is final. */
   onCreatePurchaseOrder?: () => void;
+  /** Opens contract preparation once an award for services is final. */
+  onPrepareContract?: () => void;
+  /** The requisition's request type, which decides whether the award leads to a contract, an order or both. */
+  requestType?: string | null;
   /** Pre-selects the bid the evaluation ranked first. */
   initialQuoteId?: number | null;
   /** Carries the evaluation's reason into the award justification. */
@@ -57,6 +63,8 @@ export function AwardPanel({
   onOpenTab,
   onFinalized,
   onCreatePurchaseOrder,
+  onPrepareContract,
+  requestType,
   initialQuoteId = null,
   initialJustification = '',
 }: AwardPanelProps) {
@@ -129,8 +137,9 @@ export function AwardPanel({
   }
 
   const stage: AwardStage = finalized ? 'order' : drafts.length ? 'finalize' : 'choose';
+  const next = nextDocumentFor(requestType, (finalized ?? drafts[0])?.next_document);
   const subtitle = finalized
-    ? 'The award is final. Prepare the purchase order next.'
+    ? `The award is final. Prepare ${nextDocumentWords[next].sentence} next.`
     : drafts.length
       ? 'Your draft is saved. Finalize it to tell the suppliers the outcome.'
       : 'Choose the winning quotation, record the justification, then finalize the award.';
@@ -216,7 +225,7 @@ export function AwardPanel({
           Loading awards…
         </p>
       )}
-      {(finalized || drafts.length > 0 || !blocker) && <AwardProgress stage={stage} />}
+      {(finalized || drafts.length > 0 || !blocker) && <AwardProgress stage={stage} next={next} />}
 
       {finalized && (
         <AwardSummaryCard
@@ -229,17 +238,35 @@ export function AwardPanel({
             </>
           }
           action={
-            onCreatePurchaseOrder && (
-              <button
-                type="button"
-                className={`${primary} inline-flex items-center justify-center gap-2`}
-                onClick={onCreatePurchaseOrder}
-              >
-                <LuFileText size={16} aria-hidden="true" />
-                Create purchase order
-                <LuArrowRight size={15} aria-hidden="true" />
-              </button>
-            )
+            <div className="flex flex-wrap gap-2">
+              {next !== 'PURCHASE_ORDER' && onPrepareContract && (
+                <button
+                  type="button"
+                  className={`${primary} inline-flex items-center justify-center gap-2`}
+                  onClick={onPrepareContract}
+                >
+                  <LuFileText size={16} aria-hidden="true" />
+                  Prepare contract
+                  <LuArrowRight size={15} aria-hidden="true" />
+                </button>
+              )}
+              {next === 'PURCHASE_ORDER' && onCreatePurchaseOrder && (
+                <button
+                  type="button"
+                  className={`${primary} inline-flex items-center justify-center gap-2`}
+                  onClick={onCreatePurchaseOrder}
+                >
+                  <LuFileText size={16} aria-hidden="true" />
+                  Create purchase order
+                  <LuArrowRight size={15} aria-hidden="true" />
+                </button>
+              )}
+              {next === 'BOTH' && onCreatePurchaseOrder && (
+                <Button variant="outline" iconStart={<LuFileText aria-hidden="true" />} onClick={onCreatePurchaseOrder}>
+                  Create purchase order for the goods
+                </Button>
+              )}
+            </div>
           }
         />
       )}
@@ -339,6 +366,7 @@ export function AwardPanel({
       <FinalizeAwardDialog
         {...cardProps}
         award={confirming}
+        next={next}
         busy={saving}
         error={finalizeError}
         onCancel={() => setConfirming(null)}

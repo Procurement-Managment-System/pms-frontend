@@ -7,6 +7,7 @@ import {
   LuUsers,
 } from 'react-icons/lu';
 import type { AwardRecord } from '../../../api/procurement/awards.ts';
+import { nextDocumentWords, type NextDocument } from '../../../utils/nextDocument.ts';
 import type {
   BidEvaluationRecord,
   SupplierQuoteRecord,
@@ -27,7 +28,9 @@ export function FinalizeAwardDialog({
   error,
   onCancel,
   onConfirm,
+  next = 'PURCHASE_ORDER',
 }: {
+  next?: NextDocument;
   award: AwardRecord | null;
   quotes: SupplierQuoteRecord[];
   evaluations: BidEvaluationRecord[];
@@ -123,7 +126,7 @@ export function FinalizeAwardDialog({
                 weren’t selected.
               </li>
             )}
-            <li>The purchase order can then be prepared.</li>
+            <li>{`${nextDocumentWords[next].sentence.charAt(0).toUpperCase()}${nextDocumentWords[next].sentence.slice(1)}`} can then be prepared.</li>
           </ul>
           <p className="m-0 mt-4 flex items-center gap-2 text-sm font-semibold text-warning-text">
             <LuTriangleAlert size={16} aria-hidden="true" />

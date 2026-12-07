@@ -1,5 +1,6 @@
 import { LuCheck } from 'react-icons/lu';
 import { cx } from '../../../lib/cx.ts';
+import { nextDocumentWords, type NextDocument } from '../../../utils/nextDocument.ts';
 
 export type AwardStage = 'choose' | 'finalize' | 'order';
 
@@ -21,15 +22,15 @@ const stages: { id: AwardStage; label: string; done: string; current: string; wa
     },
     {
       id: 'order',
-      label: 'Purchase order',
+      label: '',
       done: 'Prepared',
       current: 'Ready to prepare',
       waiting: 'Unlocks after finalizing',
     },
   ];
 
-/** Where the award stands: draft saved, finalized, purchase order. */
-export function AwardProgress({ stage }: { stage: AwardStage }) {
+/** Where the award stands: draft saved, finalized, then the contract or purchase order. */
+export function AwardProgress({ stage, next = 'PURCHASE_ORDER' }: { stage: AwardStage; next?: NextDocument }) {
   const at = stages.findIndex((item) => item.id === stage);
   return (
     <ol
@@ -38,7 +39,7 @@ export function AwardProgress({ stage }: { stage: AwardStage }) {
     >
       {stages.map((item, index) => {
         const state = index < at ? 'done' : index === at ? 'current' : 'waiting';
-        const label = item.id === 'choose' && state === 'current' ? 'Choose winner' : item.label;
+        const label = item.id === 'choose' && state === 'current' ? 'Choose winner' : item.id === 'order' ? nextDocumentWords[next].stage : item.label;
         return (
           <li
             key={item.id}

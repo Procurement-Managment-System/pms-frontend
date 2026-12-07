@@ -4,6 +4,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+### Awards lead to a contract for services
+
+- **The right next step:** a finalized award now offers the document the request needs:
+  - **Prepare contract** for services.
+  - **Create purchase order** for goods.
+  - Both for goods & services.
+- **Same wording everywhere:** the award subtitle, the last step of the award progress ("Contract", "Purchase order" or "Contract & order") and the finalize dialog's "What happens next" use the same document.
+- **How it decides:** from the request type until the backend returns `next_document` on the award (B7). The backend's answer wins once it is there. The logic is in `src/utils/nextDocument.ts`.
+- **Checked in the running app:** on REQ-0005, a services request with award AWD-0001, the award offers only Prepare contract. The button opens Create Contract with REQ-0005 ready. No contract was created.
+
 ### One-page RFP preview
 
 - **New layout:** a saved RFP now previews as the one-page RFP from the design canvas:
