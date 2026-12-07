@@ -270,6 +270,12 @@ function SingleSourceWorkspace({
     `Contract period: ${contractMonths || 'Not set'} months`,
     `Supporting documents included: ${selectedRecords.flatMap((record) => (record.attachments ?? []).filter((file) => includedDocumentKeys[`${record.id}-${file.id}`] ?? true).map((file) => file.original_name)).join(', ') || 'None'}`,
   ].join('\n\n');
+  // Services are bought on a contract and goods on a purchase order, so name the right next document.
+  const nextDocument = (records: RequisitionRecord[]) => {
+    const services = records.some((record) => record.request_type === 'services' || record.request_type === 'mixed');
+    const goods = records.some((record) => record.request_type !== 'services');
+    return services && goods ? 'A contract and a purchase order' : services ? 'A contract' : 'A purchase order';
+  };
   const recordPurchases = async () => {
     setStatus('');
     if (!validate(true)) {
@@ -307,7 +313,7 @@ function SingleSourceWorkspace({
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
     }
     setStatus([
-      recorded.length ? `Single-source purchase recorded for ${recorded.map((id) => requestCode(id)).join(', ')}. A purchase order can now be raised for ${selectedSupplier.name}.` : '',
+      recorded.length ? `Single-source purchase recorded for ${recorded.map((id) => requestCode(id)).join(', ')}. ${nextDocument(selectedRecords.filter((record) => recorded.includes(record.id)))} can now be prepared for ${selectedSupplier.name}.` : '',
       failed.length ? `Not recorded: ${failed.join('; ')}` : '',
     ].filter(Boolean).join(' '));
   };
@@ -906,8 +912,9 @@ export function SingleSourceProcurementPage({
           </div>
           {overviewTab === 'Sourcing Pipeline' ? (
             // RFQ preparation loads its own data. Keeping it mounted while the overview refreshes
-            // stops a save inside it from closing the open sourcing screen.
-            <QuotationPreparation search={overviewSearch} />
+            // stops a save inside it from closing the open sourcing screen; only a failed load replaces it.
+            overviewError ? <p role="alert" className="p-6 text-xs text-danger">{overviewError}</p>
+            : <QuotationPreparation search={overviewSearch} />
           ) : overviewTab === 'RFQs / RFPs' ? (
             overviewLoading ? (
               <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>
