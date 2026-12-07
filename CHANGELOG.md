@@ -4,6 +4,17 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+### One-page RFP preview
+
+- **New layout:** a saved RFP now previews as the one-page RFP from the design canvas:
+  - Tiles: Where, Finish by, Work window, Closes.
+  - Sections: What we need, What to send (Part A and Part B), How we choose, Price form, Key dates.
+  - `src/pages/procurement/RfpDocumentPreview.tsx`, with tests.
+- **When it shows:** only when the backend returns the RFP details (B15). Until then RFPs keep the general layout, so existing documents don't change.
+- **No repeats:** the copy of the RFP details that Prepare RFP writes into the instructions is not shown twice. Only the officer's own instructions appear, under "Other instructions".
+- **Styles:** reuse the document's existing colours and spacing; check:ui counts stay under the baseline.
+- **Checked:** in the running app, by adding the RFP details to the existing RFP in the browser tab only. Nothing was saved.
+
 ### Separate Prepare RFQ and Prepare RFP
 
 - **Two buttons:** RFQ preparation has **Prepare RFQ** and **Prepare RFP** instead of one button with a document type drop-down.

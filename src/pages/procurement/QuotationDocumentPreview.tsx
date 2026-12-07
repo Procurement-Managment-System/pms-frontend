@@ -3,6 +3,7 @@ import crest from '../../assets/Blue GreenHill logo.png';
 import type { QuotationFile } from '../../api/procurement/quotationFiles.ts';
 import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
 import { formatDate, formatDateTime } from '../../lib/format/index.ts';
+import { RfpDocumentPreview, rfpDetailsOf } from './RfpDocumentPreview.tsx';
 
 /** Address and phone, skipping an address that only repeats the school name. */
 const schoolContact = ({ name, address, phone }: { name: string; address: string; phone: string }) =>
@@ -22,6 +23,10 @@ export function QuotationDocumentPreview({ file }: { file: QuotationFile }) {
       .catch(() => undefined); // Dates fall back to "set when sent"; the preview itself still loads.
     return () => controller.abort();
   }, [file.sourcing_id]);
+
+  // A saved RFP gets the one-page RFP layout; until the backend returns its details (B15), the general layout.
+  const rfpDetails = rfpDetailsOf(file);
+  if (rfpDetails) return <RfpDocumentPreview file={file} details={rfpDetails} sourcing={sourcing} />;
 
   const { content } = file;
   const isProposal = content.kind === 'RFP';

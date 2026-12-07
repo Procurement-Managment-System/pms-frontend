@@ -39,5 +39,30 @@
 .quotation-document tfoot tr:last-child th,.quotation-document tfoot tr:last-child td{background:var(--doc-ink);color:var(--doc-paper);font-weight:700}
 .quotation-document__note{margin:8px 0 0;color:var(--doc-muted);font-size:10px}
 .quotation-document footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--doc-line);color:var(--doc-muted);margin-top:24px;padding-top:10px;font-size:9px}
+/* One-page RFP: same paper, ink and lines as the RFQ, laid out as on the design canvas. */
+.rfp-document .quotation-document__title strong{font-size:22px;letter-spacing:0}
+.rfp-document__tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.rfp-document__tiles > div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:8px;background:var(--doc-soft)}
+.rfp-document__tiles dt{color:var(--doc-muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.rfp-document__tiles dd{margin:0;font-weight:700}
+.rfp-document__checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.rfp-document__checks li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--doc-cell);border-radius:8px;font-weight:600}
+.rfp-document__checks span{color:var(--color-success-text);font-weight:800}
+.rfp-document__parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rfp-document__parts section{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--doc-cell);border-radius:8px}
+.rfp-document__parts h4{margin:0;font-size:12px;font-weight:800}
+.rfp-document__parts ul{margin:0;padding-left:18px}
+.rfp-document__parts small{color:var(--doc-muted)}
+.rfp-document__parts p{margin:0;color:var(--doc-muted);font-style:italic}
+.rfp-document__weights{display:flex;gap:12px}
+.rfp-document__weights strong{flex:1;padding:8px 10px;border-radius:8px;background:var(--doc-ink);color:var(--doc-paper);text-align:center}
+.rfp-document__weights strong + strong{background:var(--doc-soft);color:var(--doc-ink)}
+.rfp-document__rules{display:grid;gap:4px;margin:10px 0 0}
+.rfp-document__rules > div{display:flex;gap:8px}
+.rfp-document__rules dt{font-weight:700}
+.rfp-document__rules dd{margin:0}
+.quotation-document .rfp-document__prices{min-width:0}
+.quotation-document .rfp-document__prices td:last-child{width:40%;background:var(--doc-fill);color:var(--doc-muted);font-style:italic}
+.quotation-document .rfp-document__prices tfoot th{text-align:left;font-weight:700}
 dialog.quotation-preview-dialog{max-width:min(72rem,calc(100vw - 2rem))}
-@media (max-width:640px){.quotation-document{padding:0 18px 18px}.quotation-document__fields{grid-template-columns:1fr 1fr}.quotation-document__header{flex-wrap:wrap}}
+@media (max-width:640px){.quotation-document{padding:0 18px 18px}.quotation-document__fields{grid-template-columns:1fr 1fr}.quotation-document__header{flex-wrap:wrap}.rfp-document__tiles{grid-template-columns:1fr 1fr}.rfp-document__checks,.rfp-document__parts{grid-template-columns:1fr}}
