@@ -62,7 +62,12 @@ test('asks for confirmation before deleting a school', async () => {
   vi.mocked(request).mockClear();
 
   render(<CampusAndSectionSettings schoolDetails={() => null} onSchoolDeleted={refresh} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete school Kibuli Primary' }));
+  const actions = await screen.findByRole('group', { name: 'Actions for Kibuli Primary' });
+  const deleteButton = within(actions).getByRole('button', {
+    name: 'Delete school Kibuli Primary',
+  });
+  expect(deleteButton.textContent).toBe('');
+  fireEvent.click(deleteButton);
   const dialog = screen.getByRole('dialog', { name: 'Delete Kibuli Primary?' });
   expect(request).not.toHaveBeenCalledWith('/api/organisation-structure/schools/3/', {
     method: 'DELETE',

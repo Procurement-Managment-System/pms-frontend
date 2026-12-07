@@ -1,7 +1,8 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
+import { LuTrash2 } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { Button, Dialog, SearchableSelect } from '../../design-system/index.ts';
+import { Button, Dialog, IconButton, SearchableSelect } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
 type Campus = { id: number; name: string };
@@ -33,9 +34,11 @@ function SectionList({ sections, parent = null }: { sections: Section[]; parent?
 
 export function CampusAndSectionSettings({
   schoolDetails,
+  schoolEditAction,
   onSchoolDeleted,
 }: {
   schoolDetails: (id: number) => ReactNode;
+  schoolEditAction?: (id: number) => ReactNode;
   onSchoolDeleted?: () => void;
 }) {
   const campuses = useApiCollection<Campus>(endpoint + 'physical-campuses/');
@@ -67,20 +70,27 @@ export function CampusAndSectionSettings({
       <article key={school.id} className="rounded-lg border border-line bg-panel p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h4 className="m-0 text-base font-semibold">{school.name}</h4>
-          <div className="flex flex-wrap items-center gap-3">
-            {schoolDetails(school.id)}
-            <Button
+          {schoolDetails(school.id)}
+          <div
+            role="group"
+            aria-label={`Actions for ${school.name}`}
+            className="flex items-center gap-1"
+          >
+            <span className="mr-1 text-xs font-medium text-muted">Actions</span>
+            {schoolEditAction?.(school.id)}
+            <IconButton
               type="button"
               variant="ghost"
+              size="sm"
+              title="Delete school"
               disabled={schools.busy}
               aria-label={`Delete school ${school.name}`}
               onClick={() => {
                 schools.setError('');
                 setSchoolToDelete(school);
               }}
-            >
-              Delete school
-            </Button>
+              icon={<LuTrash2 />}
+            />
           </div>
         </div>
         <div className="my-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
