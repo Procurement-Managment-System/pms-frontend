@@ -5,6 +5,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ## 2026-12-07
 
 - Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
+- Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
 - Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
 
 ## 2026-12-06
