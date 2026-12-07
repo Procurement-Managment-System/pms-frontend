@@ -33,7 +33,8 @@ async function open(page: Page, path: string, theme: 'light' | 'dark') {
   await setTheme(page, theme);
   await mockApi(page, { roles: ['Department Head'] });
   await page.goto(path);
-  await expect(page.locator('#workspace-sidebar')).toBeAttached();
+  // Shared workspace chunks can mount slowly while the E2E suite starts routes in parallel.
+  await expect(page.locator('#workspace-sidebar')).toBeAttached({ timeout: 45_000 });
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);

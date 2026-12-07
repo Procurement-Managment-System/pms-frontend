@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+### Department Head route screenshot setup
+
+- Increased the shared sidebar mount wait to tolerate slow parallel route startup in the Playwright screenshot setup.
+
 ### CFO supplier awards
 
 - Added a CFO Supplier awards page under Delivery & orders, ahead of Purchase orders, with a status filter, recommendation table and icon-only review action.
