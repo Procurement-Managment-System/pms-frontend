@@ -162,6 +162,9 @@ const CfoBudgetOversightPage = lazy(() =>
 const CfoPurchaseOrdersPage = lazy(() =>
   import('../../pages/CfoPurchaseOrdersPage.tsx').then(({ CfoPurchaseOrdersPage }) => ({ default: CfoPurchaseOrdersPage })),
 );
+const CfoSupplierAwardsPage = lazy(() =>
+  import('../../pages/CfoSupplierAwardsPage.tsx').then(({ CfoSupplierAwardsPage }) => ({ default: CfoSupplierAwardsPage })),
+);
 const FinanceDashboardPage = lazy(() =>
   import('../../pages/FinanceDashboardPage.tsx').then(({ FinanceDashboardPage }) => ({ default: FinanceDashboardPage })),
 );
@@ -580,6 +583,7 @@ export function AdminApp({
                       page === 'Budget utilization' ||
                       page === 'Audit trail' ||
                       page === 'Purchase orders' ||
+                      page === 'Supplier awards' ||
                       page === 'Verification reviews')
                   ) &&
                   !(
@@ -1005,6 +1009,8 @@ export function AdminApp({
                   />
                 ) : access.id === 'cfo' && page === 'Purchase orders' ? (
                   <CfoPurchaseOrdersPage />
+                ) : access.id === 'cfo' && page === 'Supplier awards' ? (
+                  <CfoSupplierAwardsPage onOpenPurchaseOrders={() => navigate('Purchase orders')} />
                 ) : access.id === 'cfo' && page === 'Budget utilization' ? (
                   <CfoBudgetOversightPage />
                 ) : page === 'Executive Dashboard' ? (

@@ -197,7 +197,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
         { key: 'role', header: 'Role', cell: (record) => record.actor_role || 'Not available' },
         { key: 'activity', header: 'Activity', className: 'font-medium', cell: (record) => record.action || 'Activity' },
         { key: 'module', header: 'Module', cell: (record) => record.module || '—' },
-        { key: 'reference', header: 'Reference ID', className: 'text-muted', cell: (record) => record.object_id || record.object_repr || `AUD-${record.id}` },
+        { key: 'reference', header: <span className="block text-center">Reference ID</span>, className: 'text-center text-muted', cell: (record) => record.object_id || record.object_repr || `AUD-${record.id}` },
         { key: 'status', header: 'Status', cell: (record) => <FinanceStatusBadge status={record.status || 'Recorded'} /> },
         { key: 'actions', header: 'Actions', cell: (record) => <button type="button" className="font-semibold text-accent hover:underline" onClick={() => void showRecord(record.id)}>View details</button> },
       ]}

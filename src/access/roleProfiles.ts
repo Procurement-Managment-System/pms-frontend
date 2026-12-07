@@ -174,6 +174,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Approval queue',
       'School approvals',
       'Configuration approvals',
+      'Supplier awards',
+      'Purchase orders',
       'Reports',
       'Create Requisition',
       ...personalPages,

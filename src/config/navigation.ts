@@ -31,6 +31,7 @@ import {
   LuFiles,
   LuHistory,
   LuFlag,
+  LuAward,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -61,6 +62,8 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Verification reviews', icon: LuCircleCheck },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
   { label: 'Contracts', icon: LuFileText },
+  { label: 'Supplier awards', icon: LuAward },
+  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
   { label: 'Audit issues', icon: LuFlag },

@@ -171,7 +171,7 @@ export function referenceSidebarMenu({
   );
   const fulfilment = pages.filter(
     ({ label }) =>
-      /purchase orders?|deliveries|contract/i.test(label) &&
+      /purchase orders?|deliveries|contract|supplier awards/i.test(label) &&
       !(role !== 'contract-officer' && label === 'Contracts') &&
       ![...finance, ...vendors, ...reports].some((item) => item.label === label),
   );

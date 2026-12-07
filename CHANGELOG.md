@@ -2,12 +2,24 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-07
+
+### CFO supplier awards
+
+- Added a CFO Supplier awards page under Delivery & orders, ahead of Purchase orders, with a status filter, recommendation table and icon-only review action.
+- Connected recommendation review and CFO sign-off to the existing evaluator, quotation and award API contracts, with a handoff to the CFO Purchase orders screen after award finalization.
+- The backend repository currently has no award endpoint implementation; award loading and sign-off require backend support for the existing frontend API routes and CFO permissions.
+- Verification: `npx vite build` and `git diff --check` passed. The full `npm run build` TypeScript phase (`tsc -b`) did not complete during this run.
+
 ## 2026-12-06
 
 ### Finance audit table filters
 
 - Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
+- Extended the grey Audit Trail search fill across the full control, including the search icon area.
+- Centered the Reference ID column heading and values within the column.
 - Verification: `npx oxlint src/pages/FinanceAuditTrailPage.tsx`, `npx vite build` and `git diff --check` passed. Lint reported the page's existing set-state-in-effect warning; the build reported the existing large-chunk warning.
+- `git diff --check` passed for the search fill and column alignment adjustments; build not rerun.
 
 ### System Admin approval routes
 
@@ -87,8 +99,9 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### CFO Budget oversight controls
 
 - Moved the financial-year selector and selected-period display from the Budget oversight heading into the Financial year & periods table toolbar. Removed the Refresh button and its page-specific reload state.
+- Gave the Remaining and Utilization columns equal widths, keeping their headers, values and utilization bars evenly distributed.
 - Aligned the budget utilization table headers and amount cells and brought its supporting text and status label up to the design-system type scale.
-- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+- `git diff --check` passed; build not rerun for the spacing adjustment.
 
 ### CFO Configuration approvals layout
 
