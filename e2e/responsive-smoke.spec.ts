@@ -4,7 +4,7 @@ import { pathForPage } from '../src/app/routes/pagePaths.ts';
 import { auditorOverrides } from './support/auditorFixture.ts';
 import { mockApi } from './support/mockApi.ts';
 
-test('admin budget digits stay together at phone, tablet and desktop widths', async ({ page }) => {
+test('admin dashboard fits phones, tablets and short desktop windows', async ({ page }) => {
   await mockApi(page, {
     roles: [roleProfiles['system-admin'].label],
     overrides: {
@@ -28,27 +28,71 @@ test('admin budget digits stay together at phone, tablet and desktop widths', as
     .locator('strong');
   await expect(amount).toContainText('554,077,000');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  for (const width of [320, 360, 768, 1024, 1280, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 768 });
-    const fits = await amount.evaluate((element) => {
-      const digits = element.firstChild!;
-      const text = digits.textContent!;
+  for (const [width, height, columns] of [
+    [320, 568, 1],
+    [390, 844, 1],
+    [768, 1024, 2],
+    [1024, 600, 4],
+    [1276, 632, 4],
+    [1366, 768, 4],
+    [1440, 900, 4],
+    [1920, 1080, 4],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const layout = await amount.evaluate((element) => {
       const range = document.createRange();
-      range.setStart(digits, text.indexOf('554,077,000'));
-      range.setEnd(digits, text.length);
+      range.selectNodeContents(element);
+      const lines = [...range.getClientRects()].filter((rect) => rect.width > 0);
       const card = element.closest('article')!.getBoundingClientRect();
-      const bounds = range.getBoundingClientRect();
-      return (
-        range.getClientRects().length === 1 &&
-        bounds.left >= card.left &&
-        bounds.right <= card.right
-      );
+      const cards = getComputedStyle(element.closest('.dashboard-stats')!);
+      const activity = document
+        .querySelector('.dashboard-slot--activity .card')!
+        .getBoundingClientRect();
+      const structure = document
+        .querySelector('.dashboard-slot--modules .card')!
+        .getBoundingClientRect();
+      const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
+      return {
+        fits:
+          lines.length > 0 &&
+          lines.every(
+            (rect) =>
+              rect.left >= card.left &&
+              rect.right <= card.right &&
+              rect.top < lines[0].bottom &&
+              rect.bottom > lines[0].top,
+          ),
+        columns: cards.gridTemplateColumns.split(' ').length,
+        activityBottom: activity.bottom,
+        chartAlignment: Math.abs(activity.top - structure.top),
+        topbarHeight: topbar.height,
+      };
     });
-    expect(fits, `Budget amount fits at ${width}px`).toBe(true);
+    const viewport = `${width}×${height}`;
+    expect.soft(layout.fits, `Budget amount fits at ${viewport}`).toBe(true);
+    expect.soft(layout.columns, `Card columns at ${viewport}`).toBe(columns);
+    if (width >= 1024) {
+      expect.soft(layout.chartAlignment, `Chart alignment at ${viewport}`).toBeLessThan(1);
+      expect.soft(layout.activityBottom, `Chart fits at ${viewport}`).toBeLessThanOrEqual(height);
+    }
+    if (width >= 1024 && height <= 800) {
+      expect.soft(layout.topbarHeight, `Top bar fits at ${viewport}`).toBeLessThanOrEqual(70);
+    }
+    if (width === 1276) {
+      const path = test.info().outputPath('short-desktop.png');
+      await page.screenshot({ path, animations: 'disabled' });
+      await test.info().attach('short-desktop', { path, contentType: 'image/png' });
+    }
   }
 });
 
-const widths = [360, 768, 1280];
+const viewports = [
+  { width: 360, height: 780 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 600 },
+  { width: 1280, height: 640 },
+  { width: 1920, height: 1080 },
+];
 
 const departmentHeadPaths = [
   '/department-head',
@@ -104,9 +148,10 @@ test.describe('role route sweep', () => {
             ]),
           ];
 
-    for (const width of widths) {
+    for (const viewport of viewports) {
+      const { width } = viewport;
       test(`${profile.label} at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
+        await page.setViewportSize(viewport);
         await mockApi(page, {
           roles: [profile.label],
           overrides: {
@@ -151,6 +196,10 @@ test.describe('role route sweep', () => {
             expect
               .soft(layout.pageWidth, `Horizontal overflow on ${path}`)
               .toBeLessThanOrEqual(layout.viewportWidth + 1);
+            const topbarOverflow = await page
+              .locator('.topbar')
+              .evaluate((topbar) => topbar.scrollWidth - topbar.clientWidth);
+            expect.soft(topbarOverflow, `Toolbar clips on ${path}`).toBeLessThanOrEqual(1);
             const mainOverflow = await page
               .locator('main')
               .first()

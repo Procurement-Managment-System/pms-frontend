@@ -9,12 +9,14 @@ export function DashboardMetricCard({
   icon: Icon,
   tone,
   detail,
+  valuePrefix,
 }: {
   label: string;
   value: string | number;
   icon: IconType;
   tone: DashboardMetricTone;
   detail?: string;
+  valuePrefix?: string;
 }) {
   return (
     <article className={`dashboard-metric-card dashboard-metric-card--${tone}`}>
@@ -24,7 +26,15 @@ export function DashboardMetricCard({
       <span className="dashboard-metric-card__body">
         <span>{label}</span>
         <span className="dashboard-metric-card__value">
-          <strong aria-live="polite">{value}</strong>
+          <strong aria-live="polite">
+            {valuePrefix && (
+              <span className="dashboard-metric-card__prefix">
+                {valuePrefix}
+                {'\u00a0'}
+              </span>
+            )}
+            {value}
+          </strong>
           {detail && <small>{detail}</small>}
         </span>
       </span>

@@ -20,6 +20,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
 - Adjusted shared workspace sizing and dashboard grids for narrow content areas. The admin budget card keeps the full amount readable as the cards reflow. Chrome verified the budget amount at seven widths from 320px to 1920px.
 - Stacked the Supplier Company Profile actions below its heading on narrow screens. Chrome verified the route sweep across all 12 role profiles at 360px, 768px, and 1280px using mocked API responses.
+- Made shared desktop navigation and page spacing adapt to short windows. The System Administrator dashboard keeps four summary cards and two aligned charts on desktop, with the currency and budget amount on one line at the tested desktop sizes. Tablet navigation fits on one row.
+- Used the actual workspace gutter for Finance Budget Availability actions and reflowed Supplier RFQ filters based on the space beside navigation.
 
 ## 2026-12-06
 

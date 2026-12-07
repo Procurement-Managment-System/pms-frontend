@@ -53,7 +53,7 @@ import { configurationPageAreas as pageAreas } from '../../data/system-admin/nav
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
-import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
+import { MISSING, formatAmount, formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
@@ -362,6 +362,7 @@ export function ConfigurationStats({
     loading,
     error,
   } = useConfiguration();
+  const allocation = !error && financial_year ? formatAmount(summary.allocation) : MISSING;
   const cards = [
     {
       label: 'Organisational units',
@@ -372,7 +373,8 @@ export function ConfigurationStats({
     },
     {
       label: 'Budget allocation',
-      value: !error && financial_year ? formatMoney(Number(summary.allocation)) : '—',
+      value: presentation === 'reference' || allocation === MISSING ? allocation : `UGX ${allocation}`,
+      valuePrefix: allocation !== MISSING ? 'UGX' : undefined,
       note: financial_year?.name || 'Select or configure a financial year',
       icon: LuLayers,
       color: 'green',
