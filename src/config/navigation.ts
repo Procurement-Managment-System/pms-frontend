@@ -60,6 +60,7 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
+  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Contracts', icon: LuFileText },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
