@@ -2,6 +2,10 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-07
+
+- Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.
+
 ## 2026-12-05
 
 ### Frontend bundle splitting
