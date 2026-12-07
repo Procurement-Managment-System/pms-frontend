@@ -1,3 +1,4 @@
+import { ReviewerAssignments } from './ReviewerAssignments.tsx';
 import { useState } from 'react';
 import { LuBuilding2, LuCheck } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
@@ -12,6 +13,8 @@ interface Assignment {
   is_active: boolean;
   school: number | null;
   school_name: string;
+  section?: number | null;
+  section_name?: string;
   department: number | null;
   department_name: string;
 }
@@ -30,6 +33,10 @@ export function UserOrganisationAssignments() {
   const users = useApiCollection<Assignment>('/api/user-organisation-assignments/');
   const schools = useApiCollection<School>('/api/requisition-lookups/schools/');
   const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
+  const sections = useApiCollection<{ id: number; school_id: number; name: string }>(
+    '/api/requisition-lookups/sections/',
+  );
+  const [sectionId, setSectionId] = useState('');
   const [userId, setUserId] = useState('');
   const [schoolId, setSchoolId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
@@ -52,7 +59,11 @@ export function UserOrganisationAssignments() {
     const saved = await users.run(() =>
       request<Assignment>(`/api/user-organisation-assignments/${selected.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify({ school: Number(schoolId), department: Number(departmentId) }),
+        body: JSON.stringify({
+          school: Number(schoolId),
+          department: Number(departmentId),
+          section: Number(sectionId) || null,
+        }),
       }),
     );
     if (!saved) return;
@@ -71,7 +82,7 @@ export function UserOrganisationAssignments() {
         </span>
         <div>
           <h2 id="user-organisation-heading" className="text-sm font-semibold text-content">
-            School &amp; department assignments
+            School, section and department assignments
           </h2>
           <p className="mt-1 text-xs leading-5 text-muted">
             Set the school and department that fill automatically on each user’s requisitions.
@@ -82,6 +93,7 @@ export function UserOrganisationAssignments() {
         <ApiFeedback {...users} />
         <ApiFeedback {...schools} />
         <ApiFeedback {...departments} />
+        <ApiFeedback {...sections} />
       </div>
       <form
         onSubmit={(event) => {
@@ -100,6 +112,7 @@ export function UserOrganisationAssignments() {
               onChange={(event) => {
                 const user = users.records.find((entry) => String(entry.id) === event.target.value);
                 setUserId(event.target.value);
+                setSectionId(user?.section ? String(user.section) : '');
                 setSchoolId(user?.school ? String(user.school) : '');
                 setDepartmentId(user?.department ? String(user.department) : '');
                 setNotice('');
@@ -124,6 +137,7 @@ export function UserOrganisationAssignments() {
               disabled={!selected || schools.loading}
               onChange={(event) => {
                 setSchoolId(event.target.value);
+                setSectionId('');
                 setDepartmentId('');
                 setNotice('');
                 users.setError('');
@@ -162,12 +176,30 @@ export function UserOrganisationAssignments() {
               ))}
             </SearchableSelect>
           </label>
+          <label className="min-w-0 text-sm font-medium text-content">
+            Section
+            <SearchableSelect
+              className={`${fieldClass} mt-2`}
+              value={sectionId}
+              disabled={!schoolId || sections.loading}
+              onChange={(event) => setSectionId(event.target.value)}
+            >
+              <option value="">No section</option>
+              {sections.records
+                .filter((item) => String(item.school_id) === schoolId)
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </SearchableSelect>
+          </label>
         </fieldset>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted">
             {selected
               ? selected.school
-                ? `Current assignment: ${selected.school_name} / ${selected.department_name}`
+                ? `Current assignment: ${[selected.school_name, selected.section_name, selected.department_name].filter(Boolean).join(' / ')}`
                 : 'No school and department saved here yet. Select both to assign this user.'
               : 'Choose a user to view or update their assignment.'}
           </p>
@@ -191,6 +223,20 @@ export function UserOrganisationAssignments() {
           </p>
         )}
       </form>
+      {selected && (
+        <ReviewerAssignments
+          key={selected.id}
+          user={selected.id}
+          schools={schools.records}
+          departments={departments.records}
+          sections={sections.records.map((item) => ({
+            ...item,
+            name: [schools.records.find((entry) => entry.id === item.school_id)?.name, item.name]
+              .filter(Boolean)
+              .join(' / '),
+          }))}
+        />
+      )}
     </section>
   );
 }

@@ -174,7 +174,7 @@ export function BudgetSubmissions({
     rows.every(
       (row) =>
         row.cost_center_code && row.name.trim() && Number(row.amount.replaceAll(',', '')) > 0 &&
-        (!['item_code', 'category_code', 'school_code', 'unit', 'start_date', 'end_date', 'unit_cost', 'maximum_quantity'].some((key) => row[key as keyof BudgetUploadRow]) ||
+        (!['item_code', 'category_code', 'school_code', 'unit', 'start_date', 'end_date', 'unit_cost', 'maximum_quantity', 'section_id', 'shared_department'].some((key) => row[key as keyof BudgetUploadRow]) ||
           Boolean(row.item_code && row.category_code && row.school_code && row.unit && row.start_date && row.end_date && row.start_date <= row.end_date && Number(row.unit_cost) > 0 && Number(row.maximum_quantity) > 0)),
     );
   return (
@@ -306,7 +306,7 @@ export function BudgetSubmissions({
                 </button>
                 <details>
                   <summary>Upload help</summary>
-                  <p>Include the school, department and cost centre for each item. Each cost centre must already exist in the system.</p>
+                  <p>Include the school, department and cost centre for each item. Use the optional Section and Shared department columns where applicable. Leave the school filter clear to upload several schools together.</p>
                   <p>Monthly Excel budgets are supported. Table columns: Cost centre code, Budget line, Amount (UGX). Use .xlsx, .csv, .docx or a PDF with selectable text.</p>
                 </details>
               </div>
@@ -381,7 +381,7 @@ export function BudgetSubmissions({
                                 )
                               }
                             />
-                            <ItemBudgetFields row={row} index={index} schools={options.schools || []} onChange={(value) => setRows((current) => current.map((entry, i) => i === index ? value : entry))} />
+                            <ItemBudgetFields row={row} index={index} schools={options.schools || []} sections={options.sections} onChange={(value) => setRows((current) => current.map((entry, i) => i === index ? value : entry))} />
                             <label>GL code (optional)<input aria-label={`GL code for line ${index + 1}`} maxLength={50} value={row.gl_code || ''} onChange={(event) => setRows((current) => current.map((entry, i) => i === index ? { ...entry, gl_code: event.target.value } : entry))} /></label>
                           </td>
                           <td>
@@ -595,6 +595,8 @@ export function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
                   <dl>
                     <div><dt>Item</dt><dd>{row.item_code}</dd></div>
                     <div><dt>School</dt><dd>{row.school_code}</dd></div>
+                    {row.section_id && <div><dt>Section</dt><dd>{row.section_name || row.section_id}</dd></div>}
+                    {row.shared_department && <div><dt>Scope</dt><dd>Shared department</dd></div>}
                     <div><dt>Category</dt><dd>{row.category_code}</dd></div>
                     <div><dt>Period</dt><dd>{row.start_date} – {row.end_date}</dd></div>
                     <div><dt>Unit cost</dt><dd>{formatMoney(row.unit_cost || '0')}</dd></div>

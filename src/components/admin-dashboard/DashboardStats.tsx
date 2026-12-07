@@ -6,6 +6,7 @@ export interface DashboardMetric {
   icon: IconType;
   color?: string;
   note?: string;
+  valuePrefix?: string;
 }
 export function DashboardStats({
   cards,
@@ -27,6 +28,7 @@ export function DashboardStats({
             key={card.label}
             label={card.label}
             value={card.value}
+            valuePrefix={card.valuePrefix}
             icon={card.icon}
             tone={tones[index]}
           />

@@ -10,6 +10,9 @@ export type BudgetUploadRow = {
   item_code?: string;
   category_code?: string;
   school_code?: string;
+  section_id?: number;
+  section_name?: string;
+  shared_department?: boolean;
   start_date?: string;
   end_date?: string;
   unit?: string;
@@ -36,6 +39,7 @@ export type BudgetSubmission = {
 };
 export type SkippedBudgetRow = { row: number; school: string; department: string; cost_center: string; item: string; amount: string };
 export type BudgetUploadOptions = {
+  sections?: { id: number; name: string; school_id: number }[];
   schools?: { id: number; code: string; name: string }[];
   cost_centers: {
     id: number;

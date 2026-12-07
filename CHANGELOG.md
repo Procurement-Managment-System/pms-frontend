@@ -17,10 +17,26 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### System Admin templates and CFO purchase orders
 
+- Budget availability now checks each request against its applicable section, school or shared department funds.
+
+- Grouped schools under campuses and sections under schools on the Organizations page. Departments now show every assigned school in one directory entry.
+- Verification: the campus hierarchy and school-scoped section creation UI test passed.
+
+- Added campus and section setup to Organizations and scoped reviewer assignments to Users & Permissions. Reviewers reuse the existing approval workspace.
+- Added request origin to review screens and section and shared department information to budget uploads and item budgets.
+- Verification: TypeScript type-check and all 12 role-profile tests passed.
+
+- Extended the Sage sync button with read-only previews of items, GL data, purchase orders, receipts, and invoices.
+- Let Procurement Officers choose an existing GreenHill supplier when the Sage vendor uses a different name.
+- Added a Sage supplier pilot to Procurement Supplier Management. Procurement Officers can preview Sage vendors and confirm an existing supplier match.
 - Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.
 - Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
 - Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
 - Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
+- Adjusted shared workspace sizing and dashboard grids for narrow content areas. The admin budget card keeps the full amount readable as the cards reflow. Chrome verified the budget amount at seven widths from 320px to 1920px.
+- Stacked the Supplier Company Profile actions below its heading on narrow screens. Chrome verified the route sweep across all 12 role profiles at 360px, 768px, and 1280px using mocked API responses.
+- Made shared desktop navigation and page spacing adapt to short windows. The System Administrator dashboard keeps four summary cards and two aligned charts on desktop, with the currency and budget amount on one line at the tested desktop sizes. Tablet navigation fits on one row.
+- Used the actual workspace gutter for Finance Budget Availability actions and reflowed Supplier RFQ filters based on the space beside navigation.
 
 ## 2026-12-06
 
