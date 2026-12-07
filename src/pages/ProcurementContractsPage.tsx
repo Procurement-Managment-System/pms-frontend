@@ -44,7 +44,11 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
   const [reloadVersion, setReloadVersion] = useState(0);
   const [tab, setTab] = useState<QueueTab>('ready');
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // An award's "Prepare contract" opens this page with ?request=<id>, straight into that request's form.
+  const [selectedId, setSelectedId] = useState<number | null>(() => {
+    const requested = Number(new URLSearchParams(window.location.search).get('request'));
+    return createMode && requested > 0 ? requested : null;
+  });
   const [chosen, setChosen] = useState<RequisitionRecord | null>(null);
   const [saved, setSaved] = useState<RequisitionContractRecord | null>(null);
   const [savedWarnings, setSavedWarnings] = useState<string[]>([]);
@@ -95,6 +99,11 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
   const finish = () => {
     setSelectedId(null);
     setSaved(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('request')) {
+      url.searchParams.delete('request');
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    }
   };
 
   const preparation = selected && (
@@ -117,7 +126,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
           key={selected.id}
           record={selected}
           onCancel={finish}
-          onSaved={(contract, warnings) => { setSaved(contract); setSavedWarnings(warnings); setContracts((current) => [contract, ...current]); }}
+          onSaved={(contract, warnings) => { setChosen(selected); setSaved(contract); setSavedWarnings(warnings); setContracts((current) => [contract, ...current]); }}
         />
       )}
     </section>

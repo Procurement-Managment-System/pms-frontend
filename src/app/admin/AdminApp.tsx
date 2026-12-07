@@ -976,7 +976,11 @@ export function AdminApp({
                     }
                     initialRequisitionId={procurementRequisitionId}
                     onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
-                    onPrepareContract={() => navigate('Create Contract')}
+                    onPrepareContract={(requisitionId) => {
+                      navigate('Create Contract');
+                      // The request lives in the address, so Create Contract opens straight into its form.
+                      window.history.replaceState(window.history.state, '', `${window.location.pathname}?request=${requisitionId}`);
+                    }}
                   />
                 ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
                   <ExternalApprovalsPage />

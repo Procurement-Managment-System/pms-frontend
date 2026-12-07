@@ -42,3 +42,15 @@ it('ignores changes to unrelated records', async () => {
   await screen.findByRole('heading', { name: 'Contracts' });
   expect(list).toHaveBeenCalledTimes(1);
 });
+
+it('opens straight into the contract form for the request named in the address', async () => {
+  window.history.replaceState(null, '', '/create-contract?request=142');
+  listApproved.mockResolvedValue([{
+    id: 142, title: 'Science lab rewiring', status: 'APPROVED', request_type: 'services', contract: null,
+    contract_award: { supplier_id: 9 },
+    items: [{ id: 2, catalogue_item: null, custom_name: 'Lab rewiring', quantity: 3, unit: 'Week', item_type: 'services', estimated_unit_cost: '1000000' }],
+  }]);
+  render(<ProcurementContractsPage navigate={vi.fn()} createMode />);
+  expect(await screen.findByRole('heading', { name: 'Prepare contract · REQ-0142' })).toBeVisible();
+  window.history.replaceState(null, '', '/');
+});
