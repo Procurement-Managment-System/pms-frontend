@@ -28,6 +28,18 @@ The problems were found by running real requests through the local app. Each ite
 | Testing invitations and committee links locally | B9 |
 | Already built in the frontend, waiting on the backend | see "Other frontend work waiting on the backend" at the end |
 
+## Update: what the frontend already sends (7 Dec, later)
+
+The frontend now has separate **Prepare RFQ** and **Prepare RFP** forms, plus some fixes that lean on the backend. This is what the backend needs to know about them.
+
+1. **RFQ terms are already sent (B17).** `POST /api/requisitions/quotation-files/` now receives `delivery_place`, `price_valid_days` and `payment_terms` with every RFQ. Today the serializer drops them. Store them in `content` and return them.
+2. **RFP details are already sent (B15).** The same endpoint receives every B15 field with `kind=RFP`: `work_title`, `location`, `work_window`, `finish_by`, `deliverables`, `submission_items`, `site_visit_at`, `questions_by`, `quality_weight`, `price_weight`, `pass_mark` and `criteria`. Ids in the lists are short strings (`d1`, `a1`, `c1`), and `criterion_id` points at a `criteria` id. The form also sends `items` (the selected group), because the endpoint requires them today. Store the fields and return them.
+3. **The frontend has a stopgap until 1 and 2 land.** It also writes the terms and RFP details into `instructions`, so suppliers see them on the PDF and email. Tell the frontend when 1 and 2 are live, and it will stop doing that. Documents saved before then keep the text in their instructions.
+4. **Supplier type label (B1).** The supplier screens show `kind_display` when it is returned, and say "Submit proposal" when `kind=RFP`. They only show the RFP wording once an RFP sent to chosen suppliers keeps `kind=RFP`.
+5. **Who evaluated (B6).** Until `BidEvaluation.source` exists, the frontend treats an evaluation whose `criteria` is exactly `Evaluation committee` as the committee's. Keep that value when the committee recommends, or tell the frontend when `source` replaces it.
+6. **Catalogue ids are text in one place (B12).** `/api/catalogue/items/` returns `id` as a string (`FrontendCatalogueItemSerializer.id` is a `CharField`). Requisition lines return `catalogue_item` as a number. The frontend now compares them as text, but numeric ids everywhere would be safer.
+7. **Department head dashboard (B12).** A request opens straight into review only if it is in `pending_approvals`. If that list is shortened, add `can_review` to each row in `requests`, as the requisition review list already does.
+
 ## Suggested order
 
 1. **Phase 1, a real RFP:** B1, B15, B2, B16, B3, B4, B5. Without these, an RFP is an RFQ with a different heading.
