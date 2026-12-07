@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { request } from '../../api/client.ts';
-import { Button } from '../../design-system/index.ts';
+import { Button, Select } from '../../design-system/index.ts';
 
 const syncUrl = '/api/suppliers/sage-sync/';
+type GreenHillSupplier = { id: number; name: string };
 
 type SupplierPreview = {
   vendor: {
@@ -13,7 +14,7 @@ type SupplierPreview = {
     CurrencyCode: string | null;
     TaxGroup: string | null;
   };
-  possible_matches: { id: number; name: string }[];
+  possible_matches: GreenHillSupplier[];
   linked_supplier: string | null;
   match_token: string | null;
 };
@@ -23,6 +24,8 @@ export function SageSupplierSync() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [vendors, setVendors] = useState<SupplierPreview[] | null>(null);
+  const [availableSuppliers, setAvailableSuppliers] = useState<GreenHillSupplier[]>([]);
+  const [match, setMatch] = useState<{ token: string; supplierId: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,9 +39,14 @@ export function SageSupplierSync() {
     setBusy(true);
     setError('');
     setVendors(null);
+    setMatch(null);
     try {
-      const result = await request<{ vendors: SupplierPreview[] }>(syncUrl, { method: 'POST' });
+      const result = await request<{ vendors: SupplierPreview[]; available_suppliers: GreenHillSupplier[] }>(
+        syncUrl,
+        { method: 'POST' },
+      );
       setVendors(result.vendors);
+      setAvailableSuppliers(result.available_suppliers);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not read suppliers from Sage.');
     } finally {
@@ -46,17 +54,19 @@ export function SageSupplierSync() {
     }
   }
 
-  async function confirmMatch(token: string) {
+  async function confirmMatch(token: string, supplierId: number) {
     setBusy(true);
     setError('');
     try {
       const result = await request<{ linked_supplier: string }>(syncUrl, {
         method: 'POST',
-        body: JSON.stringify({ match_token: token }),
+        body: JSON.stringify({ match_token: token, supplier_id: supplierId }),
       });
       setVendors((current) => current?.map((row) => row.match_token === token
         ? { ...row, linked_supplier: result.linked_supplier, match_token: null }
         : row) ?? null);
+      setAvailableSuppliers((current) => current.filter((supplier) => supplier.id !== supplierId));
+      setMatch(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save the supplier match.');
     } finally {
@@ -65,6 +75,11 @@ export function SageSupplierSync() {
   }
 
   if (!canSync) return null;
+
+  const supplierOptions = availableSuppliers.map((supplier) => ({
+    value: String(supplier.id),
+    label: supplier.name,
+  }));
 
   return (
     <section aria-label="Sage supplier sync" className="grid min-w-0 gap-2 rounded-xl border border-line bg-panel p-3">
@@ -101,11 +116,38 @@ export function SageSupplierSync() {
                       <td className="p-2">{vendor.TaxGroup || '—'}</td>
                       <td className="p-2">
                         {linked ? `Linked to ${linked}` : matches.map((match) => match.name).join(', ') || 'No exact name match'}
-                        {token && (
+                        {token && supplierOptions.length > 0 && (
                           <div className="mt-1">
-                            <Button type="button" disabled={busy} onClick={() => void confirmMatch(token)}>
-                              Confirm match
-                            </Button>
+                            {match?.token === token ? (
+                              <div className="grid gap-2">
+                                <Select
+                                  aria-label={`GreenHill supplier for ${vendor.VendorNumber}`}
+                                  placeholder="Choose existing supplier"
+                                  options={supplierOptions}
+                                  value={match.supplierId}
+                                  disabled={busy}
+                                  onChange={(event) => setMatch({ token, supplierId: event.target.value })}
+                                />
+                                <div className="flex flex-wrap gap-2">
+                                  <Button
+                                    type="button"
+                                    disabled={busy || !match.supplierId}
+                                    onClick={() => void confirmMatch(token, Number(match.supplierId))}
+                                  >
+                                    Confirm match
+                                  </Button>
+                                  <Button type="button" disabled={busy} onClick={() => setMatch(null)}>Cancel</Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <Button type="button" disabled={busy} onClick={() => {
+                                const suggested = matches.length === 1 ? matches[0] : null;
+                                const option = supplierOptions.find(({ value }) => value === String(suggested?.id));
+                                setMatch({ token, supplierId: option?.value ?? '' });
+                              }}>
+                                Review match
+                              </Button>
+                            )}
                           </div>
                         )}
                       </td>
