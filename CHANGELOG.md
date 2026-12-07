@@ -4,6 +4,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Extended the Sage sync button with read-only previews of items, GL data, purchase orders, receipts, and invoices.
 - Let Procurement Officers choose an existing GreenHill supplier when the Sage vendor uses a different name.
 - Added a Sage supplier pilot to Procurement Supplier Management. Procurement Officers can preview Sage vendors and confirm an existing supplier match.
 - Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.

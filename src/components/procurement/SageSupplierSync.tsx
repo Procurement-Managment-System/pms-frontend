@@ -4,6 +4,14 @@ import { Button, Select } from '../../design-system/index.ts';
 
 const syncUrl = '/api/suppliers/sage-sync/';
 type GreenHillSupplier = { id: number; name: string };
+type SageDataset = { id: string; label: string };
+type DatasetPreview = {
+  sample_count: number;
+  finance_values_restricted: boolean;
+  fields: string[];
+  rows: { values: Record<string, string | number | boolean>; matching_reference: boolean }[];
+};
+type DatasetResult = SageDataset & ({ preview: DatasetPreview } | { error: string });
 
 type SupplierPreview = {
   vendor: {
@@ -21,6 +29,9 @@ type SupplierPreview = {
 
 export function SageSupplierSync() {
   const [canSync, setCanSync] = useState(false);
+  const [datasets, setDatasets] = useState<SageDataset[]>([]);
+  const [datasetResults, setDatasetResults] = useState<DatasetResult[]>([]);
+  const [reading, setReading] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [vendors, setVendors] = useState<SupplierPreview[] | null>(null);
@@ -29,17 +40,22 @@ export function SageSupplierSync() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void request<{ can_sync: boolean }>(syncUrl, { signal: controller.signal })
-      .then((access) => setCanSync(access.can_sync))
+    void request<{ can_sync: boolean; datasets: SageDataset[] }>(syncUrl, { signal: controller.signal })
+      .then((access) => {
+        setCanSync(access.can_sync);
+        setDatasets(access.datasets ?? []);
+      })
       .catch(() => setCanSync(false));
     return () => controller.abort();
   }, []);
 
-  async function previewSuppliers() {
+  async function previewSage() {
     setBusy(true);
     setError('');
     setVendors(null);
     setMatch(null);
+    setDatasetResults([]);
+    setReading('Suppliers');
     try {
       const result = await request<{ vendors: SupplierPreview[]; available_suppliers: GreenHillSupplier[] }>(
         syncUrl,
@@ -49,9 +65,22 @@ export function SageSupplierSync() {
       setAvailableSuppliers(result.available_suppliers);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not read suppliers from Sage.');
-    } finally {
-      setBusy(false);
     }
+    for (const dataset of datasets) {
+      setReading(dataset.label);
+      try {
+        const preview = await request<DatasetPreview>(syncUrl, {
+          method: 'POST',
+          body: JSON.stringify({ dataset: dataset.id }),
+        });
+        setDatasetResults((current) => [...current, { ...dataset, preview }]);
+      } catch (cause) {
+        const error = cause instanceof Error ? cause.message : 'Could not read this dataset from Sage.';
+        setDatasetResults((current) => [...current, { ...dataset, error }]);
+      }
+    }
+    setReading('');
+    setBusy(false);
   }
 
   async function confirmMatch(token: string, supplierId: number) {
@@ -82,10 +111,10 @@ export function SageSupplierSync() {
   }));
 
   return (
-    <section aria-label="Sage supplier sync" className="grid min-w-0 gap-2 rounded-xl border border-line bg-panel p-3">
+    <section aria-label="Sage sync" className="grid min-w-0 gap-2 rounded-xl border border-line bg-panel p-3">
       <div>
-        <Button type="button" disabled={busy} onClick={() => void previewSuppliers()}>
-          {busy ? 'Reading Sage suppliers…' : 'Sync with Sage'}
+        <Button type="button" disabled={busy} onClick={() => void previewSage()}>
+          {reading ? `Reading ${reading.toLowerCase()}…` : 'Sync with Sage'}
         </Button>
       </div>
       {error && <p role="alert" className="m-0 text-sm">{error}</p>}
@@ -159,6 +188,50 @@ export function SageSupplierSync() {
           )}
         </>
       )}
+      {datasetResults.length > 0 && (
+        <div className="grid gap-2 border-t border-line pt-2">
+          <p className="m-0 text-sm">Read-only previews show up to five Sage records per dataset.</p>
+          {datasetResults.map((result) => (
+            <details className="rounded-lg border border-line p-2" key={result.id}>
+              <summary className="cursor-pointer text-sm font-semibold">
+                {result.label} {'error' in result ? '· Read failed' : `· ${result.preview.sample_count} sampled`}
+              </summary>
+              {'error' in result ? <p className="mt-2 text-sm">{result.error}</p>
+                : <SageDatasetSample label={result.label} preview={result.preview} />}
+            </details>
+          ))}
+        </div>
+      )}
     </section>
+  );
+}
+
+function SageDatasetSample({ label, preview }: { label: string; preview: DatasetPreview }) {
+  if (!preview.sample_count) return <p className="mt-2 text-sm">Sage returned no records.</p>;
+  if (preview.finance_values_restricted) {
+    return <p className="mt-2 text-sm">Sage responded. Invoice details are restricted to Finance access.</p>;
+  }
+  if (!preview.fields.length) return <p className="mt-2 text-sm">Sage returned records. The preview fields still need to be confirmed.</p>;
+
+  const hasMatchingReference = preview.rows.some((row) => row.matching_reference);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm" aria-label={`${label} Sage sample`}>
+        <thead>
+          <tr>
+            {preview.fields.map((field) => <th key={field} scope="col" className="p-2">{field}</th>)}
+            {hasMatchingReference && <th scope="col" className="p-2">GreenHill reference</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {preview.rows.map((row, index) => (
+            <tr key={index} className="border-t border-line">
+              {preview.fields.map((field) => <td key={field} className="p-2">{String(row.values[field] ?? '—')}</td>)}
+              {hasMatchingReference && <td className="p-2">{row.matching_reference ? 'Same code or number' : '—'}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
