@@ -905,9 +905,9 @@ export function SingleSourceProcurementPage({
             ))}
           </div>
           {overviewTab === 'Sourcing Pipeline' ? (
-            overviewLoading ? <p role="status" className="m-0 p-6 text-xs text-muted">Loading requests...</p>
-            : overviewError ? <p role="alert" className="p-6 text-xs text-danger">{overviewError}</p>
-            : <QuotationPreparation search={overviewSearch} />
+            // RFQ preparation loads its own data. Keeping it mounted while the overview refreshes
+            // stops a save inside it from closing the open sourcing screen.
+            <QuotationPreparation search={overviewSearch} />
           ) : overviewTab === 'RFQs / RFPs' ? (
             overviewLoading ? (
               <p className="m-0 p-6 text-sm text-muted" role="status">Loading sourcing records…</p>
