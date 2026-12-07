@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { Button, SearchableSelect } from '../../design-system/index.ts';
+import { Button, Dialog, SearchableSelect } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
 type Campus = { id: number; name: string };
@@ -33,12 +33,15 @@ function SectionList({ sections, parent = null }: { sections: Section[]; parent?
 
 export function CampusAndSectionSettings({
   schoolDetails,
+  onSchoolDeleted,
 }: {
   schoolDetails: (id: number) => ReactNode;
+  onSchoolDeleted?: () => void;
 }) {
   const campuses = useApiCollection<Campus>(endpoint + 'physical-campuses/');
   const schools = useApiCollection<School>(endpoint + 'schools/');
   const sections = useApiCollection<Section>(endpoint + 'sections/');
+  const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
   const [addingSection, setAddingSection] = useState<number | null>(null);
 
   async function addCampus(event: FormEvent<HTMLFormElement>) {
@@ -64,7 +67,21 @@ export function CampusAndSectionSettings({
       <article key={school.id} className="rounded-lg border border-line bg-panel p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h4 className="m-0 text-base font-semibold">{school.name}</h4>
-          {schoolDetails(school.id)}
+          <div className="flex flex-wrap items-center gap-3">
+            {schoolDetails(school.id)}
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={schools.busy}
+              aria-label={`Delete school ${school.name}`}
+              onClick={() => {
+                schools.setError('');
+                setSchoolToDelete(school);
+              }}
+            >
+              Delete school
+            </Button>
+          </div>
         </div>
         <div className="my-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="grid gap-1">
@@ -221,6 +238,51 @@ export function CampusAndSectionSettings({
           {unassigned.map(renderSchool)}
         </section>
       )}
+      <Dialog
+        open={schoolToDelete !== null}
+        onClose={() => {
+          if (!schools.busy) {
+            schools.setError('');
+            setSchoolToDelete(null);
+          }
+        }}
+        title={schoolToDelete ? `Delete ${schoolToDelete.name}?` : 'Delete school'}
+        description="This permanently removes the school from the directory."
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={schools.busy}
+              onClick={() => {
+                schools.setError('');
+                setSchoolToDelete(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={schools.busy}
+              onClick={async () => {
+                if (schoolToDelete && (await schools.remove(schoolToDelete.id))) {
+                  setSchoolToDelete(null);
+                  onSchoolDeleted?.();
+                }
+              }}
+            >
+              Delete school
+            </Button>
+          </>
+        }
+      >
+        {schools.error && (
+          <p role="alert" className="api-error">
+            {schools.error}
+          </p>
+        )}
+      </Dialog>
     </div>
   );
 }

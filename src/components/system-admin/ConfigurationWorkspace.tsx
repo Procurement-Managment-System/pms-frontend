@@ -398,7 +398,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate } = useConfiguration();
+  const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -887,6 +887,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               >
                 <CampusAndSectionSettings
                   key={schools.map((item) => item.record_id).join(',')}
+                  onSchoolDeleted={reload}
                   schoolDetails={(id) => {
                     const item = schools.find((entry) => entry.record_id === `campus:${id}`);
                     const record = organisationRows.find((entry) => entry.id === item?.record_id);

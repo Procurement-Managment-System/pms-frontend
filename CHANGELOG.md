@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Added a confirmation dialog for deleting unused schools from the campus directory.
+
 - Budget availability now checks each request against its applicable section, school or shared department funds.
 
 - Grouped schools under campuses and sections under schools on the Organizations page. Departments now show every assigned school in one directory entry.
