@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { roleProfiles } from '../src/access/roleProfiles.ts';
 import { pathForPage } from '../src/app/routes/pagePaths.ts';
+import { auditorOverrides } from './support/auditorFixture.ts';
 import { mockApi } from './support/mockApi.ts';
 
 test('admin budget digits stay together at phone, tablet and desktop widths', async ({ page }) => {
@@ -109,6 +110,8 @@ test.describe('role route sweep', () => {
         await mockApi(page, {
           roles: [profile.label],
           overrides: {
+            ...(role === 'internal-auditor' ? auditorOverrides : {}),
+            '/api/evaluations/board/my-invitations/': { invited_only: false, invitations: [] },
             '/api/suppliers/me/documents/': [],
             '/api/suppliers/me/rfqs/': [],
             '/api/suppliers/me/quotations/': [],
@@ -119,6 +122,11 @@ test.describe('role route sweep', () => {
         });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (message) => {
+          if (message.type() === 'error' && message.text().startsWith('Screen failed to render:')) {
+            errors.push(message.text());
+          }
+        });
 
         for (const path of paths) {
           await test.step(path, async () => {
@@ -130,9 +138,12 @@ test.describe('role route sweep', () => {
             await expect(page.locator('#workspace-sidebar')).toBeAttached();
             await page.waitForLoadState('networkidle');
             expect.soft(errors, `Uncaught browser error on ${path}`).toEqual([]);
-            await expect
-              .soft(page.getByText(/Something went wrong while showing this page/))
-              .toHaveCount(0);
+            expect
+              .soft(
+                await page.getByText(/Something went wrong while showing this page/).count(),
+                `Page error on ${path}`,
+              )
+              .toBe(0);
             const layout = await page.evaluate(() => ({
               pageWidth: document.documentElement.scrollWidth,
               viewportWidth: window.innerWidth,
@@ -140,6 +151,11 @@ test.describe('role route sweep', () => {
             expect
               .soft(layout.pageWidth, `Horizontal overflow on ${path}`)
               .toBeLessThanOrEqual(layout.viewportWidth + 1);
+            const mainOverflow = await page
+              .locator('main')
+              .first()
+              .evaluate((main) => main.scrollWidth - main.clientWidth);
+            expect.soft(mainOverflow, `Workspace content clips on ${path}`).toBeLessThanOrEqual(1);
           });
         }
       });

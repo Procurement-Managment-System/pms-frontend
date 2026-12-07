@@ -16,6 +16,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
 - Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
 - Adjusted shared workspace sizing and dashboard grids for narrow content areas. The admin budget card keeps the full amount readable as the cards reflow. Chrome verified the budget amount at seven widths from 320px to 1920px.
+- Stacked the Supplier Company Profile actions below its heading on narrow screens. Chrome verified the route sweep across all 12 role profiles at 360px, 768px, and 1280px using mocked API responses.
 
 ## 2026-12-06
 
