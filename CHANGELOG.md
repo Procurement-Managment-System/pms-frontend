@@ -4,6 +4,9 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
+- Grouped schools under campuses and sections under schools on the Organizations page. Departments now show every assigned school in one directory entry.
+- Verification: the campus hierarchy and school-scoped section creation UI test passed.
+
 - Added campus and section setup to Organizations and scoped reviewer assignments to Users & Permissions. Reviewers reuse the existing approval workspace.
 - Added request origin to review screens and section and shared department information to budget uploads and item budgets.
 - Verification: TypeScript type-check and all 12 role-profile tests passed.
