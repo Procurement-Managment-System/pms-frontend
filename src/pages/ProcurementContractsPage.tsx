@@ -136,7 +136,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
     <DashboardPageLayout
       eyebrow={createMode ? 'Home / Contracts / Create Contract' : 'Home / Contracts'}
       title={createMode ? 'Create Contract' : 'Contracts'}
-      description={createMode ? 'Choose an approved requisition to prepare its service contract.' : 'Prepare service contracts from approved requisitions and follow their approval.'}
+      description={createMode ? (selected ? `Prepare the service contract for ${requestCode(selected.id)}.` : 'Choose an approved requisition to prepare its service contract.') : 'Prepare service contracts from approved requisitions and follow their approval.'}
       controls={createMode
         ? <Button variant="outline" onClick={() => navigate('Contracts')}>Back to Contracts</Button>
         : <Button onClick={() => navigate('Create Contract')}>+ Create from requisition</Button>}

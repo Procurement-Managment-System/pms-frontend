@@ -52,5 +52,7 @@ it('opens straight into the contract form for the request named in the address',
   }]);
   render(<ProcurementContractsPage navigate={vi.fn()} createMode />);
   expect(await screen.findByRole('heading', { name: 'Prepare contract · REQ-0142' })).toBeVisible();
+  expect(screen.getByText('Prepare the service contract for REQ-0142.')).toBeVisible();
+  expect(screen.queryByText(/Choose an approved requisition/)).not.toBeInTheDocument();
   window.history.replaceState(null, '', '/');
 });

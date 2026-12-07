@@ -13,6 +13,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - **Same wording everywhere:** the award subtitle, the last step of the award progress ("Contract", "Purchase order" or "Contract & order") and the finalize dialog's "What happens next" use the same document.
 - **How it decides:** from the request type until the backend returns `next_document` on the award (B7). The backend's answer wins once it is there. The logic is in `src/utils/nextDocument.ts`.
 - **Straight to the form:** Prepare contract opens Create Contract straight into that request's contract form (`?request=<id>` in the address). Requests that already have a contract fall back to the list.
+- **Subtitle:** while a contract form is open, the Create Contract subtitle names the request ("Prepare the service contract for REQ-0005.") instead of asking you to choose one.
 - **Checked in the running app:** on REQ-0005, a services request with award AWD-0001, the award offers only Prepare contract. The button opens Create Contract with REQ-0005 ready. No contract was created.
 
 ### One-page RFP preview
