@@ -83,7 +83,6 @@ export const PAGE_PATHS: Record<string, string> = {
   'Purchase Requests': '/purchase-requests',
   'Reject request': '/reject-request',
   Reports: '/reports',
-  Services: '/services',
   'Reports & Analytics': '/reports-and-analytics',
   'Request review': '/request-review',
   Requests: '/requests',

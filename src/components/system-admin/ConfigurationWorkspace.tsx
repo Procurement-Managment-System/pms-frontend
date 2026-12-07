@@ -417,7 +417,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
-      Services: 'Schools & departments',
       Organisations: 'Schools & departments',
       'Cost centres': 'Cost centres',
       'Budget lines': 'Budget lines',
@@ -848,13 +847,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
-      ) : page === 'Services' ? (
-        <Surface title="Services" note="Service structure">
-          <p>
-            Service departments, cost centres and budget lines will be added when the client
-            provides their structure.
-          </p>
-        </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-content">
           {!isSchoolModule && (

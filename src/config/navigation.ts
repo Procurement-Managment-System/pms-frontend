@@ -41,7 +41,6 @@ export interface NavigationItem {
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
-  { label: 'Services', icon: LuSettings },
   { label: 'Budget lines', icon: LuReceipt },
   { label: 'Cost centres', icon: LuWallet },
   { label: 'Financial years', icon: LuWallet },
