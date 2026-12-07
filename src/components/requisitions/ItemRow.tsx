@@ -54,7 +54,11 @@ export function ItemRow({
   const amountKey = amountKeyFor(kind);
   const errorFor = (field: string) => getError(`items.${item.id}.${field}`);
   const idFor = (field: string) => `item-${item.id}-${field}`;
-  const catalogueUnit = catalogue.find((option) => option.id === item.catalogueItemId)?.unit;
+  // The catalogue sends ids as text and saved lines as numbers, so compare them as text; otherwise
+  // the unit stays editable and a typed unit that differs from the budget's loses the price.
+  const catalogueUnit = item.catalogueItemId == null
+    ? undefined
+    : catalogue.find((option) => String(option.id) === String(item.catalogueItemId))?.unit;
   useEffect(() => {
     if (!item.isCustom && catalogueUnit && item.unit !== catalogueUnit) {
       onChange(item.id, { unit: catalogueUnit });
