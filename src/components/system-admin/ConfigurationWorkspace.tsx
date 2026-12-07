@@ -57,7 +57,7 @@ import type { Navigate } from '../../types';
 import './workspace.css';
 import { MISSING, formatAmount, formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
-import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -948,6 +948,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       return names.length ? names.join(', ') : row.scope;
                     }}
                     editLabel="Edit department"
+                    editIconOnly
                     readOnly={false}
                   />
                 </Surface>
@@ -2589,6 +2590,7 @@ function RecordTable({
   expandedId,
   expandedContent,
   editLabel = 'Edit',
+  editIconOnly = false,
   nameHeading,
   scopeHeading,
   valueHeading,
@@ -2603,6 +2605,7 @@ function RecordTable({
   expandedId?: string;
   expandedContent?: ReactNode;
   editLabel?: string;
+  editIconOnly?: boolean;
   nameHeading?: string;
   scopeHeading?: string;
   valueHeading?: string;
@@ -2677,9 +2680,19 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    <button type="button" className="text-button" onClick={() => onEdit(row)}>
-                      {editLabel} <LuArrowUpRight />
-                    </button>
+                    {editIconOnly ? (
+                      <IconButton
+                        aria-label={editLabel}
+                        title={editLabel}
+                        size="sm"
+                        icon={<LuPencil />}
+                        onClick={() => onEdit(row)}
+                      />
+                    ) : (
+                      <button type="button" className="text-button" onClick={() => onEdit(row)}>
+                        {editLabel} <LuArrowUpRight />
+                      </button>
+                    )}
                   </td>
                 )}
               </tr>
