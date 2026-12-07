@@ -45,6 +45,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
   const [tab, setTab] = useState<QueueTab>('ready');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<RequisitionRecord | null>(null);
   const [saved, setSaved] = useState<RequisitionContractRecord | null>(null);
   const [savedWarnings, setSavedWarnings] = useState<string[]>([]);
 
@@ -63,12 +64,22 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
     return () => controller.abort();
   }, [reloadVersion]);
   const retry = () => setReloadVersion((version) => version + 1);
+  // A contract saved here or on another screen changes both lists, so load them again.
+  useEffect(() => {
+    const changed = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: string }>).detail?.path ?? '';
+      if (!path || path.startsWith('/api/contracts/') || path.startsWith('/api/requisitions/')) retry();
+    };
+    window.addEventListener('greenhill:records-changed', changed);
+    return () => window.removeEventListener('greenhill:records-changed', changed);
+  }, []);
 
   const ready = useMemo(
     () => records.filter((record) => record.status === 'APPROVED' && needsContract(record) && Boolean(record.contract_award)).map(withContractItems),
     [records],
   );
-  const selected = ready.find((record) => record.id === selectedId) ?? null;
+  // After saving, the reload drops the request from the ready list; keep it so the confirmation stays.
+  const selected = ready.find((record) => record.id === selectedId) ?? (saved && chosen?.id === selectedId ? chosen : null);
   const query = search.trim().toLowerCase();
   const filteredReady = ready.filter((record) => !query || [requestCode(record.id), record.title, record.proposed_supplier ?? '', record.procurement_method_display ?? '']
     .some((value) => value.toLowerCase().includes(query)));
@@ -79,6 +90,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
   const choose = (record: RequisitionRecord) => {
     setSaved(null);
     setSelectedId(record.id);
+    setChosen(record);
   };
   const finish = () => {
     setSelectedId(null);
@@ -98,7 +110,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
             <p className="mb-0 mt-1 text-sm text-muted">{saved.supplier_name} · {formatMoney(saved.value, { currency: saved.currency })} · {saved.display_status || saved.status}. The contract officer reviews the draft and sends it for approval.</p>
           </div>
           {savedWarnings.map((warning) => <p key={warning} className="m-0 text-sm text-danger-text" role="alert">{warning}</p>)}
-          <div><Button variant="outline" onClick={() => { finish(); retry(); }}>Back to contracts</Button></div>
+          <div><Button variant="outline" onClick={() => (createMode ? navigate('Contracts') : finish())}>Back to contracts</Button></div>
         </div>
       ) : (
         <ContractPreparationForm
