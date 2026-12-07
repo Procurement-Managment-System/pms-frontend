@@ -1,32 +1,43 @@
-.quotation-document{background:#fff;color:#182b49;padding:32px;font:12px/1.5 Arial,sans-serif;box-shadow:0 3px 18px #0002}
-.quotation-document__header{display:flex;justify-content:space-between;border-bottom:1px solid #cbd5e1;padding-bottom:18px}
-.quotation-document__header strong{display:block;font-size:28px;letter-spacing:.06em;line-height:1.1}
-.quotation-document__header span{display:block;font-size:11px;font-weight:700;letter-spacing:.3em}
-.quotation-document__header p,.quotation-document__header small{color:#687b97;font-size:10px}
-.quotation-document__header small{text-align:right;font-weight:700}
-.quotation-document__banner{display:flex;justify-content:space-between;gap:20px;margin-top:20px;padding:18px;background:#182b49;color:#fff;border-left:5px solid #c49a4b;font-weight:700;letter-spacing:.08em}
-.quotation-document__banner strong{display:block;font-size:24px;line-height:1.1}
-.quotation-document__banner div:last-child{border-left:1px solid #ffffff4a;padding-left:20px;min-width:32%}
-.quotation-document__banner small,.quotation-document__banner b{display:block;font-size:10px;letter-spacing:normal}
-.quotation-document__meta,.quotation-document__dates,.quotation-document__signature{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+/* Supplier copy of a prepared RFQ / RFP. Colours are local so the printed look stays fixed. */
+.quotation-document{--doc-ink:#182b49;--doc-muted:#687b97;--doc-line:#cbd5e1;--doc-cell:#d4deea;--doc-soft:#eef2f6;--doc-fill:#f0f3f7;--doc-stripe:#f5f7fa;--doc-gold:#c49a4b;--doc-paper:#fff;
+  background:var(--doc-paper);color:var(--doc-ink);padding:0 32px 24px;font:12px/1.5 Inter,Arial,sans-serif;box-shadow:0 3px 18px #0002;border-top:8px solid var(--doc-ink);position:relative}
+.quotation-document::before{content:"";position:absolute;top:-8px;left:0;width:170px;height:8px;background:var(--doc-gold)}
+.quotation-document__header{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--doc-line);padding:20px 0 12px}
+.quotation-document__header img{width:52px;height:60px;object-fit:contain;flex:none}
+.quotation-document__header > div:nth-child(2){flex:1}
+.quotation-document__header strong{display:block;font-size:22px;font-weight:800;letter-spacing:.04em;line-height:1.1}
+.quotation-document__header p{margin:4px 0 0;color:var(--doc-muted);font-size:10px}
+.quotation-document__ref{text-align:right}
+.quotation-document__ref small{display:block;color:var(--doc-muted);font-weight:700;letter-spacing:.08em}
+.quotation-document__ref b{display:block;font-size:14px}
+.quotation-document__badge{display:inline-block;margin-top:4px;padding:0 8px;border:1px solid var(--doc-gold);border-radius:999px;color:var(--doc-ink);font-size:9px;font-weight:700;letter-spacing:.08em}
+.quotation-document__title{text-align:center;padding:18px 0 8px}
+.quotation-document__title small{display:block;color:var(--doc-muted);font-weight:700;letter-spacing:.2em}
+.quotation-document__title strong{display:block;font-size:24px;font-weight:800;letter-spacing:.08em;line-height:1.2}
+.quotation-document__title p{margin:4px 0 0;color:var(--doc-muted)}
 .quotation-document small{font-size:9px}
-.quotation-document__meta small,.quotation-document__supplier small,.quotation-document__dates small{display:block;color:#687b97;font-weight:700;letter-spacing:.08em}
-.quotation-document__meta div,.quotation-document__supplier{border-bottom:1px solid #cbd5e1;padding-bottom:8px}
-.quotation-document__supplier{min-height:42px;margin-top:20px}
-.quotation-document__dates{background:#eef2f6;padding:12px}
-.quotation-document h3{font-size:12px;letter-spacing:.08em;margin:22px 0 10px}
-.quotation-document h3 small{float:right;color:#687b97}
+.quotation-document h3{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.06em;margin:22px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--doc-ink)}
+.quotation-document h3 span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--doc-ink);color:var(--doc-paper);font-size:10px}
+.quotation-document h3 small{margin-left:auto;color:var(--doc-muted)}
+.quotation-document__fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin:0}
+/* Each field spans two shared rows, so labels and values line up across a row even when a label wraps. */
+.quotation-document__fields > div{display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:4px;align-content:start}
+.quotation-document__fields dt{align-self:end;color:var(--doc-muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.quotation-document__fields dd{align-self:start;margin:0;font-weight:700}
+.quotation-document__fill dd{padding:4px 8px;border-radius:4px;background:var(--doc-soft);color:var(--doc-muted);font-weight:400;font-style:italic}
 .quotation-document__scroll{overflow-x:auto}
 .quotation-document table{width:100%;border-collapse:collapse;text-align:left;min-width:520px}
-.quotation-document th,.quotation-document td{padding:9px;border:1px solid #d4deea;vertical-align:top}
-.quotation-document thead{background:#182b49;color:#fff;text-transform:uppercase;font-size:9px}
-.quotation-document table tbody tr{background:#fff;color:#182b49}
-.quotation-document table tbody tr:nth-child(even){background:#f5f7fa}
-.quotation-document table tbody td{color:#182b49}
-.quotation-document td:nth-last-child(-n+2){background:#f0f3f7;min-width:65px}
+.quotation-document th,.quotation-document td{padding:9px;border:1px solid var(--doc-cell);vertical-align:top}
+.quotation-document thead{background:var(--doc-soft);color:var(--doc-ink);text-transform:uppercase;font-size:9px}
+.quotation-document table tbody tr{background:var(--doc-paper);color:var(--doc-ink)}
+.quotation-document table tbody tr:nth-child(even){background:var(--doc-stripe)}
+.quotation-document table tbody td{color:var(--doc-ink)}
+.quotation-document td:nth-last-child(-n+2){background:var(--doc-fill);min-width:65px}
 .quotation-document td p,.quotation-document__instructions{white-space:pre-wrap;margin:4px 0}
+.quotation-document td small{display:block;color:var(--doc-muted)}
 .quotation-document tfoot th{text-align:right;font-weight:400}
-.quotation-document tfoot tr:last-child th,.quotation-document tfoot tr:last-child td{background:#182b49;color:#fff;font-weight:700}
-.quotation-document__signature{font-weight:700}
-.quotation-document footer{border-top:1px solid #cbd5e1;color:#687b97;margin-top:24px;padding-top:10px;font-size:9px}
+.quotation-document tfoot tr:last-child th,.quotation-document tfoot tr:last-child td{background:var(--doc-ink);color:var(--doc-paper);font-weight:700}
+.quotation-document__note{margin:8px 0 0;color:var(--doc-muted);font-size:10px}
+.quotation-document footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--doc-line);color:var(--doc-muted);margin-top:24px;padding-top:10px;font-size:9px}
 dialog.quotation-preview-dialog{max-width:min(72rem,calc(100vw - 2rem))}
+@media (max-width:640px){.quotation-document{padding:0 18px 18px}.quotation-document__fields{grid-template-columns:1fr 1fr}.quotation-document__header{flex-wrap:wrap}}

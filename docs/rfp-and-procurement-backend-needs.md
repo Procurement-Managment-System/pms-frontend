@@ -1,0 +1,268 @@
+# RFQ, RFP and procurement: backend handover
+
+**For:** the backend team. **From:** the frontend, 7 Dec 2026.
+
+The frontend screens for these changes are drawn on the design canvas "RFP and procurement fixes — proposed screens":
+- **Proposed screens:** sending an RFP, committee scoring, award, contracts.
+- **RFQ document:** the supplier copy of an RFQ.
+- **RFP document:** the simpler one-page RFP. The earlier two-page draft is kept for comparison only.
+- **Supplier proposal:** Prepare your proposal, in three steps.
+
+The problems were found by running real requests through the local app. Each item below says what is wrong today, what to change, and how to check it is done. The frontend is built against these items. Nothing here has been changed in the backend.
+
+## What the frontend needs, screen by screen
+
+| Frontend screen or feature | Backend items |
+|---|---|
+| Separate **Prepare RFQ** and **Prepare RFP** | B15, B17 |
+| Send an RFP to invited or all suppliers and keep it an RFP | B1, B5 |
+| The one-page RFP document (preview, PDF, email) | B15, B13, B14 |
+| Supplier **Prepare your proposal**: Part A, Part B, drafts, check and submit | B2, B16 |
+| Supplier **My responses** list (quotations and proposals together) | B16 |
+| Prices sealed until quality is scored | B3 |
+| Committee scores quality only; the system scores price | B3, B4 |
+| Award says who evaluated, and services lead to a contract | B6, B7 |
+| Contracts queue with real supplier names and methods | B8 |
+| RFQ preview, PDF and email showing the same document and dates | B13, B14, B17 |
+| Department name, Finance budget match, budget holder queue | B12 |
+| Testing invitations and committee links locally | B9 |
+| Already built in the frontend, waiting on the backend | see "Other frontend work waiting on the backend" at the end |
+
+## Suggested order
+
+1. **Phase 1, a real RFP:** B1, B15, B2, B16, B3, B4, B5. Without these, an RFP is an RFQ with a different heading.
+2. **Phase 2, award to contract:** B6, B7, B8.
+3. **Phase 3, documents and email:** B13, B14, B9.
+4. **Phase 4, smaller fixes:** B17, B10, B11, B12.
+5. **Parked, waiting for a decision:** B18, flexible purchase orders.
+
+---
+
+## B1. Keep the RFP type when choosing who receives it
+
+**Today.** `Solicitation.kind` holds both the document type (RFQ, RFP) and how it is sent (open tender, restricted tender, direct). When procurement sends a prepared RFP to chosen suppliers, `kind` becomes `RESTRICTED_TENDER` and the RFP type is lost. Suppliers, filters and reports then see a tender. `RESTRICTED-TENDER-000003` was this case.
+
+**Change.**
+- Add `Solicitation.invitation_mode`: `INVITED`, `OPEN` or `DIRECT`.
+- Keep `kind` for the method: `RFQ`, `RFP`, `OPEN_TENDER`, `RESTRICTED_TENDER`, `DIRECT`.
+- Allow `kind=RFP` with `invitation_mode=INVITED` or `OPEN`.
+- Create and publish accept `invitation_mode`. When `prepared_quotation` is set, default `kind` to that document's kind.
+- The reference follows `kind`: `RFP-000004`, not `RESTRICTED-TENDER-000004`.
+- Migration: set existing rows from today's kind (`RESTRICTED_TENDER` → `INVITED`, `OPEN_TENDER` → `OPEN`, `DIRECT` → `DIRECT`, `RFQ`/`RFP` → `INVITED`).
+- Supplier opportunity responses return `kind` and `kind_display` ("Request for proposal").
+
+**Done when** a prepared RFP sent to 3 chosen suppliers is saved with `kind=RFP` and `invitation_mode=INVITED`, and the supplier portal's RFP filter finds it.
+
+## B2. Two-part proposals: technical and price
+
+**Today.** `SupplierQuote` has one `amount` and one `response` text, so a proposal is a quotation with a long note. Price is visible to evaluators while they judge quality.
+
+**Change.** For `kind=RFP` only (RFQs stay as they are):
+- On `SupplierQuote`, add `technical_response` as JSON: one entry per item in the RFP's "What to send" list (B15), `{item_id, text}`.
+- Add a `part` field (`TECHNICAL` or `FINANCIAL`) to `SupplierQuoteAttachment`, plus an optional `item_id` so a file belongs to one Part A item.
+- Add price lines per deliverable for Part B: `{deliverable_id, price}`. `amount` becomes their total.
+- `POST /api/suppliers/me/rfqs/{invitation_id}/quote/` accepts both parts. Submitting an RFP response with an unanswered required Part A item, or with no prices, is refused and the error names what is missing.
+- Drafts and the "My responses" list are in B16.
+
+**Done when** a supplier can submit a technical part with its files and a price part, and both are stored separately.
+
+## B3. Sealed price until technical scoring is done
+
+**Change.**
+- Add `Solicitation.financial_opened_at`, empty by default.
+- While it is empty, every staff and committee endpoint leaves out `amount`, line prices and `FINANCIAL` attachments for RFP quotes. That includes the committee member view, the officer comparison view and award drafts.
+- New `POST /api/solicitations/{id}/open-financial/`, for procurement only. It is allowed once every committee member has submitted technical scores or recused. It sets the timestamp and writes an audit entry.
+- The committee's criteria and weights are set once, before the first link is opened. Today the officer's step 2 and the committee panel each save criteria. Make `PUT committee/criteria` the only writer, and have step 2 read from it.
+
+**Done when** no endpoint returns an RFP price before `open-financial`, and calling it early is refused with 409.
+
+## B4. Price scored by the system, not by each member
+
+**Today.** Committee members type a price score by hand. The officer's own scoring screen calculates it.
+
+**Change.**
+- Add `EvaluationCriterion.kind`: `MANUAL` or `PRICE_AUTO`.
+- A `PRICE_AUTO` criterion's score is `lowest_amount / amount × 100`, worked out on the server after `open-financial`.
+- Members' score endpoints refuse input for `PRICE_AUTO` criteria.
+- `_consolidated()` uses the computed value.
+
+**Done when** three members score only technical criteria, and the results show the same price score for every member.
+
+## B5. Link the procurement rule and enforce it on publish
+
+**Today.** RESTRICTED-TENDER-000003 was published with `procurement_rule = null`. `minimum_quotes` is stored but never checked.
+
+**Change.** On create and publish:
+- Pick the active rule whose `procurement_method` matches `kind` and whose value band contains the requisition total. Refuse to publish if none matches.
+- Refuse to publish if the number of invited suppliers is below `rule.minimum_quotes` (`INVITED` mode).
+- Copy `minimum_evaluation_committee_members` to the committee, as `_committee()` already does from the rule.
+
+**Done when** publishing an RFP to 2 suppliers under the "RFP: up to 10M" rule is refused with a clear message.
+
+## B6. Who evaluated the award
+
+**Today.** A committee recommendation creates `BidEvaluation(evaluated_by=request.user)`, so the award screen says "Evaluated by Procurement Officer".
+
+**Change.**
+- Add `BidEvaluation.source`: `OFFICER` or `COMMITTEE`.
+- Add `member_count`, filled from submitted assignments.
+- Return both on award endpoints.
+
+## B7. Services awards lead to a contract, not a purchase order
+
+**Today.** `get_purchase_order_award` returns an award for `SERVICES` requisitions too, so the award screen offers "Create purchase order".
+
+**Change.**
+- Return `purchase_order_award` only for goods lines: `GOODS`, or the goods lines of `MIXED`.
+- Add `next_document`: `PURCHASE_ORDER`, `CONTRACT` or `BOTH` to the award response.
+
+## B8. Contract queue details
+
+**Today.** `contract_award` returns `supplier_id` only, so the queue shows "Awarded supplier" and "Approved sourcing method".
+
+**Change.**
+- Add `supplier_name`, `method` (`RFP`, `RFQ`, `SINGLE_SOURCE`…) and `method_display` to `contract_award`.
+
+---
+
+## B9. Supplier invitations and committee links can't be delivered locally
+
+**Today.** With no email set up, invitations fail with "Outgoing email is not configured". Committee tokens are stored only as hashes, so a lost link cannot be recovered.
+
+**Change (development setup only).**
+- Add a mail catcher such as Mailpit to `docker-compose` and point the development email settings at it, so links can be opened from its inbox.
+- Do **not** add an endpoint that shows raw committee links.
+
+## B10. Prices for items not in the catalogue
+
+**Today.** An item gets a price only from a matching `BudgetItem` (school, department, catalogue item, date, unit). Requesters cannot enter prices, so a non-catalogue request can never be approved (REQ-0003 is stuck).
+
+**Change.** Pick one:
+- (a) Requesters may enter `estimated_unit_cost` for non-catalogue items, and Finance confirms it at review.
+- (b) Finance enters the price during its review.
+
+Either way, return a clear error that names the item when no price can be found, instead of a silent zero.
+
+## B11. A damaged budget spreadsheet crashes the server
+
+**Today.** Uploading a corrupt `.xlsx` raises a zlib error and returns 500.
+
+**Change.** Catch `zipfile.BadZipFile`, `zlib.error` and `openpyxl` load errors in the budget import. Return 400 with "This file could not be read as an Excel workbook."
+
+## B12. Smaller fixes and checks
+
+- **Department name:** return `department_name` on the requisition detail. The review screen shows the department id ("1").
+- **Finance review budget match:** REQ-0005 was priced from BudgetItem 1, yet Finance's review says "No matching approved item budget". Check that the finance-review payload uses the same matching as `matching_budget_items`, including unit and date.
+- **Budget holder queue:** REQ-0003 (still at the department head) appears in the budget holder's list. The review list should return only requests at the caller's current level, or mark earlier ones as "Earlier stage".
+- **Contract permissions:** in production, make sure procurement officers have `ContractAccess` to list contracts and add milestones (see `contract-from-requisition-api-contract.md`).
+
+## B13. The supplier email must attach the same RFQ as the system
+
+**Today.** `deliver_invitation` in `requisitions/sourcing.py` attaches `generate_document(solicitation)`. There are two different PDF builders behind that call:
+- If the RFQ was sent from a prepared document (`solicitation.prepared_quotation` is set), it uses `quotation_templates.pdf_document`. This is close to what Procurement sees in the system.
+- Otherwise it falls back to `sourcing_documents.paragraphs`, a plain-text PDF headed "GreenHill Procurement". It has none of the system's layout, wording or blank price cells.
+
+The email also carries the solicitation reference (for example `RESTRICTED-TENDER-000003`) in the subject and file name, while the document inside carries the prepared document reference (for example `GH/RFQ/2026/0001`). Suppliers see two numbers for one request.
+
+Neither PDF includes the closing date or the opening date, even though both are known at publish time.
+
+**Change.**
+1. Retire the `paragraphs()` fallback. Build every supplier RFQ or RFP from one template, whether or not a prepared document exists. Where there is none, build the same content shape from `document_data(solicitation)`.
+2. Add the solicitation's dates to the template: date issued (publish date), closing date and time, opening date and time for tenders, and required delivery date.
+3. Use one reference throughout. Either show both ("Sourcing RESTRICTED-TENDER-000003 · Document GH/RFQ/2026/0001") or use the prepared reference in the email subject and file name.
+4. Mark the PDF "SENT" with the publish date, and freeze it: store the generated bytes when publishing, so a later edit can't change what the supplier received.
+5. Put the closing date and the private link in the email body above the free-text instructions.
+
+## B14. Make the PDF, Word and Excel RFQ match the new preview
+
+**Today.** The frontend preview (`src/pages/procurement/QuotationDocumentPreview.tsx`) now uses the design approved on the canvas. It has:
+- a navy top bar with a gold edge, the Greenhill Schools crest, the reference and a PREPARED or SENT badge;
+- numbered sections: 1 Request details, 2 Key dates, 3 Items & specifications, 4 Instructions, 5 Supplier confirmation.
+
+The backend files (`quotation_templates.pdf_document`, `word_document`, `excel_document`) still use the older banner layout and have no closing date.
+
+**Change.** Rebuild the three files to the same layout, with the same wording.
+- Embed the crest. The frontend file is `src/assets/Blue GreenHill logo.png`; copy it into the backend static files.
+- Add the "Key dates" section: date issued, closing date, opening date when there is one, required delivery date, and supplier proposed date.
+- Keep the existing labels: "Supplier / business name", "Payment terms", "Offer valid until", "Authorised supplier representative", "Signature / stamp", and "Return the completed file to Procurement."
+- Don't use underscore lines for the supplier's details. Show a light box reading "Supplier to provide", and "Signed electronically when submitted" for the signature, as the preview does. Suppliers answer online, not by hand.
+- Generate the PDF from HTML (for example WeasyPrint) instead of hand-placed coordinates, so the preview and the PDF can share one template.
+
+## B15. RFP details: what the RFP document and Prepare RFP save
+
+**Today.** A prepared document (`QuotationDocument.content`) holds only items, the required delivery date and free-text instructions. Choosing RFP changes only the heading. There is nowhere to save what the one-page RFP shows.
+
+**Change.** When `kind=RFP`, the prepared document stores these fields, and `POST /api/requisitions/quotation-files/` accepts them:
+- `work_title`, for example "Science block rewiring".
+- `location` and `work_window`, for example "Science block" and "School holiday".
+- `finish_by` (date).
+- `deliverables`: a list of `{id, name}`. These are both the "What we need" list and the rows of the Part B price form.
+- `submission_items`: the Part A list, as `{id, name, required, criterion_id}`. `criterion_id` links an item to the criterion it is scored under, so the supplier screen can show "Method 35 pts".
+- `site_visit_at` and `questions_by` (date and time, optional).
+- Scoring:
+  - `quality_weight` and `price_weight`, which must add up to 100;
+  - `pass_mark`, out of 100;
+  - quality criteria `{id, name, weight}`, whose weights add up to `quality_weight`.
+
+  These become the committee criteria when the RFP is sent, so they are entered once (see B3).
+- An RFP is prepared from approved requests, not from grouped catalogue items. Accept `requisition_ids` instead of `items` when `kind=RFP`.
+- The supplier views (`/api/suppliers/me/rfqs/{id}/` and the invitation link) return all of the above, except internal notes.
+- Validation: at least one deliverable and one submission item, the weights add up, the pass mark is 1–100, and the dates come in order: site visit, then questions, then closing, then opening.
+
+**Done when** procurement can save an RFP with these fields, and the supplier detail endpoint returns them.
+
+## B16. Supplier proposals: drafts and "My responses"
+
+**Today.** `SupplierQuote` is created on submit. It has no draft state, so a supplier must finish in one sitting. The supplier list endpoint is RFQ-only in its wording and fields.
+
+**Change.**
+- Add a `DRAFT` status to `SupplierQuote.Status`.
+- `PUT /api/suppliers/me/rfqs/{invitation_id}/quote/draft/` saves a partial response, files included. Allow it until closing, then refuse with 409.
+- Submit turns a draft into `SUBMITTED`. Drafts are never visible to staff or the committee, and don't count as responses.
+- Return `draft_saved_at` and `missing` (a list of unanswered required items) so the supplier screen can show "Draft saved 10:42" and "1 item left".
+- `GET /api/suppliers/me/rfqs/` returns `kind`, `kind_display` and the supplier's own status (`NOT_STARTED`, `DRAFT`, `SUBMITTED`, …), so one "My responses" list can show quotations and proposals together.
+
+**Done when** a supplier can save a half-finished proposal, come back to it, and submit it before closing. Staff see nothing until it is submitted.
+
+## B17. RFQ details: closing date, price validity and payment terms
+
+**Today.** The RFQ preview shows "Set when the RFQ is sent" for the closing date, because the prepared document doesn't hold it. Price validity and payment terms are left for the supplier to invent.
+
+**Change.**
+- The prepared RFQ stores `delivery_place`, `price_valid_days` and `payment_terms`, set by procurement.
+- Return the closing and opening dates on the prepared document once it is linked to a sourcing record (`sourcing_id`), so the preview and PDF show them without a second call.
+
+**Done when** a sent RFQ's preview, PDF and email all show the same closing date and terms.
+
+## B18 (parked). Purchase orders across requests, or for part of a request
+
+**Decision needed first.** This is waiting for a decision from the product owner. Don't start it yet.
+
+**Today.**
+- RFQs work item by item: one RFQ can hold the same category of item from several requests, or only some of one request's items.
+- Purchase orders don't. `PurchaseOrder.requisition` is one-to-one, and `generate_purchase_order` always includes every goods item on the request.
+- So a request split across two RFQs can be sent and awarded, but its purchase order fails with "The winning quote must cover every item on this request".
+
+**Change, if approved.**
+- Allow several purchase orders per request, each with its own lines.
+- Build a PO from an award: one per winning supplier, holding the items that supplier won, even across several requests. The budget is still checked per request.
+- Request status: "Partly ordered" while items remain, and "Ordered" when every item is on a PO.
+- Goods receipt already keys lines by request item, so receiving keeps working.
+
+---
+
+## Other frontend work waiting on the backend
+
+These frontend features are already built and are described in their own contract notes:
+- **Contracts from requisitions and milestones:** `docs/contract-from-requisition-api-contract.md`.
+- **Requester fulfilment progress and service confirmation:** `docs/service-confirmation-api-contract.md`.
+- **Goods & services requests:** `docs/goods-and-services-request-api-contract.md`.
+
+### Test data from the walkthrough (local only)
+
+- REQ-0004, contract CT-2026-00001
+- REQ-0005, RESTRICTED-TENDER-000003, award AWD-0001
+- Suppliers 1–3 "(test)", with user Pearl linked to supplier 1
+- Committee members member.one/two/three@example.test
+- Junk category CAT-0004
+- REQ-0003, stuck at the department head

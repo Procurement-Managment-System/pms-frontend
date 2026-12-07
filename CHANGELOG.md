@@ -2,7 +2,75 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-07
+
+### Backend handover for RFQs and RFPs
+
+- `docs/rfp-and-procurement-backend-needs.md` is now a single handover for the backend team. It opens with a table showing which backend items each new screen needs, and the order to build them in.
+- New items:
+  - **B15:** the RFP details shown on the one-page RFP.
+  - **B16:** supplier proposal drafts and the "My responses" list.
+  - **B17:** RFQ closing date, price validity and payment terms.
+  - **B18 (parked):** purchase orders across requests or for part of a request.
+- B2 now follows the RFP's "What to send" list.
+
+### RFQ / RFP document preview restyled
+
+- The prepared document preview now looks like the printed design on the canvas:
+  - Greenhill Schools crest, a navy top bar with a gold edge, and the reference with a PREPARED or SENT badge.
+  - Numbered sections: request details, key dates, items, instructions, supplier confirmation.
+- The preview keeps the system's existing wording.
+- It adds a Key dates section with the closing date and opening date, taken from the sourcing record once sent. Before that it reads "Set when the RFQ is sent".
+- Supplier fields no longer show blank lines to fill in by hand. They show a soft "Supplier to provide" box instead, and Signature / stamp reads "Signed electronically when submitted". The dividing lines under each field are gone too.
+- Field labels and values now line up across each row, even when a label wraps onto two lines.
+- The header no longer repeats the school name when the school's saved address is the same word ("Buwaate buwaate"). The real fix is to enter proper addresses for Buwaate and Kibuli in the school settings.
+- The preview moved into `src/pages/procurement/QuotationDocumentPreview.tsx`, with tests.
+- The stylesheet now defines each colour once (check:ui hex occurrences went down).
+- Backend follow-ups are B13 (the supplier email attaches a different, plain PDF when the RFQ was not sent from a prepared document) and B14 (match the PDF, Word and Excel files to the preview), in `docs/rfp-and-procurement-backend-needs.md`.
+
+### Backend needs for RFPs
+
+- Added `docs/rfp-and-procurement-backend-needs.md`. It lists the backend changes a real request for proposal needs (keeping the RFP type, two-part proposals, sealed prices, automatic price scoring, rule checks), plus smaller fixes found while testing.
+
+### Fixes from a full request-to-contract walkthrough
+
+A services request was taken through the whole workflow in the local app, from request to draft contract. Four steps were blocked in the frontend; they now work.
+
+- **Cost centres:** when a department serves several schools, a new cost centre now sends the chosen school. Before, it sent "All schools" and the backend refused it.
+- **Budget holders:** budget holders now have a Configuration approvals page. Cost centre and budget line changes wait for their approval, but they had no page to give it.
+- **Finance:** the Finance approval queue now lists submitted budgets. Budgets go to Finance before the CFO, but only the CFO could see them.
+- **Single source:** Sourcing & RFQs now has a "Record single-source purchase" button. Since the route chooser was retired, the single-source form had no way in. The form's back button returns to the sourcing overview.
+
+### Create Contract uses the backend contract endpoint
+
+- Create Contract now calls `POST /api/contracts/generate/{requisition_id}/` with the title, contract period, service location, terms and signed document. The backend sets the supplier and value from the award and saves the contract as a draft for the contract officer.
+- Service line prices are shown read-only with the estimated total; the milestone total is compared with it but no longer blocks saving.
+- Milestones are added after the contract is saved; any the backend refuses are listed as warnings.
+- The queue shows requisitions the backend marks ready (`contract_award`), and the second summary card is now "In review".
+- `docs/contract-from-requisition-api-contract.md` describes the real endpoints and the permission gap for procurement officers.
+
+### Requester fulfilment progress and service confirmation
+
+- Approved requisitions now show Fulfilment progress on the requester's request details: the purchase order for goods lines and the contract for service lines (both on a Goods & services request), with milestones confirmed so far.
+- When the supplier marks a milestone done, the requester gets “Review & confirm” and a Confirm service delivery screen: milestone details, supplier evidence, a decision (delivered in full, partly delivered, not delivered) and a comment, required unless confirming.
+- The items table shows a service icon and, on Goods & services requests, each line's type and the purchase order or contract fulfilling it.
+- Frontend only. The fields and endpoint it needs are in `docs/service-confirmation-api-contract.md`.
+
 ## 2026-12-06
+
+### Contracts from approved requisitions (procurement officer)
+
+- Replaced the procurement officer's read-only Contracts view with a Contracts page in the Purchase Orders style: summary cards, a contract queue of approved services (including the service lines of Goods & services requisitions) with an approved sourcing decision, and a list of contracts prepared from requisitions.
+- Added Create Contract: choose an approved requisition, price its service lines, set the contract period, service location, terms and payment milestones (which must add up to the services total), attach the signed contract and generate it for approval.
+- On Goods & services requisitions, Prepare purchase order now only checks that goods prices do not exceed the awarded quotation, since the quotation also covers the services.
+- Documented the backend contract in `docs/contract-from-requisition-api-contract.md`. The queue and Generate contract need those endpoints before they work against the API.
+
+### Goods & services requests
+
+- Added a third request type, **Goods & services**, to Create requisition. Step 2 then offers both Add item and Add service; each line keeps its own type, icon, fields (quantity or duration) and catalogue, and the review lists each line's type.
+- Switching to Goods & services keeps the existing lines; switching back keeps the lines of the chosen type. A cart holding both goods and services now opens as a Goods & services request.
+- Saving sends `request_type: "mixed"` and a per-line `item_type`. Purchase-order screens accept mixed requests and use only their goods lines. Lists fall back to the label “Goods & services”.
+- Documented the backend contract in `docs/goods-and-services-request-api-contract.md`. Saving a mixed request fails until the backend supports it.
 
 <<<<<<< HEAD
 ### Finance audit table filters
