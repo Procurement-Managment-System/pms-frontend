@@ -4,7 +4,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-07
 
-- Added a Sage supplier pilot to Procurement Supplier Management. The designated officer can preview Sage vendors and confirm an existing supplier match.
+- Added a Sage supplier pilot to Procurement Supplier Management. Procurement Officers can preview Sage vendors and confirm an existing supplier match.
 - Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.
 - Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
 - Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
