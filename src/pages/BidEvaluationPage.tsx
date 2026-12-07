@@ -245,7 +245,7 @@ export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId 
     {step === 'score' && <ScoreStep mode={mode} onModeChange={setMode} criteria={criteria} scores={scores} onScoresChange={updateScores} quotes={quotes}
       decision={decision} onDecisionChange={setDecision} reason={reason} onReasonChange={setReason} saving={saving} error={scoreError} onSave={() => void saveEvaluation()}
       blocker={mode === 'self' ? scoreBlocker : declaration && declaration.status !== 'none' ? scoreBlocker : null}
-      committee={<CommitteePanel solicitation={solicitation} initialCriteria={criteriaReady ? committeeCriteria(criteria) : undefined} onRecommendationRecorded={data.reload} onOpenAward={() => goTo('award')} />} />}
+      committee={<CommitteePanel solicitation={solicitation} initialCriteria={criteriaReady ? committeeCriteria(criteria) : undefined} onEditCriteria={() => goTo('criteria')} onRecommendationRecorded={data.reload} onOpenAward={() => goTo('award')} />} />}
     {step === 'award' && <AwardPanel key={`${selected.id}-${awardQuoteId ?? 'none'}-${awardReason ? 'reason' : ''}`} solicitation={solicitation} quotes={quotes} quotesLoading={quotesLoading} evaluations={selectedEvaluations} declaration={declaration}
       initialQuoteId={awardQuoteId} initialJustification={awardReason}
       onOpenTab={(tab) => tab === 'declaration' ? goTo('award') : setStep(tab === 'quotes' ? 'bids' : 'score')} onFinalized={data.reloadQuotes} onCreatePurchaseOrder={onCreatePurchaseOrder} />}
