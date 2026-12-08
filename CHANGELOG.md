@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Fix role screen errors
+
+- Applied the shared public light theme to External Approval and enabled scrolling on small screens.
+- Kept the Board approval queue usable when invitation data is incomplete. Limited system activity analytics on Reports to the System Administrator workspace.
+- Hid the unfinished Invoices & Payments page from supplier navigation and direct access until supplier-scoped data is available.
+- Updated browser test fixtures to return the expected dashboard and invitation response formats.
+- Verified the affected browser paths, 66 Node tests, 588 component tests, lint, strict UI metrics, and import boundaries.
+
 ### Fix archive retention CI checks
 
 - Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.

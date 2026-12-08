@@ -189,9 +189,10 @@ for (const [role, denied] of [
   ['CFO', '/supplier-management'],
   ['Procurement Manager', '/financial-coding'],
   ['Supplier', '/requisitions/42/edit'],
+  ['Supplier', '/invoices-and-payments'],
   ['Store Manager', '/payments'],
 ]) {
-  test(role + ' falls back to home on a restricted deep link', async ({ page }) => {
+  test(`${role} falls back to home on a restricted deep link (${denied})`, async ({ page }) => {
     test.setTimeout(90_000);
     await open(page, denied, [role]);
     await expect(page).toHaveURL(/\/\?pageUnavailable=1$/);
@@ -200,3 +201,54 @@ for (const [role, denied] of [
     await expect(page.getByRole('heading').first()).toBeVisible();
   });
 }
+
+test('an external approver can read and scroll the public decision page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 550 });
+  await setTheme(page, 'dark');
+  await mockApi(page, {
+    roles: [],
+    overrides: {
+      '/api/procurement/external-approvals/demo/': {
+        approver_name: 'Demo Approver',
+        expires_at: '2099-12-20T12:00:00Z',
+        is_used: false,
+        is_expired: false,
+        requisition: { id: 42, title: 'Science Lab Supplies', status: 'SUBMITTED' },
+      },
+    },
+  });
+  await page.goto('/external-approval/demo');
+  const main = page.getByRole('main');
+  await expect(main).toHaveCSS('background-color', 'rgb(242, 244, 250)');
+  await expect(main).toHaveCSS('color', 'rgb(34, 42, 64)');
+  await expect(page.getByRole('heading', { name: 'Science Lab Supplies' })).toBeVisible();
+  const approve = page.getByRole('button', { name: 'Approve requisition' });
+  await approve.scrollIntoViewIfNeeded();
+  await expect(approve).toBeInViewport();
+});
+
+test('Board approvals stay open when invitation data is incomplete', async ({ page }) => {
+  await mockApi(page, {
+    roles: ['Board Member'],
+    overrides: { '/api/evaluations/board/my-invitations/': { invited_only: true } },
+  });
+  const response = page.waitForResponse((item) => item.url().includes('/board/my-invitations/'));
+  await page.goto('/board-approvals');
+  await response;
+  await expect(page.getByText('No approvals', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Board approvals', exact: true })).toBeVisible();
+});
+
+test('Board reports load without requesting administrator activity', async ({ page }) => {
+  const adminRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/admin/dashboard/summary/')) adminRequests.push(request.url());
+  });
+  await mockApi(page, { roles: ['Board Member'] });
+  await page.goto('/reports');
+  await expect(page.getByRole('combobox', { name: 'Report type' })).toBeDisabled();
+  await expect(page.locator('select[aria-label="Report type"] option')).toHaveText('No report types available');
+  await expect(page.getByRole('heading', { name: 'Report history' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'System activity' })).toHaveCount(0);
+  expect(adminRequests).toEqual([]);
+});

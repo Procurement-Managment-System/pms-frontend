@@ -1,4 +1,8 @@
 import type { Page, Route } from '@playwright/test';
+import type { MyBoardInvitations } from '../../src/api/board/boardInvitations.ts';
+import type { FinanceBudgetDashboard } from '../../src/api/budgets/financeDashboard.ts';
+import type { DepartmentDashboardResponse } from '../../src/api/department/departmentDashboardApi.ts';
+import type { AdminWorkspace } from '../../src/api/settings/systemSettings.ts';
 import { emptyDashboard } from '../../src/data/admin-dashboard/emptyDashboard.ts';
 import { THEME_STORAGE_KEY } from '../../src/app/preferences/useThemePreference.ts';
 
@@ -28,12 +32,43 @@ const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
 
 /** Endpoints that return one object rather than a list. */
 const UNAVAILABLE = [
-  '/api/configuration/workspace',
   '/api/configuration/organisation-import',
-  '/api/department/dashboard',
   '/api/requisitions/supplier-invitations',
-  '/api/finance/budget-dashboard',
 ];
+
+const EMPTY_BOARD_INVITATIONS = {
+  invited_only: false, invitations: [],
+} satisfies MyBoardInvitations;
+
+const EMPTY_FINANCE_BUDGET = {
+  calculation_basis: 'Spent against allocated budget.',
+  financial_years: [], campuses: [], departments: [],
+  summary: { allocated: '0', committed: '0', spent: '0', remaining: '0' },
+  monthly_spend: [], department_budgets: [],
+} satisfies FinanceBudgetDashboard;
+
+const EMPTY_DEPARTMENT_DASHBOARD = {
+  department: { id: 1, name: 'Demo Department', code: 'DEMO' },
+  total_requests: 0, requests_by_status: {}, requests: [],
+  pending_approvals_count: 0, pending_approvals: [],
+  budget: {
+    department_id: 1, available: true, status: 'available',
+    allocated: '0', spent: '0', remaining: '0', reason: '',
+  },
+  recent_activity: [],
+} satisfies DepartmentDashboardResponse;
+
+const EMPTY_ADMIN_WORKSPACE = {
+  records: {}, schools: [], changes: [], financial_year: null,
+  summary: { organisational_units: 0, allocation: '0', drafts: 0, pending_review: 0 },
+  users: [], approval_levels: [], notification_events: [], audit: [],
+  current_user_id: 1, open_access: false,
+} satisfies AdminWorkspace;
+
+const EMPTY_ADMIN_SUMMARY = {
+  system_activity: { available: true, total: 0, change_percent: null, series: [] },
+  recent_admin_activity: { available: true, items: [] },
+};
 
 export async function mockApi(
   page: Page,
@@ -58,6 +93,11 @@ export async function mockApi(
       return route.fulfill({ status: 403, json: { detail: 'Browser tests cannot change data.' } });
     }
     if (path.startsWith('/api/frontend/dashboard')) return route.fulfill({ json: emptyDashboard });
+    if (path === '/api/evaluations/board/my-invitations/') return route.fulfill({ json: EMPTY_BOARD_INVITATIONS });
+    if (path === '/api/finance/budget-dashboard/') return route.fulfill({ json: EMPTY_FINANCE_BUDGET });
+    if (path === '/api/department/dashboard/') return route.fulfill({ json: EMPTY_DEPARTMENT_DASHBOARD });
+    if (path === '/api/configuration/workspace/') return route.fulfill({ json: EMPTY_ADMIN_WORKSPACE });
+    if (path === '/api/admin/dashboard/summary/') return route.fulfill({ json: EMPTY_ADMIN_SUMMARY });
     if (path.startsWith('/api/users/me')) return route.fulfill({ json: {
       username: user.name, full_name: user.name, first_name: user.name, last_name: '', email: user.email, phone: '', photo_url: '',
     } });
