@@ -59,14 +59,18 @@ function setup(
 }
 
 it.each(Object.values(roleProfiles))(
-  '$label uses the same page finder, notifications and visible profile',
+  '$label uses the same page finder and visible profile',
   (profile) => {
     setup(profile);
     expect(screen.getByRole('banner')).toHaveClass('reference-topbar');
     expect(screen.getByRole('searchbox', { name: 'Find a page' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toHaveTextContent('JK');
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+    if (profile.id === 'system-admin') {
+      expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+    } else {
+      expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
+    }
     expect(Boolean(screen.queryByRole('button', { name: 'Cart' }))).toBe(
       profile.capabilities.includes('createRequisition'),
     );
