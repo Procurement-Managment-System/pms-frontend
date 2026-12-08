@@ -1,0 +1,42 @@
+﻿import { fireEvent, render, screen, within } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { CampusAndSectionSettings } from './CampusAndSectionSettings.tsx';
+import { request } from '../../api/client.ts';
+
+vi.mock('../../api/client.ts', () => ({ request: vi.fn() }));
+
+test('shows schools under their campuses and adds sections to the selected school', async () => {
+  vi.mocked(request).mockImplementation(async (path, options) => {
+    if (options?.method === 'POST') {
+      return { id: 8, ...JSON.parse(String(options.body)) };
+    }
+    if (path.includes('/physical-campuses/')) return [{ id: 1, name: 'Kibuli' }, { id: 2, name: 'Bwate' }];
+    if (path.includes('/schools/')) return [
+      { id: 3, name: 'Kibuli Primary', physical_campus: 1, school_type: 'primary' },
+      { id: 4, name: 'Bwate Primary', physical_campus: 2, school_type: 'primary' },
+    ];
+    return [
+      { id: 5, name: 'Lower primary', school: 3, parent: null },
+      { id: 6, name: 'Upper primary', school: 4, parent: null },
+    ];
+  });
+
+  render(<CampusAndSectionSettings schoolDetails={() => null} />);
+  await screen.findByRole('heading', { name: 'Kibuli Primary' });
+  const kibuli = screen.getByRole('heading', { name: 'Kibuli' }).closest('section')!;
+  const bwate = screen.getByRole('heading', { name: 'Bwate' }).closest('section')!;
+  expect(within(kibuli).getByText('Lower primary')).toBeVisible();
+  expect(within(bwate).getByText('Upper primary')).toBeVisible();
+  expect(within(kibuli).queryByRole('heading', { name: 'Bwate Primary' })).toBeNull();
+
+  fireEvent.click(within(kibuli).getByRole('button', { name: 'Add section to Kibuli Primary' }));
+  const parent = within(kibuli).getByLabelText('Parent section');
+  expect(within(parent).queryByRole('option', { name: 'Upper primary' })).toBeNull();
+  fireEvent.change(parent, { target: { value: '5' } });
+  fireEvent.change(within(kibuli).getByLabelText('Section name'), { target: { value: 'Year One' } });
+  fireEvent.click(within(kibuli).getByRole('button', { name: 'Save section' }));
+  expect(await within(kibuli).findByText('Year One')).toBeVisible();
+  expect(request).toHaveBeenCalledWith('/api/organisation-structure/sections/', {
+    method: 'POST', body: JSON.stringify({ name: 'Year One', school: 3, parent: 5 }),
+  });
+});

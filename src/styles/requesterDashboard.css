@@ -117,6 +117,7 @@
 .dashboard-metric-card {
   display: flex;
   align-items: center;
+  min-width: 0;
   min-height: 108px;
   gap: 12px;
   padding: 18px;
@@ -150,11 +151,16 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dashboard-metric-card__value {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 4px 12px;
+}
+.dashboard-metric-card__value > * {
+  min-width: 0;
 }
 #root .app[data-role='general-user'] .dashboard-metric-card__value strong {
   color: white;

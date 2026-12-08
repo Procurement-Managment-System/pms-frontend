@@ -29,6 +29,9 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    env:
+      # playwright.config.ts looks for browsers here, so install them here too.
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/node_modules/.playwright-browsers
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

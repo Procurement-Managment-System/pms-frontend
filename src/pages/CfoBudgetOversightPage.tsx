@@ -75,7 +75,58 @@ export function CfoBudgetOversightPage() {
     <section className="grid gap-4">
       <article className="overflow-hidden rounded-xl border border-line bg-panel">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4"><div><h2 className="m-0 text-lg font-semibold">Utilization by department</h2><p className="mb-0 mt-1 text-xs text-muted">Approved budget, spend, remaining balance and utilization</p></div><span className="rounded bg-success-bg px-2 py-1 text-xs font-semibold text-success-text">Live finance data</span></div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-table text-muted"><tr>{['Department', 'Approved budget (UGX)', 'Spent (UGX)', 'Remaining (UGX)', 'Utilization'].map((label) => <th key={label} className={`px-4 py-2 font-medium ${['Approved budget (UGX)', 'Spent (UGX)', 'Remaining (UGX)'].includes(label) ? 'text-right' : ''}`}>{label}</th>)}</tr></thead><tbody>{rows.map((row) => { const budget = amount(row.allocated); const deptSpent = amount(row.spent); const deptRemaining = amount(row.remaining); const percent = budget ? Math.round(deptSpent / budget * 100) : 0; return <tr key={`${row.id}-${row.name}`} className="border-t border-line"><th scope="row" className="px-4 py-3 text-left font-semibold">{row.name}</th><td className="px-4 py-3 text-right tabular-nums">{formatAmount(budget)}</td><td className="px-4 py-3 text-right tabular-nums">{formatAmount(deptSpent)}</td><td className="px-4 py-3 text-right tabular-nums">{formatAmount(deptRemaining)}</td><td className="min-w-32 px-4 py-3"><span className="mb-1 block font-semibold tabular-nums">{percent}%</span><span className="block h-1.5 overflow-hidden rounded-full bg-table"><i className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(percent, 100))}%` }}/></span></td></tr>; })}{!rows.length && <tr><td colSpan={5} className="px-4 py-10 text-center text-muted">{loading ? 'Loading department budgets…' : 'No department budget data is available.'}</td></tr>}</tbody></table></div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] table-fixed text-left text-xs">
+            <colgroup>
+              <col className="w-3/10" />
+              <col className="w-23/100" />
+              <col className="w-3/20" />
+              <col className="w-4/25" />
+              <col className="w-4/25" />
+            </colgroup>
+            <thead className="bg-table text-muted">
+              <tr>
+                {['Department', 'Approved budget (UGX)', 'Spent (UGX)', 'Remaining (UGX)', 'Utilization'].map((label) => (
+                  <th
+                    key={label}
+                    className={`px-4 py-2 font-medium ${['Approved budget (UGX)', 'Spent (UGX)', 'Remaining (UGX)'].includes(label) ? 'text-right' : ''}`}
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const budget = amount(row.allocated);
+                const deptSpent = amount(row.spent);
+                const deptRemaining = amount(row.remaining);
+                const percent = budget ? Math.round((deptSpent / budget) * 100) : 0;
+                return (
+                  <tr key={`${row.id}-${row.name}`} className="border-t border-line">
+                    <th scope="row" className="px-4 py-3 text-left font-semibold">{row.name}</th>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatAmount(budget)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatAmount(deptSpent)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatAmount(deptRemaining)}</td>
+                    <td className="px-4 py-3">
+                      <span className="mb-1 block font-semibold tabular-nums">{percent}%</span>
+                      <span className="block h-1.5 overflow-hidden rounded-full bg-table">
+                        <i className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(percent, 100))}%` }} />
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!rows.length && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-muted">
+                    {loading ? 'Loading department budgets…' : 'No department budget data is available.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </article>
     </section>
 

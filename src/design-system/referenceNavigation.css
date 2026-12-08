@@ -6,7 +6,7 @@
 }
 #root .app.app-shell.reference-sidebar-shell,
 #root .department-head-screen:has(.reference-sidebar) {
-  --workspace-sidebar-width: 248px;
+  --workspace-sidebar-width: var(--desktop-sidebar-width);
 }
 #root .reference-sidebar {
   --font-navigation: 13px;
@@ -57,7 +57,7 @@
   font-size: 12px !important;
 }
 #root .app.app-shell.reference-navigation {
-  --workspace-sidebar-width: 248px;
+  --workspace-sidebar-width: var(--desktop-sidebar-width);
   --font-navigation: 13px;
   font-family: Montserrat, sans-serif;
 }
@@ -80,8 +80,8 @@
   height: auto;
   flex-wrap: nowrap;
   font-family: var(--font-sans);
-  min-height: 72px;
-  padding: 16px var(--dashboard-page-padding);
+  min-height: var(--desktop-topbar-height);
+  padding: var(--desktop-topbar-padding-block) var(--dashboard-page-padding);
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -237,7 +237,7 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .reference-nav-section {
-  margin-top: 6px;
+  margin-top: var(--sidebar-group-gap);
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -247,8 +247,8 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 40px;
-  padding: 10px 12px;
+  min-height: var(--sidebar-item-height);
+  padding: var(--sidebar-item-padding-block) 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -304,8 +304,8 @@
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .reference-nav-items
   .nav-item {
-  min-height: 38px;
-  padding: 8px 12px;
+  min-height: var(--sidebar-child-item-height);
+  padding: var(--sidebar-item-padding-block) 12px;
 }
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
@@ -355,8 +355,8 @@
 #root
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .sidebar-heading {
-  height: 88px;
-  min-height: 88px;
+  height: var(--sidebar-brand-height);
+  min-height: var(--sidebar-brand-height);
   padding: 0;
 }
 #root
@@ -402,7 +402,7 @@
   .sidebar-collapse-control {
   position: absolute;
   z-index: 3;
-  top: 72px;
+  top: var(--desktop-topbar-height);
   left: auto;
   right: -14px;
   display: grid;
@@ -440,9 +440,9 @@
   :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item {
-  min-height: 40px;
+  min-height: var(--sidebar-item-height);
   margin: 3px 0;
-  padding: 8px 12px;
+  padding: var(--sidebar-item-padding-block) 12px;
   gap: 10px;
   /* A route change swaps the current row immediately, without overlapping fades. */
   transition: none;
@@ -513,7 +513,7 @@
   width: calc(100% - 16px);
   margin: 0 8px;
   padding: 8px 0;
-  min-height: 40px;
+  min-height: var(--sidebar-item-height);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -532,7 +532,7 @@
   color: var(--content);
 }
 #root .reference-sidebar .sidebar-footer {
-  padding-top: 12px;
+  padding-top: calc(var(--sidebar-item-padding-block) * 1.5);
   border-top: 1px solid var(--line);
   gap: 4px;
 }
@@ -545,7 +545,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 0;
-  min-height: 40px;
+  min-height: var(--sidebar-item-height);
   color: var(--muted);
   cursor: pointer;
   list-style: none;
@@ -635,6 +635,23 @@
   }
   #root .app.app-shell.reference-topbar-shell .requester-search {
     width: 100%;
+  }
+}
+@media (min-width: 761px) and (max-width: 1023px) {
+  #root .app.app-shell.reference-topbar-shell .topbar {
+    flex-wrap: nowrap;
+  }
+  #root .app.app-shell.reference-topbar-shell .topbar .sidebar-menu-button {
+    margin-right: 0;
+  }
+  #root .app.app-shell.reference-topbar-shell :is(.reference-page-search, #requester-header-search) {
+    order: 0;
+    flex: 1 1 360px;
+    max-width: 360px;
+  }
+  #root .app.app-shell.reference-topbar-shell .top-actions {
+    flex-wrap: nowrap;
+    max-width: none;
   }
 }
 @media (max-width: 560px) {

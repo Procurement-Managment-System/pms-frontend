@@ -201,6 +201,11 @@ it('lists recent requests newest first with initials and the right actions', asy
 
   await userEvent.click(within(table).getByRole('button', { name: 'Request 4' }));
   expect(handlers.onViewRequest).toHaveBeenCalledWith(4);
+
+  // A request waiting for this holder opens straight into the review, where the decision is made.
+  await userEvent.click(within(table).getByRole('button', { name: 'Request 1' }));
+  expect(handlers.onOpenRequest).toHaveBeenCalledWith(1);
+  expect(handlers.onViewRequest).not.toHaveBeenCalledWith(1);
 });
 
 it('says when there are no recent requests', async () => {

@@ -20,7 +20,7 @@ export function NavigationSearch({
   const matches = items
     .filter(
       (item, index) =>
-        items.findIndex((candidate) => candidate.destination === item.destination) === index &&
+        items.findIndex((candidate) => candidate.label === item.label && candidate.destination === item.destination) === index &&
         item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
     )
     .slice(0, 8);
@@ -81,7 +81,7 @@ export function NavigationSearch({
         <div className="reference-page-results" aria-label="Matching pages">
           {matches.length ? (
             matches.map((item) => (
-              <button type="button" key={item.destination} onClick={() => go(item.destination)}>
+              <button type="button" key={`${item.label}-${item.destination}`} onClick={() => go(item.destination)}>
                 <span>{item.label}</span>
                 <LuArrowUpRight size={16} aria-hidden="true" />
               </button>

@@ -1,15 +1,15 @@
 {
   "enforceFrom": "2026-11-25",
-  "updated": "2026-12-01",
+  "updated": "2026-12-07",
   "enforced": {
     "hexColorsDistinctInCss": 1348,
-    "hexColorOccurrences": 2403,
+    "hexColorOccurrences": 2381,
     "spacingPxValuesDistinct": 40,
-    "tailwindArbitraryValues": 759,
+    "tailwindArbitraryValues": 737,
     "inlineStyleBlocks": 106,
     "localFormatters": 45,
     "filesWithTables": 50,
-    "rawFormControls": 329,
+    "rawFormControls": 328,
     "filesOver400Lines": 39
   },
   "tracked": {

@@ -164,10 +164,15 @@ test('restrictive backend groups take priority and unknown groups grant no acces
   assert.equal(accessProfileForRoles(['General User', 'Finance'])?.id, 'general-user');
 });
 
-test('workspaces omit destinations whose backend denies every data call', () => {
-  assert.ok(!roleProfiles.cfo.pages.includes('Purchase orders'));
+test('workspaces expose supported destinations and omit unavailable destinations', () => {
+  assert.ok(roleProfiles.cfo.pages.includes('Purchase orders'));
   for (const profile of [roleProfiles.supplier]) {
     assert.ok(!profile.pages.includes('Personal settings'));
     assert.ok(profile.pages.includes('Notifications'));
   }
+});
+
+test('Budget Holder can open the configuration changes assigned to them', () => {
+  // Cost centre and budget line changes wait for the owning budget holder's approval.
+  assert.ok(roleProfiles['budget-holder'].pages.includes('Configuration approvals'));
 });

@@ -4,7 +4,9 @@ import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/Attachm
 import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import { LuMessageCircle, LuPlus } from 'react-icons/lu';
-import type { RequisitionPayload } from '../../types';
+import type { LineKind, RequisitionPayload } from '../../types';
+import { lineKind } from '../../utils/requisitionFormUtils.ts';
+import { requestKindLabel } from '../../types/requisition.ts';
 import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
@@ -155,7 +157,15 @@ export function CreateRequisitionForm({
   }, [organisation, formLoading, draftLoadError, form.campus, form.department, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
-  const addItemButton = useRef<HTMLButtonElement>(null);
+  // On a Goods & services request the picker opens for whichever button was used.
+  const [pickerKind, setPickerKind] = useState<LineKind>('goods');
+  const addItemButton = useRef<HTMLButtonElement | null>(null);
+  const toggleCataloguePicker = (button: HTMLButtonElement, nextKind: LineKind) => {
+    addItemButton.current = button;
+    const sameKind = pickerKind === nextKind;
+    setPickerKind(nextKind);
+    setShowCataloguePicker((open) => !(open && sameKind));
+  };
   const closeCataloguePicker = () => {
     setShowCataloguePicker(false);
     addItemButton.current?.focus();
@@ -206,6 +216,12 @@ export function CreateRequisitionForm({
   };
 
   const kind = form.requestKind;
+  /** The catalogue for one line kind on a Goods & services request; the whole list otherwise. */
+  const catalogueFor = (only: LineKind | null) =>
+    only ? catalogue.filter((option) => option.kind === only) : catalogue;
+  const goodsLines = form.items.filter((item) => lineKind(item, kind) === 'goods').length;
+  const serviceLines = form.items.length - goodsLines;
+  const mixedSummary = `${goodsLines} goods ${goodsLines === 1 ? 'line' : 'lines'}, ${serviceLines} service ${serviceLines === 1 ? 'line' : 'lines'}`;
   const isEmergency = form.priority === 'emergency';
   const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
 
@@ -222,7 +238,7 @@ export function CreateRequisitionForm({
           category={form.category}
           items={form.items.map((item) => ({
             name: item.name,
-            amount: kind === 'services' ? item.duration : item.quantity,
+            amount: lineKind(item, kind) === 'services' ? item.duration : item.quantity,
             unit: item.unit,
           }))}
           requiredDate={form.requiredDate}
@@ -431,22 +447,32 @@ export function CreateRequisitionForm({
                   step={2}
                   title="Items & services"
                   description={
-                    kind
-                      ? `Add each ${kind === 'goods' ? 'item' : 'service'} separately.`
-                      : 'Select Goods or Services to enter the relevant item details.'
+                    kind === 'mixed'
+                      ? `Add goods and services as separate lines: ${mixedSummary}. Goods go to a purchase order and services to a contract.`
+                      : kind
+                        ? `Add each ${kind === 'goods' ? 'item' : 'service'} separately.`
+                        : 'Select a request type to enter the relevant item details.'
                   }
                   action={
-                    <button
-                      ref={addItemButton}
-                      type="button"
-                      onClick={() => setShowCataloguePicker((open) => !open)}
-                      aria-expanded={showCataloguePicker}
-                      aria-controls="requisition-catalogue-picker"
-                      className={secondaryButtonClass}
-                    >
-                      <LuPlus size={17} />
-                      Add {kind === 'services' ? 'service' : 'item'}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      {(kind === 'mixed' ? (['goods', 'services'] as const) : [kind === 'services' ? 'services' : 'goods'] as const).map(
+                        (buttonKind) => (
+                          <button
+                            key={buttonKind}
+                            type="button"
+                            onClick={(event) =>
+                              toggleCataloguePicker(event.currentTarget, buttonKind)
+                            }
+                            aria-expanded={showCataloguePicker && pickerKind === buttonKind}
+                            aria-controls="requisition-catalogue-picker"
+                            className={secondaryButtonClass}
+                          >
+                            <LuPlus size={17} />
+                            Add {buttonKind === 'services' ? 'service' : 'item'}
+                          </button>
+                        ),
+                      )}
+                    </div>
                   }
                 >
                   {getFieldError('items') && (
@@ -456,13 +482,13 @@ export function CreateRequisitionForm({
                   )}
                   {!kind && (
                     <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-[#454D68] dark:text-slate-400">
-                      Choose Goods or Services above to add the appropriate details.
+                      Choose a request type above to add the appropriate details.
                     </p>
                   )}
 
                   {kind && showCataloguePicker && (
                     <CatalogueItemPicker
-                      items={catalogue}
+                      items={catalogueFor(kind === 'mixed' ? pickerKind : null)}
                       selectedIds={
                         new Set(
                           form.items.flatMap((item) =>
@@ -474,12 +500,15 @@ export function CreateRequisitionForm({
                       error={lookupError}
                       onClose={closeCataloguePicker}
                       onSelect={(item) => {
-                        addItem({
-                          catalogueItemId: item.id,
-                          name: item.name,
-                          unit: item.unit ?? '',
-                          isCustom: false,
-                        });
+                        addItem(
+                          {
+                            catalogueItemId: item.id,
+                            name: item.name,
+                            unit: item.unit ?? '',
+                            isCustom: false,
+                          },
+                          pickerKind,
+                        );
                         closeCataloguePicker();
                         requestAnimationFrame(() =>
                           stepPanel.current
@@ -490,7 +519,7 @@ export function CreateRequisitionForm({
                         );
                       }}
                       onCustom={() => {
-                        addItem({ catalogueItemId: null, name: '', isCustom: true });
+                        addItem({ catalogueItemId: null, name: '', isCustom: true }, pickerKind);
                         closeCataloguePicker();
                         setShowOtherRequestForm(true);
                       }}
@@ -504,9 +533,9 @@ export function CreateRequisitionForm({
                           key={item.id}
                           item={item}
                           index={index}
-                          kind={kind}
+                          kind={lineKind(item, kind)}
                           catalogue={[
-                            ...catalogue,
+                            ...catalogueFor(kind === 'mixed' ? lineKind(item, kind) : null),
                             ...form.items
                               .filter(
                                 (entry) =>
@@ -666,7 +695,7 @@ export function CreateRequisitionForm({
                             PRIORITIES.find((item) => item.value === form.priority)?.label ||
                               form.priority,
                           ],
-                          ['Request type', kind === 'services' ? 'Services' : 'Goods'],
+                          ['Request type', requestKindLabel(kind, 'Goods')],
                           ...(isEmergency
                             ? [['Emergency justification', form.emergencyJustification]]
                             : []),
@@ -683,7 +712,7 @@ export function CreateRequisitionForm({
                     <section className="min-w-0 rounded-xl border border-line p-4">
                       <div className="requisition-review-heading">
                         <h4 className="font-semibold">
-                          {kind === 'services' ? 'Services' : 'Items'}
+                          {kind === 'mixed' ? 'Items & services' : kind === 'services' ? 'Services' : 'Items'}
                         </h4>
                         <button
                           type="button"
@@ -704,9 +733,12 @@ export function CreateRequisitionForm({
                             </p>
                             <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                               {[
+                                ...(kind === 'mixed'
+                                  ? [['Type', lineKind(item, kind) === 'services' ? 'Service' : 'Goods']]
+                                  : []),
                                 [
-                                  kind === 'services' ? 'Duration' : 'Quantity',
-                                  `${kind === 'services' ? item.duration : item.quantity} ${item.unit}`,
+                                  lineKind(item, kind) === 'services' ? 'Duration' : 'Quantity',
+                                  `${lineKind(item, kind) === 'services' ? item.duration : item.quantity} ${item.unit}`,
                                 ],
                                 ['Source', item.isCustom ? 'Not in catalogue' : 'Catalogue'],
                               ].map(([label, value]) => (
@@ -870,10 +902,10 @@ export function CreateRequisitionForm({
             source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
             description: item.name,
             customDetails: item.specification,
-            quantity: item.quantity,
+            quantity: lineKind(item, kind) === 'services' ? item.duration : item.quantity,
             unitCost: item.unitPrice,
             catalogueItemId: item.catalogueItemId,
-            itemType: kind === 'services' ? 'Services' : 'Goods',
+            itemType: lineKind(item, kind) === 'services' ? 'Services' : 'Goods',
           }))}
           initialValues={{
             title: form.title,
@@ -882,7 +914,8 @@ export function CreateRequisitionForm({
             costCentre: form.costCentre,
             category: 'Other',
             priority: form.priority === 'emergency' ? 'Emergency' : 'Normal',
-            itemType: form.requestKind === 'services' ? 'Services' : 'Goods',
+            itemType:
+              kind === 'mixed' ? 'Goods & services' : kind === 'services' ? 'Services' : 'Goods',
             itemName: form.items.find((item) => item.isCustom)?.name ?? '',
             details: form.items.find((item) => item.isCustom)?.specification ?? '',
             quantity: String(form.items.find((item) => item.isCustom)?.quantity ?? 1),

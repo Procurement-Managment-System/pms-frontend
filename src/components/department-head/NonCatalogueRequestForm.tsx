@@ -15,7 +15,8 @@ import { RequiredDateField } from '../requisitions/RequiredDateField.tsx';
 import { requiredDateError, urgencyForDate } from '../../utils/requisitionUrgency.ts';
 import { RequestKindSelector } from '../requisitions/RequestKindSelector.tsx';
 
-type ItemType = 'Goods' | 'Services';
+type LineItemType = 'Goods' | 'Services';
+type ItemType = LineItemType | 'Goods & services';
 type FormValues = {
   title: string;
   campus: string;
@@ -46,7 +47,7 @@ type RequestItemSummary = {
   quantity: number;
   unitCost: number;
   catalogueItemId?: number | null;
-  itemType?: ItemType;
+  itemType?: LineItemType;
 };
 
 type UserOption = { id: number; full_name: string; username: string; is_active: boolean };
@@ -168,12 +169,17 @@ function OpenNonCatalogueRequestForm({
   }
 
   function buildPayload(): DraftPayload {
+    const mixed = values.itemType === 'Goods & services';
+    // A Goods & services request sends each line's own type (see docs/goods-and-services-request-api-contract.md).
+    const lineType = (item?: RequestItemSummary) =>
+      mixed ? { item_type: item?.itemType === 'Services' ? ('services' as const) : ('goods' as const) } : {};
     const items = requestItems.length
       ? requestItems
           .map((item, index) => {
             const isCustom = item.source === 'Other (not in catalogue)';
             return isCustom
               ? {
+                  ...lineType(item),
                   custom_name:
                     index === customItemIndex
                       ? values.itemName.trim() || item.description
@@ -191,6 +197,7 @@ function OpenNonCatalogueRequestForm({
                   notes: values.comments,
                 }
               : {
+                  ...lineType(item),
                   catalogue_item: item.catalogueItemId,
                   quantity: item.quantity,
                   unit_price: item.unitCost || null,
@@ -205,6 +212,7 @@ function OpenNonCatalogueRequestForm({
       : values.itemName.trim()
         ? [
             {
+              ...lineType(),
               custom_name: values.itemName.trim(),
               custom_details: values.details,
               quantity: Number(values.quantity) || 1,
@@ -214,7 +222,8 @@ function OpenNonCatalogueRequestForm({
             },
           ]
         : [];
-    const requestType = values.itemType === 'Services' ? 'services' : 'goods';
+    const requestType =
+      values.itemType === 'Services' ? 'services' : mixed ? 'mixed' : 'goods';
     return {
       title: values.title.trim(),
       campus: values.campus,
@@ -557,9 +566,21 @@ function OpenNonCatalogueRequestForm({
                       ? 'goods'
                       : values.itemType === 'Services'
                         ? 'services'
-                        : ''
+                        : values.itemType === 'Goods & services'
+                          ? 'mixed'
+                          : ''
                   }
-                  onChange={(kind) => update('itemType', kind === 'goods' ? 'Goods' : 'Services')}
+                  kinds={
+                    initialValues?.itemType === 'Goods & services'
+                      ? ['goods', 'services', 'mixed']
+                      : ['goods', 'services']
+                  }
+                  onChange={(kind) =>
+                    update(
+                      'itemType',
+                      kind === 'goods' ? 'Goods' : kind === 'mixed' ? 'Goods & services' : 'Services',
+                    )
+                  }
                 />
               </SectionCard>
               <SectionCard

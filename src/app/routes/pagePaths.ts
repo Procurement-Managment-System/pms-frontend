@@ -43,6 +43,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Contract Sign-off': '/contract-sign-off',
   Contracts: '/contracts',
   'Contracts / Awards': '/contracts-awards',
+  'Create Contract': '/create-contract',
   'Create Purchase Order': '/create-purchase-order',
   'Create Purchase Request': '/create-purchase-request',
   'Create Requisition': '/requisitions/new',
@@ -95,6 +96,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'School approvals': '/school-approvals',
   'Sourcing & RFQs': '/sourcing-and-rfqs',
   'Supplier Evaluation': '/supplier-evaluation',
+  'Supplier awards': '/supplier-awards',
   'Supplier Requisition Details': '/supplier-requisition-details',
   'Supplier Management': '/supplier-management',
   'Supplier Performance': '/supplier-performance',
@@ -105,6 +107,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Technical specifications': '/technical-specifications',
   'Users & Permissions': '/users-and-permissions',
   'Verification reviews': '/verification-reviews',
+  'Supplier invoices': '/supplier-invoices',
   // Reached from "Create requisition" when the request is not from the catalogue.
   'Other request': '/other-request',
 };

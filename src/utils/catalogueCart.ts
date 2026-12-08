@@ -4,16 +4,20 @@ import { createEmptyForm, createItem } from '../types/requisition.ts';
 export function cartToRequisition(entries: CartEntry[]) {
   const form = createEmptyForm();
   if (!entries.length) return form;
-  form.requestKind = entries[0].item.type === 'Service' ? 'services' : 'goods';
+  const kindOf = (entry: CartEntry) => (entry.item.type === 'Service' ? 'services' : 'goods');
+  // A basket with both goods and services becomes one Goods & services request.
+  const mixed = new Set(entries.map(kindOf)).size > 1;
+  form.requestKind = mixed ? 'mixed' : kindOf(entries[0]);
   form.category = entries[0].item.category;
-  form.items = entries.map(({ item, quantity }) => ({
+  form.items = entries.map((entry) => ({
     ...createItem(),
-    catalogueItemId: item.id,
-    name: item.name,
+    ...(mixed ? { itemKind: kindOf(entry) } : {}),
+    catalogueItemId: entry.item.id,
+    name: entry.item.name,
     specification: '',
-    quantity,
-    duration: quantity,
-    unit: item.unit,
+    quantity: entry.quantity,
+    duration: entry.quantity,
+    unit: entry.item.unit,
   }));
   return form;
 }

@@ -61,8 +61,8 @@ describe('Quotation file preparation', () => {
 
   it('keeps a generated document available after closing the preview without downloading', async () => {
     render(<QuotationPreparation search="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ / RFP' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generate file' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate RFQ' }));
     const preview = await screen.findByRole('dialog', { name: 'Request for quotation' });
     expect(preview).toHaveClass('quotation-preview-dialog');
     expect(within(preview).getByText('Saved under Prepared documents. Download a copy whenever you need it.')).toBeVisible();
@@ -86,11 +86,14 @@ describe('Quotation file preparation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Brooms from group' }));
     expect(screen.getByRole('button', { name: 'Stationery (0)' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ungrouped (1)' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Prepare RFQ / RFP', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare RFQ' }));
     expect(screen.getByLabelText('Required delivery date')).toHaveValue('2026-12-11');
-    fireEvent.click(screen.getByRole('button', { name: 'Generate file' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate RFQ' }));
     const preview = await screen.findByRole('dialog', { name: 'Request for quotation' });
-    expect(quotationFilesApi.create).toHaveBeenCalledWith({ title: 'Cleaning RFQ', kind: 'RFQ', items: [11, 13], required_delivery_date: '2026-12-11', instructions: '' });
+    expect(quotationFilesApi.create).toHaveBeenCalledWith({
+      title: 'Cleaning RFQ', kind: 'RFQ', items: [11, 13], required_delivery_date: '2026-12-11',
+      instructions: 'Prices must stay valid for 30 days.', delivery_place: '', price_valid_days: 30, payment_terms: '',
+    });
     expect(within(preview).getByText('Unit cost')).toBeVisible();
     const rows = within(preview).getAllByRole('row');
     expect(within(rows[1]).getAllByRole('cell').slice(-2).every((cell) => cell.textContent === '')).toBe(true);
@@ -102,21 +105,49 @@ describe('Quotation file preparation', () => {
   it('keeps selected items when the server rejects generation', async () => {
     vi.mocked(quotationFilesApi.create).mockRejectedValue(new Error('Some items are unavailable. Refresh and select again.'));
     render(<QuotationPreparation search="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ / RFP', exact: true }));
-    fireEvent.click(screen.getByRole('button', { name: 'Generate file' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate RFQ' }));
     await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
-    expect(screen.getByRole('button', { name: 'Generate file' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Generate RFQ' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Cleaning (2)' })).toBeInTheDocument();
   });
 
-  it('prepares a proposal and offers a PDF of the supplier document', async () => {
+  it('prepares an RFQ with delivery place, price validity and payment terms', async () => {
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ' }));
+    expect(screen.getByRole('dialog', { name: 'Prepare RFQ' })).toBeVisible();
+    expect(screen.queryByLabelText('Document type')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Deliver to/), { target: { value: 'Kibuli main store' } });
+    fireEvent.change(screen.getByLabelText(/Payment terms/), { target: { value: '30 days after delivery' } });
+    fireEvent.change(screen.getByLabelText('Instructions (optional)'), { target: { value: 'Quote VAT separately.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate RFQ' }));
+    await waitFor(() => expect(quotationFilesApi.create).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'RFQ', delivery_place: 'Kibuli main store', price_valid_days: 30, payment_terms: '30 days after delivery',
+      instructions: 'Deliver to: Kibuli main store\n\nPrices must stay valid for 30 days.\n\nPayment terms: 30 days after delivery\n\nQuote VAT separately.',
+    })));
+  });
+
+  it('prepares an RFP from its own form and offers a PDF of the supplier document', async () => {
     vi.mocked(quotationFilesApi.create).mockResolvedValue({ ...file, reference: 'GH/RFP/2026/0001', content: { ...file.content, kind: 'RFP' } });
     render(<QuotationPreparation search="" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ / RFP' }));
-    fireEvent.change(screen.getByLabelText('Document type'), { target: { value: 'RFP' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate file' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFP' }));
+    const form = screen.getByRole('dialog', { name: 'Prepare RFP' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Generate RFP' }));
+    expect(within(form).getByRole('alert')).toHaveTextContent('Enter what the work is.');
+    expect(within(form).getByRole('alert')).toHaveTextContent('Add at least one item under "What we need".');
+    expect(quotationFilesApi.create).not.toHaveBeenCalled();
+
+    fireEvent.change(within(form).getByLabelText(/What is the work/), { target: { value: 'Science block rewiring' } });
+    fireEvent.change(within(form).getByLabelText('Where'), { target: { value: 'Science block' } });
+    fireEvent.change(within(form).getByLabelText('Item 1'), { target: { value: 'Survey and work plan' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Generate RFP' }));
     const preview = await screen.findByRole('dialog', { name: 'Request for proposal' });
-    expect(quotationFilesApi.create).toHaveBeenCalledWith(expect.objectContaining({ kind: 'RFP', title: 'Cleaning RFP' }));
+    expect(quotationFilesApi.create).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'RFP', title: 'Science block rewiring', items: [11, 12], work_title: 'Science block rewiring', location: 'Science block',
+      deliverables: [{ id: 'd1', name: 'Survey and work plan' }], quality_weight: 70, price_weight: 30, pass_mark: 60,
+      criteria: [{ id: 'c1', name: 'Method', weight: 35 }, { id: 'c2', name: 'Team', weight: 35 }],
+      instructions: expect.stringContaining('What we need:\n- Survey and work plan'),
+    }));
     expect(within(preview).getByLabelText('Supplier document preview')).toHaveTextContent('PROPOSAL');
     fireEvent.click(within(preview).getByRole('button', { name: 'Download PDF' }));
     await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(expect.objectContaining({ content: expect.objectContaining({ kind: 'RFP' }) }), 'pdf'));

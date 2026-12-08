@@ -420,6 +420,7 @@ function DepartmentHeadWorkspaceContent() {
           onNewRequest={() => openCreateRequest()}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenRequest={(id) => openRequest(String(id))}
+          onReviewRequest={openApprovalDetail}
         />
       ) : view === 'budgets' ? (
         <DepartmentHeadBudgetsPage
@@ -450,6 +451,7 @@ function DepartmentHeadWorkspaceContent() {
           onNewRequest={() => openCreateRequest()}
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenRequest={(id) => openRequest(String(id))}
+          onReviewRequest={openApprovalDetail}
         />
       )}
       </ErrorBoundary>

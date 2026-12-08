@@ -11,6 +11,7 @@ import {
   Badge,
   Button,
   Drawer,
+  IconButton,
   ListTable,
   SearchInput,
   Select,
@@ -24,8 +25,11 @@ const statuses = ['Pending review', 'Approved', 'Rejected'] as const;
 
 type Props = {
   focusChangeId?: string | null;
-  onOpenSchools: () => void;
-  onOpenConfigurations: () => void;
+  /** Budget holders reuse this page for changes assigned to them, without the CFO's tabs. */
+  eyebrow?: string;
+  description?: string;
+  onOpenSchools?: () => void;
+  onOpenConfigurations?: () => void;
   onBackToApproval?: () => void;
 };
 
@@ -38,6 +42,8 @@ function statusTone(status: AdminConfigurationChange['status']) {
 
 export function CfoConfigurationApprovalsPage({
   focusChangeId,
+  eyebrow = 'Chief Financial Officer / Oversight',
+  description = 'Review system administrator changes and approve them before they become active.',
   onOpenSchools,
   onOpenConfigurations,
   onBackToApproval,
@@ -158,36 +164,35 @@ export function CfoConfigurationApprovalsPage({
       align: 'end' as const,
       className: 'whitespace-nowrap',
       cell: (change: AdminConfigurationChange) => (
-        <Button
+        <IconButton
           variant="outline"
           size="sm"
-          iconStart={<LuEye aria-hidden="true" />}
+          icon={<LuEye aria-hidden="true" />}
           onClick={() => openDetails(change)}
           aria-label={`View details for ${change.record.name || change.record.code || change.tab}`}
-        >
-          View details
-        </Button>
+          title="View details"
+        />
       ),
     },
   ];
 
   return (
     <DashboardPageLayout
-      eyebrow="Chief Financial Officer / Oversight"
+      eyebrow={eyebrow}
       title="Configuration approvals"
-      description="Review system administrator changes and approve them before they become active."
+      description={description}
       className="cfo-approvals-page"
       controls={onBackToApproval ? (
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          iconStart={<LuArrowLeft aria-hidden="true" />}
           onClick={onBackToApproval}
-          className="cfo-refresh-button secondary-button !inline-flex items-center gap-2"
         >
-          <LuArrowLeft aria-hidden="true" /> Back to Approval
-        </button>
+          Back to Approval
+        </Button>
       ) : undefined}
     >
-      <div className="cfo-approval-tabs" aria-label="Approval type">
+      {onOpenSchools && onOpenConfigurations && <div className="cfo-approval-tabs" aria-label="Approval type">
         <button type="button" className="cfo-approval-tab" onClick={onOpenSchools}>
           School approvals
         </button>
@@ -199,7 +204,7 @@ export function CfoConfigurationApprovalsPage({
         >
           Configuration approvals
         </button>
-      </div>
+      </div>}
 
       {actionError && (
         <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600">

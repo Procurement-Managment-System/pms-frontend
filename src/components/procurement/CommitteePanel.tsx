@@ -8,6 +8,7 @@ import {
   type CommitteeAssignment,
   type CommitteeAssignmentStatus,
   type CommitteeCriteriaPayload,
+  type CommitteeCriterion,
   type CommitteeDecision,
   type CommitteeOverview,
   type CommitteeSection,
@@ -55,11 +56,13 @@ export interface CommitteePanelProps {
   /** Called after the committee's recommendation is recorded, so the page reloads evaluations. */
   onRecommendationRecorded?: () => void;
   onOpenAward?: () => void;
-  /** Criteria set in the Criteria step, offered when the committee has none saved yet. */
+  /** Criteria set in the Criteria step. When given, they are the only place criteria are edited. */
   initialCriteria?: CommitteeCriteriaPayload;
+  /** Opens the Criteria step, where criteria are changed. */
+  onEditCriteria?: () => void;
 }
 
-export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenAward, initialCriteria }: CommitteePanelProps) {
+export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenAward, initialCriteria, onEditCriteria }: CommitteePanelProps) {
   const [overview, setOverview] = useState<CommitteeOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -124,7 +127,9 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     {notice && noticeTone === 'success' && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCircleCheck size={16}/>{notice}</div>}
     {loading && !overview && <p role="status" className="m-0 text-sm text-muted">Loading the committee…</p>}
     {overview && <>
-      <CriteriaSection key={`criteria-${solicitation.id}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} initial={initialCriteria} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(solicitation.id, payload), 'Criteria and weights saved.')} />
+      {initialCriteria?.criteria.length && !overview.criteria_locked
+        ? <CriteriaFromStep overview={overview} criteria={initialCriteria} busy={busy} onEdit={onEditCriteria} onSave={(payload) => act(() => committeeApi.saveCriteria(solicitation.id, payload), 'The committee will score against these criteria.')} />
+        : <CriteriaSection key={`criteria-${solicitation.id}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} initial={initialCriteria} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(solicitation.id, payload), 'Criteria and weights saved.')} />}
       <MembersSection overview={overview} busy={busy}
         onInvite={(member) => act(() => committeeApi.invite(solicitation.id, member), (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
         onResend={(assignment) => act(() => committeeApi.resend(solicitation.id, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
@@ -132,6 +137,48 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
       <ResultsSection overview={overview} busy={busy} onOpenAward={onOpenAward}
         onRecord={async (payload) => { if (await act(() => committeeApi.recordRecommendation(solicitation.id, payload), 'The committee recommendation was recorded. It now supports the award.')) onRecommendationRecorded?.(); }} />
     </>}
+  </section>;
+}
+
+/** The same criteria, compared without ids or formatting, so "50" and "50.00" match. */
+const criteriaKey = (technical: string, commercial: string, rows: Array<Pick<CommitteeCriterion, 'section' | 'name' | 'weight' | 'guidance'>>) =>
+  JSON.stringify([Number(technical), Number(commercial), ...rows.map((row) => [row.section, row.name.trim(), Number(row.weight), row.guidance.trim()])]);
+
+/**
+ * Criteria are edited once, in the Criteria step. Here they are shown read-only and handed to the
+ * committee with one click, or updated when they have changed since.
+ */
+function CriteriaFromStep({ overview, criteria, busy, onEdit, onSave }: {
+  overview: CommitteeOverview;
+  criteria: CommitteeCriteriaPayload;
+  busy: boolean;
+  onEdit?: () => void;
+  onSave: (payload: CommitteeCriteriaPayload) => Promise<boolean>;
+}) {
+  const [deadline, setDeadline] = useState(overview.deadline?.slice(0, 10) ?? '');
+  const saved = overview.criteria.length > 0;
+  const changed = saved && criteriaKey(criteria.technical_weight, criteria.commercial_weight, criteria.criteria)
+    !== criteriaKey(overview.technical_weight, overview.commercial_weight, overview.criteria);
+  const deadlineChanged = (overview.deadline?.slice(0, 10) ?? '') !== deadline;
+  const save = () => onSave({ ...criteria, deadline: deadline ? `${deadline}T17:00:00+03:00` : null });
+
+  return <section className="space-y-3" aria-labelledby="committee-criteria-heading">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h4 id="committee-criteria-heading" className="m-0 text-sm font-bold">1. Criteria and weights</h4>
+        <p className="mb-0 mt-1 text-xs text-muted">From the Criteria step. Technical {Number(criteria.technical_weight)}% · Commercial {Number(criteria.commercial_weight)}%. They lock as soon as a member opens their link.</p>
+      </div>
+      {onEdit && <button type="button" className={secondary} onClick={onEdit}>Change in the Criteria step</button>}
+    </div>
+    <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-2">Section</th><th className="px-3 py-2">Criterion</th><th className="px-3 py-2 text-right">Weight in section</th></tr></thead>
+      <tbody className="divide-y divide-line">{criteria.criteria.map((item, index) => <tr key={`${item.section}-${index}`}><td className="px-3 py-2 capitalize text-muted">{item.section}</td><td className="px-3 py-2"><strong className="block">{item.name}</strong>{item.guidance && <small className="text-xs text-muted">{item.guidance}</small>}</td><td className="px-3 py-2 text-right tabular-nums">{Number(item.weight)}%</td></tr>)}</tbody></table></div>
+    {changed && <p role="status" className="m-0 rounded-lg border border-warning-border bg-warning-bg p-3 text-sm text-warning-text">These criteria changed in the Criteria step after the committee received them. Update the committee before members open their links.</p>}
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <label className="text-xs font-semibold">Scores due (optional)<Input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-1 w-full"/></label>
+      {!saved ? <button type="button" className={primary} disabled={busy} onClick={() => void save()}>Use these criteria</button>
+        : changed || deadlineChanged ? <button type="button" className={primary} disabled={busy} onClick={() => void save()}>Update committee criteria</button>
+          : <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success-text"><LuCircleCheck size={15} aria-hidden="true"/>The committee has these criteria</span>}
+    </div>
   </section>;
 }
 

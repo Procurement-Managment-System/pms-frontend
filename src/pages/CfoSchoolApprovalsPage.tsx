@@ -11,6 +11,7 @@ import {
   Badge,
   Button,
   Drawer,
+  IconButton,
   ListTable,
   SearchInput,
   Select,
@@ -152,15 +153,14 @@ export function CfoSchoolApprovalsPage({
       align: 'end' as const,
       className: 'whitespace-nowrap',
       cell: (change: AdminConfigurationChange) => (
-        <Button
+        <IconButton
           variant="outline"
           size="sm"
-          iconStart={<LuEye aria-hidden="true" />}
+          icon={<LuEye aria-hidden="true" />}
           onClick={() => openDetails(change)}
           aria-label={`View details for ${change.record.name || change.record.code || 'school submission'}`}
-        >
-          View details
-        </Button>
+          title="View details"
+        />
       ),
     },
   ];

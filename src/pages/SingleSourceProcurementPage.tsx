@@ -270,6 +270,12 @@ function SingleSourceWorkspace({
     `Contract period: ${contractMonths || 'Not set'} months`,
     `Supporting documents included: ${selectedRecords.flatMap((record) => (record.attachments ?? []).filter((file) => includedDocumentKeys[`${record.id}-${file.id}`] ?? true).map((file) => file.original_name)).join(', ') || 'None'}`,
   ].join('\n\n');
+  // Services are bought on a contract and goods on a purchase order, so name the right next document.
+  const nextDocument = (records: RequisitionRecord[]) => {
+    const services = records.some((record) => record.request_type === 'services' || record.request_type === 'mixed');
+    const goods = records.some((record) => record.request_type !== 'services');
+    return services && goods ? 'A contract and a purchase order' : services ? 'A contract' : 'A purchase order';
+  };
   const recordPurchases = async () => {
     setStatus('');
     if (!validate(true)) {
@@ -307,7 +313,7 @@ function SingleSourceWorkspace({
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }));
     }
     setStatus([
-      recorded.length ? `Single-source purchase recorded for ${recorded.map((id) => requestCode(id)).join(', ')}. A purchase order can now be raised for ${selectedSupplier.name}.` : '',
+      recorded.length ? `Single-source purchase recorded for ${recorded.map((id) => requestCode(id)).join(', ')}. ${nextDocument(selectedRecords.filter((record) => recorded.includes(record.id)))} can now be prepared for ${selectedSupplier.name}.` : '',
       failed.length ? `Not recorded: ${failed.join('; ')}` : '',
     ].filter(Boolean).join(' '));
   };
@@ -315,7 +321,7 @@ function SingleSourceWorkspace({
   const remaining = readiness.filter(([, ready]) => !ready).map(([label]) => label.toLowerCase());
   const attachments = selectedRecords.flatMap((record) => (record.attachments ?? []).map((file) => ({ record, file })));
 
-  return <DashboardPageLayout eyebrow="Sourcing / Single-source" title="Record a single-source purchase" description="For an approved requisition bought directly from one supplier. Recording is final." controls={<Button variant="outline" onClick={onBack}>Change route</Button>}>
+  return <DashboardPageLayout eyebrow="Sourcing / Single-source" title="Record a single-source purchase" description="For an approved requisition bought directly from one supplier. Recording is final." controls={<Button variant="outline" onClick={onBack}>Back to sourcing</Button>}>
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <SingleSourceStep number={1} title="Requisition">
         {selectedRecords.map((record) => <div key={record.id} className="flex items-start justify-between gap-3 rounded-lg bg-surface p-3">
@@ -860,6 +866,12 @@ export function SingleSourceProcurementPage({
         title="Sourcing & RFQs"
         description="Track sourcing from method assignment through supplier quotations and award."
         className="procurement-sourcing-overview"
+        controls={overviewError ? undefined :
+          // Single source has no other entry point now that the old route selector is retired.
+          <Button variant="secondary" iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => { setRouteChoice('single_source'); setSourcingRoute('single_source'); setPageView('single-source-create'); }}>
+            Record single-source purchase
+          </Button>
+        }
       >
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sourcing summary">
           <ProcurementMetricCard icon={<LuClipboardList size={18} />} label="Active sourcing" value={overviewLoading || overviewError ? '\u2014' : summary.active} detail="Approved requisitions with a method" />
@@ -899,8 +911,9 @@ export function SingleSourceProcurementPage({
             ))}
           </div>
           {overviewTab === 'Sourcing Pipeline' ? (
-            overviewLoading ? <p role="status" className="m-0 p-6 text-xs text-muted">Loading requests...</p>
-            : overviewError ? <p role="alert" className="p-6 text-xs text-danger">{overviewError}</p>
+            // RFQ preparation loads its own data. Keeping it mounted while the overview refreshes
+            // stops a save inside it from closing the open sourcing screen; only a failed load replaces it.
+            overviewError ? <p role="alert" className="p-6 text-xs text-danger">{overviewError}</p>
             : <QuotationPreparation search={overviewSearch} />
           ) : overviewTab === 'RFQs / RFPs' ? (
             overviewLoading ? (
@@ -1089,7 +1102,7 @@ export function SingleSourceProcurementPage({
       rulesLoading={rulesLoading}
       rulesError={rulesError}
       onViewDrafts={() => onViewDrafts('Single-source')}
-      onBack={() => setPageView('route-select')}
+      onBack={() => { setRouteChoice(''); setPageView('overview'); }}
     />;
   }
 

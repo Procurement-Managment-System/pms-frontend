@@ -16,6 +16,8 @@ export interface AwardRecord {
   awarded_at: string;
   status: AwardStatus;
   finalized_at: string | null;
+  /** What the award leads to (backend item B7); the frontend works it out from the request type until then. */
+  next_document?: 'PURCHASE_ORDER' | 'CONTRACT' | 'BOTH';
 }
 
 export interface AwardCreatePayload {

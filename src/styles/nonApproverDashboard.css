@@ -1059,7 +1059,23 @@
 .supplier-profile-field dd { text-align:right; font-size:6px; }
 .supplier-category-tags span { padding:3px 5px; font-size:6px; }
 .supplier-profile-heading-actions .supplier-profile-upload { order:0; }
-@media(max-width:600px) { .supplier-company-profile-heading { align-items:flex-start; } .supplier-profile-brand p { max-width:180px; } .supplier-profile-grid { grid-template-columns:1fr; } }
+@container (max-width: 600px) {
+  .supplier-company-profile,
+  .supplier-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .supplier-company-profile-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .supplier-profile-heading-actions {
+    flex-wrap: wrap;
+  }
+  .supplier-profile-brand p {
+    overflow-wrap: anywhere;
+  }
+}
 /* Improve breathing room in the company profile cards. */
 .supplier-company-profile { gap: 14px; padding: 12px; }
 .supplier-company-profile-heading { min-height: 48px; padding-bottom: 10px; }

@@ -106,6 +106,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Dashboard',
       'Create Requisition',
       ...budgetHolderNavigation.map((item) => item.label),
+      'Configuration approvals',
       ...requestPages,
       'My Drafts',
       ...personalPages,
@@ -133,6 +134,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     pages: [
       ...procurementOfficerNavigation.map((item) => item.label),
       'Create Purchase Order',
+      'Create Contract',
       'Purchase Order Tracking',
       'Item Categorization',
       'Supplier Quotations',
@@ -174,6 +176,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Approval queue',
       'School approvals',
       'Configuration approvals',
+      'Supplier awards',
+      'Purchase orders',
       'Reports',
       'Create Requisition',
       ...personalPages,
@@ -256,6 +260,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     )
   )
     return roleProfiles['system-admin'];
+  if (names.has('budget holder')) return roleProfiles['budget-holder'];
+  if (names.has('reviewer'))
+    return { ...roleProfiles['department-head'], label: 'Reviewer', landingPage: 'Reviewer Workspace' };
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
   if (

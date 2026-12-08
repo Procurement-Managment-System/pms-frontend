@@ -1,15 +1,9 @@
-import { FinanceAuditTrailPage } from '../../pages/FinanceAuditTrailPage.tsx';
 /**
  * The signed-in app for every role except the Department Head workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
  */
-import { ContractOfficerWorkspace } from '../../pages/ContractOfficerWorkspace.tsx';
-import { ProcurementOfficerDashboard } from '../../pages/ProcurementOfficerDashboard.tsx';
-import { OrganisationApprovalRequests } from '../../pages/NotificationsPage.tsx';
-import { FinanceCatalogueApprovalsPage } from '../../pages/FinanceCatalogueApprovalsPage.tsx';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
-import { DepartmentHeadWorkspace } from '../../pages/DepartmentHeadWorkspace.tsx';
 import { emptyDashboard } from '../../data/admin-dashboard/emptyDashboard.ts';
 import { accessProfileForRoles } from '../../access/roleProfiles.ts';
 import {
@@ -18,7 +12,7 @@ import {
 } from '../../access/CurrentSessionContext.ts';
 import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
   LuCircleCheck,
   LuDownload,
@@ -31,34 +25,13 @@ import {
 import { AppShell } from '../../components/layout/AppShell.tsx';
 import { navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
 import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
-import { NonApproverDashboardPage } from '../../pages/NonApproverDashboardPage.tsx';
-import { BudgetHolderPurchaseOrdersPage } from '../../pages/BudgetHolderPurchaseOrdersPage.tsx';
-import { BudgetHolderBudgetAvailabilityPage } from '../../pages/BudgetHolderBudgetAvailabilityPage.tsx';
 import type { BudgetToolbarActions } from '../../components/budget-holder/BudgetToolbarActions.ts';
-import { BudgetHolderAllocatedBudgetPage } from '../../pages/BudgetHolderAllocatedBudgetPage.tsx';
-import { BudgetHolderCommittedBudgetPage } from '../../pages/BudgetHolderCommittedBudgetPage.tsx';
-import { BudgetHolderExceptionalBudgetPage } from '../../pages/BudgetHolderExceptionalBudgetPage.tsx';
-import { ReportsPage } from '../../pages/ReportsPage.tsx';
-import { ModulePage } from '../../pages/ModulePage.tsx';
-import UsersPermissionsPage from '../../pages/Users&Permissions.tsx';
-import { CreateRequisitionPage } from '../../pages/requisitions/CreateRequisitionPage.tsx';
-import { PersonalSettingsPage } from '../../pages/PersonalSettings.tsx';
 import { useDashboard } from '../../hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from '../../hooks/useToast.ts';
 import type { User } from '../../types';
-import { CatalogueSelectionPage } from '../../pages/CatalogueSelectionPage.tsx';
 import { NonCatalogueRequestForm } from '../../components/department-head/NonCatalogueRequestForm.tsx';
-import { RequestsPage } from '../../pages/RequestsPage.tsx';
-import { ProcurementRequisitionsPage } from '../../pages/ProcurementRequisitionsPage.tsx';
-import { ProcurementConfigurationPage } from '../../pages/ProcurementConfigurationPage.tsx';
-import { PurchaseOrdersPage } from '../../pages/PurchaseOrdersPage.tsx';
-import { PurchaseOrderTrackingPage } from '../../pages/PurchaseOrderTrackingPage.tsx';
-import RequestDetailsPage from '../../pages/RequestDetailsPage.tsx';
-import { DeliveryDetailsPage } from '../../pages/DeliveryDetailsPage.tsx';
 import '../../styles/budget-holder/consistency.css';
 import '../../styles/budget-holder/page-spacing.css';
-import DraftsPage from '../../pages/DraftsPage.tsx';
-import SourcingDraftsPage from '../../pages/SourcingDraftsPage.tsx';
 import { ReportIssueModal } from '../../components/activity/ReportIssueModal.tsx';
 import { can, usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { DepartmentHeadPreviewContext } from '../../access/DepartmentHeadPreviewContext.ts';
@@ -73,57 +46,240 @@ import { ErrorBoundary, PageErrorFallback } from '../errors/index.ts';
 import { useLanguagePreference } from '../preferences/useLanguagePreference.ts';
 import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
-import { ExecutiveDashboardPage } from '../../pages/ExecutiveDashboardPage.tsx';
-import { CfoApprovalModulePage } from '../../pages/CfoApprovalModulePage.tsx';
-import { CfoSchoolApprovalsPage } from '../../pages/CfoSchoolApprovalsPage.tsx';
-import { BudgetHolderDepartmentApprovalsPage } from '../../pages/BudgetHolderDepartmentApprovalsPage.tsx';
-import { CfoVerificationReviewsPage } from '../../pages/CfoVerificationReviewsPage.tsx';
-import { CfoApprovalQueuePage } from '../../pages/CfoApprovalQueuePage.tsx';
-import { CfoConfigurationApprovalsPage } from '../../pages/CfoConfigurationApprovalsPage.tsx';
-import { CfoBudgetOversightPage } from '../../pages/CfoBudgetOversightPage.tsx';
-import { CfoPurchaseOrdersPage } from '../../pages/CfoPurchaseOrdersPage.tsx';
-import { FinanceDashboardPage } from '../../pages/FinanceDashboardPage.tsx';
-import { BudgetHolderDashboardPage } from '../../pages/BudgetHolderDashboardPage.tsx';
 import { parseRequestStatusGroup } from '../../lib/budgetHolder/overview.ts';
 
 /** The Budget Holder Request Review status filter from the address (`?status=rejected`). */
 const budgetHolderReviewStatus = () =>
   parseRequestStatusGroup(new URLSearchParams(window.location.search).get('status'));
-import { FinanceAllocatedBudgetPage } from '../../pages/FinanceAllocatedBudgetPage.tsx';
-import { FinanceBudgetAvailabilityPage } from '../../pages/FinanceBudgetAvailabilityPage.tsx';
-import { FinanceApprovalsPage } from '../../pages/FinanceApprovalsPage.tsx';
-import {
-  FinanceRequestReviewPage,
-  RequestReviewPage,
-} from '../../pages/FinanceRequestReviewPage.tsx';
-import { FinanceFinancialCodingPage } from '../../pages/FinanceFinancialCodingPage.tsx';
-import { PaymentConfirmationPage } from '../../pages/PaymentConfirmationPage.tsx';
-import { SingleSourceProcurementPage } from '../../pages/SingleSourceProcurementPage.tsx';
-import { BidEvaluationPage } from '../../pages/BidEvaluationPage.tsx';
-import { ExternalApprovalsPage } from '../../pages/ExternalApprovalsPage.tsx';
-import { BoardApprovalsPage } from '../../pages/board/BoardApprovalsPage.tsx';
-import { BoardAuditTrailPage } from '../../pages/board/BoardAuditTrailPage.tsx';
-import { BoardRequestReviewPage } from '../../pages/board/BoardRequestReviewPage.tsx';
-import { ProcurementReportsPage } from '../../pages/ProcurementReportsPage.tsx';
-import { ArchiveManagementPage } from '../../pages/ArchiveManagementPage.tsx';
-import { SupplierQuotationsPage } from '../../pages/procurement/SupplierQuotationsPage.tsx';
-import { SupplierEvaluationPage } from '../../pages/procurement/SupplierEvaluationPage.tsx';
-import { SupplierMyQuotationsPage } from '../../pages/SupplierMyQuotationsPage.tsx';
-import { SupplierMessagesPage } from '../../pages/SupplierMessagesPage.tsx';
-import { SupplierCompanyProfilePage } from '../../pages/SupplierCompanyProfilePage.tsx';
-import { SupplierDocumentsPage } from '../../pages/SupplierDocumentsPage.tsx';
-import { SupplierPurchaseOrdersPage } from '../../pages/SupplierPurchaseOrdersPage.tsx';
-import { SupplierContractsAwardsPage } from '../../pages/SupplierContractsAwardsPage.tsx';
-import { SupplierDeliveriesPage } from '../../pages/SupplierDeliveriesPage.tsx';
-import { SupplierInvoicesPaymentsPage } from '../../pages/SupplierInvoicesPaymentsPage.tsx';
-import { SupplierOpportunitiesPage } from '../../pages/SupplierOpportunitiesPage.tsx';
-import { ProcurementDeliveriesPage } from '../../pages/ProcurementDeliveriesPage.tsx';
-import { StoreManagerDashboard } from '../../pages/StoreManagerDashboard.tsx';
-import { StoreManagerModulePage } from '../../pages/StoreManagerModulePage.tsx';
-import { AuditorWorkspace } from '../../pages/auditor/AuditorWorkspace.tsx';
 import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
-import { OversightIssues } from '../../pages/auditor/OversightIssues.tsx';
 import { formatDateTime } from '../../lib/format/index.ts';
+
+const FinanceAuditTrailPage = lazy(() =>
+  import('../../pages/FinanceAuditTrailPage.tsx').then(({ FinanceAuditTrailPage }) => ({ default: FinanceAuditTrailPage })),
+);
+const ContractOfficerWorkspace = lazy(() =>
+  import('../../pages/ContractOfficerWorkspace.tsx').then(({ ContractOfficerWorkspace }) => ({ default: ContractOfficerWorkspace })),
+);
+const ProcurementOfficerDashboard = lazy(() =>
+  import('../../pages/ProcurementOfficerDashboard.tsx').then(({ ProcurementOfficerDashboard }) => ({ default: ProcurementOfficerDashboard })),
+);
+const OrganisationApprovalRequests = lazy(() =>
+  import('../../pages/NotificationsPage.tsx').then(({ OrganisationApprovalRequests }) => ({ default: OrganisationApprovalRequests })),
+);
+const FinanceCatalogueApprovalsPage = lazy(() =>
+  import('../../pages/FinanceCatalogueApprovalsPage.tsx').then(({ FinanceCatalogueApprovalsPage }) => ({ default: FinanceCatalogueApprovalsPage })),
+);
+const DepartmentHeadWorkspace = lazy(() =>
+  import('../../pages/DepartmentHeadWorkspace.tsx').then(({ DepartmentHeadWorkspace }) => ({ default: DepartmentHeadWorkspace })),
+);
+const NonApproverDashboardPage = lazy(() =>
+  import('../../pages/NonApproverDashboardPage.tsx').then(({ NonApproverDashboardPage }) => ({ default: NonApproverDashboardPage })),
+);
+const BudgetHolderPurchaseOrdersPage = lazy(() =>
+  import('../../pages/BudgetHolderPurchaseOrdersPage.tsx').then(({ BudgetHolderPurchaseOrdersPage }) => ({ default: BudgetHolderPurchaseOrdersPage })),
+);
+const BudgetHolderBudgetAvailabilityPage = lazy(() =>
+  import('../../pages/BudgetHolderBudgetAvailabilityPage.tsx').then(({ BudgetHolderBudgetAvailabilityPage }) => ({ default: BudgetHolderBudgetAvailabilityPage })),
+);
+const BudgetHolderAllocatedBudgetPage = lazy(() =>
+  import('../../pages/BudgetHolderAllocatedBudgetPage.tsx').then(({ BudgetHolderAllocatedBudgetPage }) => ({ default: BudgetHolderAllocatedBudgetPage })),
+);
+const BudgetHolderCommittedBudgetPage = lazy(() =>
+  import('../../pages/BudgetHolderCommittedBudgetPage.tsx').then(({ BudgetHolderCommittedBudgetPage }) => ({ default: BudgetHolderCommittedBudgetPage })),
+);
+const BudgetHolderExceptionalBudgetPage = lazy(() =>
+  import('../../pages/BudgetHolderExceptionalBudgetPage.tsx').then(({ BudgetHolderExceptionalBudgetPage }) => ({ default: BudgetHolderExceptionalBudgetPage })),
+);
+const ReportsPage = lazy(() =>
+  import('../../pages/ReportsPage.tsx').then(({ ReportsPage }) => ({ default: ReportsPage })),
+);
+const ModulePage = lazy(() =>
+  import('../../pages/ModulePage.tsx').then(({ ModulePage }) => ({ default: ModulePage })),
+);
+const UsersPermissionsPage = lazy(() =>
+  import('../../pages/Users&Permissions.tsx'),
+);
+const CreateRequisitionPage = lazy(() =>
+  import('../../pages/requisitions/CreateRequisitionPage.tsx').then(({ CreateRequisitionPage }) => ({ default: CreateRequisitionPage })),
+);
+const PersonalSettingsPage = lazy(() =>
+  import('../../pages/PersonalSettings.tsx').then(({ PersonalSettingsPage }) => ({ default: PersonalSettingsPage })),
+);
+const CatalogueSelectionPage = lazy(() =>
+  import('../../pages/CatalogueSelectionPage.tsx').then(({ CatalogueSelectionPage }) => ({ default: CatalogueSelectionPage })),
+);
+const RequestsPage = lazy(() =>
+  import('../../pages/RequestsPage.tsx').then(({ RequestsPage }) => ({ default: RequestsPage })),
+);
+const ProcurementRequisitionsPage = lazy(() =>
+  import('../../pages/ProcurementRequisitionsPage.tsx').then(({ ProcurementRequisitionsPage }) => ({ default: ProcurementRequisitionsPage })),
+);
+const ProcurementConfigurationPage = lazy(() =>
+  import('../../pages/ProcurementConfigurationPage.tsx').then(({ ProcurementConfigurationPage }) => ({ default: ProcurementConfigurationPage })),
+);
+const ProcurementContractsPage = lazy(() =>
+  import('../../pages/ProcurementContractsPage.tsx').then(({ ProcurementContractsPage }) => ({ default: ProcurementContractsPage })),
+);
+const PurchaseOrdersPage = lazy(() =>
+  import('../../pages/PurchaseOrdersPage.tsx').then(({ PurchaseOrdersPage }) => ({ default: PurchaseOrdersPage })),
+);
+const PurchaseOrderTrackingPage = lazy(() =>
+  import('../../pages/PurchaseOrderTrackingPage.tsx').then(({ PurchaseOrderTrackingPage }) => ({ default: PurchaseOrderTrackingPage })),
+);
+const RequestDetailsPage = lazy(() =>
+  import('../../pages/RequestDetailsPage.tsx'),
+);
+const DeliveryDetailsPage = lazy(() =>
+  import('../../pages/DeliveryDetailsPage.tsx').then(({ DeliveryDetailsPage }) => ({ default: DeliveryDetailsPage })),
+);
+const DraftsPage = lazy(() =>
+  import('../../pages/DraftsPage.tsx'),
+);
+const SourcingDraftsPage = lazy(() =>
+  import('../../pages/SourcingDraftsPage.tsx'),
+);
+const ExecutiveDashboardPage = lazy(() =>
+  import('../../pages/ExecutiveDashboardPage.tsx').then(({ ExecutiveDashboardPage }) => ({ default: ExecutiveDashboardPage })),
+);
+const CfoApprovalModulePage = lazy(() =>
+  import('../../pages/CfoApprovalModulePage.tsx').then(({ CfoApprovalModulePage }) => ({ default: CfoApprovalModulePage })),
+);
+const CfoSchoolApprovalsPage = lazy(() =>
+  import('../../pages/CfoSchoolApprovalsPage.tsx').then(({ CfoSchoolApprovalsPage }) => ({ default: CfoSchoolApprovalsPage })),
+);
+const BudgetHolderDepartmentApprovalsPage = lazy(() =>
+  import('../../pages/BudgetHolderDepartmentApprovalsPage.tsx').then(({ BudgetHolderDepartmentApprovalsPage }) => ({ default: BudgetHolderDepartmentApprovalsPage })),
+);
+const CfoVerificationReviewsPage = lazy(() =>
+  import('../../pages/CfoVerificationReviewsPage.tsx').then(({ CfoVerificationReviewsPage }) => ({ default: CfoVerificationReviewsPage })),
+);
+const CfoInvoiceVerificationPage = lazy(() =>
+  import('../../pages/CfoInvoiceVerificationPage.tsx').then(({ CfoInvoiceVerificationPage }) => ({ default: CfoInvoiceVerificationPage })),
+);
+const CfoApprovalQueuePage = lazy(() =>
+  import('../../pages/CfoApprovalQueuePage.tsx').then(({ CfoApprovalQueuePage }) => ({ default: CfoApprovalQueuePage })),
+);
+const CfoConfigurationApprovalsPage = lazy(() =>
+  import('../../pages/CfoConfigurationApprovalsPage.tsx').then(({ CfoConfigurationApprovalsPage }) => ({ default: CfoConfigurationApprovalsPage })),
+);
+const CfoBudgetOversightPage = lazy(() =>
+  import('../../pages/CfoBudgetOversightPage.tsx').then(({ CfoBudgetOversightPage }) => ({ default: CfoBudgetOversightPage })),
+);
+const CfoPurchaseOrdersPage = lazy(() =>
+  import('../../pages/CfoPurchaseOrdersPage.tsx').then(({ CfoPurchaseOrdersPage }) => ({ default: CfoPurchaseOrdersPage })),
+);
+const CfoSupplierAwardsPage = lazy(() =>
+  import('../../pages/CfoSupplierAwardsPage.tsx').then(({ CfoSupplierAwardsPage }) => ({ default: CfoSupplierAwardsPage })),
+);
+const FinanceDashboardPage = lazy(() =>
+  import('../../pages/FinanceDashboardPage.tsx').then(({ FinanceDashboardPage }) => ({ default: FinanceDashboardPage })),
+);
+const BudgetHolderDashboardPage = lazy(() =>
+  import('../../pages/BudgetHolderDashboardPage.tsx').then(({ BudgetHolderDashboardPage }) => ({ default: BudgetHolderDashboardPage })),
+);
+const FinanceAllocatedBudgetPage = lazy(() =>
+  import('../../pages/FinanceAllocatedBudgetPage.tsx').then(({ FinanceAllocatedBudgetPage }) => ({ default: FinanceAllocatedBudgetPage })),
+);
+const FinanceBudgetAvailabilityPage = lazy(() =>
+  import('../../pages/FinanceBudgetAvailabilityPage.tsx').then(({ FinanceBudgetAvailabilityPage }) => ({ default: FinanceBudgetAvailabilityPage })),
+);
+const FinanceApprovalsPage = lazy(() =>
+  import('../../pages/FinanceApprovalsPage.tsx').then(({ FinanceApprovalsPage }) => ({ default: FinanceApprovalsPage })),
+);
+const FinanceRequestReviewPage = lazy(() =>
+  import('../../pages/FinanceRequestReviewPage.tsx').then(({ FinanceRequestReviewPage }) => ({ default: FinanceRequestReviewPage })),
+);
+const RequestReviewPage = lazy(() =>
+  import('../../pages/FinanceRequestReviewPage.tsx').then(({ RequestReviewPage }) => ({ default: RequestReviewPage })),
+);
+const FinanceFinancialCodingPage = lazy(() =>
+  import('../../pages/FinanceFinancialCodingPage.tsx').then(({ FinanceFinancialCodingPage }) => ({ default: FinanceFinancialCodingPage })),
+);
+const PaymentConfirmationPage = lazy(() =>
+  import('../../pages/PaymentConfirmationPage.tsx').then(({ PaymentConfirmationPage }) => ({ default: PaymentConfirmationPage })),
+);
+const SingleSourceProcurementPage = lazy(() =>
+  import('../../pages/SingleSourceProcurementPage.tsx').then(({ SingleSourceProcurementPage }) => ({ default: SingleSourceProcurementPage })),
+);
+const BidEvaluationPage = lazy(() =>
+  import('../../pages/BidEvaluationPage.tsx').then(({ BidEvaluationPage }) => ({ default: BidEvaluationPage })),
+);
+const ExternalApprovalsPage = lazy(() =>
+  import('../../pages/ExternalApprovalsPage.tsx').then(({ ExternalApprovalsPage }) => ({ default: ExternalApprovalsPage })),
+);
+const BoardApprovalsPage = lazy(() =>
+  import('../../pages/board/BoardApprovalsPage.tsx').then(({ BoardApprovalsPage }) => ({ default: BoardApprovalsPage })),
+);
+const BoardAuditTrailPage = lazy(() =>
+  import('../../pages/board/BoardAuditTrailPage.tsx').then(({ BoardAuditTrailPage }) => ({ default: BoardAuditTrailPage })),
+);
+const BoardRequestReviewPage = lazy(() =>
+  import('../../pages/board/BoardRequestReviewPage.tsx').then(({ BoardRequestReviewPage }) => ({ default: BoardRequestReviewPage })),
+);
+const ProcurementReportsPage = lazy(() =>
+  import('../../pages/ProcurementReportsPage.tsx').then(({ ProcurementReportsPage }) => ({ default: ProcurementReportsPage })),
+);
+const ArchiveManagementPage = lazy(() =>
+  import('../../pages/ArchiveManagementPage.tsx').then(({ ArchiveManagementPage }) => ({ default: ArchiveManagementPage })),
+);
+const SupplierQuotationsPage = lazy(() =>
+  import('../../pages/procurement/SupplierQuotationsPage.tsx').then(({ SupplierQuotationsPage }) => ({ default: SupplierQuotationsPage })),
+);
+const SupplierEvaluationPage = lazy(() =>
+  import('../../pages/procurement/SupplierEvaluationPage.tsx').then(({ SupplierEvaluationPage }) => ({ default: SupplierEvaluationPage })),
+);
+const SupplierMyQuotationsPage = lazy(() =>
+  import('../../pages/SupplierMyQuotationsPage.tsx').then(({ SupplierMyQuotationsPage }) => ({ default: SupplierMyQuotationsPage })),
+);
+const SupplierMessagesPage = lazy(() =>
+  import('../../pages/SupplierMessagesPage.tsx').then(({ SupplierMessagesPage }) => ({ default: SupplierMessagesPage })),
+);
+const SupplierCompanyProfilePage = lazy(() =>
+  import('../../pages/SupplierCompanyProfilePage.tsx').then(({ SupplierCompanyProfilePage }) => ({ default: SupplierCompanyProfilePage })),
+);
+const SupplierDocumentsPage = lazy(() =>
+  import('../../pages/SupplierDocumentsPage.tsx').then(({ SupplierDocumentsPage }) => ({ default: SupplierDocumentsPage })),
+);
+const SupplierPurchaseOrdersPage = lazy(() =>
+  import('../../pages/SupplierPurchaseOrdersPage.tsx').then(({ SupplierPurchaseOrdersPage }) => ({ default: SupplierPurchaseOrdersPage })),
+);
+const SupplierContractsAwardsPage = lazy(() =>
+  import('../../pages/SupplierContractsAwardsPage.tsx').then(({ SupplierContractsAwardsPage }) => ({ default: SupplierContractsAwardsPage })),
+);
+const SupplierDeliveriesPage = lazy(() =>
+  import('../../pages/SupplierDeliveriesPage.tsx').then(({ SupplierDeliveriesPage }) => ({ default: SupplierDeliveriesPage })),
+);
+const SupplierInvoicesPaymentsPage = lazy(() =>
+  import('../../pages/SupplierInvoicesPaymentsPage.tsx').then(({ SupplierInvoicesPaymentsPage }) => ({ default: SupplierInvoicesPaymentsPage })),
+);
+const SupplierOpportunitiesPage = lazy(() =>
+  import('../../pages/SupplierOpportunitiesPage.tsx').then(({ SupplierOpportunitiesPage }) => ({ default: SupplierOpportunitiesPage })),
+);
+const ProcurementDeliveriesPage = lazy(() =>
+  import('../../pages/ProcurementDeliveriesPage.tsx').then(({ ProcurementDeliveriesPage }) => ({ default: ProcurementDeliveriesPage })),
+);
+const StoreManagerDashboard = lazy(() =>
+  import('../../pages/StoreManagerDashboard.tsx').then(({ StoreManagerDashboard }) => ({ default: StoreManagerDashboard })),
+);
+const StoreManagerModulePage = lazy(() =>
+  import('../../pages/StoreManagerModulePage.tsx').then(({ StoreManagerModulePage }) => ({ default: StoreManagerModulePage })),
+);
+const AuditorWorkspace = lazy(() =>
+  import('../../pages/auditor/AuditorWorkspace.tsx').then(({ AuditorWorkspace }) => ({ default: AuditorWorkspace })),
+);
+const OversightIssues = lazy(() =>
+  import('../../pages/auditor/OversightIssues.tsx').then(({ OversightIssues }) => ({ default: OversightIssues })),
+);
+
+function WorkspacePageBoundary({ children, ...props }: ComponentProps<typeof ErrorBoundary>) {
+  return (
+    <ErrorBoundary {...props}>
+      <Suspense fallback={<p role="status" className="p-4 text-sm">Loading page...</p>}>
+        {children}
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 export function AdminApp({
   authenticatedAccess,
@@ -189,6 +345,7 @@ export function AdminApp({
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
   const { language, setLanguage } = useLanguagePreference();
+  const [orderRequisitionId, setOrderRequisitionId] = useState<number | null>(null);
   const navigation = useAdminNavigation({
     access,
     rolePreview,
@@ -357,7 +514,7 @@ export function AdminApp({
               className={`workspace-main w-full ${page === 'Create Requisition' ? 'create-requisition-workspace' : ''} ${page !== 'Create Requisition' && access.id === 'finance' ? 'role-spacing-finance' : page !== 'Create Requisition' && access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' || page === 'Create Requisition' ? '' : 'uniform-page'}`}
             >
               {/* Phase 3c-1: a page that crashes shows a message here; the sidebar and header keep working. */}
-              <ErrorBoundary
+              <WorkspacePageBoundary
                 resetKeys={[page, selectedRequestId, selectedDeliveryRequisitionId]}
                 fallback={({ reset }) => (
                   <PageErrorFallback reset={reset} onGoHome={() => navigate(access.landingPage)} />
@@ -433,7 +590,9 @@ export function AdminApp({
                       page === 'Budget utilization' ||
                       page === 'Audit trail' ||
                       page === 'Purchase orders' ||
-                      page === 'Verification reviews')
+                      page === 'Supplier awards' ||
+                      page === 'Verification reviews' ||
+                      page === 'Supplier invoices')
                   ) &&
                   !(
                     access.id === 'budget-holder' &&
@@ -444,6 +603,7 @@ export function AdminApp({
                       'Review Requests',
                       'Incoming requests',
                       'Review request',
+                      'Configuration approvals',
                     ].includes(page)
                   ) &&
                   !(access.id === 'budget-holder' && page === 'Purchase orders') &&
@@ -459,6 +619,7 @@ export function AdminApp({
                   page !== 'My Drafts' &&
                   page !== 'Create Requisition' &&
                   page !== 'Create Purchase Order' &&
+                  page !== 'Create Contract' &&
                   page !== 'Purchase Order Tracking' &&
                   page !== 'Deliveries' &&
                   page !== 'Contracts' &&
@@ -746,7 +907,9 @@ export function AdminApp({
                   />
                 ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
-                ) : (access.id === 'procurement-officer' || access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
+                ) : access.id === 'procurement-officer' && (page === 'Contracts' || page === 'Create Contract') ? (
+                  <ProcurementContractsPage key={page} navigate={navigate} createMode={page === 'Create Contract'} />
+                ) : (access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
                 ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
                   <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
@@ -821,12 +984,25 @@ export function AdminApp({
                           : undefined
                     }
                     initialRequisitionId={procurementRequisitionId}
-                    onCreatePurchaseOrder={() => navigate('Create Purchase Order')}
+                    onCreatePurchaseOrder={(requisitionId) => {
+                      setOrderRequisitionId(requisitionId);
+                      navigate('Create Purchase Order');
+                    }}
+                    onPrepareContract={(requisitionId) => {
+                      navigate('Create Contract');
+                      // The request lives in the address, so Create Contract opens straight into its form.
+                      window.history.replaceState(window.history.state, '', `${window.location.pathname}?request=${requisitionId}`);
+                    }}
                   />
                 ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
                   <ExternalApprovalsPage />
                 ) : access.id === 'procurement-officer' && page === 'Create Purchase Order' ? (
-                  <PurchaseOrdersPage navigate={navigate} createMode />
+                  <PurchaseOrdersPage
+                    navigate={navigate}
+                    createMode
+                    initialRequisitionId={orderRequisitionId}
+                    onInitialRequisitionHandled={() => setOrderRequisitionId(null)}
+                  />
                 ) : access.id === 'procurement-officer' && page === 'Purchase Order Tracking' ? (
                   <PurchaseOrderTrackingPage navigate={navigate} />
                 ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (
@@ -849,6 +1025,8 @@ export function AdminApp({
                   />
                 ) : access.id === 'cfo' && page === 'Verification reviews' ? (
                   <CfoVerificationReviewsPage />
+                ) : access.id === 'cfo' && page === 'Supplier invoices' ? (
+                  <CfoInvoiceVerificationPage />
                 ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
                   <CfoConfigurationApprovalsPage
                     focusChangeId={configurationChangeId}
@@ -856,8 +1034,16 @@ export function AdminApp({
                     onOpenConfigurations={() => navigate('Configuration approvals')}
                     onBackToApproval={() => navigate('Approval')}
                   />
+                ) : access.id === 'budget-holder' && page === 'Configuration approvals' ? (
+                  <CfoConfigurationApprovalsPage
+                    eyebrow="Budget Holder / Approvals"
+                    description="Review cost centre and budget line changes assigned to you."
+                    focusChangeId={configurationChangeId}
+                  />
                 ) : access.id === 'cfo' && page === 'Purchase orders' ? (
                   <CfoPurchaseOrdersPage />
+                ) : access.id === 'cfo' && page === 'Supplier awards' ? (
+                  <CfoSupplierAwardsPage onOpenPurchaseOrders={() => navigate('Purchase orders')} />
                 ) : access.id === 'cfo' && page === 'Budget utilization' ? (
                   <CfoBudgetOversightPage />
                 ) : page === 'Executive Dashboard' ? (
@@ -1140,7 +1326,7 @@ export function AdminApp({
                     }}
                   />
                 )}
-              </ErrorBoundary>
+              </WorkspacePageBoundary>
               <footer>
                 Greenhill Schools <span>Procurement Management System</span>
               </footer>

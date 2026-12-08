@@ -111,6 +111,18 @@
   gap: 24px 20px;
 }
 
+.finance-budget-availability__actions {
+  --finance-action-gutter: var(--dashboard-page-padding);
+  margin-inline: calc(-1 * var(--finance-action-gutter));
+  padding-inline: var(--finance-action-gutter);
+}
+
+@media (max-width: 760px) {
+  .finance-budget-availability__actions {
+    --finance-action-gutter: var(--dashboard-mobile-page-padding);
+  }
+}
+
 @media (max-width: 1000px) {
   .app.app-shell .finance-budget-availability .finance-budget-availability__summary {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
