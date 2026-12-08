@@ -204,10 +204,12 @@ export function ApiNotificationsList({
   onOpenRequest,
   onOpenDelivery,
   eventRole,
+  showAssignedApprovals = true,
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
+  showAssignedApprovals?: boolean;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadNotifications = api.records.filter((item) => !item.is_read);
@@ -222,7 +224,7 @@ export function ApiNotificationsList({
   }
   return (
     <>
-      <OrganisationApprovalRequests />
+      {showAssignedApprovals && <OrganisationApprovalRequests />}
       <div className="card-heading">
         <h2>Notifications</h2>
         <button

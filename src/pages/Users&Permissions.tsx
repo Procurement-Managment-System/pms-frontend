@@ -9,9 +9,11 @@ import {
 import {
   Badge,
   Button,
+  Checkbox,
   DataTable,
   Dialog,
   IconButton,
+  Input,
   SearchInput,
   SearchableSelect,
 } from '../design-system/index.ts';
@@ -31,7 +33,6 @@ type User = {
 type Role = { id: number; name: string };
 
 const pageSize = 10;
-const fieldClass = 'min-w-0 rounded-control border border-line bg-panel px-3 py-2 text-content';
 const statusLabels = { active: 'Active', pending: 'Pending', inactive: 'Inactive' };
 
 function locations(record?: UserOrganisation) {
@@ -317,16 +318,15 @@ export default function UsersPermissionsPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="grid gap-1">
                 First name
-                <input className={fieldClass} name="first_name" defaultValue={editing.first_name} />
+                <Input name="first_name" defaultValue={editing.first_name} />
               </label>
               <label className="grid gap-1">
                 Last name
-                <input className={fieldClass} name="last_name" defaultValue={editing.last_name} />
+                <Input name="last_name" defaultValue={editing.last_name} />
               </label>
               <label className="grid gap-1">
                 Username
-                <input
-                  className={fieldClass}
+                <Input
                   name="username"
                   defaultValue={editing.username}
                   required
@@ -334,8 +334,7 @@ export default function UsersPermissionsPage() {
               </label>
               <label className="grid gap-1">
                 Email
-                <input
-                  className={fieldClass}
+                <Input
                   name="email"
                   type="email"
                   defaultValue={editing.email}
@@ -345,8 +344,7 @@ export default function UsersPermissionsPage() {
               {!editing.id && (
                 <label className="grid gap-1">
                   Password{' '}
-                  <input
-                    className={fieldClass}
+                  <Input
                     name="password"
                     type="password"
                     autoComplete="new-password"
@@ -371,8 +369,7 @@ export default function UsersPermissionsPage() {
               </div>
             </fieldset>
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={editing.is_active}
                 onChange={(event) => setEditing({ ...editing, is_active: event.target.checked })}
               />

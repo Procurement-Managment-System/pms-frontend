@@ -6,6 +6,7 @@ import {
   DataTable,
   Dialog,
   IconButton,
+  Input,
   SearchableSelect,
 } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
@@ -110,12 +111,11 @@ export function ShopDirectory() {
           <form id={formId} onSubmit={saveShop} className="grid gap-4">
             <label className="grid gap-1">
               Shop name
-              <input
+              <Input
                 name="name"
                 required
                 maxLength={120}
                 defaultValue={editing.name}
-                className="rounded-lg border border-line px-3 py-2"
               />
             </label>
             <label className="grid gap-1">

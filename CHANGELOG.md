@@ -28,6 +28,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Removed static Finance and service-delivery guidance cards; RFQ guidance cards remain unchanged.
 - Tests not run, per user request.
 
+### Department Head approval history
+
+- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board keeps its existing history lookup.
+
+### Fix archive retention CI checks
+
+- Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.
+- Verified strict UI metrics, import boundaries, 66 Node tests, 588 component tests, and the production build.
+
 ### CFO table toolbar spacing
 
 - Matched the CFO approval queue and verification review search/filter rows to the shared table toolbar layout, keeping search left and filters grouped on the right across CFO list screens.
@@ -56,6 +65,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Replaced the full-height document generator section with a button that opens a focused dialog containing the purchase-order and document-type fields.
 - Kept the Prepare a template section unchanged and aligned the template table columns with the approved Configuration, Scope / owner, Document / file, Added by, Status and Actions layout.
 - Tests not run, per user request.
+
+### Restore the UI form-control metric
+
+- Replaced ten raw controls across requisitions, workspace switching, shops, and user administration with shared design-system controls. Both dropdowns retain native selection, and the assignment radio shares its implementation with RadioGroup.
+- Verified the strict UI metrics check at the existing 328-control baseline, import boundaries, lint, 66 Node tests, 588 component tests, and the production and Storybook builds.
 
 ### Refresh spacing and RFQ browser expectations
 

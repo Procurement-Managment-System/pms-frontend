@@ -12,9 +12,14 @@ for (const profile of Object.values(roleProfiles).filter((profile) =>
     const department = profile.id === 'department-head';
     await mockApi(page, { roles: [profile.id === 'finance' ? 'Finance Officer' : profile.label] });
     await page.setViewportSize({ width: 1440, height: 900 });
+    const sessionResponse = page.waitForResponse((response) => {
+      const pathname = new URL(response.url()).pathname.replace(/^\/backend/, '');
+      return pathname.startsWith('/api/auth/session');
+    });
     await page.goto(department ? '/department-head/create-request' : '/requisitions/new', {
       waitUntil: 'domcontentloaded',
     });
+    await sessionResponse;
     await expect(page.locator('.create-requisition-page')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('navigation', { name: 'Request steps' })).toBeVisible();
     await expect(page.getByLabel('When do you need this?')).toBeVisible({ timeout: 20_000 });

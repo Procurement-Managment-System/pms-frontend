@@ -12,6 +12,7 @@ interface ModulePageProps {
   page: string;
   accessPages: readonly string[];
   financeView?: boolean;
+  supplierView?: boolean;
   eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
   data: DashboardData;
   dark: boolean;
@@ -31,6 +32,7 @@ export function ModulePage({
   page,
   accessPages,
   financeView = false,
+  supplierView = false,
   eventRole,
   data,
   dark,
@@ -81,7 +83,7 @@ export function ModulePage({
           ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} onOpenCatalogue={() => navigate('Catalogue approvals')} />
           : eventRole === 'budget-holder'
             ? <FinanceNotificationsPage workspace="budget-holder" onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
-          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} />
+          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={!supplierView} />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (
