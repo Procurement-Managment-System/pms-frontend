@@ -5,13 +5,12 @@ import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../a
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { formatDate, formatDateTime } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
-import { Button, Checkbox, Dialog, FormField, SearchInput, Select } from '../design-system/ui/index.ts';
+import { Button, Checkbox, Dialog, FormField, SearchInput, Select, Textarea } from '../design-system/ui/index.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 
 type View = 'eligible' | 'archived';
 type PendingAction = { type: 'archive'; record: ArchivedRequisition } | { type: 'restore'; record: ArchivedRequisition } | null;
 
-const control = 'min-h-10 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-content';
 const button = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60';
 
 function applyRetentionRule(
@@ -241,7 +240,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
     {pending && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="archive-action-title" className="w-full max-w-lg rounded-2xl border border-line bg-panel p-5 shadow-xl">
       <h2 id="archive-action-title" className="m-0 text-xl font-bold">{pending.type === 'archive' ? 'Archive requisition?' : 'Restore requisition?'}</h2>
       <p className="mt-2 text-sm text-muted">{pending.record.title || `Requisition #${pending.record.id}`}</p>
-      {pending.type === 'archive' ? <label className="mt-4 block text-sm font-medium">Reason (optional)<textarea className={`${control} mt-1 min-h-24 w-full`} maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Add the reason for archiving"/></label> : <p className="text-sm text-muted">This will return the requisition to the active records list.</p>}
+      {pending.type === 'archive' ? <label className="mt-4 block text-sm font-medium">Reason (optional)<Textarea className="mt-1 min-h-24 w-full" maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Add the reason for archiving"/></label> : <p className="text-sm text-muted">This will return the requisition to the active records list.</p>}
       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
       <footer className="mt-5 flex justify-end gap-2"><button className={button} type="button" disabled={busy} onClick={() => { setPending(null); setError(''); }}>Cancel</button><button className={`${button} border-primary bg-primary text-white`} type="button" disabled={busy} onClick={() => void confirmAction()}>{busy ? 'Working…' : pending.type === 'archive' ? 'Confirm archive' : 'Confirm restore'}</button></footer>
     </section></div>}

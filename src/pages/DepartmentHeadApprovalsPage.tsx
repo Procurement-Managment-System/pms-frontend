@@ -26,7 +26,7 @@ import '../styles/department-head/createPurchaseRequest.css';
 import '../styles/department-head/departmentApprovals.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
-import { SearchableSelect } from '../design-system/ui/index.ts';
+import { Input, SearchableSelect } from '../design-system/ui/index.ts';
 
 type Tab = ApprovalTab;
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
@@ -319,10 +319,10 @@ export function DepartmentHeadApprovalsPage({
                     {approvalHistory.history.length ? approvalHistory.history.map((entry) => <div className="approval-history-row" key={`history-${entry.id}`}><span><b>{entry.stage || 'Stage unavailable'}</b><small>{entry.action}</small></span><span>{entry.action}</span><span>{entry.approver || (entry.approver_id ? `User ID: ${entry.approver_id}` : '—')}</span><span>{entry.details || '—'}</span><span>{formatDateTime(entry.timestamp)}</span></div>) : <div className="approval-empty">No approval actions have been recorded.</div>}
                   </div> : <>
                     <div className="approval-history-controls">
-                      <label className="approval-history-search"><LuSearch size={16}/><span className="sr-only">Search approval history</span><input value={historySearch} onChange={(event) => { setHistorySearch(event.target.value); setHistoryPage(1); }} placeholder="Search by request name, item, supplier or description..." /></label>
-                      <label><span className="sr-only">Cost Center</span><select value={historyCostCentre} onChange={(event) => { setHistoryCostCentre(event.target.value); setHistoryPage(1); }}><option value="">All Cost Centers</option>{historyCostCentres.map((value) => <option key={value}>{value}</option>)}</select></label>
-                      <label><span className="sr-only">Date range</span><select value={historyDateRange} onChange={(event) => { setHistoryDateRange(event.target.value); setHistoryPage(1); }}><option value="all">All Dates</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></label>
-                      <label><span className="sr-only">Decision status</span><select value={historyStatus} onChange={(event) => { setHistoryStatus(event.target.value); setHistoryPage(1); }}><option value="all">All Status</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="returned">Returned</option></select></label>
+                      <label className="approval-history-search"><LuSearch size={16}/><span className="sr-only">Search approval history</span><Input value={historySearch} onChange={(event) => { setHistorySearch(event.target.value); setHistoryPage(1); }} placeholder="Search by request name, item, supplier or description..." /></label>
+                      <label><span className="sr-only">Cost Center</span><SearchableSelect enableSearch={false} value={historyCostCentre} onChange={(event) => { setHistoryCostCentre(event.target.value); setHistoryPage(1); }}><option value="">All Cost Centers</option>{historyCostCentres.map((value) => <option key={value}>{value}</option>)}</SearchableSelect></label>
+                      <label><span className="sr-only">Date range</span><SearchableSelect enableSearch={false} value={historyDateRange} onChange={(event) => { setHistoryDateRange(event.target.value); setHistoryPage(1); }}><option value="all">All Dates</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></SearchableSelect></label>
+                      <label><span className="sr-only">Decision status</span><SearchableSelect enableSearch={false} value={historyStatus} onChange={(event) => { setHistoryStatus(event.target.value); setHistoryPage(1); }}><option value="all">All Status</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="returned">Returned</option></SearchableSelect></label>
                     </div>
                     {historyLoading && <div className="approval-empty" role="status">Loading approval history…</div>}
                     {historyError && <div className="approval-modal-error" role="alert">{historyError}</div>}
