@@ -224,7 +224,7 @@ export default function UsersPermissionsPage() {
             key: 'roles',
             header: 'Roles',
             cell: (user) => (
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap justify-center gap-1">
                 {(user.roles ?? []).map((role) => (
                   <Badge key={role} tone="brand">
                     {role}
@@ -242,7 +242,7 @@ export default function UsersPermissionsPage() {
                 organisations.records.find((entry) => entry.id === user.id),
               );
               return assigned.length ? (
-                <ul className="space-y-1">
+                <ul className="m-0 list-none space-y-1 p-0">
                   {assigned.map((label, index) => (
                     <li key={index}>{label}</li>
                   ))}
@@ -265,7 +265,7 @@ export default function UsersPermissionsPage() {
             key: 'actions',
             header: 'Actions',
             cell: (user) => (
-              <div className="flex gap-1">
+              <div className="flex justify-center gap-1">
                 <IconButton
                   size="sm"
                   icon={<LuPencil />}

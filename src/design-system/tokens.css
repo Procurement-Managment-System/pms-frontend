@@ -155,11 +155,12 @@
   --accent-ink: var(--color-brand-700);
   --accent-indicator: var(--color-brand-500);
 
-  /* Type roles. Values match styles/uniformity.css today; --text-min is the smallest allowed size. */
+  /* Type roles follow docs/design-system.md across every workspace role. */
   --text-min: 12px;
-  --text-page-title: 25px;
+  --text-page-title: 28px;
   --text-section-title: 17px;
-  --text-card-title: 15px;
+  --text-card-title: 17px;
+  --text-subheading: 14px;
   --text-body: 14px;
   --text-label: 13px;
   --text-caption: 12px;

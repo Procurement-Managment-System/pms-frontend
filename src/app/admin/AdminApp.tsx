@@ -12,7 +12,7 @@ import {
 } from '../../access/CurrentSessionContext.ts';
 import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
   LuCircleCheck,
   LuDownload,
@@ -46,11 +46,6 @@ import { ErrorBoundary, PageErrorFallback } from '../errors/index.ts';
 import { useLanguagePreference } from '../preferences/useLanguagePreference.ts';
 import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
-import { parseRequestStatusGroup } from '../../lib/budgetHolder/overview.ts';
-
-/** The Budget Holder Request Review status filter from the address (`?status=rejected`). */
-const budgetHolderReviewStatus = () =>
-  parseRequestStatusGroup(new URLSearchParams(window.location.search).get('status'));
 import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
 
@@ -315,8 +310,6 @@ export function AdminApp({
   }));
   const [staffRevision, setStaffRevision] = useState(0);
   const [financeReportsRefresh, setFinanceReportsRefresh] = useState(0);
-  // Re-renders so Request Review re-reads its `?status=` filter after it is cleared.
-  const [, setReviewFilterRevision] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
   const { dark, toggleTheme } = useThemePreference();
   const [sidebar, setSidebar] = useState(false);
@@ -330,6 +323,10 @@ export function AdminApp({
   const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(
     null,
   );
+  const [budgetHolderApprovalExport, setBudgetHolderApprovalExport] = useState<(() => void) | null>(null);
+  const registerBudgetHolderApprovalExport = useCallback((action: (() => void) | null) => {
+    setBudgetHolderApprovalExport(() => action);
+  }, []);
   const campusApi = useApiCollection<CampusApiRecord>(
     '/api/campuses/',
     access.id === 'system-admin',
@@ -523,7 +520,7 @@ export function AdminApp({
                 {access.id === 'budget-holder' &&
                   (page === 'Approval queue' || page === 'Department approvals') && (
                     <nav
-                      className="mb-5 flex flex-wrap border-b border-line"
+                      className="cfo-approval-tabs budget-holder-approval-sections mb-5"
                       aria-label="Approval sections"
                     >
                       {(
@@ -536,14 +533,20 @@ export function AdminApp({
                           key={target}
                           type="button"
                           aria-current={page === target ? 'page' : undefined}
-                          className={`border-b-2 px-4 py-3 text-sm font-semibold ${page === target ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}
+                          className="cfo-approval-tab"
                           onClick={() => {
-                            if (page !== target) navigate(target);
+                            if (page !== target) {
+                              setBudgetHolderApprovalExport(null);
+                              navigate(target);
+                            }
                           }}
                         >
                           {label}
                         </button>
                       ))}
+                      <button type="button" className="secondary-button ml-auto my-1 inline-flex items-center gap-2" disabled={!budgetHolderApprovalExport} onClick={() => budgetHolderApprovalExport?.()}>
+                        <LuDownload aria-hidden="true" size={14} /> Export
+                      </button>
                     </nav>
                   )}
                 {page === 'Approval queue' && access.id === 'budget-holder' && (
@@ -581,7 +584,6 @@ export function AdminApp({
                   page !== 'Finance Dashboard' &&
                   page !== 'Financial coding' &&
                   page !== 'Approval queue' &&
-                  page !== 'Review Requests' &&
                   !(access.id === 'finance' && page === 'Budget availability') &&
                   !(access.id === 'budget-holder' && page === 'Budget availability') &&
                   !(
@@ -600,7 +602,6 @@ export function AdminApp({
                       'Approve request',
                       'Reject request',
                       'Approval queue',
-                      'Review Requests',
                       'Incoming requests',
                       'Review request',
                       'Configuration approvals',
@@ -1023,7 +1024,7 @@ export function AdminApp({
                 ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
                   <FinanceCatalogueApprovalsPage />
                 ) : access.id === 'budget-holder' && page === 'Department approvals' ? (
-                  <BudgetHolderDepartmentApprovalsPage hideTitle />
+                  <BudgetHolderDepartmentApprovalsPage hideTitle onExportActionChange={registerBudgetHolderApprovalExport} />
                 ) : access.id === 'cfo' && page === 'Approval' ? (
                   <CfoApprovalModulePage
                     onOpenConfigurations={() => navigate('Configuration approvals')}
@@ -1090,26 +1091,12 @@ export function AdminApp({
                   <FinanceApprovalsPage />
                 ) : access.id === 'cfo' && page === 'Approval queue' ? (
                   <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
-                ) : access.id === 'budget-holder' && page === 'Review Requests' ? (
-                  <RequestReviewPage
-                    key={`review-${budgetHolderReviewStatus() ?? 'all'}`}
-                    budgetHolder
-                    focusRequestId={approvalRequestId}
-                    statusFilter={budgetHolderReviewStatus()}
-                    onClearStatusFilter={() => {
-                      window.history.replaceState(
-                        window.history.state,
-                        '',
-                        window.location.pathname,
-                      );
-                      setReviewFilterRevision((value) => value + 1);
-                    }}
-                  />
                 ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
                   <RequestReviewPage
                     budgetHolder
                     focusRequestId={approvalRequestId}
                     title="Approvals"
+                    onExportActionChange={registerBudgetHolderApprovalExport}
                   />
                 ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
                   <RequestReviewPage budgetHolder title="Incoming requests" />
@@ -1208,16 +1195,7 @@ export function AdminApp({
                         setBudgetTab(tab);
                         navigate('Budget availability');
                       }}
-                      onOpenRequests={(status) => {
-                        navigate('Review Requests');
-                        // The filter lives in the address, so the sidebar link always opens every request.
-                        if (status)
-                          window.history.replaceState(
-                            window.history.state,
-                            '',
-                            `${window.location.pathname}?status=${status}`,
-                          );
-                      }}
+                      onOpenApprovalQueue={() => navigate('Approval queue')}
                       onOpenRequest={openBudgetApprovalRequest}
                       onViewRequest={openRequest}
                       onOpenNotifications={() => navigate('Notifications')}

@@ -75,10 +75,5 @@ export function usedPercent(spent: string, committed: string, allocated: string)
   return Number(tenths) / 10;
 }
 
-/** The `?status=` filter on Request Review, when it names a known group. */
-export function parseRequestStatusGroup(value: string | null | undefined): RequestStatusGroup | null {
-  return requestStatusGroups.find(({ key }) => key === value)?.key ?? null;
-}
-
 export const requestStatusLabel = (key: RequestStatusGroup) =>
   requestStatusGroups.find((group) => group.key === key)?.label ?? key;
