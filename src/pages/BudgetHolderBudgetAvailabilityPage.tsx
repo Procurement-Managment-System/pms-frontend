@@ -1,6 +1,6 @@
 import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
@@ -21,7 +21,7 @@ function isPendingCommitment(status: string) {
 const emptyRequests: RequisitionRecord[] = [];
 const loadRequestsForBudgetHolder = (signal: AbortSignal) => requisitionsApi.listForBudgetHolderReview(signal);
 const loadRequisitionReview = (signal: AbortSignal, id: number) => requisitionsApi.getReview(id, signal);
-const loadCurrentRequisitionReview = (signal: AbortSignal, id: number) => loadRequisitionReview(signal, id);
+const loadCurrentRequisitionReview = (signal: AbortSignal, id: number | string) => loadRequisitionReview(signal, Number(id));
 
 export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, onToolbarActionsChange }: {
   onOpenExceptionalBudget?: () => void;
@@ -81,24 +81,27 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
     setSelectedRequestId(null);
   }
 
-  const exportCsv = useCallback(() => {
-    const data = [
-      ['Cost Centre', 'Budget Line', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'],
-      ...visibleCostCentres.map((center) => {
-        const lineNames = center.lines.map((line) => `${line.code} · ${line.name}`).join('; ');
-        return [center.code, lineNames, center.allocated, singleCostCentre ? budget?.committed ?? '' : '', singleCostCentre ? budget?.spent ?? '' : '', singleCostCentre ? budget?.available ?? '' : '', singleCostCentre && budget?.utilizationPercent != null ? `${budget.utilizationPercent}%` : ''];
-      }),
-    ];
-    const content = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'budget-holder-available-budget.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [budget, visibleCostCentres, singleCostCentre]);
-
   useEffect(() => {
+    const exportCentres = [...(budget?.costCenters ?? [])]
+      .sort((left, right) => left.code.localeCompare(right.code) || left.name.localeCompare(right.name))
+      .filter((center) => (!costCentreId || String(center.id) === costCentreId) &&
+        `${center.code} ${center.name} ${center.lines.map((line) => `${line.code} ${line.name} ${line.gl_code}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
+    const exportCsv = () => {
+      const data = [
+        ['Cost Centre', 'Budget Line', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'],
+        ...exportCentres.map((center) => {
+          const lineNames = center.lines.map((line) => `${line.code} · ${line.name}`).join('; ');
+          return [center.code, lineNames, center.allocated, singleCostCentre ? budget?.committed ?? '' : '', singleCostCentre ? budget?.spent ?? '' : '', singleCostCentre ? budget?.available ?? '' : '', singleCostCentre && budget?.utilizationPercent != null ? `${budget.utilizationPercent}%` : ''];
+        }),
+      ];
+      const content = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'budget-holder-available-budget.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    };
     onToolbarActionsChange?.({
       refresh: retry,
       exportCsv,
@@ -106,7 +109,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       exportDisabled: false,
     });
     return () => onToolbarActionsChange?.(null);
-  }, [exportCsv, loading, onToolbarActionsChange, retry, visibleCostCentres.length]);
+  }, [budget, costCentreId, loading, onToolbarActionsChange, retry, search, singleCostCentre]);
 
   const totalAllocated = budget?.allocation ?? null;
   const totalCommitted = budget?.committed ?? null;

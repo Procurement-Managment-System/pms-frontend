@@ -4,15 +4,15 @@ type RequestResult<T> = { data: T | undefined; loading: boolean; error: string }
 
 /** Keep the previous response while a new request is in flight and ignore cancelled responses. */
 export function useRequestResult<T>(
-  load: (signal: AbortSignal, revision: number) => Promise<T>,
+  load: (signal: AbortSignal, revision: number | string) => Promise<T>,
   failureMessage: string,
   enabled = true,
-  revision = 0,
+  revision: number | string = 0,
   keepPreviousData = true,
 ): RequestResult<T> {
   const [result, setResult] = useState<{
     load: typeof load;
-    revision: number;
+    revision: number | string;
     data: T | undefined;
     error: string;
   }>();

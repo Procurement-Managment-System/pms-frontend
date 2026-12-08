@@ -5,6 +5,7 @@ import { matchesRequestFilter, requestListFilters, requestStatusLabel, type Requ
 import { useRequestResult } from '../useRequestResult.ts';
 
 const PAGE_SIZE = 5;
+const emptyTracking: Record<number, RequisitionTracking> = {};
 
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
@@ -31,7 +32,7 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   const [retryToken, setRetryToken] = useState(0);
   const { data: loaded, loading, error: loadError } = useRequestResult(loadPurchaseRequests, 'Purchase requests could not be loaded.', true, reloadToken + retryToken);
   const records = loaded?.records ?? [];
-  const trackingById = loaded?.tracking ?? {};
+  const trackingById = loaded?.tracking ?? emptyTracking;
   const trackingWarning = loaded?.trackingWarning ?? '';
   const [notice, setNotice] = useState('');
 

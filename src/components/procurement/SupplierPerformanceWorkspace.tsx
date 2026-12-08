@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { csvCell } from '../../api/reports/spreadsheetCells.ts';
 import {
   purchaseOrdersApi,
   type PurchaseOrderRecord,
 } from '../../api/procurement/purchaseOrders.ts';
+import { useRequestResult } from '../../hooks/useRequestResult.ts';
+
+const loadPurchaseOrders = (signal: AbortSignal) => purchaseOrdersApi.list(signal);
 
 type PerformanceSupplier = {
   id: string;
@@ -97,9 +100,7 @@ function onTimeRate(onTime: number, deliveredLate: number) {
 }
 
 export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: PerformanceSupplier[] }) {
-  const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data: orders = [], loading, error } = useRequestResult(loadPurchaseOrders, 'Supplier delivery performance could not be loaded.');
   const rows = useMemo(() => summarizeOrders(suppliers, orders), [suppliers, orders]);
   const totals = useMemo(
     () =>
@@ -125,30 +126,6 @@ export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: Perform
       ),
     [rows],
   );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void purchaseOrdersApi
-      .list(controller.signal)
-      .then((records) => {
-        if (!controller.signal.aborted) setOrders(records);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(
-            reason instanceof Error
-              ? reason.message
-              : 'Supplier delivery performance could not be loaded.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, []);
 
   function exportPerformance() {
     const headers = ['Supplier', ...columns.map((column) => column.label), 'On-time rate'];
