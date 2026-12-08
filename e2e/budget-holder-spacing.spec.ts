@@ -104,7 +104,11 @@ for (const width of [360, 768, 1280]) {
     const generalLanding = await measure(general, '/');
     await expect(general.getByRole('heading', { level: 1 }).first()).toContainText('Good morning');
     const generalPage = await measure(general, '/requests');
-    expect(generalLanding.padding).toBe(width > 760 ? '24px 24px 24px 24px' : '16px 16px 16px 16px');
+    // Desktop gutters scale with the viewport; 1280px uses 21.376px.
+    const gutter = width >= 1024 ? Math.min(24, Math.max(16, width * 1.67 / 100)) : width > 760 ? 24 : 16;
+    for (const side of generalLanding.padding.split(' ')) {
+      expect(parseFloat(side)).toBeCloseTo(gutter, 3);
+    }
     expect(generalPage.padding).toBe(generalLanding.padding);
     expect(generalPage.gaps.every((gap) => gap === generalPage.frameGap)).toBe(true);
     await general.context().close();

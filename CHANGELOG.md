@@ -4,6 +4,56 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Fix archive retention CI checks
+
+- Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.
+- Verified strict UI metrics, import boundaries, 66 Node tests, 588 component tests, and the production build.
+
+### CFO table toolbar spacing
+
+- Matched the CFO approval queue and verification review search/filter rows to the shared table toolbar layout, keeping search left and filters grouped on the right across CFO list screens.
+- Capped CFO table search fields at 420px so they remain readable without stretching across wide panels.
+- Applied the shared grey table surface to all CFO list search bars while leaving dropdown filters unchanged.
+- Verification not run.
+
+### Supplier performance search width
+
+- Capped the supplier performance search field at 420px while allowing it to fit narrower screens.
+- Centered the Supplier performance table headings, values and totals within their columns.
+
+### Approval routes table cleanup
+
+- Capped the approval route search field at 420px, centered its headings across equally sized columns, and changed row actions to accessible icon-only buttons.
+- Changed shared search bars throughout the app to use the grey table surface, including searches inside data tables.
+
+### Archive retention settings connection
+
+- Connected the Archive & retention screen to the existing System Admin configuration workspace rules, with record type and retention-day fields in the rule editor.
+- Applied active requisition retention periods to retention dates and eligibility shown in the archive review screen, and added a shortcut back to the System Settings rule editor.
+- Tests not run, per user request.
+
+### Document template generation popup
+
+- Replaced the full-height document generator section with a button that opens a focused dialog containing the purchase-order and document-type fields.
+- Kept the Prepare a template section unchanged and aligned the template table columns with the approved Configuration, Scope / owner, Document / file, Added by, Status and Actions layout.
+- Tests not run, per user request.
+
+### Restore the UI form-control metric
+
+- Replaced ten raw controls across requisitions, workspace switching, shops, and user administration with shared design-system controls. Both dropdowns retain native selection, and the assignment radio shares its implementation with RadioGroup.
+- Verified the strict UI metrics check at the existing 328-control baseline, import boundaries, lint, 66 Node tests, 588 component tests, and the production and Storybook builds.
+
+### Refresh spacing and RFQ browser expectations
+
+- Updated Budget Holder spacing checks to the responsive desktop gutter (`clamp(16px, 1.67vw, 24px)`), retaining comparisons against General User pages and allowing numeric serialization rounding.
+- Updated RFQ browser checks to the separate Prepare RFQ and Generate RFQ actions and the saved delivery/payment/price-validity terms.
+- Verification: RFQ light/dark and spacing at 360px/768px passed together; the final 1280px spacing check passed on its targeted rerun. Whitespace checks passed. Application behavior was unchanged.
+
+### Resolve dev merge conflicts
+
+- Preserved the paginated school directory, campus assignment, section management and delete confirmation while retaining incoming shared form controls. Kept both workspace-switching and Budget Holder configuration approval tests, and both branches' changelog entries.
+- Verification: TypeScript and all 3 school-directory UI tests passed. Node tests: 294/295 passed on the full run; all 9 dashboard tests passed when the failing dashboard file was rerun alone. UI metrics still reports 338 raw controls against a 328 baseline in the combined branches. Conflict marker and whitespace checks passed.
+
 ### New request form
 
 - **Goods & services choice:** removed the note that appeared under the request type when Goods & services was chosen. The step where you add items still explains where goods and services go.
@@ -34,7 +84,25 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - **Backend handover:** added B19–B25 to `docs/rfp-and-procurement-backend-needs.md`. They cover roles and access set-up, department heads over two schools, paid status against the estimate, RFQ line specifications, the missing supplier and requester service steps, contract separation of duties, and smaller items. The new test records are listed there too.
 - **Frontend findings** were reported for a decision first. Blockers 1, 3 and 4 are fixed above.
 
+## 2026-12-08
+
+- Replaced the System Admin dashboard’s Budget allocation card with Configured roles.
+
 ## 2026-12-07
+
+- Rebuilt Users & Permissions around a user table with multi-role and organisation assignment controls. Staff can select an assigned school, section and department on requisitions.
+
+- Removed the standalone Services page and sidebar link from System Admin.
+
+- Consolidated the paginated Schools and Departments tables under Organisations and added a shop register.
+
+- Replaced the Edit department text action with a pencil icon in the System Admin department table.
+
+- Restored the Schools table, moved campus assignment into the school form, and opened sections from the selected school row.
+
+- Grouped the school edit and delete icons under Actions on each school card.
+
+- Added a confirmation dialog for deleting unused schools from the campus directory.
 
 ### Merged origin/dev
 

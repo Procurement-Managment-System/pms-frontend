@@ -911,6 +911,8 @@ export function AdminApp({
                   <ProcurementContractsPage key={page} navigate={navigate} createMode={page === 'Create Contract'} />
                 ) : (access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
+                ) : access.id === 'system-admin' && page === 'Users & Permissions' ? (
+                  <UsersPermissionsPage key={staffRevision} />
                 ) : access.id === 'system-admin' && isConfigurationPage(page) ? (
                   <ConfigurationWorkspace key={page} page={page} navigate={navigate} />
                 ) : access.id === 'procurement-officer' && page === 'Supplier Management' ? (
@@ -949,7 +951,16 @@ export function AdminApp({
                 ) : access.id === 'supplier' && page === 'My Quotations' ? (
                   <SupplierMyQuotationsPage />
                 ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
-                  <ArchiveManagementPage />
+                  <ArchiveManagementPage
+                    onConfigureRules={() => {
+                      try {
+                        sessionStorage.setItem('greenhill-admin-area', JSON.stringify({ area: 'services', tab: 'Archive & retention' }));
+                      } catch {
+                        // Navigation still works if browser session storage is unavailable.
+                      }
+                      navigate('System settings');
+                    }}
+                  />
                 ) : access.id === 'procurement-officer' && page === 'Supplier Quotations' ? (
                   <SupplierQuotationsPage
                     onBack={() => navigate('Requisitions')}
@@ -1294,8 +1305,6 @@ export function AdminApp({
                       )
                     }
                   />
-                ) : page === 'Users & Permissions' ? (
-                  <UsersPermissionsPage key={staffRevision} onAssignRole={() => setModal(true)} />
                 ) : (
                   <ModulePage
                     key={page}

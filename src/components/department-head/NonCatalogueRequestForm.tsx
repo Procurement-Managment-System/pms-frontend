@@ -120,7 +120,7 @@ function OpenNonCatalogueRequestForm({
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const { organisation, error: organisationError } = useRequesterOrganisation(open);
+  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation(open);
   const values: FormValues = {
     ...formValues,
     campus: organisation?.campus ?? formValues.campus,
@@ -227,6 +227,7 @@ function OpenNonCatalogueRequestForm({
     return {
       title: values.title.trim(),
       campus: values.campus,
+      ...(organisation?.section || assignments.length ? { section: organisation?.section ?? null } : {}),
       department: Number(organisation?.department) || null,
       cost_centre: values.costCentre,
       category: 'Other',
@@ -514,6 +515,25 @@ function OpenNonCatalogueRequestForm({
                       placeholder="e.g. ICT equipment for the new term"
                     />
                   </label>
+                  {assignments.length > 1 && (
+                    <label className="purchase-field">
+                      Organisation assignment
+                      <SearchableSelect
+                        enableSearch={false}
+                        data-ds=""
+                        value={selectedIndex ?? 0}
+                        onChange={(event) => selectAssignment?.(Number(event.target.value))}
+                      >
+                        {assignments.map((entry, index) => (
+                          <option key={index} value={index}>
+                            {[entry.campus, entry.section_name, entry.department_name]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </option>
+                        ))}
+                      </SearchableSelect>
+                    </label>
+                  )}
                   <label className="purchase-field">
                     <span>
                       School <b>*</b>

@@ -1,242 +1,265 @@
-import { ReviewerAssignments } from './ReviewerAssignments.tsx';
-import { useState } from 'react';
-import { LuBuilding2, LuCheck } from 'react-icons/lu';
+﻿import { useState } from 'react';
+import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { Button, IconButton, Radio, SearchableSelect } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
-import { Button, SearchableSelect } from '../../design-system/ui/index.ts';
+import { ReviewerAssignments } from './ReviewerAssignments.tsx';
 
-interface Assignment {
+export interface OrganisationAssignment {
   id: number;
-  username: string;
-  name: string;
-  is_active: boolean;
+  physical_campus: number | null;
+  physical_campus_name: string;
   school: number | null;
   school_name: string;
-  section?: number | null;
-  section_name?: string;
   department: number | null;
   department_name: string;
-}
-interface School {
-  id: number;
-  name: string;
-}
-interface Department {
-  id: number;
-  name: string;
-  campus: string;
-  school_ids: number[];
+  section: number | null;
+  section_name: string;
+  is_primary: boolean;
 }
 
-export function UserOrganisationAssignments() {
-  const users = useApiCollection<Assignment>('/api/user-organisation-assignments/');
-  const schools = useApiCollection<School>('/api/requisition-lookups/schools/');
-  const departments = useApiCollection<Department>('/api/requisition-lookups/departments/');
-  const sections = useApiCollection<{ id: number; school_id: number; name: string }>(
+export interface UserOrganisation {
+  id: number;
+  assignments: OrganisationAssignment[];
+}
+
+type Choice = { id: number; name: string };
+type AssignmentFields = Pick<
+  OrganisationAssignment,
+  'physical_campus' | 'school' | 'department' | 'section' | 'is_primary'
+>;
+type AssignmentDraft = AssignmentFields & { key: string };
+const endpoint = '/api/user-organisation-assignments/';
+const emptyAssignment = () => ({
+  key: crypto.randomUUID(),
+  physical_campus: null,
+  school: null,
+  section: null,
+  department: null,
+  is_primary: false,
+});
+
+export function UserOrganisationAssignments({
+  user,
+  onSaved,
+}: {
+  user: UserOrganisation;
+  onSaved: (record: UserOrganisation) => void;
+}) {
+  const campuses = useApiCollection<Choice>('/api/organisation-structure/physical-campuses/');
+  const schools = useApiCollection<Choice & { physical_campus_id: number | null }>(
+    '/api/requisition-lookups/schools/',
+  );
+  const departments = useApiCollection<Choice & { campus: string; school_ids: number[] }>(
+    '/api/requisition-lookups/departments/',
+  );
+  const sections = useApiCollection<Choice & { school_id: number }>(
     '/api/requisition-lookups/sections/',
   );
-  const [sectionId, setSectionId] = useState('');
-  const [userId, setUserId] = useState('');
-  const [schoolId, setSchoolId] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
-  const [notice, setNotice] = useState('');
-  const selected = users.records.find((user) => String(user.id) === userId);
-  const school = schools.records.find((item) => String(item.id) === schoolId);
-  const availableDepartments = departments.records.filter(
-    (department) =>
-      school &&
-      (department.school_ids.length
-        ? department.school_ids.includes(school.id)
-        : department.campus === school.name),
+  const [rows, setRows] = useState<AssignmentDraft[]>(() =>
+    (user.assignments ?? []).map((assignment) => ({
+      key: String(assignment.id),
+      physical_campus: assignment.physical_campus,
+      school: assignment.school,
+      section: assignment.section,
+      department: assignment.department,
+      is_primary: assignment.is_primary,
+    })),
   );
-  const fieldClass =
-    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content outline-none focus:border-accent disabled:opacity-50';
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const choicesLoading =
+    campuses.loading || schools.loading || departments.loading || sections.loading;
+
+  function updateRow(key: string, change: Partial<AssignmentFields>) {
+    setSaved(false);
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
+  }
 
   async function save() {
-    if (!selected || !schoolId || !departmentId) return;
-    setNotice('');
-    const saved = await users.run(() =>
-      request<Assignment>(`/api/user-organisation-assignments/${selected.id}/`, {
+    setBusy(true);
+    setError('');
+    setSaved(false);
+    try {
+      const result = await request<UserOrganisation>(`${endpoint}${user.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify({
-          school: Number(schoolId),
-          department: Number(departmentId),
-          section: Number(sectionId) || null,
-        }),
-      }),
+        body: JSON.stringify({ assignments: rows.map(({ key, ...assignment }) => assignment) }),
+      });
+      onSaved(result);
+      setRows((result.assignments ?? []).map((row) => ({ ...row, key: String(row.id) })));
+      setSaved(true);
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : 'Unable to save organisation assignments.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function choice(
+    label: string,
+    value: number | null,
+    options: Choice[],
+    change: (value: number | null) => void,
+    disabled = false,
+  ) {
+    return (
+      <label className="grid min-w-0 gap-1">
+        {label}
+        <SearchableSelect
+          value={value ?? ''}
+          disabled={disabled || choicesLoading || busy}
+          onChange={(event) => change(Number(event.target.value) || null)}
+        >
+          <option value="">Unassigned</option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </SearchableSelect>
+      </label>
     );
-    if (!saved) return;
-    users.setRecords((current) => current.map((user) => (user.id === saved.id ? saved : user)));
-    setNotice(`Assignment saved for ${saved.username}.`);
   }
 
   return (
-    <section
-      className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5"
-      aria-labelledby="user-organisation-heading"
-    >
-      <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-accent/10 p-2.5 text-accent">
-          <LuBuilding2 size={19} aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id="user-organisation-heading" className="text-sm font-semibold text-content">
-            School, section and department assignments
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            Set the school and department that fill automatically on each user’s requisitions.
-          </p>
-        </div>
-      </div>
-      <div className="mt-4">
-        <ApiFeedback {...users} />
-        <ApiFeedback {...schools} />
-        <ApiFeedback {...departments} />
-        <ApiFeedback {...sections} />
-      </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        <fieldset disabled={users.busy} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
-          <label className="min-w-0 text-sm font-medium text-content">
-            User
-            <SearchableSelect
-              required
-              className={`${fieldClass} mt-2`}
-              value={userId}
-              disabled={users.loading}
-              onChange={(event) => {
-                const user = users.records.find((entry) => String(entry.id) === event.target.value);
-                setUserId(event.target.value);
-                setSectionId(user?.section ? String(user.section) : '');
-                setSchoolId(user?.school ? String(user.school) : '');
-                setDepartmentId(user?.department ? String(user.department) : '');
-                setNotice('');
-                users.setError('');
-              }}
-            >
-              <option value="">{users.loading ? 'Loading users…' : 'Select user'}</option>
-              {users.records.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name === user.username ? user.username : `${user.name} (${user.username})`}
-                  {user.is_active ? '' : ' · Inactive'}
-                </option>
-              ))}
-            </SearchableSelect>
-          </label>
-          <label className="min-w-0 text-sm font-medium text-content">
-            School
-            <SearchableSelect
-              required
-              className={`${fieldClass} mt-2`}
-              value={schoolId}
-              disabled={!selected || schools.loading}
-              onChange={(event) => {
-                setSchoolId(event.target.value);
-                setSectionId('');
-                setDepartmentId('');
-                setNotice('');
-                users.setError('');
-              }}
-            >
-              <option value="">Select school</option>
-              {schools.records.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </SearchableSelect>
-          </label>
-          <label className="min-w-0 text-sm font-medium text-content">
-            Department
-            <SearchableSelect
-              required
-              className={`${fieldClass} mt-2`}
-              value={departmentId}
-              disabled={!schoolId || departments.loading}
-              onChange={(event) => {
-                setDepartmentId(event.target.value);
-                setNotice('');
-                users.setError('');
-              }}
-            >
-              <option value="">
-                {schoolId && !departments.loading && !availableDepartments.length
-                  ? 'No departments in this school'
-                  : 'Select department'}
-              </option>
-              {availableDepartments.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </SearchableSelect>
-          </label>
-          <label className="min-w-0 text-sm font-medium text-content">
-            Section
-            <SearchableSelect
-              className={`${fieldClass} mt-2`}
-              value={sectionId}
-              disabled={!schoolId || sections.loading}
-              onChange={(event) => setSectionId(event.target.value)}
-            >
-              <option value="">No section</option>
-              {sections.records
-                .filter((item) => String(item.school_id) === schoolId)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-            </SearchableSelect>
-          </label>
-        </fieldset>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted">
-            {selected
-              ? selected.school
-                ? `Current assignment: ${[selected.school_name, selected.section_name, selected.department_name].filter(Boolean).join(' / ')}`
-                : 'No school and department saved here yet. Select both to assign this user.'
-              : 'Choose a user to view or update their assignment.'}
-          </p>
-          <Button
-            type="submit"
-            disabled={
-              users.busy ||
-              !selected ||
-              !schoolId ||
-              !availableDepartments.some((item) => String(item.id) === departmentId)
-            }
-            iconStart={<LuCheck size={16} />}
-            className="shrink-0"
-          >
-            {users.busy ? 'Saving…' : 'Save assignment'}
-          </Button>
-        </div>
-        {notice && (
-          <p role="status" className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">
-            {notice}
-          </p>
-        )}
-      </form>
-      {selected && (
-        <ReviewerAssignments
-          key={selected.id}
-          user={selected.id}
-          schools={schools.records}
-          departments={departments.records}
-          sections={sections.records.map((item) => ({
-            ...item,
-            name: [schools.records.find((entry) => entry.id === item.school_id)?.name, item.name]
-              .filter(Boolean)
-              .join(' / '),
-          }))}
-        />
+    <div className="space-y-4">
+      <p className="text-sm text-muted">
+        Choose a school and department together to make an assignment available on requisitions.
+      </p>
+      <ApiFeedback {...campuses} />
+      <ApiFeedback {...schools} />
+      <ApiFeedback {...departments} />
+      <ApiFeedback {...sections} />
+      {rows.length === 0 && <p className="text-sm text-muted">No organisation assignments.</p>}
+      {rows.map((row, index) => {
+        const school = schools.records.find((item) => item.id === row.school);
+        const availableSchools = row.physical_campus
+          ? schools.records.filter((item) => item.physical_campus_id === row.physical_campus)
+          : schools.records;
+        const availableDepartments = school
+          ? departments.records.filter((item) =>
+              item.school_ids.length
+                ? item.school_ids.includes(school.id)
+                : item.campus === school.name,
+            )
+          : departments.records;
+        const canBeDefault = Boolean(row.school && row.department);
+        return (
+          <fieldset key={row.key} className="rounded-lg border border-line p-3">
+            <legend className="px-1 text-sm font-semibold">Assignment {index + 1}</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {choice('Campus', row.physical_campus, campuses.records, (physical_campus) =>
+                updateRow(row.key, {
+                  physical_campus,
+                  school: null,
+                  section: null,
+                  is_primary: false,
+                }),
+              )}
+              {choice('School', row.school, availableSchools, (schoolId) => {
+                const selected = schools.records.find((item) => item.id === schoolId);
+                updateRow(row.key, {
+                  school: schoolId,
+                  physical_campus: selected ? selected.physical_campus_id : row.physical_campus,
+                  department: null,
+                  section: null,
+                  is_primary: false,
+                });
+              })}
+              {choice('Department', row.department, availableDepartments, (department) =>
+                updateRow(row.key, { department, is_primary: department ? row.is_primary : false }),
+              )}
+              {choice(
+                'Section',
+                row.section,
+                sections.records.filter((item) => item.school_id === row.school),
+                (section) => updateRow(row.key, { section }),
+                !row.school,
+              )}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <Radio
+                  name="primary-organisation-assignment"
+                  checked={row.is_primary}
+                  disabled={!canBeDefault || busy}
+                  onChange={() => {
+                    setSaved(false);
+                    setRows((current) =>
+                      current.map((item) => ({ ...item, is_primary: item.key === row.key })),
+                    );
+                  }}
+                />
+                Default for requisitions
+              </label>
+              <IconButton
+                aria-label={`Remove assignment ${index + 1}`}
+                title="Remove assignment"
+                icon={<LuTrash2 />}
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setSaved(false);
+                  setRows((current) => current.filter((item) => item.key !== row.key));
+                }}
+              />
+            </div>
+          </fieldset>
+        );
+      })}
+      {error && (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
       )}
-    </section>
+      {saved && (
+        <p role="status" className="text-sm">
+          Organisation assignments saved.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          iconStart={<LuPlus />}
+          disabled={busy || rows.length >= 100}
+          onClick={() => {
+            setSaved(false);
+            setRows((current) => [...current, emptyAssignment()]);
+          }}
+        >
+          Add assignment
+        </Button>
+        <Button
+          type="button"
+          disabled={
+            busy ||
+            choicesLoading ||
+            rows.some((row) => !row.physical_campus && !row.school && !row.department)
+          }
+          onClick={() => void save()}
+        >
+          Save assignments
+        </Button>
+      </div>
+      <ReviewerAssignments
+        user={user.id}
+        schools={schools.records}
+        departments={departments.records}
+        sections={sections.records.map((section) => ({
+          ...section,
+          name: [
+            schools.records.find((school) => school.id === section.school_id)?.name,
+            section.name,
+          ]
+            .filter(Boolean)
+            .join(' / '),
+        }))}
+      />
+    </div>
   );
 }

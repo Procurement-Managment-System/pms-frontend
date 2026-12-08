@@ -230,6 +230,7 @@ export function CfoConfigurationApprovalsPage({
         }}
         toolbar={
           <TableToolbar
+            className="cfo-table-toolbar"
             search={
               <SearchInput
                 value={search}

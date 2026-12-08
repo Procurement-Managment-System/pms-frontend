@@ -154,7 +154,7 @@ export function DashboardPage({
               ]}
             />
           ) : (
-            <ConfigurationStats presentation="reference" />
+            <ConfigurationStats presentation="reference" configuredRoles={data.stats.configuredRoles} />
           ),
           activity: (
             <ActivityChart
