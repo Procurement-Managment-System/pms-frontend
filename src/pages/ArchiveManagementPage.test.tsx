@@ -24,16 +24,12 @@ describe('Archive management', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Request archived.');
   });
 
-  it('creates a missing retention policy from the screen', async () => {
+  it('directs administrators to System Settings when no retention policy exists', async () => {
     vi.mocked(archiveApi.policies).mockResolvedValue([]);
-    const create = vi.spyOn(archiveApi, 'createPolicy').mockResolvedValue(policy);
     render(<ArchiveManagementPage />);
     await screen.findByText('Cleaning supplies');
-    fireEvent.click(screen.getByRole('button', { name: 'Set requisition period' }));
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Days' }), { target: { value: '45' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save period' }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith(45));
-    expect(await screen.findByRole('status')).toHaveTextContent('Retention period saved.');
+    expect(screen.getByText('Add rules in System Settings → Archive & retention.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set requisition period' })).not.toBeInTheDocument();
   });
 
   it('offers real request statuses and sends the selected filter', async () => {

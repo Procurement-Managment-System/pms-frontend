@@ -2608,7 +2608,7 @@
 #root .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:is([aria-current='page'], [aria-selected='true']),
 #root .app.app-shell .underline-tabs button[role='tab'][aria-selected='true'] {
   border-color: transparent transparent var(--color-brand-500) !important;
-  background: transparent !important;
+  background: var(--table);
   color: var(--color-brand-500) !important;
 }
 
@@ -2761,7 +2761,7 @@
   border: 0;
   border-radius: 6px;
   outline: 0;
-  background: var(--table);
+  background: transparent !important;
   color: var(--content);
   font-size: var(--font-body) !important;
 }
