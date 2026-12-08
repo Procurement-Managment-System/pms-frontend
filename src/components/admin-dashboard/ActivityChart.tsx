@@ -16,6 +16,9 @@ interface ActivityChartProps {
   summaryUnavailable?: boolean;
   /** Optional display-only date range label; the underlying chart range remains unchanged. */
   periodLabel?: string;
+  editableRange?: { from: string; to: string; onChange: (range: { from?: string; to?: string }) => void };
+  loading?: boolean;
+  errorMessage?: string;
   /** Supplier dashboard trend treatment matching its visual reference. */
   referenceStyle?: boolean;
 }
@@ -28,6 +31,9 @@ export function ActivityChart({
   valueLabel = 'Recorded actions',
   summaryUnavailable = false,
   periodLabel,
+  editableRange,
+  loading = false,
+  errorMessage,
   referenceStyle = false,
   days = 30,
   onPeriodChange,
@@ -69,7 +75,14 @@ export function ActivityChart({
     <DashboardPanel
       title={title}
       className="activity-card"
-      action={
+      action={editableRange ? <div className="dashboard-chart-period dashboard-chart-date-range">
+        <LuCalendarDays aria-hidden="true" />
+        <label className="sr-only" htmlFor="system-activity-from">Activity start date</label>
+        <input id="system-activity-from" type="date" aria-label="Activity start date" value={editableRange.from} max={editableRange.to || undefined} onChange={(event) => editableRange.onChange({ from: event.target.value })} />
+        <span aria-hidden="true">–</span>
+        <label className="sr-only" htmlFor="system-activity-to">Activity end date</label>
+        <input id="system-activity-to" type="date" aria-label="Activity end date" value={editableRange.to} min={editableRange.from || undefined} onChange={(event) => editableRange.onChange({ to: event.target.value })} />
+      </div> :
         onPeriodChange ? <details className="dashboard-chart-period-control" ref={periodPicker}>
           <summary className="dashboard-chart-period">
             <LuCalendarDays aria-hidden="true" />
@@ -105,7 +118,7 @@ export function ActivityChart({
           )}
         </div>
         <div className="chart min-w-0 flex-1 pt-0.5" onPointerLeave={() => setHovered(null)}>
-          {points.length ? (
+          {loading ? <p role="status" className="dashboard-chart-empty">Loading activity for selected dates…</p> : errorMessage ? <p role="alert" className="dashboard-chart-empty">{errorMessage}</p> : points.length ? (
             <>
               <svg
                 viewBox="0 0 600 240"
