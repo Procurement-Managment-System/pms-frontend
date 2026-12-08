@@ -47,6 +47,7 @@ The frontend now has separate **Prepare RFQ** and **Prepare RFP** forms, plus so
 3. **Phase 3, documents and email:** B13, B14, B9.
 4. **Phase 4, smaller fixes:** B17, B10, B11, B12.
 5. **Parked, waiting for a decision:** B18, flexible purchase orders.
+6. **From the full walkthrough:** B23 and B24 first (services can't finish without them), then B19, B21, B20, B22, B25.
 
 ---
 
@@ -263,6 +264,76 @@ The backend files (`quotation_templates.pdf_document`, `word_document`, `excel_d
 
 ---
 
+## Found in the full walkthrough (8 Dec)
+
+A goods request (REQ-0006) and a services request (REQ-0007) were run from request to payment with each role. These items are new. B9, B10, B11 and B15 were also hit again.
+
+## B19. Roles and access set-up
+
+**Today.**
+- Every user had `is_staff`, which counts as admin in many views. It was turned off locally for everyone except the system admin.
+- `PMS_OPEN_ACCESS=True` in the local `.env` opens contracts and other areas to every staff user. Testing with it on hides real permission gaps.
+- Owning a school (`owned_campuses`) adds "Budget Holder" to the session roles (commit 9f0482b). jemma owned a school, so she was shown the budget holder app instead of procurement.
+- A cost centre can be owned by someone who isn't a budget holder (siama owned CC-0001). The budget stage then falls back to the admin, who has no approval screen.
+- `/api/requisitions/my/` returned other people's requests for staff users.
+
+**Change.**
+- Add role names to the session response only for real group membership. If school ownership must imply a role, give it a separate field (`owns_school: true`).
+- Only allow a budget holder to own a cost centre, or route the fallback to Finance instead of the admin.
+- `/api/requisitions/my/` returns only `requested_by=request.user`, whatever the staff flag.
+- Run the walkthrough with `PMS_OPEN_ACCESS=False` before release.
+
+## B20. Department heads over two schools can't raise requests
+
+**Today.** When a department serves two schools, its head sees "confirm your school assignment" and the requester lookup returns no choices. Budget Holder, Finance, Procurement, CFO and Admin users have no department, so they can't raise requests either, although the menu offers "New request".
+
+**Change.** Let the request form ask for the school when the user's department serves more than one. Either give non-department roles a department, or hide "New request" from them (tell the frontend which).
+
+## B21. Paid status is measured against the estimate
+
+**Today.** REQ-0006 was awarded and paid at UGX 5,800,000 against an estimate of 6,000,000. REQ-0007 was paid 1,900,000 against 2,000,000. Both show `PARTIALLY_PAID` with the difference outstanding.
+
+**Change.** Measure payment against the purchase order total (goods) and the contract value (services). Release the unused estimate back to the budget.
+
+**Done when** both requests show `PAID`.
+
+## B22. RFQ lines use the catalogue description, not the requester's specification
+
+**Today.** On REQ-0006 the requester wrote a specification, but the RFQ, the supplier's view and the PO line show the catalogue description ("intel 365").
+
+**Change.** Carry the request line's specification into the RFQ line, falling back to the catalogue description only when it is empty.
+
+## B23. Service delivery: supplier and requester steps are missing
+
+The frontend already sends these calls (`docs/service-confirmation-api-contract.md`). The services run could not use them:
+- **Supplier.** `ContractAccess` refuses every supplier, so a supplier can't see its contract or mark a milestone done. Its Contracts / Awards page says "Contracts are not available yet", and its awards show "Solicitation 5" with no value.
+- **Requester.** `POST /api/contracts/{id}/milestones/{id}/confirmation/` doesn't exist.
+- **Request detail.** The requisition response has no `contract` summary, so the requester's fulfilment card stays on "Procurement is preparing the contract" after the contract is approved.
+- **Award list for suppliers.** Return the solicitation title and award amount.
+
+**Change.** Build the endpoints in that contract note. Give suppliers read access to their own contracts, plus a "mark done with evidence" action. Add `contract` to the requisition detail.
+
+**Done when** REQ-0007 could be run without the Contracts Officer recording the supplier's evidence.
+
+## B24. Contract separation of duties
+
+**Today.** `no_self_review` on contract approval only checks the contract's creator. The Contracts Officer who sends a contract for approval can approve it a second later (samantha did both on CT-2026-00002).
+
+**Change.** Also block the user who submitted it (`SUBMITTED` event actor). If only one contracts officer exists, route approval to the CFO.
+
+## B25. Smaller items from the walkthrough
+
+- **Service requests never finish.** REQ-0007 stays `APPROVED` after its contract is closed and paid. Goods requests move to `DELIVERED`. Add a completed status for services (contract closed) and for goods (paid).
+- **Budget impact doesn't add up.** On the budget holder's review of REQ-0007: Allocated 22,000,000, Committed 6,200,000, Available 10,000,000. Return the formula's parts so the screen can show how "available" is reached, or fix the figure.
+- **CFO budget oversight** shows "Budget used 0%" while 10.15M is committed.
+- **Finance review budget match (B12) still fails** after approval: REQ-0007 was priced from BudgetItem 1, yet the review says "No matching approved item budget".
+- **RFP criteria are not passed on (B15).** The RFP's quality weight, pass mark and criteria are not given to the evaluation, so procurement has to type them again, and the pass mark isn't enforced.
+- **PO dispatch needs email** while RFQ publishing doesn't. With B9's mail catcher both would work locally. Also check the CFO has an email before a PO is sent for signature.
+- **Finance needs to read service contracts.** Record invoice now lets Finance (and the CFO) pick an approved service contract from `GET /api/contracts/`. `ContractAccess` only lets contract officers, the CFO and staff read that list, so with `PMS_OPEN_ACCESS=False` Finance gets 403 and sees "Service contracts could not be loaded". Give Finance read access to approved and closed `SERVICES` contracts, or add a finance lookup that returns `id`, `reference`, `supplier_name`, `value`, `kind` and `status`.
+- **Solicitation dates.** A check constraint requires `closing_at` after `published_at`, which is right. Return that as a readable 400 error, not a database error.
+
+---
+
 ## Other frontend work waiting on the backend
 
 These frontend features are already built and are described in their own contract notes:
@@ -278,3 +349,7 @@ These frontend features are already built and are described in their own contrac
 - Committee members member.one/two/three@example.test
 - Junk category CAT-0004
 - REQ-0003, stuck at the department head
+- REQ-0006 "Laptops for ICT lab (walkthrough)": RFQ-000004, AWD-0002, PO-000001, GRN-0001, INV-WT-001, payment TRX-WT-001
+- REQ-0007 "Science lab rewiring (walkthrough)": GH/RFP/2026/0002, RESTRICTED-TENDER-000005, QUO-0003, AWD-0003, contract CT-2026-00002 (closed), INV-0002, payment TRX-WT-002
+- Store Manager user adella; budget line "Laptops (walkthrough)" and BudgetItem 2
+- Local data changes: staff flag off for all but the admin, group renamed to "Contracts Officer", Ian owns Kibuli school and cost centre CC-0001, PO-000001 marked sent by hand

@@ -153,6 +153,9 @@ const BudgetHolderDepartmentApprovalsPage = lazy(() =>
 const CfoVerificationReviewsPage = lazy(() =>
   import('../../pages/CfoVerificationReviewsPage.tsx').then(({ CfoVerificationReviewsPage }) => ({ default: CfoVerificationReviewsPage })),
 );
+const CfoInvoiceVerificationPage = lazy(() =>
+  import('../../pages/CfoInvoiceVerificationPage.tsx').then(({ CfoInvoiceVerificationPage }) => ({ default: CfoInvoiceVerificationPage })),
+);
 const CfoApprovalQueuePage = lazy(() =>
   import('../../pages/CfoApprovalQueuePage.tsx').then(({ CfoApprovalQueuePage }) => ({ default: CfoApprovalQueuePage })),
 );
@@ -584,7 +587,8 @@ export function AdminApp({
                       page === 'Budget utilization' ||
                       page === 'Audit trail' ||
                       page === 'Purchase orders' ||
-                      page === 'Verification reviews')
+                      page === 'Verification reviews' ||
+                      page === 'Supplier invoices')
                   ) &&
                   !(
                     access.id === 'budget-holder' &&
@@ -1017,6 +1021,8 @@ export function AdminApp({
                   />
                 ) : access.id === 'cfo' && page === 'Verification reviews' ? (
                   <CfoVerificationReviewsPage />
+                ) : access.id === 'cfo' && page === 'Supplier invoices' ? (
+                  <CfoInvoiceVerificationPage />
                 ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
                   <CfoConfigurationApprovalsPage
                     focusChangeId={configurationChangeId}

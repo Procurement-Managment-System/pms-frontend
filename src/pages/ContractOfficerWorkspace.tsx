@@ -1090,6 +1090,10 @@ export function ContractOfficerWorkspace({
                         </header>
                         <p>{item.description}</p>
                         <small>
+                          {(() => {
+                            const milestone = detail.milestones.find((entry) => entry.id === item.milestone);
+                            return milestone ? `${milestone.title} · ` : '';
+                          })()}
                           Delivered {dateLabel(item.delivered_on)} · {item.submitted_by_name}
                         </small>
                         {item.reason && (
@@ -1416,6 +1420,17 @@ export function ContractOfficerWorkspace({
                   <Field name="file" label="File (up to 10 MB)" type="file" required />
                   {editor.kind === 'evidence' && (
                     <>
+                      {Boolean(detail?.milestones.length) && (
+                        // A contract prepared from a request pays by milestone, so its evidence must name one.
+                        <Field name="milestone" label="Milestone" required={Boolean(detail?.requisition)}>
+                          <option value="">Choose a milestone</option>
+                          {detail?.milestones.map((milestone) => (
+                            <option key={milestone.id} value={milestone.id}>
+                              {milestone.title} · due {dateLabel(milestone.due_date)}
+                            </option>
+                          ))}
+                        </Field>
+                      )}
                       <Field
                         name="delivered_on"
                         label="Delivery date"

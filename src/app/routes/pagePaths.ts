@@ -106,6 +106,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Technical specifications': '/technical-specifications',
   'Users & Permissions': '/users-and-permissions',
   'Verification reviews': '/verification-reviews',
+  'Supplier invoices': '/supplier-invoices',
   // Reached from "Create requisition" when the request is not from the catalogue.
   'Other request': '/other-request',
 };

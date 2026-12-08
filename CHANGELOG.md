@@ -2,6 +2,22 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-08
+
+### Service invoices and evidence
+
+- **Evidence names its milestone:** Add evidence on a contract now asks which milestone the evidence covers. The field is required on contracts prepared from a request, as the backend requires. The evidence list shows each record's milestone.
+- **Invoices for service contracts:** Record invoice asks whether the invoice is for a purchase order (goods) or a service contract, and lists approved and closed service contracts. The list's "Order or contract" column and the invoice details show the contract reference, and the match message refers to confirmed milestones.
+- **CFO supplier invoices:** the CFO has a new **Supplier invoices** page (`/supplier-invoices`) to verify invoices recorded by Finance. This covers set-ups with only one Finance officer, since Finance can't verify its own invoices.
+- **Backend dependency:** without open access, Finance can't list contracts yet (added to B25 in the backend handover).
+- **Checked:** type-check, check:ui and all 584 tests pass (2 new). Checked in the app as samantha, tasha and Bennah.
+
+### Full system walkthrough
+
+- **Ran end to end with each role:** a goods request (REQ-0006: RFQ, award, PO, CFO signature, delivery, goods receipt, invoice, payment) and a services request (REQ-0007: RFP, award, contract, milestones, invoice, payment, contract closed).
+- **Backend handover:** added B19–B25 to `docs/rfp-and-procurement-backend-needs.md`. They cover roles and access set-up, department heads over two schools, paid status against the estimate, RFQ line specifications, the missing supplier and requester service steps, contract separation of duties, and smaller items. The new test records are listed there too.
+- **Frontend findings** were reported for a decision first. Blockers 1, 3 and 4 are fixed above.
+
 ## 2026-12-07
 
 ### Merged origin/dev

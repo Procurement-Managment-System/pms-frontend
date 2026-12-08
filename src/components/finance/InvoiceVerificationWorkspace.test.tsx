@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { financeInvoicesApi, type FinanceInvoice } from '../../api/finance/invoices.ts';
+import { requisitionContractsApi, type RequisitionContractRecord } from '../../api/procurement/requisitionContracts.ts';
 import { InvoiceVerificationWorkspace } from './InvoiceVerificationWorkspace.tsx';
 
 const invoice: FinanceInvoice = {
@@ -21,6 +22,50 @@ it('requires a purchase order lookup before recording an invoice', async () => {
   } finally {
     list.mockRestore();
     documents.mockRestore();
+  }
+});
+
+it('records a service invoice against an approved service contract', async () => {
+  const list = vi.spyOn(financeInvoicesApi, 'list').mockResolvedValue([]);
+  const documents = vi.spyOn(financeInvoicesApi, 'documents').mockResolvedValue([]);
+  const record = vi.spyOn(financeInvoicesApi, 'record').mockResolvedValue({ ...invoice, purchase_order: null, po_number: null, contract: 2 });
+  const contracts = vi.spyOn(requisitionContractsApi, 'list').mockResolvedValue([
+    { id: 2, reference: 'CT-2026-00002', supplier_name: 'Kampala Facility Works', value: '1900000.00', kind: 'SERVICES', status: 'APPROVED', requisition: 7 },
+    { id: 3, reference: 'CT-2026-00003', supplier_name: 'Draft Ltd', value: '10.00', kind: 'SERVICES', status: 'DRAFT', requisition: 8 },
+  ] as RequisitionContractRecord[]);
+  try {
+    render(<InvoiceVerificationWorkspace />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Record invoice' }));
+    const dialog = screen.getByRole('dialog', { name: 'Record invoice' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Service contract' }));
+    const select = await within(dialog).findByRole('combobox', { name: 'Service contract' });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(within(select).queryByRole('option', { name: /CT-2026-00003/ })).not.toBeInTheDocument();
+    await userEvent.selectOptions(select, '2');
+    await userEvent.type(within(dialog).getByLabelText('Supplier invoice number'), 'INV-77');
+    await userEvent.type(within(dialog).getByLabelText('Amount (UGX)'), '1900000');
+    await userEvent.upload(within(dialog).getByLabelText('Invoice document'), new File(['%PDF'], 'invoice.pdf', { type: 'application/pdf' }));
+    // jsdom flags an uploaded file input as missing and leaves the file out of FormData(form),
+    // so submit the form directly and carry the file over the way a browser does.
+    const RealFormData = FormData;
+    vi.stubGlobal('FormData', class extends RealFormData {
+      constructor(form?: HTMLFormElement) {
+        super(form);
+        const input = form?.querySelector<HTMLInputElement>('input[type=file]');
+        if (input?.files?.[0]) this.set(input.name, input.files[0]);
+      }
+    });
+    fireEvent.submit(dialog.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(record).toHaveBeenCalled());
+    const body = record.mock.calls[0][0];
+    expect(body.get('contract')).toBe('2');
+    expect(body.get('purchase_order')).toBeNull();
+  } finally {
+    list.mockRestore();
+    documents.mockRestore();
+    record.mockRestore();
+    contracts.mockRestore();
+    vi.unstubAllGlobals();
   }
 });
 
