@@ -1,7 +1,8 @@
 import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
-import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
+import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
+import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
+import { useCatalogueCart } from '../procurement/useCatalogueCart.ts';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { LineKind, RequisitionPayload } from '../../types';
@@ -28,7 +29,8 @@ import {
   type SavedRequisition,
 } from '../../api/requisitions/RequisitionService.ts';
 import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
-import { RequisitionStepper, REQUISITION_STEPS } from './RequisitionStepper.tsx';
+import { RequisitionStepper } from './RequisitionStepper.tsx';
+import { REQUISITION_STEPS } from './requisitionSteps.ts';
 
 export type { RequisitionPayload } from '../../types';
 

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuCircleAlert, LuCircleCheck, LuRefreshCw, LuTruck } from 'react-icons/lu';
-import { purchaseOrdersApi, type PurchaseOrderDeliveryUpdate, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
+import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { DataTable } from '../components/data/index.ts';
 import { Badge, SearchInput, type BadgeTone } from '../design-system/ui/index.ts';
@@ -34,9 +35,6 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
   const [stage, setStage] = useState<Stage>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [updates, setUpdates] = useState<PurchaseOrderDeliveryUpdate[]>([]);
-  const [updatesLoading, setUpdatesLoading] = useState(false);
-  const [updatesError, setUpdatesError] = useState('');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -55,17 +53,11 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
     return () => controller.abort();
   }, [reloadKey]);
 
-  useEffect(() => {
-    setUpdates([]); setUpdatesError('');
-    if (selectedId === null) return;
-    const controller = new AbortController();
-    setUpdatesLoading(true);
-    void purchaseOrdersApi.deliveryUpdates(selectedId, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setUpdates(items); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setUpdatesError(reason instanceof Error ? reason.message : 'Delivery updates could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setUpdatesLoading(false); });
-    return () => controller.abort();
-  }, [selectedId]);
+  const loadUpdates = useCallback((signal: AbortSignal) =>
+    purchaseOrdersApi.deliveryUpdates(selectedId!, signal), [selectedId]);
+  const { data: updates = [], loading: updatesLoading, error: updatesError } = useRequestResult(
+    loadUpdates, 'Delivery updates could not be loaded.', selectedId !== null, 0, false,
+  );
 
   const counts = useMemo(() => {
     const result: Record<Stage, number> = { All: orders.length, 'Not sent': 0, 'Send failed': 0, 'With supplier': 0, Delayed: 0, Receiving: 0, Disputed: 0 };

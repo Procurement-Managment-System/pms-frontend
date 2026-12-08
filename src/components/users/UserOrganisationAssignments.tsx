@@ -91,7 +91,7 @@ export function UserOrganisationAssignments({
     try {
       const result = await request<UserOrganisation>(`${endpoint}${user.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify({ assignments: rows.map(({ key, ...assignment }) => assignment) }),
+        body: JSON.stringify({ assignments: rows.map(({ key: _key, ...assignment }) => assignment) }),
       });
       onSaved(result);
       setRows((result.assignments ?? []).map((row) => ({ ...row, key: String(row.id) })));

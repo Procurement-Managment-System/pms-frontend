@@ -1,3 +1,4 @@
+import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
 import { approvalBlockedReason } from '../lib/approvals/approvalBlockedReason.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
@@ -6,7 +7,7 @@ import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangle
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
-import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../api/requisitions/requisitions.ts';
+import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { Select } from '../design-system/ui/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
@@ -29,12 +30,9 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
 }) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
-  const [tracking, setTracking] = useState<RequisitionTracking | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [trackingLoading, setTrackingLoading] = useState(false);
   const [error, setError] = useState('');
-  const [trackingError, setTrackingError] = useState('');
   const [revision, setRevision] = useState(0);
   const [review, setReview] = useState<RequisitionRecord | null>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
@@ -86,22 +84,11 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
     return () => controller.abort();
   }, [selectedId, revision]);
 
-  useEffect(() => {
-    if (selectedId == null) { setTracking(null); setTrackingError(''); return; }
-    const controller = new AbortController();
-    setTrackingLoading(true);
-    setTrackingError('');
-    void requisitionsApi.tracking(selectedId, controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setTracking(result); })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) {
-          setTracking(null);
-          setTrackingError(cause instanceof Error ? cause.message : 'Request tracking could not be loaded.');
-        }
-      })
-      .finally(() => { if (!controller.signal.aborted) setTrackingLoading(false); });
-    return () => controller.abort();
-  }, [selectedId, revision]);
+  const loadTracking = useCallback((signal: AbortSignal) =>
+    requisitionsApi.tracking(selectedId!, signal), [selectedId]);
+  const { data: tracking, error: trackingError, loading: trackingLoading } = useRequestResult(
+    loadTracking, 'Request tracking could not be loaded.', selectedId != null, revision, false,
+  );
 
   const yearLabel = budget?.financialYear?.name ?? 'Current financial year';
   const codeRows = useMemo(() => budget?.costCenters ?? [], [budget]);

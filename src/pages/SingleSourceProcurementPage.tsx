@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { QuotationPreparation } from './procurement/QuotationPreparation.tsx';
 import { sourcingSummary } from '../utils/sourcingGroups.ts';
 import { solicitationsApi } from '../api/procurement/solicitations.ts';
@@ -164,6 +165,7 @@ function SingleSourceWorkspace({
   onBack: () => void;
   onViewDrafts: () => void;
 }) {
+  const now = useCurrentTime();
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<number[]>(initialDraft ? [initialDraft.id] : []);
   const [supplierId, setSupplierId] = useState(String(suppliers.find((item) => item.name === initialDraft?.proposed_supplier)?.id ?? ''));
@@ -193,7 +195,7 @@ function SingleSourceWorkspace({
   ];
   const selectedHasEvidence = evidenceOnFile || selectedRecords.some((record) => (record.attachments ?? []).some((file) => (includedDocumentKeys[`${record.id}-${file.id}`] ?? true) && /sole|authori[sz]ation|manufacturer/i.test(file.original_name)));
   const priceEvidenceReady = evidenceOnFile;
-  const futureNeededBy = Boolean(neededBy && new Date(`${neededBy}T23:59:59`) > new Date());
+  const futureNeededBy = Boolean(neededBy && new Date(`${neededBy}T23:59:59`) > new Date(now));
   const readiness = [
     ['Requisition linked', selectedRecords.length > 0],
     ['Scope and items pulled', selectedRecords.length > 0 && selectedRecords.every((record) => record.items.length > 0 && Boolean(record.technical_specifications?.trim() || record.justification?.trim()))],
@@ -398,6 +400,7 @@ export function SingleSourceProcurementPage({
   onInitialDraftBack?: () => void;
   onViewDrafts: (route: SourcingDraftRoute) => void;
 }) {
+  const now = useCurrentTime();
   const [openDocument, setOpenDocument] = useState<SolicitationRecord | null>(null);
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create' | 'open-tender-create'>('overview');
   const [rfqBuilderInitialIds, setRfqBuilderInitialIds] = useState<number[]>([]);
@@ -1385,7 +1388,7 @@ export function SingleSourceProcurementPage({
     const readiness = [
       ['Approved requisition linked', linkedRequisition?.status === 'APPROVED'],
       ['Title (10+ characters)', rfqTitle.trim().length >= 10],
-      ['Closing date in the future', Boolean(closingAt && !Number.isNaN(new Date(closingAt).getTime()) && new Date(closingAt) > new Date())],
+      ['Closing date in the future', Boolean(closingAt && !Number.isNaN(new Date(closingAt).getTime()) && new Date(closingAt) > new Date(now))],
       ['Delivery location', Boolean(rfqDeliveryLocation.trim())],
       ['Items complete', Boolean(rfqItems.length && rfqItems.every((item) => item.description.trim() && Number(item.quantity) > 0 && Number.isFinite(Number(item.quantity))))],
       ['Scope described', rfqDescription.trim().length > 0],

@@ -16,7 +16,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { request } from '../api/client.ts';
-import { saveUserProfile, getProfileInitials } from '../services/profileStore.ts';
+import { saveUserProfile, getProfileInitials, readUserProfile } from '../services/profileStore.ts';
 import { prepareProfilePhoto } from '../services/profilePhoto.ts';
 import { SearchableSelect } from '../design-system/ui/index.ts';
 
@@ -295,7 +295,7 @@ export function PersonalSettingsPage({
       .then((user) => {
         if (!active) return;
         const serverProfile = {
-          ...profile,
+          ...readUserProfile(),
           username: user.username,
           fullName: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
           email: user.email,

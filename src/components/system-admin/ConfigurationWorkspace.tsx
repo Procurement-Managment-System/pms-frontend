@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
 import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
 import { ShopDirectory } from './ShopDirectory.tsx';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
@@ -11,10 +12,8 @@ import {
   type CatalogueAssignment,
 } from './CatalogueAvailabilityEditor.tsx';
 import {
-  createContext,
   Fragment,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -60,6 +59,7 @@ import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, Input, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { ConfigurationContext, useConfiguration } from './useConfiguration.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -92,22 +92,6 @@ const emptyWorkspace: AdminWorkspace = {
   current_user_id: null,
   open_access: false,
 };
-interface ConfigurationContextValue {
-  data: AdminWorkspace;
-  loading: boolean;
-  busy: boolean;
-  error: string;
-  financialYear: number | undefined;
-  setFinancialYear: (id: number | undefined) => void;
-  reload: () => void;
-  mutate: (action: () => Promise<unknown>) => Promise<boolean>;
-}
-const ConfigurationContext = createContext<ConfigurationContextValue | null>(null);
-export function useConfiguration() {
-  const context = useContext(ConfigurationContext);
-  if (!context) throw new Error('The admin workspace requires its configuration provider.');
-  return context;
-}
 export function ConfigurationProvider({
   enabled,
   children,
@@ -322,6 +306,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
+  const now = useCurrentTime();
   const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
@@ -518,7 +503,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         String(
           next.details?.effective_from ||
             data.today ||
-            new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
+            new Date(now).toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
         ),
     );
   }

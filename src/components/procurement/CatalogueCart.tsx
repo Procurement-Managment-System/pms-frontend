@@ -1,28 +1,13 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type Dispatch,
   type ReactNode,
-  type SetStateAction,
 } from 'react';
 import { LuMinus, LuPlus, LuShoppingCart, LuTrash2, LuX } from 'react-icons/lu';
-import type { CatalogueBrowserItem } from './CatalogueBrowser.tsx';
 import './catalogueCart.css';
-
-export type CartEntry = { item: CatalogueBrowserItem; quantity: number };
-type CartContextValue = {
-  basket: CartEntry[];
-  setBasket: Dispatch<SetStateAction<CartEntry[]>>;
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  checkoutVersion: number;
-  checkout: () => void;
-};
-const CartContext = createContext<CartContextValue | null>(null);
+import { type CartEntry, CartContext, useCatalogueCart } from './useCatalogueCart.ts';
 export function CatalogueCartProvider({ owner, children }: { owner: string; children: ReactNode }) {
   const storageKey = `greenhill.catalogue-cart.${owner}`;
   const [basket, setBasket] = useState<CartEntry[]>(() => {
@@ -68,11 +53,6 @@ export function CatalogueCartProvider({ owner, children }: { owner: string; chil
     [basket, open, checkoutVersion],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
-}
-export function useCatalogueCart() {
-  const cart = useContext(CartContext);
-  if (!cart) throw new Error('Catalogue cart must be inside its provider.');
-  return cart;
 }
 
 export function CatalogueCartButton({ onCheckout }: { onCheckout: () => void }) {

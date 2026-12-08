@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -52,6 +53,7 @@ export function DepartmentHeadApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = departmentHeadApprovalSource,
   labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
 }: DepartmentHeadApprovalsPageProps) {
+  const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('pending');
@@ -149,13 +151,13 @@ export function DepartmentHeadApprovalsPage({
     const query = historySearch.trim().toLowerCase();
     return decisionHistoryRows.filter(({ record, decision, comments }) => {
       const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.cost_centre, record.budget_line_name, record.request_type_display, comments].join(' ').toLowerCase();
-      const ageDays = (Date.now() - new Date(record.updated_at).getTime()) / 86_400_000;
+      const ageDays = (now - new Date(record.updated_at).getTime()) / 86_400_000;
       return (!query || searchable.includes(query))
         && (!historyCostCentre || (record.cost_centre || record.budget_line_name) === historyCostCentre)
         && (historyStatus === 'all' || decision.toLowerCase() === historyStatus)
         && (historyDateRange === 'all' || ageDays <= Number(historyDateRange));
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange]);
+  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
   const historyPageSize = 5;
   const historyPageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / historyPageSize));
   const pagedHistoryRows = filteredHistoryRows.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);

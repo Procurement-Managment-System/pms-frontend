@@ -11,7 +11,8 @@ import {
   subscribeToUserProfile,
 } from '../../../services/profileStore.ts';
 import { NavGroupToggle, NavItem } from './NavItem.tsx';
-import { SidebarCollapseControl, useSidebarCollapse } from './SidebarCollapseControl.tsx';
+import { SidebarCollapseControl } from './SidebarCollapseControl.tsx';
+import { useSidebarCollapse } from './useSidebarCollapse.ts';
 import { SidebarFrame } from './SidebarFrame.tsx';
 import {
   CREATE_REQUISITION,

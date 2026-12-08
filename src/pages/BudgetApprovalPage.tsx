@@ -1,7 +1,8 @@
+import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { download } from '../api/client.ts';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuFileText,
   LuRefreshCw,
@@ -15,7 +16,7 @@ import {
   LuDownload,
   LuFilter,
 } from 'react-icons/lu';
-import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
+import { budgetsApi } from '../api/budgets/budgets.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
@@ -72,37 +73,17 @@ function isReviewDetail(record: RequisitionRecord | undefined) {
 }
 
 function useBudgetSnapshot(revision: number, departmentId?: number) {
-  const [budget, setBudget] = useState<DepartmentBudgetSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const loadBudget = useCallback((signal: AbortSignal) =>
+    budgetsApi.getDepartmentBudget(signal, undefined, false, departmentId),
+  [departmentId]);
+  const { data, loading, error } = useRequestResult(
+    loadBudget,
+    'Budget availability could not be loaded.',
+    departmentId != null,
+    revision,
+  );
 
-  useEffect(() => {
-    if (departmentId == null) {
-      setBudget(null);
-      setError('');
-      setLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void budgetsApi
-      .getDepartmentBudget(controller.signal, undefined, false, departmentId)
-      .then((snapshot) => {
-        if (!controller.signal.aborted) setBudget(snapshot);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(reason instanceof Error ? reason.message : 'Budget availability could not be loaded.');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [departmentId, revision]);
-
-  return { budget, budgetLoading: loading, budgetError: error };
+  return { budget: data ?? null, budgetLoading: loading, budgetError: error };
 }
 
 export function BudgetApprovalPage({
@@ -133,7 +114,8 @@ export function BudgetApprovalPage({
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [reviewSort, setReviewSort] = useState<'newest' | 'oldest'>('newest');
   const [showReviewFilters, setShowReviewFilters] = useState(false);
-  const [reviewPage, setReviewPage] = useState(1);
+  const [requestedReviewPage, setReviewPage] = useState(1);
+  const [previousReviewScope, setPreviousReviewScope] = useState({ filter, search, departmentFilter });
   const [oldestFirst, setOldestFirst] = useState(true);
   const [revision, setRevision] = useState(0);
   const savingDecision = useRef(false);
@@ -149,7 +131,8 @@ export function BudgetApprovalPage({
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
   const [budgetCheckFailures, setBudgetCheckFailures] = useState<Record<number, boolean>>({});
-  const [loadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
+  const [manualLoadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
+  const [failedSelection, setFailedSelection] = useState<{ id: number; filter: RequestFilter }>();
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [delegationOpen, setDelegationOpen] = useState(false);
@@ -369,6 +352,12 @@ export function BudgetApprovalPage({
   }, [approved, departmentFilter, filter, pending, records, rejected, returned, reviewSort, search]);
   const reviewPageSize = 5;
   const reviewPageCount = Math.max(1, Math.ceil(reviewDisplayed.length / reviewPageSize));
+  if (previousReviewScope.filter !== filter || previousReviewScope.search !== search ||
+    previousReviewScope.departmentFilter !== departmentFilter) {
+    setPreviousReviewScope({ filter, search, departmentFilter });
+    setReviewPage(1);
+  }
+  const reviewPage = Math.min(requestedReviewPage, reviewPageCount);
   const pagedReviewDisplayed = reviewDisplayed.slice((reviewPage - 1) * reviewPageSize, reviewPage * reviewPageSize);
   const visibleReviewIds = pagedReviewDisplayed.map((record) => record.id).join(',');
   useEffect(() => {
@@ -391,88 +380,39 @@ export function BudgetApprovalPage({
     }));
     return () => controller.abort();
   }, [title, loading, visibleReviewIds, revision]);
-  useEffect(() => { setReviewPage(1); }, [filter, search, departmentFilter]);
-  useEffect(() => {
-    if (reviewPage > reviewPageCount) setReviewPage(reviewPageCount);
-  }, [reviewPage, reviewPageCount]);
   const approvedValue = approved.reduce((total, record) => total + requestAmount(record), 0);
   const returnedValue = returned.reduce((total, record) => total + requestAmount(record), 0);
   const rejectedValue = rejected.reduce((total, record) => total + requestAmount(record), 0);
   const isReadOnlyStatus = filter !== 'Pending';
   const visibleDepartmentShares = filter === 'Approved' ? approvedDepartmentShares : filter === 'Returned' ? returnedDepartmentShares : filter === 'Rejected' ? rejectedDepartmentShares : filter === 'All' ? allDepartmentShares : departmentShares;
   const selectedReadOnlyId = filter === 'Approved' ? approvedSelectedId : filter === 'Returned' ? returnedSelectedId : filter === 'Rejected' ? rejectedSelectedId : allSelectedId;
-  const selectedReadOnlyRecord = displayed.find((record) => record.id === selectedReadOnlyId) ?? null;
+  const selectedReadOnlyRecord = displayed.find((record) => record.id === selectedReadOnlyId) ?? displayed[0] ?? null;
+  const activePendingId = (displayed.find((record) => record.id === pendingSelectedId) ?? displayed[0])?.id;
   const allValue = records.reduce((total, record) => total + requestAmount(record), 0);
 
-  useEffect(() => {
-    if (filter !== 'Pending' || !displayed.length) return;
-    const selected = displayed.find((record) => record.id === pendingSelectedId) ?? displayed[0];
-    if (selected.id !== pendingSelectedId) setPendingSelectedId(selected.id);
-    if (isReviewDetail(reviewDetails[selected.id])) return;
-    const controller = new AbortController();
-    setLoadingDetailsId(selected.id);
-    void requisitionsApi.getReview(selected.id, controller.signal)
-      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
-    return () => controller.abort();
-  }, [displayed, filter, pendingSelectedId, reviewDetails]);
+  const selectedDetailId = filter === 'Pending' ? activePendingId : selectedReadOnlyRecord?.id;
+  const selectedDetail = selectedDetailId == null ? undefined : reviewDetails[selectedDetailId];
+  const hasSelectedDetail = filter === 'Pending' ? isReviewDetail(selectedDetail) : Boolean(selectedDetail);
+  const selectionFailed = failedSelection?.id === selectedDetailId && failedSelection?.filter === filter;
+  const loadingDetailsId = manualLoadingDetailsId ??
+    (!hasSelectedDetail && !selectionFailed ? selectedDetailId ?? null : null);
 
   useEffect(() => {
-    if (filter !== 'Approved' || !displayed.length) return;
-    const selected = displayed.find((record) => record.id === approvedSelectedId) ?? displayed[0];
-    if (selected.id !== approvedSelectedId) setApprovedSelectedId(selected.id);
-    if (reviewDetails[selected.id]) return;
+    if (selectedDetailId == null || hasSelectedDetail) return;
     const controller = new AbortController();
-    setLoadingDetailsId(selected.id);
-    void requisitionsApi.getVisible(selected.id, controller.signal)
-      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Approved request details could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
+    const load = filter === 'Pending' ? requisitionsApi.getReview : requisitionsApi.getVisible;
+    void load(selectedDetailId, controller.signal)
+      .then((detail) => {
+        if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selectedDetailId]: detail }));
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setFailedSelection({ id: selectedDetailId, filter });
+          setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.');
+        }
+      });
     return () => controller.abort();
-  }, [approvedSelectedId, displayed, filter, reviewDetails]);
-
-  useEffect(() => {
-    if (filter !== 'Rejected' || !displayed.length) return;
-    const selected = displayed.find((record) => record.id === rejectedSelectedId) ?? displayed[0];
-    if (selected.id !== rejectedSelectedId) setRejectedSelectedId(selected.id);
-    if (reviewDetails[selected.id]) return;
-    const controller = new AbortController();
-    setLoadingDetailsId(selected.id);
-    void requisitionsApi.getVisible(selected.id, controller.signal)
-      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Rejected request details could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
-    return () => controller.abort();
-  }, [displayed, filter, rejectedSelectedId, reviewDetails]);
-
-  useEffect(() => {
-    if (filter !== 'Returned' || !displayed.length) return;
-    const selected = displayed.find((record) => record.id === returnedSelectedId) ?? displayed[0];
-    if (selected.id !== returnedSelectedId) setReturnedSelectedId(selected.id);
-    if (reviewDetails[selected.id]) return;
-    const controller = new AbortController();
-    setLoadingDetailsId(selected.id);
-    void requisitionsApi.getVisible(selected.id, controller.signal)
-      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Returned request details could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
-    return () => controller.abort();
-  }, [displayed, filter, returnedSelectedId, reviewDetails]);
-
-  useEffect(() => {
-    if (filter !== 'All' || !displayed.length) return;
-    const selected = displayed.find((record) => record.id === allSelectedId) ?? displayed[0];
-    if (selected.id !== allSelectedId) setAllSelectedId(selected.id);
-    if (reviewDetails[selected.id]) return;
-    const controller = new AbortController();
-    setLoadingDetailsId(selected.id);
-    void requisitionsApi.getVisible(selected.id, controller.signal)
-      .then((detail) => { if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [selected.id]: detail })); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingDetailsId((current) => current === selected.id ? null : current); });
-    return () => controller.abort();
-  }, [allSelectedId, displayed, filter, reviewDetails]);
+  }, [filter, hasSelectedDetail, selectedDetailId]);
 
   const inProgressCount = records.filter(
     (record) => record.status === 'SUBMITTED' && !record.can_review,
@@ -729,9 +669,9 @@ export function BudgetApprovalPage({
           <footer className="review-table-footer">
             <span>Showing {reviewDisplayed.length ? (reviewPage - 1) * reviewPageSize + 1 : 0}–{Math.min(reviewPage * reviewPageSize, reviewDisplayed.length)} of {reviewDisplayed.length}</span>
             <div>
-              <button type="button" disabled={reviewPage <= 1} onClick={() => setReviewPage((page) => Math.max(1, page - 1))}>‹ Previous</button>
+              <button type="button" disabled={reviewPage <= 1} onClick={() => setReviewPage(Math.max(1, reviewPage - 1))}>‹ Previous</button>
               <span>Page {reviewPage} of {reviewPageCount}</span>
-              <button type="button" disabled={reviewPage >= reviewPageCount} onClick={() => setReviewPage((page) => Math.min(reviewPageCount, page + 1))}>Next ›</button>
+              <button type="button" disabled={reviewPage >= reviewPageCount} onClick={() => setReviewPage(Math.min(reviewPageCount, reviewPage + 1))}>Next ›</button>
             </div>
           </footer>
         </section>
@@ -1111,7 +1051,7 @@ export function BudgetApprovalPage({
               rows={displayed}
               rowKey={(record) => record.id}
               activeRow={{
-                activeKey: pendingSelectedId,
+                activeKey: activePendingId,
                 onActivate: (record) => setPendingSelectedId(record.id),
               }}
               columns={[
@@ -1170,8 +1110,8 @@ export function BudgetApprovalPage({
                 },
               ]}
             />
-            {displayed.find((record) => record.id === pendingSelectedId) && (() => {
-              const selected = displayed.find((record) => record.id === pendingSelectedId)!;
+            {displayed.find((record) => record.id === activePendingId) && (() => {
+              const selected = displayed.find((record) => record.id === activePendingId)!;
               const detail = reviewDetails[selected.id] ?? selected;
               const extras = detail as RequisitionRecord & { budget_line?: string; budget_line_name?: string };
               const after = budgetAfter(detail);

@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
@@ -282,6 +283,7 @@ export function RequesterDashboardPage({
   onViewRequest?: (id: number) => void;
   profileName?: string;
 }) {
+  const now = useCurrentTime();
   const [appliedFilters] = useState(defaultDashboardFilters);
   const [query, setQuery] = useState('');
   const [searchHost, setSearchHost] = useState<HTMLElement | null>(null);
@@ -332,7 +334,7 @@ export function RequesterDashboardPage({
       timeZone: 'Africa/Kampala',
       hour: 'numeric',
       hourCycle: 'h23',
-    }).format(new Date()),
+    }).format(new Date(now)),
   );
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const searchControl = (

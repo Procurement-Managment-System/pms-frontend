@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { budgetSubmissionsApi } from '../api/budgets/submissions.ts';
 import {
@@ -55,6 +56,7 @@ function reportDateRange(filters: Record<string, string>) {
 }
 
 export function ReportsPage({ audience, budgetHolder = false }: { audience?: ReportType['audience']; budgetHolder?: boolean } = {}) {
+  const now = useCurrentTime();
   const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
@@ -245,7 +247,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
   if (budgetHolder) {
     const budgetDate = new Intl.DateTimeFormat('en-GB', {
       day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone,
-    }).format(new Date());
+    }).format(new Date(now));
 
     return (
       <div className="reports-page budget-holder-reports-page space-y-4">

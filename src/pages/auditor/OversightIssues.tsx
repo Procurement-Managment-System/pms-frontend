@@ -6,14 +6,6 @@ import { SHELL_NAVIGATE_EVENT } from './auditorPages.ts';
 import '../../styles/auditor/auditor-workspace.css';
 import { OPEN_AUDIT_ISSUE_EVENT, writeIssue } from '../../lib/audit/oversightIssueLinks.ts';
 
-// Moved to lib/ so the shared Header can use them; re-exported for existing imports.
-export {
-  OPEN_AUDIT_ISSUE_EVENT,
-  OVERSIGHT_ISSUES_PAGE,
-  notificationAuditIssueId,
-  openOversightIssue,
-} from '../../lib/audit/oversightIssueLinks.ts';
-
 const OVERSIGHT_TABS: { value: IssueStatus; label: string }[] = [
   { value: 'awaiting_reply', label: 'Awaiting reply' },
   { value: 'to_review', label: 'Replied' },

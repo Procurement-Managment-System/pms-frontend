@@ -59,7 +59,7 @@ function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
 export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSaved }: { queueRole?: 'finance' | 'budget-holder'; onDraftSaved?: () => void }) {
   const owner = useCurrentSessionUser()?.id;
   const [financialYear, setFinancialYear] = useState('');
-  const [period, setPeriod] = useState('');
+  const [selectedPeriod, setPeriod] = useState('');
   const [requestId, setRequestId] = useState('');
   const [requestOptions, setRequestOptions] = useState<FinanceRequestOption[]>([]);
   const [liveFinanceRequests, setLiveFinanceRequests] = useState<FinanceRequestOption[]>([]);
@@ -89,6 +89,9 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   const sufficient = hasRequest && balanceAfter != null && balanceAfter >= 0 && !displayRequest.itemBudgetIssue;
   const selectedYear = financialYears.find((year) => year.name === financialYear);
   const yearPeriods = selectedYear ? budgetPeriods.filter((item) => item.parentId === selectedYear.id) : [];
+  const period = yearPeriods.some((item) => item.name === selectedPeriod)
+    ? selectedPeriod
+    : yearPeriods.find((item) => item.status === 'active')?.name ?? yearPeriods[0]?.name ?? '';
   const costCentersForDepartment = costCenters.filter((item) => departmentNames[item.department_id] === department);
   const departmentChoices = departmentOptions.includes(department) ? departmentOptions : [department, ...departmentOptions];
 
@@ -144,12 +147,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     }).catch(() => referenceError('Cost centres'));
     return () => controller.abort();
   }, [queueRole]);
-
-  useEffect(() => {
-    if (!yearPeriods.some((item) => item.name === period)) {
-      setPeriod(yearPeriods.find((item) => item.status === 'active')?.name ?? yearPeriods[0]?.name ?? '');
-    }
-  }, [financialYear, financialYears, budgetPeriods, period]);
 
   useEffect(() => {
     if (!requestId) return;

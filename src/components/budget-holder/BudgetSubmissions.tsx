@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { LuUpload, LuFileText, LuPlus, LuX, LuCheck, LuRefreshCw } from 'react-icons/lu';
 import {
   budgetSubmissionsApi,
   type BudgetSubmission,
-  type BudgetUploadOptions,
   type BudgetUploadRow,
   type SkippedBudgetRow,
 } from '../../api/budgets/submissions.ts';
@@ -13,10 +12,13 @@ import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 import { ItemBudgetFields } from './ItemBudgetFields.tsx';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { SearchableSelect } from '../../design-system/ui/index.ts';
+import { useRequestResult } from '../../hooks/useRequestResult.ts';
 
 const emptyRow = (): BudgetUploadRow => ({ cost_center_code: '', name: '', amount: '' });
 const message = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'The budget could not be saved. Please try again.';
+const loadSubmissions = (signal: AbortSignal) => budgetSubmissionsApi.list(signal);
+const loadSubmissionOptions = (signal: AbortSignal) => budgetSubmissionsApi.options(signal);
 
 export function BudgetSubmissions({
   author = false,
@@ -27,15 +29,17 @@ export function BudgetSubmissions({
   financeVariant?: boolean;
   onChanged?: () => void;
 }) {
-  const [items, setItems] = useState<BudgetSubmission[]>([]);
-  const [options, setOptions] = useState<BudgetUploadOptions>({
-    cost_centers: [],
-    financial_years: [],
-  });
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const { data: items = [], loading, error: loadError } = useRequestResult(loadSubmissions, 'Budgets could not be loaded.', true, revision);
+  const { data: options = { cost_centers: [], financial_years: [] } } = useRequestResult(
+    loadSubmissionOptions,
+    'Budget upload options could not be loaded.',
+    author,
+    revision,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const visibleError = error || loadError;
   const [notice, setNotice] = useState('');
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
@@ -52,28 +56,6 @@ export function BudgetSubmissions({
   const [acknowledged, setAcknowledged] = useState(false);
   const [notes, setNotes] = useState<Record<number, string>>({});
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void Promise.all([
-      budgetSubmissionsApi.list(controller.signal),
-      author ? budgetSubmissionsApi.options(controller.signal) : Promise.resolve(null),
-    ])
-      .then(([records, choices]) => {
-        if (!controller.signal.aborted) {
-          setItems(records);
-          if (choices) setOptions(choices);
-        }
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted) setError(message(reason));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [revision, author]);
 
   async function readFile(selected: File | undefined) {
     if (!selected) return;
@@ -216,10 +198,10 @@ export function BudgetSubmissions({
           )}
         </div>
       </header>
-      {error && financeVariant && <FinanceAlert tone="error">{error}</FinanceAlert>}
-      {error && !financeVariant && (
+      {visibleError && financeVariant && <FinanceAlert tone="error">{visibleError}</FinanceAlert>}
+      {visibleError && !financeVariant && (
         <p role="alert" className="budget-submission-error">
-          {error}
+          {visibleError}
         </p>
       )}
       {notice && financeVariant && <FinanceAlert tone="success">{notice}</FinanceAlert>}
@@ -558,7 +540,7 @@ export function BudgetSubmissions({
           </details>
         ))}
       </div>
-      {!loading && !items.length && !error && (financeVariant
+      {!loading && !items.length && !visibleError && (financeVariant
         ? <FinanceAlert tone="info">No budget submissions to review.</FinanceAlert>
         : <p className="budget-submissions-empty">{author ? 'No budgets submitted yet. Add a budget to get started.' : 'No budget submissions to review.'}</p>)}
     </section>

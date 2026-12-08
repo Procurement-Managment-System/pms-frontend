@@ -1,12 +1,25 @@
 import { requestCode } from '../../utils/recordCodes.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { requisitionsApi, type RequisitionRecord, type RequisitionTracking } from '../../api/requisitions/requisitions.ts';
 import { matchesRequestFilter, requestListFilters, requestStatusLabel, type RequestListFilter } from '../../utils/departmentHeadRequisition.ts';
+import { useRequestResult } from '../useRequestResult.ts';
 
 const PAGE_SIZE = 5;
 
 function itemSummary(record: RequisitionRecord) {
   return record.items.length ? record.items.map((item) => item.catalogue_item_name || 'Catalogue item').join(', ') : 'No items added';
+}
+
+async function loadPurchaseRequests(signal: AbortSignal) {
+  const records = await requisitionsApi.listDepartmentRequests(signal);
+  const results = await Promise.allSettled(records.map((record) => requisitionsApi.tracking(record.id, signal)));
+  const tracking: Record<number, RequisitionTracking> = {};
+  let failures = 0;
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled' && records[index]) tracking[records[index]!.id] = result.value;
+    else failures += 1;
+  });
+  return { records, tracking, trackingWarning: failures ? 'Some tracking details could not be loaded. Returned-request filtering may be incomplete.' : '' };
 }
 
 export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
@@ -15,39 +28,12 @@ export function useDepartmentHeadPurchaseRequests(reloadToken: number) {
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('All departments');
   const [status, setStatus] = useState('All statuses');
-  const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [trackingById, setTrackingById] = useState<Record<number, RequisitionTracking>>({});
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [trackingWarning, setTrackingWarning] = useState('');
-  const [notice, setNotice] = useState('');
   const [retryToken, setRetryToken] = useState(0);
-
-  useEffect(() => {
-
-    const controller = new AbortController();
-    setLoading(true); setLoadError(''); setTrackingWarning('');
-    void requisitionsApi.listDepartmentRequests(controller.signal)
-      .then(async (items) => {
-        if (controller.signal.aborted) return;
-        setRecords(items);
-        const results = await Promise.allSettled(items.map((item) => requisitionsApi.tracking(item.id, controller.signal)));
-        if (controller.signal.aborted) return;
-        const tracking: Record<number, RequisitionTracking> = {};
-        let failures = 0;
-        results.forEach((result, index) => {
-          if (result.status === 'fulfilled' && items[index]) tracking[items[index]!.id] = result.value;
-          else failures += 1;
-        });
-        setTrackingById(tracking);
-        if (failures) setTrackingWarning('Some tracking details could not be loaded. Returned-request filtering may be incomplete.');
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : 'Purchase requests could not be loaded.');
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [reloadToken, retryToken]);
+  const { data: loaded, loading, error: loadError } = useRequestResult(loadPurchaseRequests, 'Purchase requests could not be loaded.', true, reloadToken + retryToken);
+  const records = loaded?.records ?? [];
+  const trackingById = loaded?.tracking ?? {};
+  const trackingWarning = loaded?.trackingWarning ?? '';
+  const [notice, setNotice] = useState('');
 
   const sourceRecords = records;
   const approvalCount = sourceRecords.filter((record) => record.status === 'SUBMITTED' && record.current_level !== null).length;

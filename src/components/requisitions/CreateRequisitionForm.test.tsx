@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
     message: '',
   },
 }));
-vi.mock('../procurement/CatalogueCart.tsx', () => ({
+vi.mock('../procurement/useCatalogueCart.ts', () => ({
   useCatalogueCart: () => ({
     basket: mocks.basket,
     setBasket: mocks.setBasket,

@@ -6,10 +6,12 @@ import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterO
 import { requisitionsApi, type DraftPayload } from '../../api/requisitions/requisitions.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
-import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
+import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
+import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
 import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.ts';
 import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
-import { RequisitionStepper, REQUISITION_STEPS } from '../requisitions/RequisitionStepper.tsx';
+import { RequisitionStepper } from '../requisitions/RequisitionStepper.tsx';
+import { REQUISITION_STEPS } from '../requisitions/requisitionSteps.ts';
 import { SectionCard } from '../requisitions/formPrimitives.tsx';
 import { RequiredDateField } from '../requisitions/RequiredDateField.tsx';
 import { requiredDateError, urgencyForDate } from '../../utils/requisitionUrgency.ts';

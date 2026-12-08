@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { LuClock3 } from 'react-icons/lu';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { useAccess } from '../access/useAccess.ts';
@@ -15,6 +16,7 @@ type Props = Omit<DashboardPageProps, 'procurementView'> & { onViewRequest?: (id
 
 /** New non-approving roles inherit the same frame until their live content is wired. */
 export function NonApproverDashboardPage(props: Props) {
+  const now = useCurrentTime();
   const { profile } = useAccess();
   const sessionUser = useCurrentSessionUser();
   const firstName = (sessionUser?.name || props.data.profile.name || '').trim().split(/\s+/)[0];
@@ -23,7 +25,7 @@ export function NonApproverDashboardPage(props: Props) {
       timeZone: 'Africa/Kampala',
       hour: 'numeric',
       hourCycle: 'h23',
-    }).format(new Date()),
+    }).format(new Date(now)),
   );
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const dashboardTitle = `${greeting}${firstName ? `, ${firstName}` : ''}`;

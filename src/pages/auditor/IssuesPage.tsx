@@ -13,7 +13,8 @@ import { Button, SearchInput, TableToolbar } from '../../design-system/index.ts'
 import { formatDate } from '../../lib/format/index.ts';
 import { AuditNotice, AuditTabs, AuditorFrame, ServerListTable } from './auditorShared.tsx';
 import { formatCount, useAuditResource } from './auditorHelpers.ts';
-import { IssueFlag, STATUS_TEXT, SeverityDot, initials, severityText } from './issueParts.tsx';
+import { IssueFlag, SeverityDot } from './issueParts.tsx';
+import { STATUS_TEXT, initials, severityText } from './issueFormatting.ts';
 
 const PAGE_SIZE = 10;
 

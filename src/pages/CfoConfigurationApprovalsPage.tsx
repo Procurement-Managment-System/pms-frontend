@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuEye, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
@@ -55,11 +55,12 @@ export function CfoConfigurationApprovalsPage({
   const [note, setNote] = useState('');
   const [clickedAction, setClickedAction] = useState<'approve' | 'reject' | null>(null);
 
-  useEffect(() => {
-    if (focusChangeId && api.records.some((change) => change.id === focusChangeId)) {
-      setSelectedId(focusChangeId);
-    }
-  }, [api.records, focusChangeId]);
+  const [previousFocus, setPreviousFocus] = useState(focusChangeId);
+  if (focusChangeId !== previousFocus) {
+    setPreviousFocus(focusChangeId);
+    setSelectedId(undefined);
+  }
+  const activeId = selectedId ?? focusChangeId;
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -77,7 +78,7 @@ export function CfoConfigurationApprovalsPage({
     });
   }, [api.records, search, status]);
 
-  const selected = api.records.find((change) => change.id === selectedId);
+  const selected = api.records.find((change) => change.id === activeId);
 
   function closeDetails() {
     if (api.busy) return;

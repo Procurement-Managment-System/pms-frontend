@@ -1,12 +1,5 @@
 import { LuCheck } from 'react-icons/lu';
-
-export const REQUISITION_STEPS = [
-  'Basic information',
-  'Items & services',
-  'Justification',
-  'Additional details',
-  'Review & Submit',
-] as const;
+import { REQUISITION_STEPS } from './requisitionSteps.ts';
 
 /** Shared navigation for catalogue and non-catalogue requisition flows. */
 export function RequisitionStepper({

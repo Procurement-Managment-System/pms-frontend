@@ -95,6 +95,6 @@ describe('Contract Officer workspace', () => {
       expect(request).toHaveBeenCalledWith('/api/contracts/2/evidence/', expect.objectContaining({ method: 'POST' })),
     );
     const call = vi.mocked(request).mock.calls.find(([url]) => url === '/api/contracts/2/evidence/');
-    expect((call?.[1]?.body as FormData).get('milestone')).toBe('12');
+    expect((call?.[1]?.body as FormData | undefined)?.get('milestone')).toBe('12');
   });
 });
