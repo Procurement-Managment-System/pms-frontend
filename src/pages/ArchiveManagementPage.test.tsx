@@ -30,6 +30,7 @@ describe('Archive management', () => {
     const configureRules = vi.fn();
     render(<ArchiveManagementPage onConfigureRules={configureRules} />);
     expect(await screen.findByText(/Add rules in System Settings/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Set requisition period' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Manage rules in System Settings' }));
     expect(configureRules).toHaveBeenCalledOnce();
   });

@@ -53,7 +53,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
   }
 
   async function approveVisible() {
-    if (!approvable.length || bulkBusy) return;
+    if (!figuresReady || !approvable.length || bulkBusy) return;
     setBulkBusy(true);
     setNotice('');
     let approved = 0;
@@ -181,8 +181,8 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
       <ListTable
         label="Department proposals"
         title="Department proposals"
-        countLabel={api.loading ? '— proposals' : `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}`}
-        loadingCountLabel="— proposals"
+        countLabel={figuresReady ? `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}` : api.loading ? 'Loading proposals…' : 'Proposals unavailable'}
+        loadingCountLabel="Loading proposals…"
         rows={visible}
         rowKey={(change) => change.id}
         columns={columns}
@@ -207,16 +207,16 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
             filters={
               <div className="bh-department-approval-controls flex min-w-0 flex-wrap items-center gap-2">
                 <Select aria-label="Filter department proposal status" value={status} onChange={(event) => setStatus(event.target.value)}>
-                  <option value="">All decisions{figuresReady ? ` (${counts['']})` : ''}</option>
-                  <option value="Pending review">Pending review{figuresReady ? ` (${counts['Pending review']})` : ''}</option>
-                  <option value="Approved">Approved{figuresReady ? ` (${counts.Approved})` : ''}</option>
-                  <option value="Rejected">Rejected{figuresReady ? ` (${counts.Rejected})` : ''}</option>
+                  <option value="">All decisions ({counts['']})</option>
+                  <option value="Pending review">Pending review ({counts['Pending review']})</option>
+                  <option value="Approved">Approved ({counts.Approved})</option>
+                  <option value="Rejected">Rejected ({counts.Rejected})</option>
                 </Select>
                 <button type="button" onClick={api.reload} disabled={api.busy || api.loading} className="secondary-button inline-flex items-center gap-2 disabled:opacity-50">
                   <LuRefreshCw aria-hidden="true" /> Refresh
                 </button>
-                <button type="button" className="primary-button" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
-                  {bulkBusy ? 'Recording approvals…' : `Approve all shown (${approvable.length})`}
+                <button type="button" className="primary-button" disabled={!figuresReady || bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
+                  {bulkBusy ? 'Recording approvals…' : figuresReady ? `Approve all shown (${approvable.length})` : 'Approve all shown'}
                 </button>
               </div>
             }

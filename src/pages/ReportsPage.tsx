@@ -54,7 +54,15 @@ function reportDateRange(filters: Record<string, string>) {
   return filters.date_from ? `From ${formatDate(filters.date_from)}` : `Until ${formatDate(filters.date_to ?? '')}`;
 }
 
-export function ReportsPage({ audience, budgetHolder = false }: { audience?: ReportType['audience']; budgetHolder?: boolean } = {}) {
+export function ReportsPage({
+  audience,
+  budgetHolder = false,
+  showSystemActivity = false,
+}: {
+  audience?: ReportType['audience'];
+  budgetHolder?: boolean;
+  showSystemActivity?: boolean;
+}) {
   const reportTypeSelectRef = useRef<HTMLSelectElement>(null);
   const dateRangeSelectRef = useRef<HTMLSelectElement>(null);
   const scopeSelectRef = useRef<HTMLSelectElement>(null);
@@ -115,14 +123,15 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
     const available = await reportsApi.types(audience);
     setTypes(available);
     setSelectedType((current) => available.some((item) => item.report_type === current) ? current : available[0]?.report_type ?? '');
-    if (audience && audience !== 'administrator') { setOverview(null); return; }
+    if (!showSystemActivity) { setOverview(null); return; }
     try {
       setOverview(await reportsApi.overview());
     } catch (reason) {
       setOverview(null);
-      setError(reason instanceof Error ? `Report types loaded, but analytics could not be loaded: ${reason.message}` : 'Report types loaded, but analytics could not be loaded.');
+      console.error('Unable to load report analytics:', reason);
+      setError('Report analytics could not be loaded. Use Refresh to try again.');
     }
-  }, [audience]);
+  }, [audience, showSystemActivity]);
 
   const loadHistory = useCallback(async () => {
     const result = await reportsApi.history(page);
@@ -327,7 +336,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
         {!financeLayout && <>
         <div>
           <h2 className="text-xl font-bold">Reports &amp; analytics</h2>
-          <p className="mt-1">Generate reports, review system activity and monitor report history.</p>
+          <p className="mt-1">{showSystemActivity ? 'Generate reports, review system activity and monitor report history.' : 'Generate reports and view report history.'}</p>
         </div>
         <div className="text-right text-xs text-muted">
           <button type="button" className="refresh-action-button" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} aria-hidden="true" /> Refresh</button>
@@ -355,7 +364,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
             </SearchableSelect>
           </label>}
           {audience !== 'finance' && <label className="report-label">Scope
-            {budgetHolder ? <SearchableSelect searchThreshold={0} className="report-input" ref={scopeSelectRef} aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect> : <SearchableSelect searchThreshold={0} className="report-input" ref={scopeSelectRef} value="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect>}
+            {budgetHolder ? <SearchableSelect searchThreshold={0} className="report-input" ref={scopeSelectRef} aria-label="Report department" value={scopeIds.department} onChange={e => setScopeIds(current => ({ ...current, department: e.target.value }))}><option value="">Select assigned department</option>{assignedDepartments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</SearchableSelect> : <SearchableSelect searchThreshold={0} className="report-input" ref={scopeSelectRef} defaultValue="all" aria-label="Report scope"><option value="all">All records</option><option value="campus" disabled>Campus scope · coming soon</option><option value="department" disabled>Department scope · coming soon</option></SearchableSelect>}
           </label>}
           <label className="report-label">Format
 
@@ -381,7 +390,7 @@ export function ReportsPage({ audience, budgetHolder = false }: { audience?: Rep
       </section>
 
 
-      {!financeLayout && <div className="system-admin-activity-grid">
+      {showSystemActivity && <div className="system-admin-activity-grid">
         <section className="card min-w-0">
           <div className="flex items-center justify-between gap-2"><h2 className="text-base">System activity</h2><span className="text-xs text-muted">Last 30 days</span></div>
           <div className="mt-3 grid grid-cols-[110px_minmax(0,1fr)] items-center gap-3">

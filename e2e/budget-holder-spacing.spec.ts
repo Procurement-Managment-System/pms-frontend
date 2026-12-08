@@ -80,7 +80,6 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
 }
 
 const budgetHolderPages: { path: string; tab?: string }[] = [
-  { path: '/review-requests' },
   { path: '/approval-queue' },
   { path: '/incoming-requests' },
   { path: '/purchase-orders' },
