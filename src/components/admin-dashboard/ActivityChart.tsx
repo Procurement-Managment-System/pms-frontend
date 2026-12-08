@@ -76,14 +76,19 @@ export function ActivityChart({
     <DashboardPanel
       title={title}
       className="activity-card"
-      action={editableRange ? <div className="dashboard-chart-period dashboard-chart-date-range">
-        <LuCalendarDays aria-hidden="true" />
-        <label className="sr-only" htmlFor="system-activity-from">Activity start date</label>
-        <DatePicker id="system-activity-from" aria-label="Activity start date" value={editableRange.from} max={editableRange.to || undefined} onChange={(event) => editableRange.onChange({ from: event.target.value })} />
-        <span aria-hidden="true">–</span>
-        <label className="sr-only" htmlFor="system-activity-to">Activity end date</label>
-        <DatePicker id="system-activity-to" aria-label="Activity end date" value={editableRange.to} min={editableRange.from || undefined} onChange={(event) => editableRange.onChange({ to: event.target.value })} />
-      </div> :
+      action={editableRange ? <details className="dashboard-chart-period-control dashboard-chart-date-range">
+        <summary className="dashboard-chart-period" aria-label={`Edit activity date range, ${editableRange.from} to ${editableRange.to}`}>
+          <LuCalendarDays aria-hidden="true" />
+          <span>{editableRange.from} – {editableRange.to}</span>
+          <LuChevronDown aria-hidden="true" />
+        </summary>
+        <div className="dashboard-chart-date-range__inputs">
+          <label htmlFor="system-activity-from">From</label>
+          <DatePicker id="system-activity-from" aria-label="Activity start date" value={editableRange.from} max={editableRange.to || undefined} onChange={(event) => editableRange.onChange({ from: event.target.value })} />
+          <label htmlFor="system-activity-to">To</label>
+          <DatePicker id="system-activity-to" aria-label="Activity end date" value={editableRange.to} min={editableRange.from || undefined} onChange={(event) => editableRange.onChange({ to: event.target.value })} />
+        </div>
+      </details> :
         onPeriodChange ? <details className="dashboard-chart-period-control" ref={periodPicker}>
           <summary className="dashboard-chart-period">
             <LuCalendarDays aria-hidden="true" />
