@@ -261,6 +261,7 @@ export interface RequisitionRecord {
     winning_quote_id: number;
     requisition_quote_amount?: string;
     supplier_id?: number;
+    supplier_name?: string;
     line_prices?: Record<number, string>;
   } | null;
   proposed_supplier?: string;
