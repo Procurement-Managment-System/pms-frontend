@@ -17,15 +17,14 @@ import {
   LuClock3,
   LuCircleCheck,
   LuFilePlus2,
-  LuSearch,
   LuTriangleAlert,
-  LuX,
 } from 'react-icons/lu';
 import {
   requisitionsApi,
   resolveRequesterVisibleStatuses,
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
 
 function subscribeToHeaderSearch(notify: () => void) {
   const observer = new MutationObserver(notify);
@@ -343,21 +342,7 @@ export function RequesterDashboardPage({
   );
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const searchControl = (
-    <label className="requester-search requester-top-search">
-      <LuSearch size={18} aria-hidden="true" />
-      <span className="sr-only">Search requests</span>
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search your requests…"
-      />
-      {query && (
-        <button type="button" aria-label="Clear search" onClick={() => setQuery('')}>
-          <LuX size={16} />
-        </button>
-      )}
-    </label>
+    <SearchInput className="requester-search requester-top-search" aria-label="Search requests" value={query} onValueChange={setQuery} placeholder="Search your requests…" />
   );
   const viewRequest = (id: number) => (onViewRequest ? onViewRequest(id) : navigate('Requests'));
 
