@@ -4,6 +4,29 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### System Admin school removal
+
+- Pointed the school Delete action at the backend campus endpoint, which deactivates the campus and records the change.
+- Excluded deactivated campuses from System Admin organization records and active campus choices, while retaining historical data.
+- Updated the confirmation text to describe the actual deactivation behavior. Tests not run, per user request.
+
+### Archive retention summary layout
+
+- Restored the compact eligible-records, retention-period and policy-status cards, with values read from the rule configured in System Settings.
+- Kept the System Settings navigation and archive/register actions; did not restore Set period or Pause policy controls.
+- Tests not run, per user request.
+
+### Shared table alignment
+
+- Centered headings and cell content in shared data tables across user roles, removing the automatic right alignment on each list table's last column.
+- Kept explicit left and right column alignment available for descriptive and numeric fields.
+- Tests not run, per user request.
+
+### Approval routes table alignment
+
+- Centered route table headings and cell content within equally sized columns; long route and trigger text now wraps instead of truncating.
+- Tests not run, per user request.
+
 ### Retention periods in years
 
 - Changed System Settings and Archive & retention to read and display retention periods in years, while preserving a converted day count for the existing archive eligibility API.

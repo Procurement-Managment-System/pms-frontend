@@ -653,14 +653,30 @@
   min-width: 18rem;
 }
 .sa-approval-route-name {
-  @apply grid min-w-40 gap-1;
+  @apply grid min-w-0 gap-1;
+  justify-items: center;
+  text-align: center;
 }
 .sa-approval-route-name strong {
   @apply truncate font-semibold text-content;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal;
 }
 .sa-approval-route-name span,
 .sa-approval-trigger {
   @apply block max-w-72 truncate text-muted;
+}
+.sa-approval-route-name span,
+.sa-approval-routes-table .sa-approval-trigger {
+  max-width: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal;
 }
 .sa-approval-route-actions {
   @apply flex items-center gap-2;
@@ -668,12 +684,12 @@
 .sa-approval-routes-table table {
   table-layout: fixed;
 }
-.sa-approval-routes-table thead th {
-  width: 20%;
+#root .app.app-shell .sa-approval-routes-table thead th,
+#root .app.app-shell .sa-approval-routes-table tbody td {
   text-align: center;
 }
-.sa-approval-routes-table tbody td:nth-child(n + 3) {
-  text-align: center;
+.sa-approval-routes-table thead th {
+  width: 20%;
 }
 .sa-approval-route-actions {
   justify-content: center;
