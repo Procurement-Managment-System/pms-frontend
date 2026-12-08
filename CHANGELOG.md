@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Merged origin/dev
+
+- **CFO pages:** the CFO now has both Supplier awards (from origin/dev) and Supplier invoices. Both use their own page header.
+- **CFO sidebar:** Supplier awards now sits in Orders & delivery ahead of Purchase orders, as origin/dev intended (the "supplier" match had put it under Suppliers). Supplier invoices sits under Finance. Removed a duplicate Purchase orders entry from the CFO menu.
+- **UI metrics:** the CFO budget table's column widths use Tailwind fractions instead of inline styles, and the Award recommendations heading uses `text-lg` (same 17px). check:ui is back within the baseline.
+- **Checked:** type-check, check:ui and all 584 tests pass. Checked the CFO sidebar, budget table and Supplier awards page in the app.
+- **Changelog:** origin/dev's 7 Dec entries (route screenshot setup, CFO supplier awards, budget availability by section or school) sit with the other 7 Dec entries.
+
 ### Service invoices and evidence
 
 - **Evidence names its milestone:** Add evidence on a contract now asks which milestone the evidence covers. The field is required on contracts prepared from a request, as the backend requires. The evidence list shows each record's milestone.
@@ -136,7 +144,20 @@ A services request was taken through the whole workflow in the local app, from r
 - The items table shows a service icon and, on Goods & services requests, each line's type and the purchase order or contract fulfilling it.
 - Frontend only. The fields and endpoint it needs are in `docs/service-confirmation-api-contract.md`.
 
+### Department Head route screenshot setup
+
+- Increased the shared sidebar mount wait to tolerate slow parallel route startup in the Playwright screenshot setup.
+
+### CFO supplier awards
+
+- Added a CFO Supplier awards page under Delivery & orders, ahead of Purchase orders, with a status filter, recommendation table and icon-only review action.
+- Connected recommendation review and CFO sign-off to the existing evaluator, quotation and award API contracts, with a handoff to the CFO Purchase orders screen after award finalization.
+- The backend repository currently has no award endpoint implementation; award loading and sign-off require backend support for the existing frontend API routes and CFO permissions.
+- Verification: `npx vite build` and `git diff --check` passed. The full `npm run build` TypeScript phase (`tsc -b`) did not complete during this run.
+
 ### Campuses and sections, Sage supplier sync, CFO purchase orders, compact layouts
+
+- Budget availability now checks each request against its applicable section, school or shared department funds.
 
 - Grouped schools under campuses and sections under schools on the Organizations page. Departments now show every assigned school in one directory entry.
 - Verification: the campus hierarchy and school-scoped section creation UI test passed.
@@ -176,7 +197,10 @@ A services request was taken through the whole workflow in the local app, from r
 ### Finance audit table filters
 
 - Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
+- Extended the grey Audit Trail search fill across the full control, including the search icon area.
+- Centered the Reference ID column heading and values within the column.
 - Verification: `npx oxlint src/pages/FinanceAuditTrailPage.tsx`, `npx vite build` and `git diff --check` passed. Lint reported the page's existing set-state-in-effect warning; the build reported the existing large-chunk warning.
+- `git diff --check` passed for the search fill and column alignment adjustments; build not rerun.
 
 ### System Admin approval routes
 
@@ -269,8 +293,9 @@ A services request was taken through the whole workflow in the local app, from r
 ### CFO Budget oversight controls
 
 - Moved the financial-year selector and selected-period display from the Budget oversight heading into the Financial year & periods table toolbar. Removed the Refresh button and its page-specific reload state.
+- Gave the Remaining and Utilization columns equal widths, keeping their headers, values and utilization bars evenly distributed.
 - Aligned the budget utilization table headers and amount cells and brought its supporting text and status label up to the design-system type scale.
-- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+- `git diff --check` passed; build not rerun for the spacing adjustment.
 
 ### CFO Configuration approvals layout
 

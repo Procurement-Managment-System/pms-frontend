@@ -3607,7 +3607,7 @@ function ApprovalRoutesPage({
               aria-label="Search approval routes"
             />
           </div>
-          <SearchableSelect aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+          <SearchableSelect enableSearch={false} aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
             <option>All requisition types</option>
             {requisitionTypes.map((type) => <option key={type} value={type}>{type === 'any' ? 'Any type' : type}</option>)}
           </SearchableSelect>
