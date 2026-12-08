@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### CI browser tests
+
+- **E2E job installs Chromium where the tests look for it:** `playwright.config.ts` now keeps browsers in `node_modules/.playwright-browsers`, but CI installed them in Playwright's default cache, so every browser test failed with "Executable doesn't exist". The e2e job now sets `PLAYWRIGHT_BROWSERS_PATH` to the same folder for both the install and the test run.
+
 ### Merged origin/dev
 
 - **CFO pages:** the CFO now has both Supplier awards (from origin/dev) and Supplier invoices. Both use their own page header.
