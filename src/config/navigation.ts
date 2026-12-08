@@ -8,7 +8,6 @@ import {
   LuSettings2,
   LuWallet,
   LuReceipt,
-  LuUsers,
   LuSlidersHorizontal,
   LuWorkflow,
   LuLayoutDashboard,
@@ -31,6 +30,7 @@ import {
   LuFiles,
   LuHistory,
   LuFlag,
+  LuAward,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 
@@ -41,9 +41,7 @@ export interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
-  { label: 'Organisations', displayLabel: 'Schools', icon: LuBuilding2 },
-  { label: 'Departments', icon: LuUsers },
-  { label: 'Services', icon: LuSettings },
+  { label: 'Organisations', icon: LuBuilding2 },
   { label: 'Budget lines', icon: LuReceipt },
   { label: 'Cost centres', icon: LuWallet },
   { label: 'Financial years', icon: LuWallet },
@@ -60,6 +58,10 @@ export const executiveNavigation: NavigationItem[] = [
   { label: 'Approval', icon: LuCircleCheck },
   { label: 'Verification reviews', icon: LuCircleCheck },
   { label: 'Budget utilization', displayLabel: 'Budget oversight', icon: LuWallet },
+  { label: 'Supplier invoices', icon: LuReceipt },
+  { label: 'Contracts', icon: LuFileText },
+  { label: 'Supplier awards', icon: LuAward },
+  { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Audit trail', icon: LuSettings2 },
   { label: 'Audit issues', icon: LuFlag },
@@ -102,6 +104,7 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Return request', icon: LuFileText },
   { label: 'Reject request', icon: LuTriangleAlert },
   { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Contracts', icon: LuFileText },
   { label: 'Budget availability', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
 ];
@@ -114,6 +117,7 @@ export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Purchase orders', icon: LuClipboardList },
+  { label: 'Contracts', icon: LuFileText },
 ];
 
 export const financeRequestNavigation: NavigationItem[] = [

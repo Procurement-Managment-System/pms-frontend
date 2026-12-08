@@ -1,4 +1,4 @@
-import type { RequestKind } from '../../types';
+import type { LineKind } from '../../types';
 import { ApiClient } from './ApiClient.ts';
 
 export interface LookupOption {
@@ -13,6 +13,8 @@ export interface LookupOption {
   department_id?: number;
   is_active?: boolean;
   type?: string;
+  /** Set by the form: which catalogue (goods or services) the option was loaded from. */
+  kind?: LineKind;
 }
 
 export interface LookupCategory {
@@ -24,11 +26,17 @@ export interface LookupCategory {
 
 type Listing<T> = T[] | { results: T[]; next: string | null };
 
-export interface RequesterOrganisation {
+export interface RequesterAssignment {
   campus: string;
   department: string;
   department_name: string;
+  section?: number;
+  section_name?: string;
+}
+
+export interface RequesterOrganisation extends RequesterAssignment {
   message: string;
+  assignments?: RequesterAssignment[];
 }
 
 /** Reads organisation records and approved catalogue items for the requisition form. */
@@ -73,7 +81,7 @@ export class LookupService {
     return this.all<LookupCategory>('/api/frontend/categories/?for_request=true');
   }
 
-  async catalogue(kind: RequestKind, category = ''): Promise<LookupOption[]> {
+  async catalogue(kind: LineKind, category = ''): Promise<LookupOption[]> {
     const query = new URLSearchParams({
       type: kind,
       is_active: 'true',

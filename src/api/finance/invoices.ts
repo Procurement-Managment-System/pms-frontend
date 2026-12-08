@@ -8,8 +8,10 @@ export interface FinanceInvoice {
   id: number;
   number: string;
   invoice_number: string;
-  purchase_order: number;
-  po_number: string;
+  /** Goods invoices are recorded against a purchase order, service invoices against a contract. */
+  purchase_order: number | null;
+  po_number: string | null;
+  contract?: number | null;
   invoice_date: string;
   due_date: string | null;
   amount: string;
@@ -25,6 +27,8 @@ const matchLabels: Record<string, string> = {
   VERIFIED_RECEIPT_EXISTS: 'A verified receipt is required.',
   WITHIN_ORDERED_TOTAL: 'The invoice is more than the purchase order allows.',
   WITHIN_RECEIVED_VALUE: 'The invoice is more than the value of goods received.',
+  SUPPLIER_AND_CURRENCY: 'The supplier or currency differs from the contract.',
+  WITHIN_CONFIRMED_MILESTONES: 'The invoice is more than the milestones confirmed as delivered.',
 };
 
 export function invoiceMatchMessages(details: FinanceInvoice['match_details']): string[] {

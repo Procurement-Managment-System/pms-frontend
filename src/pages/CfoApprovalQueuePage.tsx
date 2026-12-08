@@ -9,6 +9,7 @@ import { BoardReviewPanel } from '../components/board/BoardReviewPanel.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { UnderlineTabs } from '../components/shared/UnderlineTabs.tsx';
 import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
+import { TableToolbar } from '../design-system/index.ts';
 import { SearchInput, Select } from '../design-system/ui/index.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -268,44 +269,51 @@ export function CfoApprovalQueuePage({
       />
       <DataTable
         label="Executive approval requests"
-        minWidthClass="min-w-230"
+        minWidthClass="min-w-230 cfo-approval-queue-table-layout"
         rows={visible}
         rowKey={(record) => record.id}
         toolbar={
-          <div className="grid gap-2 lg:grid-cols-[minmax(220px,1fr)_160px_170px]">
-            <SearchInput
-              value={search}
-              onValueChange={setSearch}
-              placeholder="Search requests…"
-              aria-label="Search requests"
-            />
-            <label className="sr-only" htmlFor="cfo-queue-department">
-              Department
-            </label>
-            <Select
-              id="cfo-queue-department"
-              value={department}
-              onChange={(event) => setDepartment(event.target.value)}
-            >
-              <option>All departments</option>
-              {departments.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-            <label className="sr-only" htmlFor="cfo-queue-budget">
-              Budget status
-            </label>
-            <Select
-              id="cfo-queue-budget"
-              value={budgetStatus}
-              onChange={(event) => setBudgetStatus(event.target.value)}
-            >
-              <option>All budget statuses</option>
-              {budgetStatuses.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-          </div>
+          <TableToolbar
+            className="cfo-table-toolbar"
+            search={
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Search requests…"
+                aria-label="Search requests"
+              />
+            }
+            filters={
+              <>
+                <label className="sr-only" htmlFor="cfo-queue-department">
+                  Department
+                </label>
+                <Select
+                  id="cfo-queue-department"
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                >
+                  <option>All departments</option>
+                  {departments.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+                <label className="sr-only" htmlFor="cfo-queue-budget">
+                  Budget status
+                </label>
+                <Select
+                  id="cfo-queue-budget"
+                  value={budgetStatus}
+                  onChange={(event) => setBudgetStatus(event.target.value)}
+                >
+                  <option>All budget statuses</option>
+                  {budgetStatuses.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+              </>
+            }
+          />
         }
         empty={{
           title: loading ? 'Loading executive approval queue…' : 'No requests match these filters.',
@@ -359,7 +367,7 @@ export function CfoApprovalQueuePage({
               const exception = isException(record);
               return (
                 <span
-                  className={`whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-semibold ${
+                  className={`inline-block max-w-full whitespace-normal break-words rounded-full px-2 py-1 text-center text-[9px] font-semibold ${
                     !budget?.has_budget || exception
                       ? 'bg-amber-100 text-amber-800'
                       : 'bg-emerald-100 text-emerald-800'
@@ -429,7 +437,7 @@ export function CfoApprovalQueuePage({
                       ? setExceptionDetailId(record.id)
                       : setDetailId(record.id)
                   }
-                  className="rounded-md border border-line px-2.5 py-1.5 text-[10px] font-semibold text-content hover:border-accent hover:bg-surface"
+                  className="inline-flex max-w-full whitespace-normal break-words rounded-md border border-line px-2.5 py-1.5 text-center text-[10px] font-semibold text-content hover:border-accent hover:bg-surface"
                 >
                   {handleException ? 'Handle exception' : 'View'}
                 </button>

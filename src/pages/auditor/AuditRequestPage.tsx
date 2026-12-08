@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  LuCheck,
-  LuChevronRight,
-  LuDownload,
-  LuFileText,
-  LuFlag,
-  LuLock,
-  LuTriangleAlert,
-} from 'react-icons/lu';
+import { LuCheck, LuFlag, LuLock, LuTriangleAlert } from 'react-icons/lu';
 import type { AuditActivityRecord } from '../../api/activity.ts';
 import {
   auditRequestsApi,
@@ -16,7 +8,6 @@ import {
   type AuditIssue,
   type IssueTarget,
   type RequestFile,
-  type RequestLink,
 } from '../../api/audit/workspace.ts';
 import type {
   RequisitionApprovalStage,
@@ -29,20 +20,10 @@ import { requestCode } from '../../utils/recordCodes.ts';
 import { AuditNotice, AuditTabs, AuditorFrame } from './auditorShared.tsx';
 import { statusTone, useAuditResource } from './auditorHelpers.ts';
 import { actionLabel, fieldChanges } from './auditTrailFormat.ts';
-import { downloadFile } from './issueParts.tsx';
+import { FileList, LinkList } from './RequestRecordLists.tsx';
 
 const HISTORY_PAGE = 20;
 type PanelTab = 'changes' | 'files' | 'links';
-
-const LINK_LABELS: Record<string, string> = {
-  rfq: 'RFQ',
-  quote: 'Quote',
-  purchase_order: 'Purchase order',
-  goods_receipt: 'Goods received',
-  sage_sync: 'SAGE sync',
-  invoice: 'Invoice',
-  payment: 'Payment',
-};
 
 const itemName = (item: RequisitionRecord['items'][number]) =>
   item.catalogue_item_name || item.item_name || item.custom_name || 'Item';
@@ -325,75 +306,19 @@ function HistoryList({ events, loading }: { events: AuditActivityRecord[]; loadi
                   .join(' · ')}
               </small>
               {event.object_repr && <p className="auditor-timeline__text">{event.object_repr}</p>}
-              {changes.slice(0, 3).map((change) => (
-                <span key={change.field} className="auditor-change-chip">
-                  {change.field} <del>{change.before}</del> → <ins>{change.after}</ins>
+              {changes.length > 0 && (
+                <span className="auditor-change-chips">
+                  {changes.slice(0, 3).map((change) => (
+                    <span key={change.field} className="auditor-change-chip">
+                      {change.field} <del>{change.before}</del> → <ins>{change.after}</ins>
+                    </span>
+                  ))}
                 </span>
-              ))}
+              )}
             </div>
           </li>
         );
       })}
     </ol>
-  );
-}
-
-function FileList({ files }: { files: RequestFile[] }) {
-  const [error, setError] = useState('');
-  if (!files.length) return <p className="auditor-text-muted m-0">No files.</p>;
-  const download = async (file: RequestFile) => {
-    setError('');
-    try {
-      await downloadFile(file.download_url, file.name);
-    } catch {
-      setError(`${file.name} could not be downloaded.`);
-    }
-  };
-  return (
-    <>
-      {error && <AuditNotice>{error}</AuditNotice>}
-      <ul className="auditor-rows">
-        {files.map((file) => (
-          <li key={`${file.source}-${file.id}`}>
-            <span className="auditor-rows__icon">
-              <LuFileText aria-hidden="true" />
-            </span>
-            <span className="auditor-rows__text">
-              <strong>{file.name}</strong>
-              <small>{file.uploaded_at ? formatDate(file.uploaded_at) : ''}</small>
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              iconStart={<LuDownload aria-hidden="true" />}
-              onClick={() => void download(file)}
-            >
-              Download
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function LinkList({ links }: { links: RequestLink[] }) {
-  if (!links.length) return <p className="auditor-text-muted m-0">Nothing linked yet.</p>;
-  return (
-    <ul className="auditor-rows">
-      {links.map((link) => (
-        <li key={`${link.type}-${link.id}`}>
-          <span className="auditor-rows__icon">
-            <LuFileText aria-hidden="true" />
-          </span>
-          <span className="auditor-rows__text">
-            <strong>{link.reference}</strong>
-            <small>{LINK_LABELS[link.type] ?? link.type}</small>
-          </span>
-          <Badge tone={statusTone(link.status)}>{link.status}</Badge>
-          <LuChevronRight className="text-muted" aria-hidden="true" />
-        </li>
-      ))}
-    </ul>
   );
 }

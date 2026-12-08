@@ -1,20 +1,26 @@
 import { useEffect, useState } from 'react';
-import { LuClock3, LuClipboardList, LuWallet } from 'react-icons/lu';
+import { LuClock3, LuClipboardList, LuRefreshCw, LuWallet } from 'react-icons/lu';
 import { budgetSubmissionsApi, type BudgetSubmission } from '../api/budgets/submissions.ts';
-import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard } from '../api/budgets/financeDashboard.ts';
+import {
+  loadFinanceBudgetDashboard,
+  type FinanceBudgetDashboard,
+} from '../api/budgets/financeDashboard.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { EmergencyApprovalBanner } from '../components/approvals/EmergencyApprovalBanner.tsx';
 import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
+import { Button } from '../design-system/index.ts';
 import { formatMoney } from '../lib/format/index.ts';
 
 export function ExecutiveDashboardPage({
+  isCfo = false,
   onOpenApprovals,
   onOpenAuditTrail,
   onOpenBudget,
   onOpenPurchaseOrders,
 }: {
+  isCfo?: boolean;
   onOpenApprovals?: () => void;
   onOpenAuditTrail?: () => void;
   onOpenBudget?: () => void;
@@ -26,6 +32,7 @@ export function ExecutiveDashboardPage({
   const [budget, setBudget] = useState<FinanceBudgetDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
+  const [refreshRevision, setRefreshRevision] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,7 +68,17 @@ export function ExecutiveDashboardPage({
       setLoading(false);
     });
     return () => controller.abort();
-  }, []);
+  }, [refreshRevision]);
+
+  function refreshOverview() {
+    setLoading(true);
+    setErrors([]);
+    setRequests(null);
+    setBudgets(null);
+    setOrders(null);
+    setBudget(null);
+    setRefreshRevision((revision) => revision + 1);
+  }
 
   const available = (value: number | undefined) =>
     loading ? 'Loading…' : value == null ? 'Unavailable' : String(value);
@@ -70,7 +87,11 @@ export function ExecutiveDashboardPage({
   const metrics = [
     {
       label: 'Budget spent',
-      value: loading ? 'Loading…' : budget ? formatMoney(Number(budget.summary.spent || 0)) : 'Unavailable',
+      value: loading
+        ? 'Loading…'
+        : budget
+          ? formatMoney(Number(budget.summary.spent || 0))
+          : 'Unavailable',
       detail: 'Recorded expenditure',
       icon: LuWallet,
       tone: 'green' as const,
@@ -107,18 +128,28 @@ export function ExecutiveDashboardPage({
       eyebrow="Home / Dashboard"
       title="Overview"
       description="Monitor budgets, approvals and purchase orders."
-      className="executive-dashboard"
+      actions={
+        isCfo ? (
+          <Button
+            variant="outline"
+            iconStart={<LuRefreshCw className={loading ? 'animate-spin' : undefined} />}
+            onClick={refreshOverview}
+            disabled={loading}
+          >
+            Refresh
+          </Button>
+        ) : undefined
+      }
+      className={`executive-dashboard ${isCfo ? 'cfo-overview-spacing' : ''}`}
       metrics={metrics}
     >
       {errors.length > 0 && (
         <p role="alert">
-          Unable to load: {errors.join(', ')}. Refresh the page or contact your administrator.
+          Unable to load: {errors.join(', ')}. Use Refresh to try again or contact your
+          administrator.
         </p>
       )}
-      <EmergencyApprovalBanner
-        requests={emergencyRequests}
-        onReview={() => onOpenApprovals?.()}
-      />
+      <EmergencyApprovalBanner requests={emergencyRequests} onReview={() => onOpenApprovals?.()} />
       <div className="overview-bottom executive-dashboard-bottom">
         <DashboardPanel
           title="Requests awaiting your decision"

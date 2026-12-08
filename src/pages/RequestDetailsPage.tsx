@@ -435,7 +435,9 @@ export default function RequestDetailsPage({
   const displayAmount = (value: number | string | null | undefined) => value == null ? 'Not available' : formatMoney(value);
   const byline = [
     `Submitted by ${request.requester_name || '—'}`,
+    request.physical_campus_name,
     request.campus,
+    request.section_name,
     request.department_name || 'Department not selected',
   ]
     .filter(Boolean)
@@ -446,7 +448,8 @@ export default function RequestDetailsPage({
       stages={trackerStages} currentLabel={trackerCurrentLabel} tone={trackerTone}
       reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
       previews={attachmentPreviews} onDownload={downloadAttachment}
-      onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest} />;
+      onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest}
+      onChanged={() => setRevision((value) => value + 1)} />;
   }
 
   if (approvalReviewDesign) {

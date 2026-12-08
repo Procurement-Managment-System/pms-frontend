@@ -14,7 +14,8 @@ const criteria = [
   { id: 1, section: 'technical' as const, name: 'Meets the specification', weight: '100', guidance: '' },
   { id: 2, section: 'commercial' as const, name: 'Price', weight: '100', guidance: '' },
 ];
-const empty: CommitteeOverview = { solicitation: 5, status: 'NOT_STARTED', technical_weight: '0', commercial_weight: '0', criteria: [], criteria_locked: false, deadline: null, minimum_members: 3, assignments: [], consolidated: [], recommendation: null };
+// The real server sends the solicitation as an object; actions must still use its numeric id.
+const empty: CommitteeOverview = { solicitation: { id: 5, reference: 'RFQ-000005', title: 'Lab reagents', kind: 'RFQ', closing_at: '2026-11-10T10:00:00Z' }, status: 'NOT_STARTED', technical_weight: '0', commercial_weight: '0', criteria: [], criteria_locked: false, deadline: null, minimum_members: 3, assignments: [], consolidated: [], recommendation: null };
 const member = (id: number, name: string, status: 'SUBMITTED' | 'RECUSED' | 'INVITED') => ({
   id, member_name: name, member_email: `${name.toLowerCase()}@greenhill.ac.ug`, status, invited_at: '2026-11-11T08:00:00Z', last_sent_at: '2026-11-11T08:00:00Z',
   link_expires_at: '2026-11-25T08:00:00Z', delivery_status: 'SENT' as const, declaration: status === 'RECUSED' ? { status: 'recused' as const, details: 'Brother works at ChemLab', declared_at: '2026-11-11T09:00:00Z' } : null,
@@ -31,10 +32,21 @@ const complete: CommitteeOverview = {
 describe('CommitteePanel', () => {
   beforeEach(() => Object.values(committeeApi).forEach((fn) => fn.mockReset()));
 
-  it('says plainly when the server does not support committees yet', async () => {
-    committeeApi.get.mockRejectedValue(new ApiError('Not found.', 404, { detail: 'Not found.' }));
+  it('treats a reply without a code as temporary and lets the officer try again', async () => {
+    committeeApi.get.mockRejectedValueOnce(new ApiError('Not found.', 404, { detail: 'Not found.' }));
+    committeeApi.get.mockResolvedValueOnce(empty);
     render(<CommitteePanel solicitation={solicitation} />);
-    expect(await screen.findByText(/Committee evaluation is not available yet/)).toBeInTheDocument();
+    expect(await screen.findByText('The committee could not be loaded')).toBeInTheDocument();
+    expect(screen.queryByText(/does not support/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: /Criteria and weights/ })).toBeInTheDocument();
+    expect(committeeApi.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats a server that is waking up (503) the same way', async () => {
+    committeeApi.get.mockRejectedValue(new ApiError('Unavailable', 503, undefined));
+    render(<CommitteePanel solicitation={solicitation} />);
+    expect(await screen.findByText('The committee could not be loaded')).toBeInTheDocument();
   });
 
   it('checks the criteria before saving them, then invites a member', async () => {
@@ -68,6 +80,39 @@ describe('CommitteePanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
     expect(committeeApi.invite).toHaveBeenCalledWith(5, { full_name: 'Grace', email: 'grace@greenhill.ac.ug' });
     expect(await screen.findByText('Invitation emailed to grace@greenhill.ac.ug.')).toBeInTheDocument();
+  });
+
+  describe('criteria set in the Criteria step', () => {
+    const fromStep = { technical_weight: '60', commercial_weight: '40', deadline: null, criteria: [
+      { section: 'technical' as const, name: 'Meets the specification', weight: '100', guidance: '' },
+      { section: 'commercial' as const, name: 'Price', weight: '100', guidance: '' },
+    ] };
+
+    it('shows them read-only and hands them to the committee in one step', async () => {
+      committeeApi.get.mockResolvedValue(empty);
+      committeeApi.saveCriteria.mockResolvedValue({ ...empty, status: 'SETUP', technical_weight: '60', commercial_weight: '40', criteria });
+      const onEdit = vi.fn();
+      render(<CommitteePanel solicitation={solicitation} initialCriteria={fromStep} onEditCriteria={onEdit} />);
+
+      expect(await screen.findByText('Meets the specification')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save criteria' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Name of criterion 1')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Change in the Criteria step' }));
+      expect(onEdit).toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Use these criteria' }));
+      expect(committeeApi.saveCriteria).toHaveBeenCalledWith(5, fromStep);
+      expect(await screen.findByText('The committee has these criteria')).toBeInTheDocument();
+    });
+
+    it('offers an update when the Criteria step changed after the committee received them', async () => {
+      committeeApi.get.mockResolvedValue({ ...empty, status: 'SETUP', technical_weight: '60', commercial_weight: '40', criteria });
+      render(<CommitteePanel solicitation={solicitation} initialCriteria={{ ...fromStep, technical_weight: '70', commercial_weight: '30' }} />);
+
+      expect(await screen.findByText(/changed in the Criteria step/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Update committee criteria' }));
+      expect(committeeApi.saveCriteria).toHaveBeenCalledWith(5, expect.objectContaining({ technical_weight: '70', commercial_weight: '30' }));
+    });
   });
 
   it('shows results and records the committee recommendation for the award', async () => {

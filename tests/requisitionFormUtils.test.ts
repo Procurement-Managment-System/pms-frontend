@@ -39,7 +39,7 @@ const requisition: RequisitionPayload = {
   comments: '',
 };
 
-test('requires an explicit Goods or Services choice before submission', () => {
+test('requires an explicit request type choice before submission', () => {
   const issues = validateRequisition({
     ...requisition,
     requestKind: '',
@@ -49,7 +49,8 @@ test('requires an explicit Goods or Services choice before submission', () => {
     issues.some(
       (issue) =>
         issue.field === 'requestKind' &&
-        issue.message === 'Please select Goods or Services before submitting your requisition.',
+        issue.message ===
+          'Please select Goods, Services or Goods & services before submitting your requisition.',
     ),
   );
 });

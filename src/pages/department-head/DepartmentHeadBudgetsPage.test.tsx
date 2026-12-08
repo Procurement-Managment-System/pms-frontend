@@ -1,5 +1,6 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom/vitest';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { DepartmentBudgetSnapshot } from '../../api/budgets/budgetTypes.ts';
 import { DepartmentHeadBudgetsPage } from './DepartmentHeadBudgetsPage.tsx';
@@ -34,6 +35,7 @@ afterEach(cleanup);
 
 function setup() {
   render(<DepartmentHeadBudgetsPage dark={false} toggleTheme={vi.fn()} onBack={vi.fn()} />);
+  fireEvent.click(screen.getByRole('tab', { name: /Commitments/ }));
   return screen.getByRole('table');
 }
 
@@ -70,5 +72,5 @@ it('filters before pagination and resets to the first page when search changes',
   expect(within(table).getAllByRole('row')).toHaveLength(2);
   expect(within(table).getByText('PR-0002')).toBeVisible();
   expect(screen.getByText('Showing 1–1 of 1 commitments')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
 });

@@ -5,6 +5,7 @@ import { formatBudgetDecimal as money } from '../../utils/budgets/budgetDecimal.
 import '../../styles/budget-holder/item-budgets.css';
 
 type ItemBudget = {
+  section_name?: string; shared_department?: boolean;
   id: number; school: string; department: string; cost_center: string; category: string;
   item: string; item_code: string; unit: string; unit_cost: string; maximum_quantity: string;
   start_date: string; end_date: string; allocated: string; reserved: string; spent: string;
@@ -60,7 +61,7 @@ export function ItemBudgetsTable({ financialYear, department, school, budgetPeri
     <div className="item-budget-scroll"><table><caption className="sr-only">Approved item budgets. Amounts in UGX. Month filters show payments ending today.</caption><thead><tr>
       <th>Item</th><th>Cost centre</th><th>Unit cost</th><th>Max. quantity</th><th>Allocated</th><th>Reserved</th><th>Spent {months ? `(${months}m)` : ''}</th><th>Available</th><th>Usage</th>
     </tr></thead><tbody>{!loading && data?.results.map((row) => <tr key={row.id}>
-      <td><strong>{row.item}</strong><small>{row.item_code} · {row.category}</small><small>{row.school} · {row.department}</small><details><summary>Period</summary><small>{row.start_date} – {row.end_date}</small></details></td>
+      <td><strong>{row.item}</strong><small>{row.item_code} · {row.category}</small><small>{row.shared_department ? 'Shared department' : [row.school, row.section_name].filter(Boolean).join(' / ')} · {row.department}</small><details><summary>Period</summary><small>{row.start_date} – {row.end_date}</small></details></td>
       <td>{row.cost_center}</td><td>{money(row.unit_cost)}</td><td>{money(row.maximum_quantity, 3)} {row.unit}<small>{money(row.quantity_used, 3)} used</small></td><td>{money(row.allocated)}</td><td>{money(row.reserved)}</td>
       <td>{money(months === 3 ? row.spent_3_months : months === 6 ? row.spent_6_months : months === 12 ? row.spent_12_months : row.spent)}</td><td>{money(row.available)}</td>
       <td><Badge tone={row.status === 'normal' ? 'success' : row.status === 'high_usage' ? 'warning' : 'danger'}>{labels[row.status]}</Badge><small>{money(row.usage_percent)}%</small></td>

@@ -149,6 +149,19 @@
     --line: #e2e6ef;
     color-scheme: light;
   }
+  /* Pages opened from an emailed link, outside the app shell: the app's light theme. */
+  .public-light-page {
+    --surface: var(--gh-light-surface);
+    --shell: var(--gh-light-shell);
+    --panel: white;
+    --table: var(--gh-light-table);
+    --content: var(--gh-light-content);
+    --muted: var(--gh-light-muted);
+    --subtle: var(--gh-light-subtle);
+    --line: var(--gh-light-border);
+    color-scheme: light;
+    @apply bg-surface text-content;
+  }
   .brand {
     @apply mx-1.5 mb-6 flex items-center gap-2;
   }
@@ -679,10 +692,24 @@
     background-color: var(--panel);
     color: var(--content);
   }
-  /* Long text wraps inside its own cell instead of running over the next column. Columns that
-     must stay on one line (amounts, dates, statuses) opt in with `whitespace-nowrap`. */
-  table :is(td, th) {
-    overflow-wrap: break-word;
+  /* Keep data rows compact: long static values end with an ellipsis instead of stretching rows.
+     Editable/action cells and document-preview tables retain their content layout. */
+  :is(.app, .department-head-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
+    td:not([colspan]):not(:has(button, input, select, textarea, a, svg, [role='button'])) {
+    box-sizing: border-box;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :is(.app, .department-head-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
+    td:not([colspan]):not(:has(button, input, select, textarea, a, svg, [role='button']))
+    > :is(p, span, strong, small, div) {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   th {
     @apply px-3 py-3 font-medium first:rounded-l last:rounded-r;
@@ -2378,7 +2405,7 @@
   --overview-panel: var(--gh-dark-card);
 }
 
-/* Shared search input styling. Applies only to search fields and their wrappers. */
+/* Shared search input styling. Search bars use the same grey surface as other text-entry fields. */
 #root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]),
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> input[placeholder*="search" i]),
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) {
@@ -2386,7 +2413,7 @@
   min-width:0;
   border:1px solid var(--line) !important;
   border-radius:13px !important;
-  background:var(--panel) !important;
+  background:var(--table) !important;
   box-shadow:0 1px 3px color-mix(in srgb,var(--content) 9%,transparent) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]):focus-within,
@@ -2422,7 +2449,7 @@
   flex:0 0 auto;
 }
 
-/* Search-adjacent filter dropdowns match search fields; form controls retain their own styling. */
+/* Dropdown filters use the white panel surface; form dropdowns follow the same rule. */
 #root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *) {
   box-sizing:border-box;
   border:1px solid var(--line) !important;
@@ -2535,6 +2562,15 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] svg { width:18px; height:18px; }
 /* Budget Holder Budget, Reports and Audit Trail links match the compact sidebar reference. */
 /* CFO sidebar modules match the reference list; Requests keeps its existing layout. */
+.cfo-approval-queue .cfo-approval-queue-table-layout {
+  table-layout: fixed;
+}
+.cfo-table-toolbar .list-table-search {
+  max-width: 420px;
+}
+.cfo-approval-queue .cfo-approval-queue-table-layout :is(th, td) {
+  width: 11.111111%;
+}
 .app.app-shell .cfo-approval-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -2641,25 +2677,6 @@
   background: var(--surface) !important;
 }
 
-/* The School approvals refresh action follows its active approval tab. */
-#root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button {
-  border-color: var(--color-brand-500) !important;
-  background: var(--color-brand-500) !important;
-  color: #fff !important;
-}
-#root .app.app-shell .cfo-approvals-page .cfo-school-refresh-button:hover {
-  border-color: #5d3be0 !important;
-  background: #5d3be0 !important;
-}
-#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button {
-  border-color: #704cf3 !important;
-  background: #704cf3 !important;
-  color: #fff !important;
-}
-#root .app.app-shell .cfo-approvals-page .cfo-configuration-refresh-button:hover {
-  border-color: #5d3be0 !important;
-  background: #5d3be0 !important;
-}
 #root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
   border-color: #704cf3 !important;
   background: #704cf3 !important;
@@ -2697,7 +2714,7 @@
   color: var(--color-danger-text);
 }
 
-/* Shared module search field: white frame with a softly filled input surface. */
+/* Shared module search field uses the grey table surface across every workspace. */
 #root .app.app-shell .module-search-frame {
   box-sizing: border-box;
   display: grid;
@@ -2710,8 +2727,15 @@
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--panel);
+  background: var(--table);
   color: var(--muted);
+}
+/* Keep all shared search frames grey, including searches inside data tables. */
+#root .app.app-shell .module-search-frame {
+  background: var(--table) !important;
+}
+#root .app.app-shell .module-search-frame > input {
+  background: transparent !important;
 }
 #root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) {
   position: static;
@@ -2737,7 +2761,7 @@
   border: 0;
   border-radius: 6px;
   outline: 0;
-  background: var(--gh-light-control);
+  background: var(--table);
   color: var(--content);
   font-size: var(--font-body) !important;
 }
@@ -2765,7 +2789,7 @@
 }
 #root .app.app-shell.dark .module-search-frame > input,
 #root .app.app-shell.theme-dark .module-search-frame > input {
-  background: var(--gh-dark-control);
+  background: transparent !important;
 }
 #root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
   display: none;

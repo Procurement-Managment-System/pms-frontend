@@ -330,7 +330,7 @@
 }
 .requisition-kind-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 20px;
   margin-top: 8px;
 }
@@ -343,6 +343,11 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   cursor: pointer;
+}
+.requisition-kind-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 .requisition-kind-option input {
   flex-shrink: 0;

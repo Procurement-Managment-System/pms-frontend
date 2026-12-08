@@ -129,17 +129,63 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
       label="Audit records"
       minWidthClass="min-w-240"
       loading={loading}
-      toolbar={<div className="grid gap-3">
-        <div className="grid gap-3 xl:grid-cols-[minmax(220px,1.5fr)_minmax(170px,.8fr)_repeat(4,minmax(120px,.7fr))]">
-        <SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by purchase request reference or details…" aria-label="Search audit records" />
-        <label className="flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2 text-muted"><LuCalendarDays size={13}/><input aria-label="Date from" className="w-full min-w-0 bg-transparent text-[10px] text-content" type="date" value={dateFrom} onChange={(event) => {setDateFrom(event.target.value);setPage(1);}}/><span className="text-muted">–</span><input aria-label="Date to" className="w-full min-w-0 bg-transparent text-[10px] text-content" type="date" value={dateTo} onChange={(event) => {setDateTo(event.target.value);setPage(1);}}/></label>
-        <TextFilter label="Activity Type" value={activityType} onChange={(value) => {setActivityType(value);setPage(1);}}/>
-        <TextFilter label="Module" value={module} onChange={(value) => {setModule(value);setPage(1);}}/>
-        <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>User</span><Input aria-label="User ID" inputMode="numeric" placeholder="Any user" value={user} onChange={(event) => {setUser(event.target.value.replace(/\D/g, ''));setPage(1);}} className="min-w-0" /></label>
-        <div className="flex gap-2"><div className="min-w-0 flex-1"><TextFilter label="Status" value={status} onChange={(value) => {setStatus(value);setPage(1);}}/></div><button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 self-end whitespace-nowrap rounded-lg px-2 py-2 text-[10px] font-semibold text-accent hover:bg-surface"><LuX size={12}/>Clear</button></div>
-      </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted"><span>{statusMatches ? 'Showing all matching records.' : 'Filters apply to all records.'}</span><button type="button" onClick={() => void exportCsv()} disabled={loading || !count} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2.5 py-1.5 font-semibold text-content disabled:opacity-50"><LuDownload size={12}/>Download CSV</button></div>
-      </div>}
+      toolbar={
+        <div className="finance-audit-toolbar-card">
+          <div className="finance-audit-toolbar-main">
+            <SearchInput
+              value={search}
+              onValueChange={(value) => { setSearch(value); setPage(1); }}
+              placeholder="Search by purchase request reference or details…"
+              aria-label="Search audit records"
+            />
+            <label className="finance-audit-date-range">
+              <LuCalendarDays size={15} aria-hidden="true" />
+              <input
+                aria-label="Date from"
+                type="date"
+                value={dateFrom}
+                onChange={(event) => { setDateFrom(event.target.value); setPage(1); }}
+              />
+              <span aria-hidden="true">–</span>
+              <input
+                aria-label="Date to"
+                type="date"
+                value={dateTo}
+                onChange={(event) => { setDateTo(event.target.value); setPage(1); }}
+              />
+            </label>
+          </div>
+          <div className="finance-audit-toolbar-filters">
+            <TextFilter label="Activity Type" value={activityType} onChange={(value) => { setActivityType(value); setPage(1); }} />
+            <TextFilter label="Module" value={module} onChange={(value) => { setModule(value); setPage(1); }} />
+            <label className="finance-audit-filter-label">
+              <span>User</span>
+              <Input
+                aria-label="User ID"
+                inputMode="numeric"
+                placeholder="Any user"
+                value={user}
+                onChange={(event) => { setUser(event.target.value.replace(/\D/g, '')); setPage(1); }}
+              />
+            </label>
+            <TextFilter label="Status" value={status} onChange={(value) => { setStatus(value); setPage(1); }} />
+            <button type="button" onClick={clearFilters} className="finance-audit-clear-filters">
+              <LuX size={14} aria-hidden="true" /> Clear filters
+            </button>
+          </div>
+          <div className="finance-audit-toolbar-footer">
+            <span>{statusMatches ? 'Showing all matching records.' : 'Filters apply to all records.'}</span>
+            <button
+              type="button"
+              onClick={() => void exportCsv()}
+              disabled={loading || !count}
+              className="finance-audit-download"
+            >
+              <LuDownload size={14} aria-hidden="true" /> Download CSV
+            </button>
+          </div>
+        </div>
+      }
       rows={records}
       rowKey={(record) => record.id}
       empty={{ title: 'No audit records match these filters.' }}
@@ -151,7 +197,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
         { key: 'role', header: 'Role', cell: (record) => record.actor_role || 'Not available' },
         { key: 'activity', header: 'Activity', className: 'font-medium', cell: (record) => record.action || 'Activity' },
         { key: 'module', header: 'Module', cell: (record) => record.module || '—' },
-        { key: 'reference', header: 'Reference ID', className: 'text-muted', cell: (record) => record.object_id || record.object_repr || `AUD-${record.id}` },
+        { key: 'reference', header: <span className="block text-center">Reference ID</span>, className: 'text-center text-muted', cell: (record) => record.object_id || record.object_repr || `AUD-${record.id}` },
         { key: 'status', header: 'Status', cell: (record) => <FinanceStatusBadge status={record.status || 'Recorded'} /> },
         { key: 'actions', header: 'Actions', cell: (record) => <button type="button" className="font-semibold text-accent hover:underline" onClick={() => void showRecord(record.id)}>View details</button> },
       ]}
@@ -191,5 +237,5 @@ function SummaryCard({label,value,note,icon,tone}:{label:string;value:string;not
   return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center gap-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tone==='success'?'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300':tone==='warning'?'bg-amber-500/10 text-amber-700 dark:text-amber-300':'bg-accent/10 text-accent'}`}>{icon}</span><div className="min-w-0"><p className="m-0 text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</p><strong className="mt-1 block text-xl font-bold text-content">{value}</strong><small className="mt-1 block text-[9px] text-muted">{note}</small></div></div></article>;
 }
 function TextFilter({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
-  return <label className="grid min-w-0 gap-1 text-[8px] font-semibold text-muted"><span>{label}</span><Input value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`} className="min-w-0" /></label>;
+  return <label className="finance-audit-filter-label"><span>{label}</span><Input value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`} /> </label>;
 }

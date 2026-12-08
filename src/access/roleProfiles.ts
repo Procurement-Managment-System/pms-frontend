@@ -91,6 +91,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Create Purchase Request',
       'Technical specifications',
       'Reports',
+      'Contracts',
       ...personalPages,
       'My Drafts',
     ],
@@ -105,6 +106,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Dashboard',
       'Create Requisition',
       ...budgetHolderNavigation.map((item) => item.label),
+      'Configuration approvals',
       ...requestPages,
       'My Drafts',
       ...personalPages,
@@ -132,6 +134,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     pages: [
       ...procurementOfficerNavigation.map((item) => item.label),
       'Create Purchase Order',
+      'Create Contract',
       'Purchase Order Tracking',
       'Item Categorization',
       'Supplier Quotations',
@@ -173,6 +176,8 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Approval queue',
       'School approvals',
       'Configuration approvals',
+      'Supplier awards',
+      'Purchase orders',
       'Reports',
       'Create Requisition',
       ...personalPages,
@@ -255,6 +260,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     )
   )
     return roleProfiles['system-admin'];
+  if (names.has('budget holder')) return roleProfiles['budget-holder'];
+  if (names.has('reviewer'))
+    return { ...roleProfiles['department-head'], label: 'Reviewer', landingPage: 'Reviewer Workspace' };
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
   if (
@@ -292,6 +300,19 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
   )
     return roleProfiles['board-member'];
   return null;
+}
+
+export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
+  const preferred = accessProfileForRoles(roles);
+  if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
+    return preferred ? [preferred] : [];
+  }
+  const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
+  for (const role of roles) {
+    const profile = accessProfileForRoles([role]);
+    if (profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
+  }
+  return [...profiles.values()];
 }
 
 export function can(profile: AccessProfile, capability: AccessCapability): boolean {

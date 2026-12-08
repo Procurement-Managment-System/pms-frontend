@@ -4,7 +4,9 @@ import { overviewOverrides } from './support/budgetHolderOverviewFixture.ts';
 
 // Budget Holder pages use the General User page padding and spacing:
 // the landing page matches the requester dashboard, other pages match "My requests".
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: 480_000 });
+// Each test loads about ten pages and waits for the network to settle on each; with every
+// worker sharing one dev server that can pass two minutes, so allow four.
 
 interface Spacing {
   padding: string;
@@ -14,13 +16,19 @@ interface Spacing {
 }
 
 async function measure(page: Page, path: string, tab?: string): Promise<Spacing> {
-  await page.goto(path, { waitUntil: 'domcontentloaded' });
-  if (tab) await page.getByRole('tab', { name: tab, exact: true }).click();
+  // This suite visits many fully client-rendered routes; wait for the document response, then
+  // synchronize on the page content instead of waiting on unrelated load-time resources.
+  await page.goto(path, { waitUntil: 'commit' });
   const heading = page.locator('main.workspace-main h1').first();
-  await expect(heading).toBeVisible({ timeout: 20_000 });
+  await expect(heading).toBeVisible({ timeout: 60_000 });
+  if (tab) {
+    const tabControl = page.getByRole('tab', { name: tab, exact: true });
+    await expect(tabControl).toBeVisible();
+    await tabControl.click();
+    await expect(tabControl).toHaveAttribute('aria-selected', 'true');
+  }
   if (tab) await expect(heading).not.toHaveText('Allocated Budget');
-  await page.waitForLoadState('networkidle');
-  await expect(page.locator('main.workspace-main [role="status"][aria-busy="true"], main.workspace-main .animate-pulse')).toHaveCount(0);
+  await expect(page.locator('main.workspace-main [aria-busy="true"], main.workspace-main .animate-pulse')).toHaveCount(0, { timeout: 60_000 });
   return page.evaluate(() => {
     const main = document.querySelector('main.workspace-main') as HTMLElement;
     const shown = (element: Element) => {
@@ -84,6 +92,7 @@ const budgetHolderPages: { path: string; tab?: string }[] = [
 async function rolePage(browser: Browser, width: number, roles: string[], overrides = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
+  page.setDefaultNavigationTimeout(90_000);
   await freezeTime(page, '2026-11-23T09:00:00+03:00');
   await mockApi(page, { roles, overrides });
   return page;
@@ -95,7 +104,11 @@ for (const width of [360, 768, 1280]) {
     const generalLanding = await measure(general, '/');
     await expect(general.getByRole('heading', { level: 1 }).first()).toContainText('Good morning');
     const generalPage = await measure(general, '/requests');
-    expect(generalLanding.padding).toBe(width > 760 ? '24px 24px 24px 24px' : '16px 16px 16px 16px');
+    // Desktop gutters scale with the viewport; 1280px uses 21.376px.
+    const gutter = width >= 1024 ? Math.min(24, Math.max(16, width * 1.67 / 100)) : width > 760 ? 24 : 16;
+    for (const side of generalLanding.padding.split(' ')) {
+      expect(parseFloat(side)).toBeCloseTo(gutter, 3);
+    }
     expect(generalPage.padding).toBe(generalLanding.padding);
     expect(generalPage.gaps.every((gap) => gap === generalPage.frameGap)).toBe(true);
     await general.context().close();

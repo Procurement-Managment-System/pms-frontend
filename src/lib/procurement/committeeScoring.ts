@@ -1,4 +1,5 @@
-import type { CommitteeCriterion, CommitteeScore, CommitteeSection } from '../../api/procurement/committee.ts';
+import type { CommitteeCriterion, CommitteeDecision, CommitteeMemberAssignment, CommitteeScore, CommitteeSection } from '../../api/procurement/committee.ts';
+import { toDate } from '../format/index.ts';
 
 /** A score as typed on screen: kept as text so a half-typed number survives a re-render. */
 export type DraftScore = { score: string; comment: string };
@@ -89,4 +90,21 @@ export function criteriaProblems(criteria: CriteriaDraft[], technicalWeight: str
     if (Math.abs(sum - 100) > 0.001) problems.push(`${label} criterion weights must add up to 100% (now ${sum}%).`);
   }
   return problems;
+}
+
+export const decisionLabel: Record<CommitteeDecision, string> = { award: 'Award', reject: 'Reject all bids', rebid: 'Rebid' };
+
+/** The member's own ranking, best first. */
+export function memberRanking(assignment: CommitteeMemberAssignment, draft: DraftScores) {
+  return assignment.quotes
+    .map((quote) => ({ quote, total: weightedTotal(draft, quote.id, assignment.criteria, assignment.technical_weight, assignment.commercial_weight) }))
+    .sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
+}
+
+/** "Due in 2 days", "Due today" or "Past due", from the deadline. */
+export function dueLabel(deadline: string, now = new Date()) {
+  const date = toDate(deadline);
+  if (!date) return null;
+  const days = Math.ceil((date.getTime() - now.getTime()) / 86_400_000);
+  return days < 0 ? 'Past due' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
 }

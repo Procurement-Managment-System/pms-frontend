@@ -1,3 +1,9 @@
+import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
+import { ShopDirectory } from './ShopDirectory.tsx';
+import { useOrganisationPagination } from './useOrganisationPagination.ts';
+import { Pagination } from '../../design-system/data/Pagination.tsx';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
   CatalogueAvailabilityEditor,
@@ -12,6 +18,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FormEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -21,12 +28,14 @@ import {
   LuChevronDown,
   LuChevronRight,
   LuDownload,
+  LuEye,
   LuFileText,
-  LuGitBranch,
   LuLayers,
+  LuPencil,
   LuPlus,
   LuServer,
   LuShield,
+  LuUsers,
   LuSlidersHorizontal,
   LuX,
 } from 'react-icons/lu';
@@ -44,16 +53,14 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
-import { OrganisationUpload } from './OrganisationUpload.tsx';
-import { UserOrganisationAssignments } from '../users/UserOrganisationAssignments.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
-import { Dialog, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { DataTable, Input, type DataTableColumn } from '../../design-system/index.ts';
+import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -351,12 +358,14 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
 }
 
 export function ConfigurationStats({
+  configuredRoles,
   presentation = 'legacy',
 }: {
+  configuredRoles: number;
   presentation?: 'legacy' | 'reference';
 }) {
   const {
-    data: { summary, financial_year },
+    data: { summary },
     loading,
     error,
   } = useConfiguration();
@@ -369,10 +378,10 @@ export function ConfigurationStats({
       color: 'purple',
     },
     {
-      label: 'Budget allocation',
-      value: !error && financial_year ? formatMoney(Number(summary.allocation)) : '—',
-      note: financial_year?.name || 'Select or configure a financial year',
-      icon: LuLayers,
+      label: 'Configured roles',
+      value: configuredRoles,
+      note: 'Roles available for user assignment',
+      icon: LuUsers,
       color: 'green',
     },
     {
@@ -408,8 +417,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
-      Departments: 'Schools & departments',
-      Services: 'Schools & departments',
       Organisations: 'Schools & departments',
       'Cost centres': 'Cost centres',
       'Budget lines': 'Budget lines',
@@ -467,7 +474,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       )
     : [];
   const isSchoolModule = page === 'Organisations';
-  const isDepartmentModule = page === 'Departments';
+  const departmentRows = organisationRows.filter((row) => row.id.startsWith('department:'));
+  const departmentPage = useOrganisationPagination(departmentRows);
   const isCostCentreModule = page === 'Cost centres';
   const isBudgetLineModule = page === 'Budget lines';
   const [editingChangeId, setEditingChangeId] = useState<string>();
@@ -606,13 +614,15 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       owner: 'Unassigned',
       value: '',
       status: 'Draft',
-      scope: kind === 'Department' ? selected : 'All schools',
+      scope: 'All schools',
       kind,
       details: {},
     };
     if (kind === 'Department')
-      record.details = { campus_ids: school ? [Number(school.record_id.split(':')[1])] : [] };
+      record.details = { campus_ids: [] };
     if (targetTab === 'Cost centres') {
+      // A department can serve several schools; the backend needs the one this centre belongs to.
+      record.scope = selected || 'All schools';
       record.budget = null;
       record.details = {
         department_id: Number(department?.id.split(':')[1]),
@@ -647,61 +657,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   }
   const readOnly = area === 'access';
   const scopedCentres = records['Cost centres'].filter(
-    (record) => scope === 'All schools' || record.scope === scope,
+    (record) => scope === 'All schools' || record.scope === scope || record.details?.shared_department === true,
   );
   const scopedAllocation = scopedCentres.reduce((sum, record) => sum + (record.budget || 0), 0);
   const scopedLineTotal = records['Budget lines']
     .filter((record) => scope === 'All schools' || record.scope === scope)
     .reduce((sum, record) => sum + (record.budget || 0), 0);
-  const schoolTableColumns: DataTableColumn<(typeof schools)[number]>[] = [
-    {
-      key: 'school',
-      header: 'School',
-      cell: (item) => <b>{item.name}</b>,
-    },
-    {
-      key: 'code',
-      header: 'School code',
-      cell: (item) => item.code || 'Not recorded',
-    },
-    {
-      key: 'head',
-      header: 'Head of school',
-      cell: (item) =>
-        organisationRows.find((record) => record.id === item.record_id)?.owner || 'Unassigned',
-    },
-    {
-      key: 'address',
-      header: 'Delivery address',
-      cell: (item) => item.address || 'Not recorded',
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      cell: (item) => (
-        <Badge>
-          {organisationRows.find((record) => record.id === item.record_id)?.status ||
-            'Not configured'}
-        </Badge>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      cell: (item) => {
-        const record = organisationRows.find((row) => row.id === item.record_id);
-        return record ? (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => edit(record, true, 'Schools & departments')}
-          >
-            Edit school <LuArrowUpRight />
-          </button>
-        ) : null;
-      },
-    },
-  ];
   const costCentresTable = (
     <Surface
       title="Cost centres"
@@ -809,7 +770,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      {area === 'access' && <UserOrganisationAssignments />}
       {area !== 'policies' && area !== 'organisation' && (
         <div role="tablist" aria-label={section.label} className="sa-tabs">
           {section.tabs.map((t) => (
@@ -888,13 +848,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
-      ) : page === 'Services' ? (
-        <Surface title="Services" note="Service structure">
-          <p>
-            Service departments, cost centres and budget lines will be added when the client
-            provides their structure.
-          </p>
-        </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-content">
           {!isSchoolModule && (
@@ -925,42 +878,47 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 title="Schools"
                 count={<small>{schools.length} records</small>}
                 action={
-                  <button
-                    type="button"
-                    className="sa-button"
-                    onClick={() => addOrganisationRecord('Schools & departments', 'School')}
-                  >
+                  <button type="button" className="sa-button"
+                    onClick={() => addOrganisationRecord('Schools & departments', 'School')}>
                     <LuPlus /> Add school
                   </button>
                 }
               >
-                <DataTable
-                  label="Schools"
-                  columns={schoolTableColumns}
-                  rows={schools}
-                  rowKey={(item) => item.id}
-                  minWidthClass="min-w-190"
-                  framed={false}
-                  empty={{
-                    title: 'No schools configured yet',
-                    description: 'Add a school to start managing its departments and funding.',
+                <CampusAndSectionSettings
+                  key={schools.map((item) => item.record_id).join(',')}
+                  onSchoolDeleted={reload}
+                  schools={schools.map((school) => {
+                    const record = organisationRows.find((entry) => entry.id === school.record_id);
+                    return {
+                      id: Number(school.record_id.split(':')[1]),
+                      name: school.name,
+                      campusId: Number(record?.details?.physical_campus) || null,
+                      code: school.code,
+                      owner: record?.owner || '',
+                      address: school.address,
+                      status: record?.status || '',
+                    };
+                  })}
+                  onEditSchool={(id) => {
+                    const record = organisationRows.find((entry) => entry.id === `campus:${id}`);
+                    if (record) void edit(record, true, 'Schools & departments');
                   }}
                 />
               </Surface>
             )}
-            {isDepartmentModule && (
+            {isSchoolModule && (
               <div id="organisation-departments">
                 <Surface
                   title="Departments"
-                  count={<small>{school?.departments.length || 0} records</small>}
-                  note="Departments for the selected school."
+                  count={<small>{departmentRows.length} records</small>}
+                  note="A department can serve more than one school."
                   action={
                     <button
                       type="button"
                       className="sa-button"
                       onClick={() => {
-                        if (!school) {
-                          setNotice('Add a school first, then select it before adding a department.');
+                        if (!schools.length) {
+                          setNotice('Add a school before creating a department.');
                           return;
                         }
                         addOrganisationRecord('Schools & departments', 'Department');
@@ -972,21 +930,30 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   }
                 >
                   <RecordTable
-                    rows={organisationRows
-                      .filter((row) => school?.departments.some((item) => item.id === row.id))
-                      .map((row) => ({ ...row, scope: selected }))}
+                    rows={departmentPage.rows}
                     onEdit={(row) => edit(row, true, 'Schools & departments')}
-                    onOpen={(row) => {
-                      setSelectedDepartment((current) => (current === row.id ? '' : row.id));
-                      setSelectedCentre('');
+                    nameHeading="Department"
+                    scopeHeading="Assigned schools / head"
+                    valueHeading="Description"
+                    emptyMessage="No departments configured."
+                    renderScope={(row) => {
+                      const names = schools.filter((item) => item.departments.some(
+                        (entry) => entry.id === row.id,
+                      )).map((item) => item.name);
+                      return names.length ? names.join(', ') : row.scope;
                     }}
-                    expandedId={department?.id}
                     editLabel="Edit department"
+                    editIconOnly
                     readOnly={false}
                   />
+                  <Pagination {...departmentPage.pagination} label="Department pages" />
                 </Surface>
-                <OrganisationUpload onSubmitted={reload} />
               </div>
+            )}
+            {isSchoolModule && (
+              <Surface title="Shops">
+                <ShopDirectory />
+              </Surface>
             )}
             {isCostCentreModule && (
               <>
@@ -1074,12 +1041,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         />
       ) : tab === 'Approval matrix' ? (
         <>
-        <EmergencyDeadlineControl />
-        <WorkflowDesigner
-          rows={filtered}
-          onEdit={edit}
-          onSimulate={() => chooseTab('Approval levels')}
-        />
+          <ApprovalRoutesPage
+            rows={rows}
+            onEdit={(record) => edit(record, true, 'Approval matrix')}
+            onAdd={(record) => edit(record, false, 'Approval matrix')}
+            scope={scope}
+          />
         </>
       ) : tab === 'Notifications' ? (
         <NotificationTemplates onSave={(record) => edit(record, false)} />
@@ -1269,6 +1236,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 <h2>
                   {['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab)
                     ? `${editing.id.includes(':') ? 'Edit' : 'Add'} ${editing.kind?.toLowerCase() || (tab === 'Cost centres' ? 'cost centre' : 'budget line')}`
+                    : tab === 'Approval matrix'
+                      ? `${editing.id.includes(':') ? 'Edit' : 'Design'} approval route`
                     : editing.name
                       ? 'Edit rule'
                       : 'Add rule'}
@@ -1418,6 +1387,10 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                     ? editing.kind === 'School'
                       ? 'Delivery address'
                       : 'Description'
+                    : tab === 'Approval matrix'
+                      ? 'Description'
+                    : tab === 'Archive & retention'
+                      ? 'Rule description'
                     : 'Control / configuration value'}
                   <textarea
                     value={editing.value}
@@ -1461,17 +1434,24 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   <output className="sa-readonly-value">{editing.code || ''}</output>
                 </label>
               )}
-              {tab === 'Schools & departments' && editing.kind === 'Department' && (
-                <label>
-                  School
-                  <input readOnly value={editing.scope} />
-                </label>
-              )}
               {tab === 'Cost centres' && (
                 <>
                   <label>
                     School
-                    <input readOnly value={editing.scope} />
+                    {editing.details?.shared_department ? (
+                      <input readOnly value="Shared across department schools" />
+                    ) : (
+                      <SearchableSelect
+                        required
+                        value={editing.scope === 'All schools' ? '' : editing.scope}
+                        onChange={(event) => setEditing({ ...editing, scope: event.target.value })}
+                      >
+                        <option value="">Select school</option>
+                        {data.schools.filter((school) => school.departments.some(
+                          (entry) => entry.id === `department:${editing.details?.department_id}`,
+                        )).map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+                      </SearchableSelect>
+                    )}
                   </label>
                   <label>
                     Department
@@ -1514,7 +1494,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                 Cancel
               </button>
               <button type="submit" className="primary-button" disabled={busy}>
-                {data.approval_required_tabs?.includes(tab) ? 'Send for approval' : 'Save changes'}{' '}
+                {tab === 'Approval matrix'
+                  ? data.approval_required_tabs?.includes(tab)
+                    ? 'Send route proposal'
+                    : 'Save route'
+                  : data.approval_required_tabs?.includes(tab)
+                    ? 'Send for approval'
+                    : 'Save changes'}{' '}
                 <LuArrowRight />
               </button>
             </div>
@@ -1535,6 +1521,8 @@ function WorkspaceFields({
   onChange: (record: RecordItem) => void;
 }) {
   const { data } = useConfiguration();
+  const isSchool = tab === 'Schools & departments' && record.kind === 'School';
+  const campuses = useApiCollection<CampusOption>(campusDirectoryEndpoint, isSchool);
   const details = record.details || {};
   const setDetail = (key: string, value: unknown) =>
     onChange({
@@ -1576,6 +1564,38 @@ function WorkspaceFields({
   }[];
   return (
     <>
+      {tab === 'Archive & retention' && (
+        <>
+          <label>
+            Applies to
+            <SearchableSelect
+              value={String(details.record_type || 'requisitions.requisition')}
+              onChange={(event) => setDetail('record_type', event.target.value)}
+            >
+              <option value="requisitions.requisition">Requisitions</option>
+              <option value="*">All record types</option>
+            </SearchableSelect>
+          </label>
+          <label>
+            Retention period (days)
+            <Input
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={String(details.retention_days ?? record.value.match(/(\d+)\s*days?/i)?.[1] ?? '')}
+              onChange={(event) => {
+                const days = event.target.value ? Number(event.target.value) : '';
+                onChange({
+                  ...record,
+                  value: days ? `Retain records for ${days} days after last activity.` : record.value,
+                  details: { ...details, retention_days: days },
+                });
+              }}
+            />
+          </label>
+        </>
+      )}
       {tab === 'Performance' && (
         <>
           <label>
@@ -1929,8 +1949,13 @@ function WorkspaceFields({
       )}
       {tab === 'Schools & departments' && (
         <>
-          {record.kind === 'School' &&
-            select('Head of school', 'owner_id', data.users, false)}
+          {record.kind === 'School' && (
+            <>
+              {select('Campus', 'physical_campus', campuses.records)}
+              <ApiFeedback {...campuses} />
+              {select('Head of school', 'owner_id', data.users, false)}
+            </>
+          )}
           {record.kind === 'Department' && (
             <>
               {select('Department head', 'head_id', data.users, false)}
@@ -1938,35 +1963,29 @@ function WorkspaceFields({
           )}
           {record.kind === 'Department' && (
             <fieldset className="sa-wide">
-              <legend>Also assign this department to other schools</legend>
-              <p>The selected school is included automatically.</p>
-              {data.schools
-                .filter((school) => school.id !== record.scope)
-                .map((school) => {
-                  const campusId = Number(school.record_id.split(':')[1]);
-                  const currentId = Number(
-                    data.schools.find((item) => item.id === record.scope)?.record_id.split(':')[1],
-                  );
-                  const assigned = Array.isArray(details.campus_ids)
-                    ? details.campus_ids.map(Number)
-                    : [];
-                  return (
-                    <label key={school.id} className="sa-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={assigned.includes(campusId)}
-                        onChange={(event) => {
-                          const next = new Set(assigned);
-                          if (currentId) next.add(currentId);
-                          if (event.target.checked) next.add(campusId);
-                          else next.delete(campusId);
-                          setDetail('campus_ids', [...next]);
-                        }}
-                      />
-                      {school.name}
-                    </label>
-                  );
-                })}
+              <legend>Assigned schools</legend>
+              {data.schools.map((school) => {
+                const schoolId = Number(school.record_id.split(':')[1]);
+                const assigned = Array.isArray(details.campus_ids)
+                  ? details.campus_ids.map(Number)
+                  : data.schools.filter((item) => item.id === record.scope)
+                      .map((item) => Number(item.record_id.split(':')[1]));
+                return (
+                  <label key={school.id} className="sa-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={assigned.includes(schoolId)}
+                      onChange={(event) => {
+                        const next = new Set(assigned);
+                        if (event.target.checked) next.add(schoolId);
+                        else next.delete(schoolId);
+                        setDetail('campus_ids', [...next]);
+                      }}
+                    />
+                    {school.name}
+                  </label>
+                );
+              })}
             </fieldset>
           )}
           {record.kind === 'School' && (
@@ -1997,6 +2016,11 @@ function WorkspaceFields({
       )}
       {tab === 'Cost centres' && (
         <>
+          <label className="sa-checkbox">
+            <input type="checkbox" checked={details.shared_department === true}
+              onChange={(event) => setDetail('shared_department', event.target.checked)} />
+            Shared across the department's schools
+          </label>
           {select('Accountable user', 'owner_id', data.users, false)}
           {select(
             'Financial year',
@@ -2601,10 +2625,15 @@ function RecordTable({
   expandedId,
   expandedContent,
   editLabel = 'Edit',
+  editIconOnly = false,
   nameHeading,
   scopeHeading,
   valueHeading,
   renderValue,
+  renderScope,
+  actionHeading,
+  tableClassName,
+  renderActions,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
@@ -2614,14 +2643,19 @@ function RecordTable({
   expandedId?: string;
   expandedContent?: ReactNode;
   editLabel?: string;
+  editIconOnly?: boolean;
   nameHeading?: string;
   scopeHeading?: string;
   valueHeading?: string;
   renderValue?: (row: RecordItem) => ReactNode;
+  renderScope?: (row: RecordItem) => ReactNode;
+  actionHeading?: string;
+  tableClassName?: string;
+  renderActions?: (row: RecordItem) => ReactNode;
 }) {
   return (
     <div className={`sa-table-wrap ${onOpen ? 'sa-expandable-records' : ''}`}>
-      <table className={onOpen ? 'sa-expandable-table' : 'sa-record-table'}>
+      <table className={`${onOpen ? 'sa-expandable-table' : 'sa-record-table'} ${tableClassName || ''}`}>
         <thead>
           <tr>
             <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>
@@ -2631,7 +2665,7 @@ function RecordTable({
             <th>Status</th>
             {!readOnly && (
               <th>
-                <span className="sr-only">Actions</span>
+                {actionHeading || <span className="sr-only">Actions</span>}
               </th>
             )}
           </tr>
@@ -2665,7 +2699,7 @@ function RecordTable({
                   {row.code && <small>{row.code}</small>}
                 </td>
                 <td data-label={scopeHeading || 'School / owner'}>
-                  {row.scope}
+                  {renderScope ? renderScope(row) : row.scope}
                   <small>{row.owner}</small>
                 </td>
                 <td data-label={valueHeading || 'Description'}>
@@ -2687,9 +2721,19 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    <button type="button" className="text-button" onClick={() => onEdit(row)}>
-                      {editLabel} <LuArrowUpRight />
-                    </button>
+                    {renderActions ? renderActions(row) : editIconOnly ? (
+                      <IconButton
+                        aria-label={editLabel}
+                        title={editLabel}
+                        size="sm"
+                        icon={<LuPencil />}
+                        onClick={() => onEdit(row)}
+                      />
+                    ) : (
+                      <button type="button" className="text-button" onClick={() => onEdit(row)}>
+                        {editLabel} <LuArrowUpRight />
+                      </button>
+                    )}
                   </td>
                 )}
               </tr>
@@ -3135,18 +3179,18 @@ function DocumentTemplates({
   onEdit: (record: RecordItem) => void;
 }) {
   const { data } = useConfiguration();
-  const [fields, setFields] = useState<Record<string, string>>({});
   const [sources, setSources] = useState<{ id: number; name: string }[]>([]);
   const [order, setOrder] = useState('');
   const [kind, setKind] = useState('purchase_order');
   const [error, setError] = useState('');
+  const [generationError, setGenerationError] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all([adminConfigurationApi.templateFields(), adminConfigurationApi.templateSources()])
-      .then(([metadata, items]) => {
+    adminConfigurationApi.templateSources()
+      .then((items) => {
         if (active) {
-          setFields(metadata.fields);
           setSources(items);
         }
       })
@@ -3175,9 +3219,21 @@ function DocumentTemplates({
         count={<small>{rows.length} records</small>}
         note="Upload Word or fillable PDF templates. Files become available for automatic filling after approval."
         action={
-          <button className="sa-button" onClick={onAdd}>
-            <LuPlus /> Add template
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() => {
+                setGenerationError('');
+                setGeneratorOpen(true);
+              }}
+            >
+              <LuDownload aria-hidden="true" /> Generate a document
+            </button>
+            <button type="button" className="sa-button" onClick={onAdd}>
+              <LuPlus aria-hidden="true" /> Add template
+            </button>
+          </div>
         }
       >
         <RecordTable
@@ -3185,6 +3241,18 @@ function DocumentTemplates({
           onEdit={onEdit}
           readOnly={false}
           valueHeading="Document / file"
+          actionHeading="Actions"
+          tableClassName="sa-document-templates-table"
+          renderActions={(row) => (
+            <IconButton
+              variant="ghost"
+              size="sm"
+              icon={<LuPencil />}
+              aria-label={`Edit ${row.name}`}
+              title={`Edit ${row.name}`}
+              onClick={() => onEdit(row)}
+            />
+          )}
           renderValue={(row) => (
             <>
               <span>{String(row.details?.document_type || '').replaceAll('_', ' ')}</span>
@@ -3205,15 +3273,43 @@ function DocumentTemplates({
           )}
         />
       </Surface>
-      <Surface
+      <Dialog
+        open={generatorOpen}
+        onClose={() => {
+          if (!generating) setGeneratorOpen(false);
+        }}
+        closeLabel="Close document generation"
         title="Generate a document"
-        note="Fields are filled from the saved purchase order. Receipts also use its recorded delivery. A generated contract document still needs the normal contract review and signing."
+        description="Fields are filled from the saved purchase order. Receipts also use its recorded delivery. Generated contracts still need normal review and signing."
+        size="md"
+        closeOnBackdrop={!generating}
+        footer={
+          <>
+            <button
+              type="button"
+              className="sa-button"
+              disabled={generating}
+              onClick={() => setGeneratorOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="sa-generate-document"
+              className="primary-button"
+              disabled={generating || !order}
+            >
+              <LuDownload aria-hidden="true" /> {generating ? 'Generating…' : 'Generate document'}
+            </button>
+          </>
+        }
       >
         <form
+          id="sa-generate-document"
           className="sa-form-grid"
           onSubmit={async (event) => {
             event.preventDefault();
-            setError('');
+            setGenerationError('');
             setGenerating(true);
             try {
               const blob = await adminConfigurationApi.generateDocument(Number(order), kind);
@@ -3223,8 +3319,9 @@ function DocumentTemplates({
               link.download = `${kind}-${order}${blob.type === 'application/pdf' ? '.pdf' : '.docx'}`;
               link.click();
               setTimeout(() => URL.revokeObjectURL(url), 1000);
+              setGeneratorOpen(false);
             } catch (reason) {
-              setError(
+              setGenerationError(
                 reason instanceof Error ? reason.message : 'Could not generate this document.',
               );
             } finally {
@@ -3260,30 +3357,10 @@ function DocumentTemplates({
               <option value="contract">Contract</option>
             </SearchableSelect>
           </label>
-          <button className="sa-button" disabled={generating || !order}>
-            <LuDownload /> {generating ? 'Generating…' : 'Generate document'}
-          </button>
         </form>
-        {!sources.length && <p>No saved purchase orders are available.</p>}
-      </Surface>
-      <Surface
-        title="Prepare a template"
-        note="In Word, insert the field name in double braces, for example {{supplier_name}}. In a PDF, create a text form field with that name. Plain, non-fillable PDFs cannot be filled automatically."
-      >
-        <details>
-          <summary>Supported fields</summary>
-          <dl className="sa-profile">
-            {Object.entries(fields).map(([name, description]) => (
-              <div key={name}>
-                <dt>
-                  <code>{`{{${name}}}`}</code>
-                </dt>
-                <dd>{description}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      </Surface>
+        {!sources.length && <p className="mt-3 text-sm text-muted">No saved purchase orders are available.</p>}
+        {generationError && <p role="alert" className="sa-callout sa-callout-error mt-3">{generationError}</p>}
+      </Dialog>
     </div>
   );
 }
@@ -3464,146 +3541,297 @@ function EmergencyDeadlineControl() {
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not disable the emergency deadline.'); }
     finally { setBusy(false); }
   }
-  return <Surface title="Emergency deadline" note="Requests needed within this number of calendar days are automatically classified as emergencies and follow a matching emergency route.">
-    <label>Calendar days <input type="number" min="0" max="3650" step="1" value={days} onChange={(event) => setDays(event.target.value)} disabled={!loaded || busy} /></label>{' '}
-    <button type="button" disabled={!loaded || busy} onClick={() => void save()}>Save deadline</button>
-    {id && <button type="button" disabled={!loaded || busy} onClick={() => void disable()}>Disable automatic classification</button>}
-    {loaded && !id && <p>Not configured.</p>}
-    {message && <p role="status">{message}</p>}
-  </Surface>;
+  return (
+    <Surface
+      title="Emergency deadline"
+      note="Requests needed within this number of calendar days are automatically classified as emergencies and follow a matching emergency route."
+    >
+      <div className="sa-emergency-deadline-controls">
+        <label>
+          Calendar days
+          <input
+            type="number"
+            min="0"
+            max="3650"
+            step="1"
+            value={days}
+            onChange={(event) => setDays(event.target.value)}
+            disabled={!loaded || busy}
+          />
+        </label>
+        <button type="button" className="sa-button" disabled={!loaded || busy} onClick={() => void save()}>
+          Save deadline
+        </button>
+        {id && (
+          <button type="button" className="sa-button" disabled={!loaded || busy} onClick={() => void disable()}>
+            Disable automatic classification
+          </button>
+        )}
+      </div>
+      {loaded && !id && <p>Not configured.</p>}
+      {message && <p role="status">{message}</p>}
+    </Surface>
+  );
 }
 
-function WorkflowDesigner({
+function ApprovalRoutesPage({
   rows,
   onEdit,
-  onSimulate,
+  onAdd,
+  scope,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
-  onSimulate: () => void;
+  onAdd: (row: RecordItem) => void;
+  scope: string;
 }) {
   const { data } = useConfiguration();
-  const [routeId, setRouteId] = useState(rows[0]?.id || '');
-  const [selectedStage, setSelectedStage] = useState(0);
-  const route = rows.find((row) => row.id === routeId) || rows[0];
-  const stages = (route?.details?.stages || []) as {
-    name: string;
-    order: number;
-    approval_level: number | null;
-    is_parallel: boolean;
-    is_required: boolean;
-  }[];
-  const stage = stages[selectedStage];
-  const level = data.approval_levels.find((level) => level.id === stage?.approval_level);
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('All requisition types');
+  const [statusFilter, setStatusFilter] = useState('All statuses');
+  const [departmentFilter, setDepartmentFilter] = useState('All departments');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [routeName, setRouteName] = useState('');
+  const [description, setDescription] = useState('');
+  const [routeType, setRouteType] = useState('any');
+  const [routeDepartment, setRouteDepartment] = useState('');
+  const [stagesRoute, setStagesRoute] = useState<RecordItem | null>(null);
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
+  const departments = data.records['Schools & departments'].filter((row) => row.id.startsWith('department:'));
+  const statuses = [...new Set(rows.map((row) => row.status))].sort();
+  const requisitionTypes = [...new Set(rows.map((row) => String(row.details?.requisition_type || 'any')))].sort();
+  const visibleRows = rows.filter((row) => {
+    const department = departments.find((item) => item.id === `department:${row.details?.requester_department}`);
+    const type = String(row.details?.requisition_type || 'any');
+    const searchable = `${row.name} ${row.code || ''} ${row.value} ${row.owner} ${String(row.details?.requester_role || '')} ${department?.name || ''}`;
+    return (
+      searchable.toLowerCase().includes(query.toLowerCase()) &&
+      (typeFilter === 'All requisition types' || type === typeFilter) &&
+      (statusFilter === 'All statuses' || row.status === statusFilter) &&
+      (departmentFilter === 'All departments' || String(row.details?.requester_department || '') === departmentFilter)
+    );
+  });
+  const stageList = (route: RecordItem) =>
+    (Array.isArray(route.details?.stages) ? route.details.stages : []) as {
+      name?: string;
+      order?: number;
+      approval_level?: number | null;
+      is_parallel?: boolean;
+      is_required?: boolean;
+    }[];
+  const routeColumns: DataTableColumn<RecordItem>[] = [
+    {
+      key: 'route',
+      header: 'Route name / description',
+      cell: (row) => (
+        <div className="sa-approval-route-name">
+          <strong>{row.name}</strong>
+          <span>{row.code || row.value || 'No description'}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'trigger',
+      header: 'Trigger conditions',
+      cell: (row) => {
+        const department = departments.find((item) => item.id === `department:${row.details?.requester_department}`);
+        return (
+          <span className="sa-approval-trigger" title={`${row.details?.requester_role || 'Any role'} · ${department?.name || 'Any department'}`}>
+            Priority {String(row.details?.selection_priority ?? 1000)} · {String(row.details?.requester_role || 'Any role')} · {department?.name || 'Any department'}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'stages',
+      header: 'Approval stages',
+      cell: (row) => `${stageList(row).length} ${stageList(row).length === 1 ? 'stage' : 'stages'}`,
+      className: 'whitespace-nowrap',
+    },
+    { key: 'status', header: 'Status', cell: (row) => <Badge>{row.status}</Badge> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      className: 'whitespace-nowrap',
+      cell: (row) => (
+        <div className="sa-approval-route-actions">
+          <IconButton
+            variant="outline"
+            size="sm"
+            icon={<LuEye />}
+            aria-label={`View stages for ${row.name}`}
+            title="View stages"
+            onClick={() => setStagesRoute(row)}
+          />
+          <IconButton
+            variant="outline"
+            size="sm"
+            icon={<LuPencil />}
+            aria-label={`Edit ${row.name}`}
+            title="Edit route"
+            onClick={() => onEdit(row)}
+          />
+        </div>
+      ),
+    },
+  ];
+
+  function createRoute(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const selectedDepartment = departments.find((department) => department.id === routeDepartment);
+    const record: RecordItem = {
+      id: crypto.randomUUID(),
+      name: routeName.trim(),
+      scope: 'All schools',
+      owner: 'System Administrator',
+      value: description.trim(),
+      status: 'Draft',
+      code: '',
+      details: {
+        requisition_type: routeType,
+        requester_department: selectedDepartment ? Number(selectedDepartment.id.split(':')[1]) : null,
+        is_emergency_path: false,
+        selection_priority: 1000,
+        stages: [],
+      },
+    };
+    setCreateOpen(false);
+    setRouteName('');
+    setDescription('');
+    setRouteType('any');
+    setRouteDepartment('');
+    onAdd(record);
+  }
+
   return (
-    <div className="sa-designer-grid">
-      <Surface
-        title="Approval routes"
-        note="Existing configured workflow routes"
-        action={
-          <button
-            className="sa-button"
-            onClick={() =>
-              onEdit({
-                id: crypto.randomUUID(),
-                name: '',
-                code: '',
-                scope: 'All schools',
-                owner: 'System Administrator',
-                value: '',
-                status: 'Draft',
-                details: { requisition_type: 'any', is_emergency_path: false, stages: [] },
-              })
-            }
-          >
-            <LuPlus />
-            New route
-          </button>
-        }
-      >
-        <div className="sa-route-list">
-          {rows.map((row) => (
-            <button
-              key={row.id}
-              aria-pressed={route?.id === row.id}
-              onClick={() => {
-                setRouteId(row.id);
-                setSelectedStage(0);
-              }}
-            >
-              <LuGitBranch />
-              <h3>{row.name}</h3>
-              <small>{row.code}</small>
-              <Badge>{row.status}</Badge>
-            </button>
-          ))}
+    <div className="sa-approval-routes-page">
+      <div className="sa-page-heading sa-approval-routes-heading">
+        <div>
+          <h1>Approval Routes</h1>
+          <p>Configure approval routes and the stages requests follow.</p>
         </div>
-        {!rows.length && <p>No routes are configured. Create approval levels, then add a route.</p>}
+        <div className="sa-actions">
+          <button type="button" className="sa-button" onClick={() => setSimulatorOpen(true)}>
+            Test route <LuArrowRight aria-hidden="true" />
+          </button>
+          <button type="button" className="primary-button" onClick={() => setCreateOpen(true)}>
+            <LuPlus aria-hidden="true" /> Add New Route
+          </button>
+        </div>
+      </div>
+
+      <EmergencyDeadlineControl />
+
+      <Surface title="Approval routes" count={<small>{visibleRows.length} routes</small>}>
+        <div className="sa-toolbar sa-approval-routes-toolbar">
+          <div className="sa-approval-routes-search">
+            <SearchInput
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search routes..."
+              aria-label="Search approval routes"
+            />
+          </div>
+          <div className="sa-approval-routes-filters">
+            <SearchableSelect enableSearch={false} aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+              <option>All requisition types</option>
+              {requisitionTypes.map((type) => <option key={type} value={type}>{type === 'any' ? 'Any type' : type}</option>)}
+            </SearchableSelect>
+            <SearchableSelect aria-label="Filter by route status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option>All statuses</option>
+              {statuses.map((status) => <option key={status}>{status}</option>)}
+            </SearchableSelect>
+            <SearchableSelect aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+              <option>All departments</option>
+              {departments.map((department) => <option key={department.id} value={department.id.split(':')[1]}>{department.name}</option>)}
+            </SearchableSelect>
+          </div>
+        </div>
+        <DataTable
+          label="Approval routes"
+          columns={routeColumns}
+          rows={visibleRows}
+          rowKey={(row) => row.id}
+          minWidthClass="min-w-240"
+          framed={false}
+          className="sa-approval-routes-table"
+          empty={{
+            title: rows.length ? 'No routes match these filters.' : 'No approval routes configured yet.',
+            description: rows.length ? undefined : 'Add a route to define the approval stages for matching requests.',
+          }}
+          footerNote={`${rows.length} configured ${rows.length === 1 ? 'route' : 'routes'}`}
+        />
       </Surface>
-      <Surface
-        title={route?.name || 'Approval designer'}
-        note="Stages are loaded from the selected route."
-        action={
-          <button className="sa-button" onClick={onSimulate}>
-            Test route <LuArrowRight />
-          </button>
+
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Create new approval route"
+        description="Add route details, then design the approval stages."
+        size="md"
+        className="sa-approval-route-dialog"
+        footer={
+          <>
+            <button type="button" className="sa-button" onClick={() => setCreateOpen(false)}>Cancel</button>
+            <button type="submit" form="sa-create-approval-route" className="primary-button">
+              Create &amp; design route <LuArrowRight aria-hidden="true" />
+            </button>
+          </>
         }
       >
-        {route && <p className="text-xs">Priority: {String(route.details?.selection_priority ?? 1000)} · Requester role: {String(route.details?.requester_role || 'Any role')} · Department: {data.records['Schools & departments'].find((row) => row.id === `department:${route.details?.requester_department}`)?.name || 'Any department'}</p>}
-        <div className="sa-route-canvas">
-          {stages.map((stage, index) => (
-            <div key={stage.order}>
-              <button
-                aria-pressed={selectedStage === index}
-                onClick={() => setSelectedStage(index)}
-              >
-                <span className="sa-symbol">
-                  <LuGitBranch />
-                </span>
-                <div>
-                  <small>Stage {stage.order}</small>
-                  <h3>{stage.name}</h3>
-                  <p>
-                    {stage.is_parallel ? 'Parallel' : 'Sequential'} ·{' '}
-                    {stage.is_required ? 'Required' : 'Optional'}
-                  </p>
+        <form id="sa-create-approval-route" className="sa-form-grid sa-approval-route-setup" onSubmit={createRoute}>
+          <label className="sa-wide">
+            Route name
+            <input autoFocus required value={routeName} onChange={(event) => setRouteName(event.target.value)} placeholder="e.g. Capital expenditure approval" />
+          </label>
+          <label className="sa-wide">
+            Description
+            <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What this route is for" />
+          </label>
+          <label className="sa-wide">
+            Default requisition type
+            <SearchableSelect value={routeType} onChange={(event) => setRouteType(event.target.value)}>
+              <option value="any">Any</option>
+              <option value="goods">Goods</option>
+              <option value="services">Services</option>
+            </SearchableSelect>
+          </label>
+          <label className="sa-wide">
+            Applicable department
+            <SearchableSelect value={routeDepartment} onChange={(event) => setRouteDepartment(event.target.value)}>
+              <option value="">Any department</option>
+              {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+            </SearchableSelect>
+          </label>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(stagesRoute)}
+        onClose={() => setStagesRoute(null)}
+        title={stagesRoute?.name || 'Approval stages'}
+        description={stagesRoute?.code || 'Configured route stages'}
+        size="md"
+        className="sa-approval-route-dialog"
+        footer={<button type="button" className="sa-button" onClick={() => setStagesRoute(null)}>Close</button>}
+      >
+        {stagesRoute && (
+          <div className="sa-approval-stage-list">
+            {stageList(stagesRoute).length ? stageList(stagesRoute).map((stage, index) => {
+              const level = data.approval_levels.find((item) => item.id === stage.approval_level);
+              return (
+                <div key={`${stage.order || index + 1}-${stage.name || 'stage'}`}>
+                  <span>Stage {stage.order || index + 1}</span>
+                  <strong>{stage.name || 'Unnamed stage'}</strong>
+                  <small>{level ? `${level.name} · ${level.role}` : 'Approval authority not assigned'} · {stage.is_parallel ? 'Parallel' : 'Sequential'} · {stage.is_required === false ? 'Optional' : 'Required'}</small>
                 </div>
-                <LuChevronRight />
-              </button>
-              {index < stages.length - 1 && <span className="sa-connector" />}
-            </div>
-          ))}
-        </div>
-        {!stages.length && (
-          <div className="sa-empty">
-            <LuGitBranch size={30} />
-            <p>No stages have been configured for this route.</p>
+              );
+            }) : <p className="m-0 text-muted">No approval stages have been configured for this route.</p>}
           </div>
         )}
-      </Surface>
-      <Surface title="Stage configuration" note={stage?.name || 'Select an approval stage'}>
-        <div className="sa-profile">
-          <span>
-            Approval authority<b>{level ? level.name + ' · ' + level.role : 'Unassigned'}</b>
-          </span>
-          <span>
-            Mode<b>{stage?.is_parallel ? 'Parallel' : 'Sequential'}</b>
-          </span>
-          <span>
-            Requisition type<b>{String(route?.details?.requisition_type || 'Any')}</b>
-          </span>
-          <span>
-            Emergency route<b>{route?.details?.is_emergency_path ? 'Yes' : 'No'}</b>
-          </span>
-        </div>
-        <button
-          className="primary-button w-full"
-          disabled={!route}
-          onClick={() => route && onEdit(route)}
-        >
-          Edit route proposal
-        </button>
-      </Surface>
+      </Dialog>
+
+      <RouteSimulator scope={scope} open={simulatorOpen} onClose={() => setSimulatorOpen(false)} />
     </div>
   );
 }

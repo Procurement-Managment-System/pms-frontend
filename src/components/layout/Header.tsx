@@ -1,5 +1,6 @@
+import { SearchableSelect } from '../../design-system/index.ts';
 import { useAccess } from '../../access/useAccess.ts';
-import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
+import { SessionWorkspaceContext, useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -84,6 +85,7 @@ export function Header({
   const { profile: accessProfile } = useAccess();
   const createRequest = useContext(CreateRequestContext);
   const sessionUser = useCurrentSessionUser();
+  const sessionWorkspaces = useContext(SessionWorkspaceContext);
   const showPersonalSettings = accessProfile.pages.includes('Personal settings');
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -330,6 +332,29 @@ export function Header({
         border-line`}
             />
 
+            {sessionWorkspaces && sessionWorkspaces.profiles.length > 1 && (
+              <label className="mb-3 grid gap-1 text-sm">
+                Workspace
+                <SearchableSelect
+                  enableSearch={false}
+                  className="rounded-control border border-line bg-panel px-2 py-2"
+                  value={accessProfile.id}
+                  onChange={(event) => {
+                    const profile = sessionWorkspaces.profiles.find(
+                      (entry) => entry.id === event.target.value,
+                    );
+                    if (profile) sessionWorkspaces.select(profile.id);
+                    setProfileOpen(false);
+                  }}
+                >
+                  {sessionWorkspaces.profiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.label}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </label>
+            )}
             {/* Description */}
             {showPersonalSettings && (
               <>

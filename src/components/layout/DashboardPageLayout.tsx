@@ -12,6 +12,8 @@ interface DashboardPageLayoutProps {
   showHeader?: boolean;
   /** Keep the header's buttons but drop the title and description (e.g. when a tab names the page). */
   hideTitle?: boolean;
+  /** A "back to the list" link above the title. */
+  back?: { label: string; onClick: () => void };
 }
 
 /** Shared page frame for role dashboards, keeping headers and content spacing consistent. */
@@ -24,6 +26,7 @@ export function DashboardPageLayout({
   className = '',
   showHeader = true,
   hideTitle = false,
+  back,
 }: DashboardPageLayoutProps) {
   const defaultAction = useContext(OperationalPageAction);
   return (
@@ -39,6 +42,7 @@ export function DashboardPageLayout({
           title={title}
           description={description}
           actions={controls || defaultAction}
+          back={back}
         />
       )}
       {children}

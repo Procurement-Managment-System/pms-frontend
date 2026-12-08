@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cx } from '../../../lib/cx.ts';
+import { Radio } from './Radio.tsx';
 
 export interface RadioOption {
   value: string;
@@ -70,10 +71,8 @@ export function RadioGroup({
           return (
             <div key={option.value} className="flex items-start gap-2.5">
               <span className="flex h-5 items-center">
-                <input
+                <Radio
                   id={id}
-                  type="radio"
-                  data-ds=""
                   name={groupName}
                   value={option.value}
                   checked={value === option.value}
@@ -81,7 +80,6 @@ export function RadioGroup({
                   disabled={option.disabled}
                   required={required}
                   aria-describedby={descriptionId}
-                  className="size-4 cursor-pointer accent-brand-500 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
                 />
               </span>
               <div className="min-w-0">

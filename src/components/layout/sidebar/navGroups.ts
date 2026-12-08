@@ -156,10 +156,15 @@ export function referenceSidebarMenu({
       label,
     ),
   );
-  const finance = pages.filter(({ label }) => /budget|financial|payment/i.test(label));
+  const finance = pages.filter(
+    ({ label }) => /budget|financial|payment|invoice/i.test(label),
+  );
+  // Supplier awards lead to purchase orders, so they sit with Orders & delivery.
   const vendors = pages.filter(
     ({ label }) =>
-      /supplier|vendor|comparison/i.test(label) && !finance.some((item) => item.label === label),
+      /supplier|vendor|comparison/i.test(label) &&
+      !/supplier awards/i.test(label) &&
+      !finance.some((item) => item.label === label),
   );
   const reports = pages.filter(
     ({ label }) =>
@@ -169,7 +174,8 @@ export function referenceSidebarMenu({
   );
   const fulfilment = pages.filter(
     ({ label }) =>
-      /purchase orders?|deliveries|contract/i.test(label) &&
+      /purchase orders?|deliveries|contract|supplier awards/i.test(label) &&
+      !(role !== 'contract-officer' && label === 'Contracts') &&
       ![...finance, ...vendors, ...reports].some((item) => item.label === label),
   );
   const used = new Set(
@@ -208,7 +214,7 @@ export function adminGroups({
     showUserDirectory && !items.some(({ label }) => label === 'Users & Permissions')
       ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
       : [];
-  const organisation = pick(items, ['Organisations', 'Departments', 'Services']);
+  const organisation = pick(items, ['Organisations']);
   const finance = pick(items, ['Budget lines', 'Financial years', 'Cost centres', 'Budget controls']);
   const users = pick(items, ['Users & Permissions']);
   const procurementPage = pick(items, [PROCUREMENT_CONFIGURATION_PAGE]);

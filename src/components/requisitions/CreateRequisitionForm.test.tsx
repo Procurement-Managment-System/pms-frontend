@@ -36,9 +36,14 @@ vi.mock('../../hooks/requisitions/useLookups.ts', () => ({
     departments: [{ id: 7, name: 'Health Department' }],
     categories: [{ id: 1, name: 'Medical' }],
     catalogue:
-      kind === 'services'
-        ? [{ id: 8, name: 'Equipment maintenance', unit: 'Days' }]
-        : [{ id: 7, name: 'Medical tape', unit: 'Each' }],
+      kind === 'mixed'
+        ? [
+            { id: 7, name: 'Medical tape', unit: 'Each', kind: 'goods' },
+            { id: 8, name: 'Equipment maintenance', unit: 'Days', kind: 'services' },
+          ]
+        : kind === 'services'
+          ? [{ id: 8, name: 'Equipment maintenance', unit: 'Days' }]
+          : [{ id: 7, name: 'Medical tape', unit: 'Each' }],
     error: '',
     loading: false,
   }),
@@ -229,7 +234,7 @@ async function basic(kind = 'goods') {
   await userEvent.type(screen.getByLabelText('Requisition title'), 'Term medical supplies');
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Medical');
   await userEvent.click(
-    screen.getByRole('radio', { name: kind === 'goods' ? /Goods/ : /Services/ }),
+    screen.getByRole('radio', { name: kind === 'goods' ? /^Goods(?! &)/ : /^Services/ }),
   );
 }
 
@@ -283,6 +288,24 @@ it.each(['goods', 'services'])(
   // Types every field of all five steps key by key, which can pass 5s on a busy machine.
   15_000,
 );
+
+it('lets a Goods & services request add goods and service lines, each with its own fields', async () => {
+  render(<CreateRequisitionForm onCancel={vi.fn()} />);
+  await basic();
+  await userEvent.click(screen.getByRole('radio', { name: /^Goods & services/ }));
+  expect(screen.getByText(/goods go to a purchase order and services to a contract/)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add service' }));
+  expect(screen.queryByRole('button', { name: 'Add Medical tape' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Add Equipment maintenance' }));
+  expect(screen.getByLabelText(/^Service\s*$/)).toHaveValue('8');
+  expect(screen.getByLabelText(/Duration\s*$/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Add item' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add Medical tape' }));
+  expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
+  expect(screen.getByLabelText(/Quantity\s*$/)).toBeInTheDocument();
+  expect(screen.getByText(/1 goods line, 1 service line/)).toBeVisible();
+});
 
 it('validates each step and requires an emergency explanation before continuing', async () => {
   render(<CreateRequisitionForm onCancel={vi.fn()} />);

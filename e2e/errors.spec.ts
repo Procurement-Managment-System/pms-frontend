@@ -41,10 +41,10 @@ test('System Admin → Organisations: a broken import answer is contained to the
     { '/api/configuration/organisation-import': [] },
     '/organisations',
   );
-  // The Organisations address now opens the Schools workspace. The broken answer must not blank
-  // it: the page, its table and the sidebar stay usable, with no browser errors.
+  // The Organisations address now opens the campuses and schools workspace. The broken answer must not blank
+  // it: the page, its directory and the sidebar stay usable, with no browser errors.
   await expect(page.getByRole('heading', { level: 2, name: 'Schools' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Schools' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'School directory' })).toBeVisible();
   await expect(page.locator('aside').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

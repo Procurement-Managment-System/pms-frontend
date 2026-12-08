@@ -247,6 +247,9 @@
   min-width: 0;
   gap: 20px;
 }
+.supplier-performance-table :is(th, td) {
+  text-align: center;
+}
 #root .app.app-shell[data-role='system-admin'] .supplier-performance-table .data-table-empty-message {
   padding-block: 32px;
 }
@@ -363,9 +366,26 @@
 .sa-record-table th:nth-child(3) { width: 31%; }
 .sa-record-table th:nth-child(4) { width: 13%; }
 .sa-record-table th:nth-child(5) { width: 12%; }
+.sa-record-table.sa-document-templates-table th:nth-child(1) { width: 21%; }
+.sa-record-table.sa-document-templates-table th:nth-child(2) { width: 17%; }
+.sa-record-table.sa-document-templates-table th:nth-child(3) { width: 27%; }
+.sa-record-table.sa-document-templates-table th:nth-child(4) { width: 14%; }
+.sa-record-table.sa-document-templates-table th:nth-child(5) { width: 13%; }
+.sa-record-table.sa-document-templates-table th:nth-child(6) { width: 8%; }
+.sa-record-table.sa-document-templates-table td:last-child {
+  text-align: center;
+}
 .sa-record-table td {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sa-record-table td:last-child {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
 }
 .sa-table-wrap th {
   @apply border-y border-line bg-surface/60 px-3 py-3 text-[10px] font-medium text-muted;
@@ -381,6 +401,10 @@
 }
 .sa-table-wrap td small {
   @apply mt-1 block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sa-table-wrap .sa-table-empty-row td {
   border-bottom: 0;
@@ -587,6 +611,103 @@
 }
 .sa-dialog .sa-section-heading > button {
   @apply shrink-0;
+}
+
+.sa-approval-routes-page {
+  @apply grid gap-5;
+}
+.sa-approval-routes-heading {
+  @apply mb-0;
+}
+.sa-approval-routes-heading h1 {
+  @apply mt-0 mb-1;
+}
+.sa-approval-routes-heading p {
+  @apply m-0 text-muted;
+}
+.sa-emergency-deadline-controls {
+  @apply flex flex-wrap items-end gap-3;
+}
+.sa-emergency-deadline-controls label {
+  @apply grid gap-1 text-sm text-muted;
+}
+.sa-emergency-deadline-controls input {
+  @apply min-h-10 w-28 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-content;
+}
+.sa-emergency-deadline-controls button {
+  @apply min-h-10;
+}
+.sa-approval-routes-toolbar {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+.sa-approval-routes-search {
+  min-width: 14rem;
+  max-width: 26.25rem;
+  flex: 0 1 26.25rem;
+}
+.sa-approval-routes-filters {
+  @apply flex min-w-0 flex-wrap items-end justify-end gap-3;
+  flex: 1 1 auto;
+}
+.sa-approval-routes-filters select {
+  @apply min-w-40;
+}
+.sa-approval-routes-filters select:last-child {
+  min-width: 18rem;
+}
+.sa-approval-route-name {
+  @apply grid min-w-40 gap-1;
+}
+.sa-approval-route-name strong {
+  @apply truncate font-semibold text-content;
+}
+.sa-approval-route-name span,
+.sa-approval-trigger {
+  @apply block max-w-72 truncate text-muted;
+}
+.sa-approval-route-actions {
+  @apply flex items-center gap-2;
+}
+.sa-approval-routes-table table {
+  table-layout: fixed;
+}
+.sa-approval-routes-table thead th {
+  width: 20%;
+  text-align: center;
+}
+.sa-approval-routes-table tbody td:nth-child(n + 3) {
+  text-align: center;
+}
+.sa-approval-route-actions {
+  justify-content: center;
+}
+.sa-approval-route-dialog {
+  @apply max-w-xl;
+}
+.sa-approval-route-setup {
+  @apply my-0 grid-cols-1;
+}
+.sa-approval-route-setup label {
+  @apply text-sm;
+}
+.sa-approval-route-setup input,
+.sa-approval-route-setup select {
+  @apply min-h-11 text-sm;
+}
+.sa-approval-stage-list {
+  @apply grid gap-3;
+}
+.sa-approval-stage-list > div {
+  @apply grid gap-1 rounded-lg border border-line bg-panel p-4;
+}
+.sa-approval-stage-list > div > span {
+  @apply text-xs font-medium text-muted;
+}
+.sa-approval-stage-list > div > strong {
+  @apply text-sm font-semibold text-content;
+}
+.sa-approval-stage-list > div > small {
+  @apply text-xs text-muted;
 }
 
 /* Keep every Procurement submodule focused on its active content. */

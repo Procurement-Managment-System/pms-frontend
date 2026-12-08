@@ -12,7 +12,7 @@ import { Sidebar } from './sidebar/index.ts';
 import { DepartmentHeadRolePreview } from '../department-head/DepartmentHeadRolePreview.tsx';
 import { useEffect } from 'react';
 export type DepartmentHeadNavPage =
-  'overview' | 'approvals' | 'requests' | 'budgets' | 'reports' | 'profile' | 'help';
+  'overview' | 'approvals' | 'requests' | 'budgets' | 'contracts' | 'reports' | 'profile' | 'help';
 interface DepartmentHeadSidebarProps {
   activePage: DepartmentHeadNavPage;
   dark: boolean;
@@ -28,6 +28,7 @@ const items = [
   { label: 'overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'approvals', displayLabel: 'Approvals', icon: LuCircleCheck },
   { label: 'budgets', displayLabel: 'Budgets', icon: LuCalendarDays },
+  { label: 'contracts', displayLabel: 'Contracts', icon: LuFileText },
   { label: 'reports', displayLabel: 'Reports', icon: LuChartColumn },
 ];
 export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {

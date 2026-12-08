@@ -107,7 +107,8 @@ export function PurchaseRequestsTable({
         {
           key: 'department',
           header: 'Department',
-          cell: (record) => record.department_name || 'Department not set',
+          cell: (record) => [record.physical_campus_name, record.campus, record.section_name, record.department_name]
+            .filter(Boolean).join(' / ') || 'Department not set',
         },
         {
           key: 'status',

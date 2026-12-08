@@ -1,12 +1,12 @@
-import { FinanceDocumentVerification } from '../components/finance/FinanceDocumentVerification.tsx';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { LuClock3, LuDownload, LuFileText, LuRefreshCw, LuTriangle } from 'react-icons/lu';
+import { LuClock3, LuDownload, LuFileText, LuTriangle } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DataTable } from '../components/data/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { UnderlineTabs } from '../components/shared/UnderlineTabs.tsx';
+import { TableToolbar } from '../design-system/index.ts';
 import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
@@ -120,7 +120,15 @@ export function CfoVerificationReviewsPage() {
 
   function exportCsv() {
     const data = [
-      ['Request No.', 'Description', 'Department', 'Value (UGX)', 'Budget check', 'Stage', 'Updated'],
+      [
+        'Request No.',
+        'Description',
+        'Department',
+        'Value (UGX)',
+        'Budget check',
+        'Stage',
+        'Updated',
+      ],
       ...visible.map((row) => [
         row.ref,
         row.name,
@@ -148,9 +156,6 @@ export function CfoVerificationReviewsPage() {
       className="cfo-verification-reviews"
       controls={
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-line bg-panel px-3 py-2 text-[10px] font-semibold text-muted">
-            {records[0]?.department_budget?.financial_year?.name ?? 'Current financial year'}
-          </span>
           <button
             type="button"
             onClick={exportCsv}
@@ -159,20 +164,6 @@ export function CfoVerificationReviewsPage() {
           >
             <LuDownload className="mr-1 inline" size={14} />
             Export
-          </button>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-50"
-            aria-label="Refresh verification reviews"
-          >
-            <LuRefreshCw
-              className={loading ? 'animate-spin' : ''}
-              size={14}
-              aria-hidden="true"
-            />
-            Refresh
           </button>
         </div>
       }
@@ -183,11 +174,7 @@ export function CfoVerificationReviewsPage() {
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={refresh}
-            className="font-semibold underline"
-          >
+          <button type="button" onClick={refresh} className="font-semibold underline">
             Retry
           </button>
         </div>
@@ -256,40 +243,47 @@ export function CfoVerificationReviewsPage() {
         rows={visible}
         rowKey={(row) => row.record.id}
         toolbar={
-          <div className="grid gap-2 lg:grid-cols-[minmax(230px,1fr)_170px_180px]">
-            <SearchInput
-              value={search}
-              onValueChange={setSearch}
-              placeholder="Search requests…"
-              aria-label="Search requests"
-            />
-            <label className="sr-only" htmlFor="cfo-vr-department">
-              Department
-            </label>
-            <Select
-              id="cfo-vr-department"
-              value={department}
-              onChange={(event) => setDepartment(event.target.value)}
-            >
-              <option>All departments</option>
-              {departments.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-            <label className="sr-only" htmlFor="cfo-vr-budget">
-              Budget check
-            </label>
-            <Select
-              id="cfo-vr-budget"
-              value={budgetCheck}
-              onChange={(event) => setBudgetCheck(event.target.value)}
-            >
-              <option>All budget checks</option>
-              {[...new Set(rows.map((row) => row.budgetLabel))].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-          </div>
+          <TableToolbar
+            className="cfo-table-toolbar"
+            search={
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Search requests…"
+                aria-label="Search requests"
+              />
+            }
+            filters={
+              <>
+                <label className="sr-only" htmlFor="cfo-vr-department">
+                  Department
+                </label>
+                <Select
+                  id="cfo-vr-department"
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                >
+                  <option>All departments</option>
+                  {departments.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+                <label className="sr-only" htmlFor="cfo-vr-budget">
+                  Budget check
+                </label>
+                <Select
+                  id="cfo-vr-budget"
+                  value={budgetCheck}
+                  onChange={(event) => setBudgetCheck(event.target.value)}
+                >
+                  <option>All budget checks</option>
+                  {[...new Set(rows.map((row) => row.budgetLabel))].map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+              </>
+            }
+          />
         }
         empty={{
           title: loading ? 'Loading verification reviews…' : 'No requests match these filters.',
@@ -329,7 +323,12 @@ export function CfoVerificationReviewsPage() {
             className: 'font-semibold',
             cell: (row) => formatAmount(row.amount),
           },
-          { key: 'quotations', header: 'Quotations', className: 'text-muted', cell: () => 'Not available' },
+          {
+            key: 'quotations',
+            header: 'Quotations',
+            className: 'text-muted',
+            cell: () => 'Not available',
+          },
           {
             key: 'sage-budget-check',
             header: 'SAGE budget check',
@@ -410,10 +409,7 @@ export function CfoVerificationReviewsPage() {
             <h3 className="mb-2 text-xs font-semibold">Requested items</h3>
             <ul className="m-0 list-none divide-y divide-line rounded-lg border border-line p-0">
               {selected.items.map((item, index) => (
-                <li
-                  key={item.id ?? index}
-                  className="flex justify-between gap-3 px-3 py-2 text-xs"
-                >
+                <li key={item.id ?? index} className="flex justify-between gap-3 px-3 py-2 text-xs">
                   <span>
                     {item.item_name ||
                       item.catalogue_item_name ||
@@ -436,7 +432,6 @@ export function CfoVerificationReviewsPage() {
           </p>
         </Dialog>
       )}
-      <FinanceDocumentVerification />
     </DashboardPageLayout>
   );
 }

@@ -273,6 +273,11 @@
     grid-column: auto;
   }
 }
+@container (max-width: 480px) {
+  #root .shared-overview .overview-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 600px) {
   #root
     :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
@@ -653,7 +658,10 @@
 #root .app.operations-shell .workspace-dashboard.procurement-role-dashboard > :not(:last-child) {
   margin-block: 0;
 }
-#root .app.operations-shell .workspace-dashboard.procurement-role-dashboard .proc-dashboard-content {
+#root
+  .app.operations-shell
+  .workspace-dashboard.procurement-role-dashboard
+  .proc-dashboard-content {
   display: grid;
   min-width: 0;
   gap: 14px;
@@ -670,12 +678,15 @@
   min-height: 240px;
   overflow: visible;
 }
-.shared-overview :is(.overview-charts, .operations-chart-grid) > :is(.card, .operations-panel, .bho-panel, .executive-panel) > :not(.card-heading, .operations-panel-heading, .bho-panel-heading) {
+.shared-overview
+  :is(.overview-charts, .operations-chart-grid)
+  > :is(.card, .operations-panel, .bho-panel, .executive-panel)
+  > :not(.card-heading, .operations-panel-heading, .bho-panel-heading) {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
 }
-.shared-overview :is(.overview-charts, .operations-chart-grid) [role="alert"] {
+.shared-overview :is(.overview-charts, .operations-chart-grid) [role='alert'] {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
@@ -729,14 +740,55 @@
 }
 
 /* Semantic metric roles outrank legacy utility and last-card type overrides. */
-#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-value {
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview
+  .overview-metrics
+  .overview-metric-value {
   font-size: var(--font-metric) !important;
   color: var(--content);
   font-weight: 600;
   line-height: 1.25;
 }
-#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-value[data-compact='true'] { font-size: clamp(16px, 1.2vw, 20px) !important; }
-#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-label { font-size: 13px !important; }
-#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .workspace-dashboard.shared-overview .overview-metrics .overview-metric-detail { font-size: 11px !important; }
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview
+  .overview-metrics
+  .overview-metric-value[data-compact='true'] {
+  font-size: clamp(16px, 1.2vw, 20px) !important;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview
+  .overview-metrics
+  .overview-metric-label {
+  font-size: 13px !important;
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview
+  .overview-metrics
+  .overview-metric-detail {
+  font-size: 11px !important;
+}
 
-
+/* CFO Overview uses the shared page gutter from workspace-main and the design-system
+   section/panel spacing tokens inside that gutter. */
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview.cfo-overview-spacing {
+  gap: var(--dashboard-section-gap);
+}
+#root
+  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  .workspace-dashboard.shared-overview.cfo-overview-spacing
+  :is(
+    .overview-metrics > article,
+    .card,
+    .operations-panel,
+    .bho-panel,
+    .executive-panel,
+    .executive-activity
+  ) {
+  padding: var(--dashboard-panel-padding);
+}

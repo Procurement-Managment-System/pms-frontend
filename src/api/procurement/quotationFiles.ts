@@ -14,6 +14,37 @@ export interface QuotationItem {
   required_date: string | null;
 }
 
+/** RFQ terms set by procurement (backend item B17). */
+export interface RfqTerms {
+  delivery_place: string;
+  price_valid_days: number | null;
+  payment_terms: string;
+}
+
+/** What the one-page RFP holds (backend item B15). */
+export interface RfpDetails {
+  work_title: string;
+  location: string;
+  work_window: string;
+  finish_by: string | null;
+  deliverables: { id: string; name: string }[];
+  submission_items: { id: string; name: string; required: boolean; criterion_id: string | null }[];
+  site_visit_at: string | null;
+  questions_by: string | null;
+  quality_weight: number;
+  price_weight: number;
+  pass_mark: number;
+  criteria: { id: string; name: string; weight: number }[];
+}
+
+export type QuotationFileInput = {
+  title: string;
+  items: number[];
+  required_delivery_date: string | null;
+  instructions: string;
+  kind?: 'RFQ' | 'RFP';
+} & Partial<RfqTerms> & Partial<RfpDetails>;
+
 export interface QuotationFile {
   id: number;
   reference: string;
@@ -27,14 +58,14 @@ export interface QuotationFile {
     issued_on: string;
     required_delivery_date: string | null;
     instructions: string;
-  };
+  } & Partial<RfqTerms> & Partial<RfpDetails>;
 }
 
 const base = '/api/requisitions/quotation-files/';
 export const quotationFilesApi = {
   items: (signal?: AbortSignal) => request<QuotationItem[]>(`${base}items/`, { signal }),
   list: (signal?: AbortSignal) => request<QuotationFile[]>(base, { signal }),
-  create: (data: { title: string; items: number[]; required_delivery_date: string | null; instructions: string; kind?: 'RFQ' | 'RFP' }) =>
+  create: (data: QuotationFileInput) =>
     request<QuotationFile>(base, { method: 'POST', body: JSON.stringify(data) }),
   remove: (id: number) => request<void>(`${base}${id}/`, { method: 'DELETE' }),
   download: (file: QuotationFile, format: 'xlsx' | 'docx' | 'pdf') =>

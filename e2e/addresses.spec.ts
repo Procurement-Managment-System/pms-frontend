@@ -13,6 +13,7 @@ async function open(page: Page, path: string, roles: string[]) {
   await freezeTime(page);
   await setTheme(page, 'light');
   await mockApi(page, { roles });
+  page.setDefaultNavigationTimeout(90_000);
   await page.goto(path);
   await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
   return errors;
@@ -39,12 +40,17 @@ test.describe('every page has its own address', () => {
   test.describe.configure({ timeout: 60_000 });
 
   test('the sidebar changes the address, and refresh asks to sign in again on the same address', async ({ page }) => {
+    test.setTimeout(120_000);
     // Opened without the frozen clock: the fake clock also hides how the browser loaded the page,
     // so the app could not tell that this was a refresh.
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewportSize({ width: 1440, height: 900 });
     await setTheme(page, 'light');
+    // Let Vite finish its first dependency optimization before the authenticated fixture is
+    // installed. Its initial full reload must not be mistaken for the user's refresh below.
+    await page.goto('/?playwrightWarmup=1');
+    await page.waitForLoadState('networkidle');
     await mockApi(page, { roles: ['General User'] });
     await page.goto('/');
     await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
@@ -101,7 +107,8 @@ test.describe('every page has its own address', () => {
   test('an unknown address shows the landing page and explains the fallback', async ({ page }) => {
     await open(page, '/no-such-page', ['Procurement Officer']);
     await expect(page).toHaveURL(/127\.0\.0\.1:5173\/\?pageUnavailable=1$/);
-    await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' }))
+      .toBeVisible({ timeout: 30_000 });
     await expect(selected(page)).toHaveText('Dashboard');
   });
 
@@ -185,9 +192,11 @@ for (const [role, denied] of [
   ['Store Manager', '/payments'],
 ]) {
   test(role + ' falls back to home on a restricted deep link', async ({ page }) => {
+    test.setTimeout(90_000);
     await open(page, denied, [role]);
     await expect(page).toHaveURL(/\/\?pageUnavailable=1$/);
-    await expect(page.getByText('This page is not available for your role.', { exact: true })).toBeVisible();
+    await expect(page.getByText('This page is not available for your role.', { exact: true }))
+      .toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('heading').first()).toBeVisible();
   });
 }

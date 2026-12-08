@@ -2,7 +2,501 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-08
+
+### Fix archive retention CI checks
+
+- Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.
+- Verified strict UI metrics, import boundaries, 66 Node tests, 588 component tests, and the production build.
+
+### CFO table toolbar spacing
+
+- Matched the CFO approval queue and verification review search/filter rows to the shared table toolbar layout, keeping search left and filters grouped on the right across CFO list screens.
+- Capped CFO table search fields at 420px so they remain readable without stretching across wide panels.
+- Applied the shared grey table surface to all CFO list search bars while leaving dropdown filters unchanged.
+- Verification not run.
+
+### Supplier performance search width
+
+- Capped the supplier performance search field at 420px while allowing it to fit narrower screens.
+- Centered the Supplier performance table headings, values and totals within their columns.
+
+### Approval routes table cleanup
+
+- Capped the approval route search field at 420px, centered its headings across equally sized columns, and changed row actions to accessible icon-only buttons.
+- Changed shared search bars throughout the app to use the grey table surface, including searches inside data tables.
+
+### Archive retention settings connection
+
+- Connected the Archive & retention screen to the existing System Admin configuration workspace rules, with record type and retention-day fields in the rule editor.
+- Applied active requisition retention periods to retention dates and eligibility shown in the archive review screen, and added a shortcut back to the System Settings rule editor.
+- Tests not run, per user request.
+
+### Document template generation popup
+
+- Replaced the full-height document generator section with a button that opens a focused dialog containing the purchase-order and document-type fields.
+- Kept the Prepare a template section unchanged and aligned the template table columns with the approved Configuration, Scope / owner, Document / file, Added by, Status and Actions layout.
+- Tests not run, per user request.
+
+### Restore the UI form-control metric
+
+- Replaced ten raw controls across requisitions, workspace switching, shops, and user administration with shared design-system controls. Both dropdowns retain native selection, and the assignment radio shares its implementation with RadioGroup.
+- Verified the strict UI metrics check at the existing 328-control baseline, import boundaries, lint, 66 Node tests, 588 component tests, and the production and Storybook builds.
+
+### Refresh spacing and RFQ browser expectations
+
+- Updated Budget Holder spacing checks to the responsive desktop gutter (`clamp(16px, 1.67vw, 24px)`), retaining comparisons against General User pages and allowing numeric serialization rounding.
+- Updated RFQ browser checks to the separate Prepare RFQ and Generate RFQ actions and the saved delivery/payment/price-validity terms.
+- Verification: RFQ light/dark and spacing at 360px/768px passed together; the final 1280px spacing check passed on its targeted rerun. Whitespace checks passed. Application behavior was unchanged.
+
+### Resolve dev merge conflicts
+
+- Preserved the paginated school directory, campus assignment, section management and delete confirmation while retaining incoming shared form controls. Kept both workspace-switching and Budget Holder configuration approval tests, and both branches' changelog entries.
+- Verification: TypeScript and all 3 school-directory UI tests passed. Node tests: 294/295 passed on the full run; all 9 dashboard tests passed when the failing dashboard file was rerun alone. UI metrics still reports 338 raw controls against a 328 baseline in the combined branches. Conflict marker and whitespace checks passed.
+
+### CI browser tests
+
+- **E2E job installs Chromium where the tests look for it:** `playwright.config.ts` now keeps browsers in `node_modules/.playwright-browsers`, but CI installed them in Playwright's default cache, so every browser test failed with "Executable doesn't exist". The e2e job now sets `PLAYWRIGHT_BROWSERS_PATH` to the same folder for both the install and the test run.
+
+### Merged origin/dev
+
+- **CFO pages:** the CFO now has both Supplier awards (from origin/dev) and Supplier invoices. Both use their own page header.
+- **CFO sidebar:** Supplier awards now sits in Orders & delivery ahead of Purchase orders, as origin/dev intended (the "supplier" match had put it under Suppliers). Supplier invoices sits under Finance. Removed a duplicate Purchase orders entry from the CFO menu.
+- **UI metrics:** the CFO budget table's column widths use Tailwind fractions instead of inline styles, and the Award recommendations heading uses `text-lg` (same 17px). check:ui is back within the baseline.
+- **Checked:** type-check, check:ui and all 584 tests pass. Checked the CFO sidebar, budget table and Supplier awards page in the app.
+- **Changelog:** origin/dev's 7 Dec entries (route screenshot setup, CFO supplier awards, budget availability by section or school) sit with the other 7 Dec entries.
+
+### Service invoices and evidence
+
+- **Evidence names its milestone:** Add evidence on a contract now asks which milestone the evidence covers. The field is required on contracts prepared from a request, as the backend requires. The evidence list shows each record's milestone.
+- **Invoices for service contracts:** Record invoice asks whether the invoice is for a purchase order (goods) or a service contract, and lists approved and closed service contracts. The list's "Order or contract" column and the invoice details show the contract reference, and the match message refers to confirmed milestones.
+- **CFO supplier invoices:** the CFO has a new **Supplier invoices** page (`/supplier-invoices`) to verify invoices recorded by Finance. This covers set-ups with only one Finance officer, since Finance can't verify its own invoices.
+- **Backend dependency:** without open access, Finance can't list contracts yet (added to B25 in the backend handover).
+- **Checked:** type-check, check:ui and all 584 tests pass (2 new). Checked in the app as samantha, tasha and Bennah.
+
+### Full system walkthrough
+
+- **Ran end to end with each role:** a goods request (REQ-0006: RFQ, award, PO, CFO signature, delivery, goods receipt, invoice, payment) and a services request (REQ-0007: RFP, award, contract, milestones, invoice, payment, contract closed).
+- **Backend handover:** added B19–B25 to `docs/rfp-and-procurement-backend-needs.md`. They cover roles and access set-up, department heads over two schools, paid status against the estimate, RFQ line specifications, the missing supplier and requester service steps, contract separation of duties, and smaller items. The new test records are listed there too.
+- **Frontend findings** were reported for a decision first. Blockers 1, 3 and 4 are fixed above.
+
+## 2026-12-08
+
+- Replaced the System Admin dashboard’s Budget allocation card with Configured roles.
+
+## 2026-12-07
+
+- Rebuilt Users & Permissions around a user table with multi-role and organisation assignment controls. Staff can select an assigned school, section and department on requisitions.
+
+- Removed the standalone Services page and sidebar link from System Admin.
+
+- Consolidated the paginated Schools and Departments tables under Organisations and added a shop register.
+
+- Replaced the Edit department text action with a pencil icon in the System Admin department table.
+
+- Restored the Schools table, moved campus assignment into the school form, and opened sections from the selected school row.
+
+- Grouped the school edit and delete icons under Actions on each school card.
+
+- Added a confirmation dialog for deleting unused schools from the campus directory.
+
+### Merged origin/dev
+
+- **Award to next document:** from a finalized award, Create purchase order opens with that request chosen, and Prepare contract still opens the contract form.
+- **Service purchase orders:** service requests can now get a purchase order. A Goods & services order still uses only the goods lines, and its prices may be below the awarded quotation because the quotation also covers the services.
+- **One line type:** request lines declare `item_type` once (goods, services or none).
+- **Design-system fields:** the campus, section and reviewer forms and the item budget fields use the shared Input, Select and Checkbox. check:ui raw form controls went from 329 to 328 and the baseline was lowered to match.
+- **Changelog:** removed conflict markers left from an earlier merge.
+- **Checked:** type-check, check:ui and all 582 tests pass.
+
+### Awards lead to a contract for services
+
+- **The right next step:** a finalized award now offers the document the request needs:
+  - **Prepare contract** for services.
+  - **Create purchase order** for goods.
+  - Both for goods & services.
+- **Same wording everywhere:** the award subtitle, the last step of the award progress ("Contract", "Purchase order" or "Contract & order") and the finalize dialog's "What happens next" use the same document.
+- **How it decides:** from the request type until the backend returns `next_document` on the award (B7). The backend's answer wins once it is there. The logic is in `src/utils/nextDocument.ts`.
+- **Straight to the form:** Prepare contract opens Create Contract straight into that request's contract form (`?request=<id>` in the address). Requests that already have a contract fall back to the list.
+- **Subtitle:** while a contract form is open, the Create Contract subtitle names the request ("Prepare the service contract for REQ-0005.") instead of asking you to choose one.
+- **Checked in the running app:** on REQ-0005, a services request with award AWD-0001, the award offers only Prepare contract. The button opens Create Contract with REQ-0005 ready. No contract was created.
+
+### One-page RFP preview
+
+- **New layout:** a saved RFP now previews as the one-page RFP from the design canvas:
+  - Tiles: Where, Finish by, Work window, Closes.
+  - Sections: What we need, What to send (Part A and Part B), How we choose, Price form, Key dates.
+  - `src/pages/procurement/RfpDocumentPreview.tsx`, with tests.
+- **When it shows:** only when the backend returns the RFP details (B15). Until then RFPs keep the general layout, so existing documents don't change.
+- **Part A by criterion:** Part A items sit under the criterion that scores them, so each criterion's points show once ("Method · 35 pts"). Unscored items come last, under "Not scored".
+- **No repeats:** the copy of the RFP details that Prepare RFP writes into the instructions is not shown twice. Only the officer's own instructions appear, under "Other instructions".
+- **Styles:** reuse the document's existing colours and spacing; check:ui counts stay under the baseline.
+- **Checked:** in the running app, by adding the RFP details to the existing RFP in the browser tab only. Nothing was saved.
+
+### Separate Prepare RFQ and Prepare RFP
+
+- **Two buttons:** RFQ preparation has **Prepare RFQ** and **Prepare RFP** instead of one button with a document type drop-down.
+- **Prepare RFQ:** adds where to deliver, how long prices must stay valid (30 days to start), and payment terms.
+- **Prepare RFP:** a short form in the five sections of the one-page RFP:
+  1. The work.
+  2. What we need.
+  3. What to send in Part A, scored under a criterion.
+  4. How we choose: quality and price weights, pass mark and quality criteria.
+  5. Key dates.
+
+  It checks the criteria add up to the quality weight, the pass mark is 1–100, and the site visit comes before the last day for questions.
+- **Saving the new fields for now:** the new fields are sent under the names agreed in B15 and B17. Until the backend stores them, they are also written into the document's instructions, so suppliers see them on the preview, PDF and email (`src/pages/procurement/sourcingDocumentText.ts`).
+- **Supplier screens:** an RFP says "Request for proposal" and **Submit proposal**. Tender types show in words ("Restricted Tender") instead of codes.
+- **Checked:** both forms in the running app, using a stand-in item in the browser only (no approved items were waiting). Nothing was saved.
+
+### Small fixes from the walkthrough
+
+- **Sourcing drafts keep their suppliers.** Saving an RFQ draft no longer closes it, and reopening a saved draft keeps the ticked suppliers until it is published.
+- **Choice cards are named.** Each option in the bid evaluation choice cards is labelled by its title and described by its help text.
+- **Criteria are entered once.** The committee panel shows the criteria from the Criteria step, with a button to change them there, instead of a second form.
+- **Awards:**
+  - With only one bid, it is chosen without ticking.
+  - An evaluation recorded by the committee shows "Evaluation committee" as the evaluator.
+- **Single-source services:** the success message says a contract (or a contract and a purchase order) can be prepared. A failed overview load shows its error on the RFQ preparation tab again.
+- **Contracts:** the lists reload when a contract is saved, the saved confirmation stays on screen, and "Back to contracts" returns to the list.
+- **Dashboards:** on the Budget Holder and Department Head dashboards, a request waiting for your decision opens the review screen. Other requests still open the details.
+- **Catalogue units:** a catalogue line's unit is filled from the catalogue and locked again. Ids came as text from the catalogue and as numbers from saved lines, so the lookup never matched.
+- **Page search:** the admin's "Find a page" lists Catalogue and opens Procurement configuration.
+- **No change needed:** the catalogue form text boxes already have labels.
+
+### Backend handover for RFQs and RFPs
+
+- `docs/rfp-and-procurement-backend-needs.md` is now a single handover for the backend team. It opens with a table showing which backend items each new screen needs, and the order to build them in.
+- New items:
+  - **B15:** the RFP details shown on the one-page RFP.
+  - **B16:** supplier proposal drafts and the "My responses" list.
+  - **B17:** RFQ closing date, price validity and payment terms.
+  - **B18 (parked):** purchase orders across requests or for part of a request.
+- B2 now follows the RFP's "What to send" list.
+
+### RFQ / RFP document preview restyled
+
+- The prepared document preview now looks like the printed design on the canvas:
+  - Greenhill Schools crest, a navy top bar with a gold edge, and the reference with a PREPARED or SENT badge.
+  - Numbered sections: request details, key dates, items, instructions, supplier confirmation.
+- The preview keeps the system's existing wording.
+- It adds a Key dates section with the closing date and opening date, taken from the sourcing record once sent. Before that it reads "Set when the RFQ is sent".
+- Supplier fields no longer show blank lines to fill in by hand. They show a soft "Supplier to provide" box instead, and Signature / stamp reads "Signed electronically when submitted". The dividing lines under each field are gone too.
+- Field labels and values now line up across each row, even when a label wraps onto two lines.
+- The header no longer repeats the school name when the school's saved address is the same word ("Buwaate buwaate"). The real fix is to enter proper addresses for Buwaate and Kibuli in the school settings.
+- The preview moved into `src/pages/procurement/QuotationDocumentPreview.tsx`, with tests.
+- The stylesheet now defines each colour once (check:ui hex occurrences went down).
+- Backend follow-ups are B13 (the supplier email attaches a different, plain PDF when the RFQ was not sent from a prepared document) and B14 (match the PDF, Word and Excel files to the preview), in `docs/rfp-and-procurement-backend-needs.md`.
+
+### Backend needs for RFPs
+
+- Added `docs/rfp-and-procurement-backend-needs.md`. It lists the backend changes a real request for proposal needs (keeping the RFP type, two-part proposals, sealed prices, automatic price scoring, rule checks), plus smaller fixes found while testing.
+
+### Fixes from a full request-to-contract walkthrough
+
+A services request was taken through the whole workflow in the local app, from request to draft contract. Four steps were blocked in the frontend; they now work.
+
+- **Cost centres:** when a department serves several schools, a new cost centre now sends the chosen school. Before, it sent "All schools" and the backend refused it.
+- **Budget holders:** budget holders now have a Configuration approvals page. Cost centre and budget line changes wait for their approval, but they had no page to give it.
+- **Finance:** the Finance approval queue now lists submitted budgets. Budgets go to Finance before the CFO, but only the CFO could see them.
+- **Single source:** Sourcing & RFQs now has a "Record single-source purchase" button. Since the route chooser was retired, the single-source form had no way in. The form's back button returns to the sourcing overview.
+
+### Create Contract uses the backend contract endpoint
+
+- Create Contract now calls `POST /api/contracts/generate/{requisition_id}/` with the title, contract period, service location, terms and signed document. The backend sets the supplier and value from the award and saves the contract as a draft for the contract officer.
+- Service line prices are shown read-only with the estimated total; the milestone total is compared with it but no longer blocks saving.
+- Milestones are added after the contract is saved; any the backend refuses are listed as warnings.
+- The queue shows requisitions the backend marks ready (`contract_award`), and the second summary card is now "In review".
+- `docs/contract-from-requisition-api-contract.md` describes the real endpoints and the permission gap for procurement officers.
+
+### Requester fulfilment progress and service confirmation
+
+- Approved requisitions now show Fulfilment progress on the requester's request details: the purchase order for goods lines and the contract for service lines (both on a Goods & services request), with milestones confirmed so far.
+- When the supplier marks a milestone done, the requester gets “Review & confirm” and a Confirm service delivery screen: milestone details, supplier evidence, a decision (delivered in full, partly delivered, not delivered) and a comment, required unless confirming.
+- The items table shows a service icon and, on Goods & services requests, each line's type and the purchase order or contract fulfilling it.
+- Frontend only. The fields and endpoint it needs are in `docs/service-confirmation-api-contract.md`.
+
+### Department Head route screenshot setup
+
+- Increased the shared sidebar mount wait to tolerate slow parallel route startup in the Playwright screenshot setup.
+
+### CFO supplier awards
+
+- Added a CFO Supplier awards page under Delivery & orders, ahead of Purchase orders, with a status filter, recommendation table and icon-only review action.
+- Connected recommendation review and CFO sign-off to the existing evaluator, quotation and award API contracts, with a handoff to the CFO Purchase orders screen after award finalization.
+- The backend repository currently has no award endpoint implementation; award loading and sign-off require backend support for the existing frontend API routes and CFO permissions.
+- Verification: `npx vite build` and `git diff --check` passed. The full `npm run build` TypeScript phase (`tsc -b`) did not complete during this run.
+
+### Campuses and sections, Sage supplier sync, CFO purchase orders, compact layouts
+
+- Budget availability now checks each request against its applicable section, school or shared department funds.
+
+- Grouped schools under campuses and sections under schools on the Organizations page. Departments now show every assigned school in one directory entry.
+- Verification: the campus hierarchy and school-scoped section creation UI test passed.
+
+- Added campus and section setup to Organizations and scoped reviewer assignments to Users & Permissions. Reviewers reuse the existing approval workspace.
+- Added request origin to review screens and section and shared department information to budget uploads and item budgets.
+- Verification: TypeScript type-check and all 12 role-profile tests passed.
+
+- Extended the Sage sync button with read-only previews of items, GL data, purchase orders, receipts, and invoices.
+- Let Procurement Officers choose an existing GreenHill supplier when the Sage vendor uses a different name.
+- Added a Sage supplier pilot to Procurement Supplier Management. Procurement Officers can preview Sage vendors and confirm an existing supplier match.
+- Removed the “Prepare a template” guide from System Admin’s Document templates page and updated the browser check to expect its absence.
+- Added Purchase orders to CFO navigation and page search so the CFO can open orders awaiting signature.
+- Updated the role profile test to require the CFO signing destination. All 20 role and workspace address tests passed.
+- Verification: 19 header and navigation search tests passed, and the CFO purchase-orders route resolved directly.
+- Adjusted shared workspace sizing and dashboard grids for narrow content areas. The admin budget card keeps the full amount readable as the cards reflow. Chrome verified the budget amount at seven widths from 320px to 1920px.
+- Stacked the Supplier Company Profile actions below its heading on narrow screens. Chrome verified the route sweep across all 12 role profiles at 360px, 768px, and 1280px using mocked API responses.
+- Made shared desktop navigation and page spacing adapt to short windows. The System Administrator dashboard keeps four summary cards and two aligned charts on desktop, with the currency and budget amount on one line at the tested desktop sizes. Tablet navigation fits on one row.
+- Used the actual workspace gutter for Finance Budget Availability actions and reflowed Supplier RFQ filters based on the space beside navigation.
+
+## 2026-12-06
+
+### Contracts from approved requisitions (procurement officer)
+
+- Replaced the procurement officer's read-only Contracts view with a Contracts page in the Purchase Orders style: summary cards, a contract queue of approved services (including the service lines of Goods & services requisitions) with an approved sourcing decision, and a list of contracts prepared from requisitions.
+- Added Create Contract: choose an approved requisition, price its service lines, set the contract period, service location, terms and payment milestones (which must add up to the services total), attach the signed contract and generate it for approval.
+- On Goods & services requisitions, Prepare purchase order now only checks that goods prices do not exceed the awarded quotation, since the quotation also covers the services.
+- Documented the backend contract in `docs/contract-from-requisition-api-contract.md`. The queue and Generate contract need those endpoints before they work against the API.
+
+### Goods & services requests
+
+- Added a third request type, **Goods & services**, to Create requisition. Step 2 then offers both Add item and Add service; each line keeps its own type, icon, fields (quantity or duration) and catalogue, and the review lists each line's type.
+- Switching to Goods & services keeps the existing lines; switching back keeps the lines of the chosen type. A cart holding both goods and services now opens as a Goods & services request.
+- Saving sends `request_type: "mixed"` and a per-line `item_type`. Purchase-order screens accept mixed requests and use only their goods lines. Lists fall back to the label “Goods & services”.
+- Documented the backend contract in `docs/goods-and-services-request-api-contract.md`. Saving a mixed request fails until the backend supports it.
+
+### Finance audit table filters
+
+- Grouped audit search, date range and filters into a consistent bordered toolbar card, with even filter sizing and responsive wrapping. Preserved all filtering and CSV export behavior.
+- Extended the grey Audit Trail search fill across the full control, including the search icon area.
+- Centered the Reference ID column heading and values within the column.
+- Verification: `npx oxlint src/pages/FinanceAuditTrailPage.tsx`, `npx vite build` and `git diff --check` passed. Lint reported the page's existing set-state-in-effect warning; the build reported the existing large-chunk warning.
+- `git diff --check` passed for the search fill and column alignment adjustments; build not rerun.
+
+### System Admin approval routes
+
+- Replaced the approval matrix's three-panel designer with a searchable, filterable routes table that uses configured route records.
+- Added the referenced Create New Approval Route dialog and passed its details into the existing route proposal editor; route edits continue to use the same proposal and stage configuration workflow.
+- Added a route stages view and retained the route simulator and emergency deadline controls.
+- Verification: `npm run lint`, `npx vite build` and `git diff --check` passed. Lint reported existing project warnings; production build reported the existing large-chunk warning. `npm run typecheck` (`tsc -b`) did not finish during this run.
+
+### CFO search and approval actions; shared Contracts spacing
+
+- Kept CFO search fields on the grey table surface and made the School approvals Action cell icon-only, matching Configuration approvals.
+- Changed the Configuration approvals Back to Approval button to the shared purple primary style.
+- Removed the extra inner page padding from the shared Contracts register so the AppShell page gutter stays consistent across roles, including Department Head.
+- Verification not run.
+
+## 2026-12-05
+
+### CFO typography scale
+
+- Matched CFO workspace typography to the System Administrator scale from the design system: 13px body and labels, 12px captions, 29px page titles, 17px panel headings and 14px subheadings.
+- Verification not run.
+
+### CFO Configuration approvals row action
+
+- Replaced the combined eye icon and “View details” label with the shared accessible icon-only button in the Action column.
+- Verification not run.
+
+### Frontend bundle splitting
+
+- Load workspaces, workspace pages, and public-link screens on demand. The production build now emits a 279.26 kB entry script and a 399.95 kB largest JavaScript chunk, below the existing 500 kB warning threshold. Verified with the production build and 72 Playwright checks against its preview.
+
+### Supplier quotation trend line
+
+- Simplified the supplier quotation trend to a clean line with its axes and date labels: removed the area fill, point markers, and decorative chart-heading icon while retaining the range control and hover details.
+
+### Supplier Opportunities card layout
+
+- Reworked both Opportunities and RFQs into compact, responsive cards with category and submission-status badges, close dates, and clear quote, detail, and message actions, following the supplied reference.
+- Replaced the large summary tiles and pill tabs with a compact underlined tab row, and kept the live search, filters, sorting, account permissions, loading/error states, and quote workflows.
+- Kept campus filtering visibly unavailable because the current RFQ response does not provide campus values; the control uses the reference label without implying it is active.
+
+### Finance notifications E2E navigation timeout
+
+- Changed the Finance notifications E2E navigation wait to `commit`, then retained the existing rendered-page, feed, and API request assertions. This prevents the test from timing out while waiting for delayed page load events.
+
+### Supplier dashboard reference layout
+
+- Matched the supplier dashboard summary cards, quotation and order charts, opportunities table, recent updates, and quick actions to the supplied reference while retaining the shared Montserrat font and existing live data and navigation.
+- Matched the quotation and order status panels to the close-up reference with compact panel heights, a thin purple trend line, and the blue order ring. Kept the quotation trend’s date range control and interactive points.
+- Increased supplier KPI card height, icon size, label size, and metric size so the values remain easy to read on desktop and mobile.
+- Increased quotation chart axis and date-label legibility, removed date-range truncation, and kept timeline labels visible when supplier data is unavailable.
+- Expanded the quotation trend and adjacent order-status cards to 300px on desktop and 260px on narrow screens, enlarged and centered the donut chart, and kept the expandable analytics section as a clear control at the bottom of the scrollable page.
+- Kept the supplier Refresh action in the upper-right of the dashboard heading and reduced the quotation chart’s axis and month-label sizes.
+- Restored a subtle quotation area fill and applied lowercase compact styling to status labels without changing their source values.
+- Reduced the supplier quotation trend’s visible marker radius while preserving hover and keyboard access to each chart point.
+- Contained the chart inside its panel and hid interactive markers until supplier data is available, while retaining the shared empty-series zero baseline.
+- Verification: `npm run test` passed (279/279), `npm run test:ui` passed (544/544), `npm run build` passed, and `npx playwright test` passed (296; 24 skipped, 0 failed).
+
+## 2026-12-03
+
+### Playwright address fallback synchronization
+
+- Kept address routing and role access unchanged while allowing slow development-server navigations to settle before the address fallback checks assert the explanatory message. Raised Playwright's default wait budgets for local bundle and page rendering time, and made the no-referrer check accept Chromium's empty value for an omitted header.
+- Verification: `check:ui`, `check:boundaries -- --strict`, TypeScript, lint, `npm test` (279 passed), `npx vitest run` (541 passed); all 31 address/referrer checks and all 13 targeted reruns passed. Full suite had 294 passed and 24 skipped, with two slow heading checks that passed in isolation; final full run pending.
+
+### Purchase order preparation
+
+- Purchase order preparation prefills the winning supplier, matched quotation prices, and saved delivery date and terms. Unmatched prices require manual entry from the winning quotation.
+
+## 2026-12-04
+
+### Award step: one clear next action, and a Finalize dialog like Approve Requisition
+
+- After a draft award is saved, the Award step no longer shows the “Draft another award” form and a second “Save draft award” button under the draft. It shows a progress line (Draft saved → Finalize → Purchase order) and the draft as one card: supplier, a “Draft · suppliers not told yet” badge, award amount, evaluation score, price rank, evaluator, justification and a single “Finalize award” button. Choosing another supplier is behind an “Award a different supplier instead” link, shown only when another bid is free; with one bid the page says there is nothing else to award. The green “draft saved” banner is now a screen-reader status, since the card says it.
+- After finalizing, the card turns green (“Final award”, suppliers notified, locked) and its one button is “Create purchase order”.
+- The Finalize dialog follows the Approve Requisition dialog: “Finalize Award” title and description, a summary box (supplier, award and RFQ references, Draft pill, amount, evaluation score, other bids), “What happens next”, “This can’t be undone”, Cancel and a green “Finalize award” button. A failed finalize now keeps the dialog open with the reason, like the approval dialogs.
+- Split into `components/procurement/award/` (`AwardProgress`, `AwardSummaryCard`, `AwardDraftForm`, `FinalizeAwardDialog`, `awardFacts`) so `AwardPanel.tsx` stays under 400 lines. No API changes.
+- Verification: `tsc -b` clean, no new lint warnings, `check:ui` and boundaries pass, Prettier clean on the changed files, unit 279 of 279, component 541 of 541 (new tests: draft card, one-bid message, “Award a different supplier” link, dialog content, failed finalize), build passes, 83 procurement officer browser tests pass. Checked in the app at 1440px and 390px: draft with one and two bids, the dialog, and finalized.
+
+### Contracts sidebar placement
+
+- Grouped Contracts under Work for Procurement, Department Head, Budget Holder and CFO.
+- Verification not run.
+
+### Contract register column spacing
+
+- Distributed the six Contracts table columns evenly across the table while retaining the existing value alignment and milestone truncation.
+- Verification not run.
+
+### CFO Budget oversight controls
+
+- Moved the financial-year selector and selected-period display from the Budget oversight heading into the Financial year & periods table toolbar. Removed the Refresh button and its page-specific reload state.
+- Gave the Remaining and Utilization columns equal widths, keeping their headers, values and utilization bars evenly distributed.
+- Aligned the budget utilization table headers and amount cells and brought its supporting text and status label up to the design-system type scale.
+- `git diff --check` passed; build not rerun for the spacing adjustment.
+
+### CFO Configuration approvals layout
+
+- Made the submitted-changes and review-details panels stretch to the same height in the two-column layout, while keeping their heights content-driven and allowing them to stack on smaller screens.
+- Verification not run; this was a layout-only adjustment.
+
+### CFO Configuration approvals table
+
+- Replaced the split changes list and always-visible details panel with the shared searchable, status-filtered list table. Added a row-level View details action that opens a shared drawer with the existing review information and pending approval/rejection actions.
+- Removed the Configuration approvals Refresh button; refresh remains on Overview only.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO School approvals table
+
+- Replaced the split school list and details panel with the shared searchable, status-filtered table and a row-level View details drawer. Preserved school registration details, review notes, approve/reject behavior, status filtering and success/error feedback.
+- Removed the School approvals Refresh button and its page-specific styling; refresh remains on Overview only.
+- `npm run build` passed; Vite reported the existing large JavaScript chunk warning.
+
+### CFO Approval queue table spacing
+
+- Set the Approval queue table to fixed equal-width columns so headers and values distribute evenly. Allowed longer budget states and row actions to wrap within their cells.
+- Verification not run.
+
+### Shared editable control surfaces
+
+- Set enabled dropdowns and user-editable text/date fields to the white panel surface in light theme; disabled and read-only controls retain their muted state styling.
+- Verification not run.
+
+### Shared control surface correction
+
+- Corrected the agreed contrast: dropdowns stay white, while text-entry fields, search bars, date inputs and textareas use the grey table surface in light theme.
+- Verification not run.
+
+### End-to-end time limits for two slow Budget Holder tests
+
+- `budget-holder-flow.spec.ts` “returns, rejects with a reason and approves” now uses `test.slow()`: it loads the approval queue three times (about 4 s each on the dev server) and ran into the 30 s default. It failed the same way on `origin/dev` before today's commits.
+- `budget-holder-spacing.spec.ts` time limit raised from 120 s to 240 s: each test loads about ten pages and waits for the network to settle, which passed two minutes when the whole suite shares one dev server. Both tests pass on their own; only the limits changed.
+- Verification: both spec files 24 of 24. Full local runs before the change: unit 279 of 279, component 539 of 539, e2e 293 passed with these two failing (other one-off failures passed on re-run).
+
+### Bid Evaluation opens the requisition that was clicked
+
+- The officer dashboard's “Award and order” / “Evaluate bids” links opened Bid Evaluation on the first approved requisition in its list, not the one in the clicked row (REQ-0015 opened REQ-0019). Stage links now carry the requisition id through `navigateProcurementStage` to `BidEvaluationPage`, which opens that requisition. A stage link with no requisition, or one that is no longer approved, now shows the “Ready for evaluation” list instead of guessing.
+- Verification: 3 new tests (dashboard passes the row's id; the page opens the named requisition; falls back to the list) fail on the old code and pass now. Full UI suite 539 of 539, `tsc -b` clean, `check:ui` passes, no new lint warnings.
+- Still open, backend: saving a draft award returns a 500 on PostgreSQL because the award-number counter is locked with `select_for_update()` outside a transaction (`requisitions/views.py`, `SolicitationAwardListCreateView.post`).
+
+### Committee member pages: layout polish
+
+- The member page's top bar and content now share one centred column (`max-w-5xl`), so the logo and the member's name line up with the page. The page body had been running full width because a shared rule (`#root main { max-width: 100% }` in `responsiveShell.css`) overrode the cap on `<main>`; the cap now sits on an inner wrapper and the shared rule is untouched.
+- Scoring grid: each bid's header is now a small card with the supplier, the amount, delivery and payment as chips, and an outlined “View full bid” button (it was a small text link). “Score 0–100 · Technical/Commercial %” moved out of the table header into a heading above the table. Reason boxes read “Reason (optional)”, and the total reads “2 scores to go”. The phone layout uses the same bid card.
+- The thank-you page is a narrower centred card (`max-w-xl`) in the style of “Requisition submitted”: a ringed tick, “Evaluation submitted”, a Locked badge, the recommendation and totals in one box.
+- Verification: `tsc -b` and oxlint clean; 33 committee and procurement tests pass; `check:ui` passes with no metric above its baseline. Checked in a browser at 1600px and 390px with one and two bids, scoring and submitted.
+
+### Supplier dashboard charts
+
+- Removed fixed heights from Quotations Trend and Orders by Status so the plot, axis labels, order ring, and legend fit inside their cards.
+- Let the full quotation date range wrap and kept the large chart hit areas transparent.
+- The order ring uses a neutral color when the supplier's live order list is empty.
+## 2026-12-02
+
+### CFO refresh placement
+
+- Removed the current-financial-year chip and general Refresh button from Verification Reviews.
+- Added a CFO Overview Refresh action that reloads all Overview data sources together; kept Verification Reviews Retry for load errors.
+
+### CFO Verification Reviews
+
+- Removed the purchase-request document verification list and its Verify/Reject actions from CFO Verification Reviews. The shared component remains available on Invoice Verification.
+
+### CFO Overview spacing
+
+- Aligned CFO Overview panel padding and section gaps with the shared design-system tokens while keeping the shell's existing 24px desktop / 16px small-screen page gutter.
+- Verified with the production build; Vite reports a large JavaScript chunk warning.
+### Committee loading message
+
+- Fixed saving committee criteria (and inviting, resending, removing members and recording the recommendation) failing on the live server. The server sends the committee's `solicitation` as an object, but the panel used it as a number, so every action went to `/solicitations/[object Object]/committee/…` and got a plain 404. Actions now use the RFQ's id, the type matches the server, and the panel tests use the real reply shape (3 of them fail without the fix).
+- The committee panel and the committee member page no longer say the server “does not support” committees when a reply has no reason code. A bare 404, a 502–504 from a server that is waking up, or a reply in the wrong shape now shows “The committee could not be loaded… Try again in a moment.” with a Try again button. The live backend was confirmed to serve the committee endpoints. Committee tests: 33 pass.
+
+### Bid Evaluation redesign (frontend only)
+
+- Bid Evaluation now opens on a “Ready for evaluation” list with Needs me / Waiting / Done / All filters and a next-step label per requisition. Opening one shows a four-step workspace (Bids, Criteria, Score, Award) in place of the nine tabs; documents and history moved into a “Record” drawer.
+- Step 1 shows each bid as a card (amount, difference from lowest, delivery, payment, response) with a full-bid drawer. Step 2 edits Technical / Financial weights and criteria; price is scored automatically. Step 3 lets the officer score alone in one side-by-side grid with live totals and ranking, or hand scoring to the committee (criteria carried over). Step 4 pre-selects the top bid and carries the reason into the award.
+- The conflict-of-interest check now opens before scoring or awarding.
+- Committee member link pages redesigned: light header with the member's name and due date, a Declare / Score / Review & submit bar, side-by-side scoring with reasons and autosave, a one-bid-at-a-time phone layout, a ranking review with a recommendation, and a locked thank-you page.
+- Frontend-only limits: criteria and draft officer scores stay in browser storage until the evaluation is saved; bidder names on the declare step and item names in a bid show only once the API sends `bidders` and line `description`.
+- Verification: `tsc -b` clean; 49 procurement/committee tests pass; `check:ui` arbitrary values 759→750, tables 50→48, raw controls 329→327, colours and inline styles unchanged. The existing files-over-400-lines failure (40 vs 39) predates this work; no new file is over 400 lines.
+
+### Tests
+
+- Updated two stale tests to the current page wording: the contracts page heading is now “Contracts”, and the department budget commitments footer reads “Showing x–y of n commitments”. Full suite: 535 of 535 pass.
+
+### UI metrics check
+
+- Moved the auditor request page's Files and Links lists into `src/pages/auditor/RequestRecordLists.tsx`, bringing `AuditRequestPage.tsx` from 403 to 324 lines. TS/TSX files over 400 lines is back to the baseline (39), so `check:ui` passes without raising the baseline. Auditor component (9) and browser (6) tests pass.
+- Updated the department budgets test to match single-page pagination: with one page of commitments the page buttons now stay visible and Next page is disabled.
+
+### Contract Officer register
+
+- Replaced the contract register's workflow tabs and card/table switch with one live, searchable contracts table.
+- Kept the status filter at the far end of the search row without a visible redundant label, and retained the Status table column.
+- Added the live next-milestone value when supplied by the contracts API; missing or completed milestone data is described without inventing records.
+- Removed the register Refresh button while preserving loading/error feedback, retry actions, contract detail access, and existing workflows.
+- Verified with the focused Contract Officer UI tests (3 passed) and production build; Vite reports a large JavaScript chunk warning.
+
 ## 2026-12-01
+
+
+### Bid Evaluation requisition list
+
+- The approved requisitions view now opens as a full-width searchable table with request, title, category, bid count, declaration, evaluation status and Evaluate action. Selecting Evaluate opens the existing evaluation workspace; existing committee and award deep links still open their workspace directly.
+- Renamed the list heading to “Ready for evaluation” and set table rows and actions to a compact, medium-weight type size.
+- Financial Evaluation now includes a live relative-price comparison bar for loaded supplier quotes, with the lowest valid bid scaled to 100. The existing financial criteria editor and scoring calculations remain in place.
+
+### Department Head budget workspace
+
+- Added Cost centres and Commitments tabs to Department Head budgets, backed by the existing live budget snapshot. Cost centre rows show allocation, reservations derived from the existing commitment list, remaining allocation and utilization; per-centre spend remains unavailable because the current API does not expose it.
+- Added commitment search and All, Approved and Submitted filters, with the status filters directly beneath the search field. Preserved the existing refresh, request data, summary metrics and paginated commitments.
+
+### Contract Officer typography and department screen
+
+- Aligned Contracts repository title, description, panel heading, tabs and buttons with the design-system type scale.
+- Removed the bulk departments and cost-centres upload panel from the Departments screen.
+
+### Table text truncation
+
+- Added consistent ellipsis truncation for long static cell values across application tables, retaining full values in shared table cell titles and leaving editable/action and document-preview cells intact.
+
+### Dashboard activity chart typography
+
+- Balanced the chart's y-axis values and date labels at the shared 12px caption size.
 
 ### Sign in again after a refresh
 
@@ -46,6 +540,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Show a shareable public link after publishing an open tender, and let suppliers register or sign in to access its RFQ after approval.
 - Keep registered supplier invitations and the existing restricted and direct sourcing flows. Frontend production build passed; backend supplier registration and approval regression checks passed.
+
 
 ## 2026-11-30
 
@@ -172,6 +667,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Removed the Administration breadcrumb, System administration eyebrow, area title and area description from shared System Admin configuration pages.
 - Hid the generic page title and description on all System Admin routes while preserving their existing page actions.
 - Verification: `git diff --check` passed. The production build caught and prompted removal of an unreachable type check; a follow-up build did not return before interruption.
+
 ### System Administrator catalogue & categories
 
 - Rebuilt the admin catalogue page as three list tabs on the shared `ListTable`: Items (search, category, school and sort filters; Goods / Services / Change pending pills; Edit and Delete per row), Categories (item counts that open the filtered items, school types, availability, Edit and Delete) and Submissions (status, waiting time, Finance reviewer and note, Download, View and Correct and resend).
@@ -181,6 +677,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Split into `components/system-admin/catalogue-admin/`; moved `GroupedRows` to `CatalogueGroupedRows`. `CatalogueManagement` drops from 1,206 to about 670 lines.
 - Also removed an unused import left in `CatalogueBrowser.tsx` by the Board removal, which failed `tsc -b`.
 - Validation: `tsc -b --force`, Prettier, import boundaries and `git diff --check` passed; UI metrics did not rise (raw form controls and arbitrary Tailwind values down). Vitest could not run here; a new `CatalogueAdminWorkspace.test.tsx` is unrun. The real components were bundled with esbuild against mocked API responses and 32 browser checks passed (tabs, filters, edit and add drawers, category and item deletes, correction resend with `revision_of`, upload review and re-read, Finance view, 760px width).
+
 ### System Administrator organisation navigation
 
 - Moved Financial years and Budget controls from the Organisation & budgets page tabs into sidebar destinations alongside Organisations.

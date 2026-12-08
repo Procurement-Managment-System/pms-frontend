@@ -1,4 +1,4 @@
-import type { Key, ReactNode } from 'react';
+import { isValidElement, type Key, type ReactNode } from 'react';
 import { Button, Checkbox, EmptyState, Skeleton } from '../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
 import { Pagination } from './Pagination.tsx';
@@ -77,6 +77,14 @@ export interface DataTableProps<Row> {
 }
 
 const cellPadding = 'px-3 py-2.5';
+
+function cellText(value: ReactNode): string {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint')
+    return String(value);
+  if (Array.isArray(value)) return value.map(cellText).filter(Boolean).join(' ');
+  if (isValidElement<{ children?: ReactNode }>(value)) return cellText(value.props.children);
+  return '';
+}
 
 /**
  * A table in a card: optional toolbar, the rows, and a footer with a summary and pages.
@@ -210,19 +218,24 @@ export function DataTable<Row>({
               />
             </td>
           )}
-          {columns.map((column) => (
-            <td
-              key={column.key}
-              className={cx(
-                cellPadding,
-                column.align === 'end' && 'text-right',
-                visibility(column),
-                column.className,
-              )}
-            >
-              {column.cell(row)}
-            </td>
-          ))}
+          {columns.map((column) => {
+            const content = column.cell(row);
+            const fullText = cellText(content).trim();
+            return (
+              <td
+                key={column.key}
+                title={fullText || undefined}
+                className={cx(
+                  cellPadding,
+                  column.align === 'end' && 'text-right',
+                  visibility(column),
+                  column.className,
+                )}
+              >
+                {content}
+              </td>
+            );
+          })}
         </tr>
       );
     });

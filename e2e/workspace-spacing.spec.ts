@@ -49,11 +49,11 @@ for (const profile of Object.values(roleProfiles)) {
     });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const main = page.locator('main.workspace-main');
-    await expect(main).toBeVisible({ timeout: 20_000 });
+    await expect(main).toBeVisible({ timeout: 45_000 });
     await expect(main).toHaveCSS('padding-left', '24px');
     await expect(main).toHaveCSS('padding-right', '24px');
     await page.goto(secondaryPath, { waitUntil: 'domcontentloaded' });
-    await expect(main).toBeVisible();
+    await expect(main).toBeVisible({ timeout: 45_000 });
     await expect(main).toHaveCSS('padding-left', '24px');
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(main).toHaveCSS('padding-left', '16px');

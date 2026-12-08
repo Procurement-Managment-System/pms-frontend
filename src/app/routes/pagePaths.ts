@@ -43,6 +43,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Contract Sign-off': '/contract-sign-off',
   Contracts: '/contracts',
   'Contracts / Awards': '/contracts-awards',
+  'Create Contract': '/create-contract',
   'Create Purchase Order': '/create-purchase-order',
   'Create Purchase Request': '/create-purchase-request',
   'Create Requisition': '/requisitions/new',
@@ -83,7 +84,6 @@ export const PAGE_PATHS: Record<string, string> = {
   'Purchase Requests': '/purchase-requests',
   'Reject request': '/reject-request',
   Reports: '/reports',
-  Services: '/services',
   'Reports & Analytics': '/reports-and-analytics',
   'Request review': '/request-review',
   Requests: '/requests',
@@ -95,6 +95,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'School approvals': '/school-approvals',
   'Sourcing & RFQs': '/sourcing-and-rfqs',
   'Supplier Evaluation': '/supplier-evaluation',
+  'Supplier awards': '/supplier-awards',
   'Supplier Requisition Details': '/supplier-requisition-details',
   'Supplier Management': '/supplier-management',
   'Supplier Performance': '/supplier-performance',
@@ -105,6 +106,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Technical specifications': '/technical-specifications',
   'Users & Permissions': '/users-and-permissions',
   'Verification reviews': '/verification-reviews',
+  'Supplier invoices': '/supplier-invoices',
   // Reached from "Create requisition" when the request is not from the catalogue.
   'Other request': '/other-request',
 };
@@ -147,6 +149,7 @@ export function pageForPath(
 ): string | null {
   const path = normalise(pathname);
   if (path === ROOT_PATH) return landingPage;
+  if (path === '/departments' && allowedPages.includes('Organisations')) return 'Organisations';
   for (const page of allowedPages) {
     const candidate = PAGE_PATHS[page];
     if (candidate && candidate.toLowerCase() === path) return page;

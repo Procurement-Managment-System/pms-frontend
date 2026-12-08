@@ -1,5 +1,7 @@
-import { accessProfileForRoles } from './access/roleProfiles.ts';
-import { AdminApp } from './app/admin/AdminApp.tsx';
+import { lazy, useState } from 'react';
+import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
+import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
+import { pathForPage } from './app/routes/pagePaths.ts';
 import { publicScreenFor } from './app/public/publicLinks.tsx';
 import { AccessNotConfigured } from './app/session/AccessNotConfigured.tsx';
 import { UnavailableWorkspaceAddress } from './app/routes/UnavailableWorkspaceAddress.tsx';
@@ -7,8 +9,10 @@ import { canOpenWorkspaceAddress, unavailableWorkspaceMessage } from './app/rout
 import { useSession } from './app/session/useSession.ts';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
-import { DepartmentHeadWorkspace } from './pages/DepartmentHeadWorkspace.tsx';
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
+
+const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
+const DepartmentHeadWorkspace = lazy(() => import('./pages/DepartmentHeadWorkspace.tsx').then(({ DepartmentHeadWorkspace }) => ({ default: DepartmentHeadWorkspace })));
 
 /**
  * The app's entry point. In order:
@@ -22,6 +26,7 @@ import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 export default function App() {
   const publicScreen = publicScreenFor(window.location);
   const session = useSession({ skip: publicScreen !== null });
+  const [workspace, setWorkspace] = useState<{ userId: string; profileId: AccessProfile['id'] } | null>(null);
 
   if (publicScreen) return publicScreen;
 
@@ -35,7 +40,16 @@ export default function App() {
 
   if (!session.user) return <PmsLoginPage onLogin={session.signIn} message={session.message} />;
 
-  const access = accessProfileForRoles(session.user.roles);
+  const user = session.user;
+  const profiles = assignedWorkspaceProfiles(user.roles);
+  const access = (workspace?.userId === user.id && profiles.find((profile) => profile.id === workspace.profileId))
+    || profiles[0];
+  const selectWorkspace = (profileId: AccessProfile['id']) => {
+    const profile = profiles.find((entry) => entry.id === profileId);
+    if (!profile || profile.id === access?.id) return;
+    window.history.replaceState({}, '', pathForPage(profile.landingPage) ?? '/');
+    setWorkspace({ userId: user.id, profileId });
+  };
   if (!access) return <AccessNotConfigured />;
 
   if (!canOpenWorkspaceAddress(access, window.location.pathname)) {
@@ -46,20 +60,17 @@ export default function App() {
   const notice = new URLSearchParams(window.location.search).get('pageUnavailable') === '1'
     ? <p className="bg-[#F5F5F5] px-4 py-2 text-sm text-[#203468]" role="status">{unavailableWorkspaceMessage}</p>
     : null;
-  if (access.id === 'department-head') {
-    return (
+  return (
+    <SessionWorkspaceContext.Provider value={{ profiles, select: selectWorkspace }}>
       <CatalogueCartProvider key={owner} owner={owner}>
         {notice}
-        <DepartmentHeadWorkspace sessionUser={session.user} />
-        <ToastViewport />
+        {access.id === 'department-head' ? (
+          <DepartmentHeadWorkspace key={access.id} sessionUser={user} />
+        ) : (
+          <AdminApp key={access.id} authenticatedAccess={access} sessionUser={user} />
+        )}
+        {access.id === 'department-head' && <ToastViewport />}
       </CatalogueCartProvider>
-    );
-  }
-
-  return (
-    <CatalogueCartProvider key={owner} owner={owner}>
-      {notice}
-      <AdminApp authenticatedAccess={access} sessionUser={session.user} />
-    </CatalogueCartProvider>
+    </SessionWorkspaceContext.Provider>
   );
 }

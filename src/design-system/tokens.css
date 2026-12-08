@@ -101,6 +101,14 @@
   --dashboard-panel-heading-size: 17px;
   --dashboard-body-size: 14px;
   --dashboard-caption-size: 12px;
+  --desktop-sidebar-width: 248px;
+  --desktop-topbar-height: 72px;
+  --desktop-topbar-padding-block: 16px;
+  --sidebar-brand-height: 88px;
+  --sidebar-item-height: 40px;
+  --sidebar-child-item-height: 38px;
+  --sidebar-item-padding-block: 8px;
+  --sidebar-group-gap: 6px;
   /* Requester reference palette. Kept separate from approval-action colours. */
   --requester-green: #45bf76;
   --requester-gold: #e5ae08;

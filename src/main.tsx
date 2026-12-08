@@ -21,7 +21,9 @@ import './design-system/workspaceSpacing.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary fallback={() => <AppErrorFallback />}>
-      <App />
+      <React.Suspense fallback={<p role="status" className="p-4 text-sm">Loading PMS...</p>}>
+        <App />
+      </React.Suspense>
     </ErrorBoundary>
   </React.StrictMode>,
 );
