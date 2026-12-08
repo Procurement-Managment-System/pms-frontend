@@ -719,4 +719,19 @@
   color-scheme: dark;
 }
 
+/* Give the decision form more room and raise its text by one pixel. */
+.department-head-approval-confirmation .approval-confirmation-dialog {
+  max-height: 94vh;
+  padding: 24px;
+  font-size: 15px;
+}
+.department-head-approval-confirmation .approval-confirmation-dialog h3 { font-size: 21px; }
+.department-head-approval-confirmation .approval-confirmation-dialog label,
+.department-head-approval-confirmation .approval-confirmation-dialog button { font-size: 15px; }
+.department-head-approval-confirmation .approval-confirmation-dialog textarea { font-size: 15px; }
+.department-head-approval-confirmation .approval-confirmation-dialog dl { font-size: 15px; }
+.department-head-approval-confirmation .approval-confirmation-dialog dl dt,
+.department-head-approval-confirmation .approval-confirmation-dialog dl small,
+.department-head-approval-confirmation .approval-confirmation-dialog dl .text-xs { font-size: 13px; }
+
 
