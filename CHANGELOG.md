@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Department Head approval history
+
+- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board keeps its existing history lookup.
+
 ### CI browser tests
 
 - **E2E job installs Chromium where the tests look for it:** `playwright.config.ts` now keeps browsers in `node_modules/.playwright-browsers`, but CI installed them in Playwright's default cache, so every browser test failed with "Executable doesn't exist". The e2e job now sets `PLAYWRIGHT_BROWSERS_PATH` to the same folder for both the install and the test run.
