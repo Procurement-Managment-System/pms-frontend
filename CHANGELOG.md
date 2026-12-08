@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Refresh spacing and RFQ browser expectations
+
+- Updated Budget Holder spacing checks to the responsive desktop gutter (`clamp(16px, 1.67vw, 24px)`), retaining comparisons against General User pages and allowing numeric serialization rounding.
+- Updated RFQ browser checks to the separate Prepare RFQ and Generate RFQ actions and the saved delivery/payment/price-validity terms.
+- Verification: RFQ light/dark and spacing at 360px/768px passed together; the final 1280px spacing check passed on its targeted rerun. Whitespace checks passed. Application behavior was unchanged.
+
 ### Resolve dev merge conflicts
 
 - Preserved the paginated school directory, campus assignment, section management and delete confirmation while retaining incoming shared form controls. Kept both workspace-switching and Budget Holder configuration approval tests, and both branches' changelog entries.
