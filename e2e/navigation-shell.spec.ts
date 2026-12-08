@@ -144,13 +144,6 @@ for (const [role, searchLabel] of [
 
     const topbar = page.locator('.topbar');
     const search = topbar.getByRole('searchbox', { name: searchLabel });
-<<<<<<< HEAD
-    const searchFrame = search.locator('xpath=..');
-    const frameBackground = await searchFrame.evaluate((element) => getComputedStyle(element).backgroundColor);
-    expect(frameBackground).not.toBe('rgba(0, 0, 0, 0)');
-    await search.fill(role === 'Store Manager' ? 'drafts' : 'supplies');
-    await expect(searchFrame).toHaveCSS('background-color', frameBackground);
-=======
     const searchBackground = await search.evaluate((input) => {
       const swatch = document.createElement('span');
       swatch.style.backgroundColor = 'var(--table)';
@@ -162,7 +155,6 @@ for (const [role, searchLabel] of [
     await expect(search).toHaveCSS('background-color', searchBackground);
     await search.fill(role === 'Store Manager' ? 'drafts' : 'supplies');
     await expect(search).toHaveCSS('background-color', searchBackground);
->>>>>>> 132062c70c28d13fc1731cf6a3e2c29d88d10593
     if (role === 'Store Manager') {
       await topbar.getByRole('button', { name: /^(My )?Drafts$/i }).click();
       await expect(page.getByRole('heading', { name: 'My drafts' })).toBeVisible();
