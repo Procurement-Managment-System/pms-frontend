@@ -4,9 +4,55 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+<<<<<<< HEAD
 - Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
 
 - Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
+=======
+### Budget Holder approval queue layout
+
+- Matched the Request approvals view to the approved table preview: compact All, In Review, Approved and Returned tabs, equal-width department/status filters, a trailing advanced-filter icon and request-context columns.
+- Removed summary cards from the Budget Holder queue and placed the current-list Export action at the far right of the Request/Department approvals tabs.
+- Preserved request decision actions and added an em-dash count label during initial loading.
+- Tests not run.
+
+### Consistent searchable dropdowns
+
+- Enabled the shared searchable dropdown panel for all single-select dropdowns in System Admin, CFO and Budget Holder workspaces, including short lists. Existing labels, options, values and change handlers stay intact.
+- Tests not run.
+
+### Budget Holder approvals layout
+
+- Matched Request approvals and Department approvals to the shared approval tabs and table panel structure.
+- Replaced the department side preview with a full-width proposals table; the eye action opens proposal details and review controls in a drawer.
+- Replaced loading counts with em-dash placeholders while request data loads and removed the loading message under the department proposals heading.
+- Tests not run.
+
+### Budget Holder Request Review module
+
+- Removed the Request Review sidebar entry and route from the Budget Holder workspace; Finance Request Review remains available to Finance.
+- Routed Budget Holder dashboard review shortcuts to the Approval queue and removed its obsolete status-query handling.
+- Updated the Budget Holder route inventory and existing dashboard/status utility expectations. Tests not run.
+
+### Budget Holder Reports header
+
+- Removed the Reports title, description, timestamp and refresh banner from the Budget Holder Reports page while keeping report generation and history available.
+- Tests not run.
+
+### Shared search styling
+
+- Capped shared search fields at 420px while preserving smaller local widths and responsive container sizing.
+- Applied the theme-aware grey table surface to native and custom search inputs, including Budget Holder, Department Head, Supplier and Store Manager searches.
+- Tests not run.
+
+### Shared workspace typography
+
+- Aligned Budget Holder, System Admin, CFO and other workspace roles to the design-system type scale: 28px page titles, 17px panel headings, 14px body, 13px labels and 12px captions.
+- Removed role-specific System Admin/CFO type sizing and compact-height font reductions; updated the Budget Holder allocated-budget title override to use the shared token.
+- Tests not run, per instruction.
+
+### Additional frontend updates
+>>>>>>> cf9707814885e67cfcb6f5b51a980172d15fc193
 
 - Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
 

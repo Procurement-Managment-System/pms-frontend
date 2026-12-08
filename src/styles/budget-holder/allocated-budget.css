@@ -11,4 +11,4 @@
 @media(max-width:900px) { .bha-controls { justify-content:flex-start; }.bha-controls label { flex:1 1 155px; }.bha-controls select { width:100%; } }
 @media(max-width:620px) { .bha-summary { grid-template-columns:1fr; }.bha-controls label { flex:1 1 100%; }.bha-controls button { justify-content:center; flex:1; } }
 
-#root .app.operations-shell main .bha-allocated-page .workspace-dashboard-header h1 { font-size: 20px !important; line-height: 1.2; }
+#root .app.operations-shell main .bha-allocated-page .workspace-dashboard-header h1 { font-size: var(--dashboard-heading-size) !important; line-height: 1.2; }

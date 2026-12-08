@@ -6,7 +6,7 @@
 .item-budget-tabs { display:flex; gap:16px; padding:0 16px; border-bottom:1px solid var(--line); overflow-x:auto; }
 .item-budget-tabs button { border:0; border-radius:0; white-space:nowrap; border-bottom:3px solid transparent; padding:10px 0; color:var(--muted); }
 .item-budget-tabs button[aria-pressed=true] { border-bottom-color:var(--color-brand-500); color:var(--color-brand-500); font-weight:600; }
-.item-budget-tools input { min-width:180px; flex:1; max-width:360px; background:var(--panel); color:var(--content); border:1px solid var(--line); border-radius:7px; padding:9px 12px; }
+.item-budget-tools input { min-width:180px; flex:1; max-width:360px; background:var(--table); color:var(--content); border:1px solid var(--line); border-radius:7px; padding:9px 12px; }
 .item-budget-scroll { overflow:auto; max-height:40rem; }
 .item-budgets table { border-collapse:collapse; width:100%; font-size:13px; }
 .item-budgets th,.item-budgets td { padding:14px 16px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; white-space:nowrap; }
