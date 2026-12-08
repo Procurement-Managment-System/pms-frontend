@@ -2565,6 +2565,9 @@
 .cfo-approval-queue .cfo-approval-queue-table-layout {
   table-layout: fixed;
 }
+.cfo-table-toolbar .list-table-search {
+  max-width: 420px;
+}
 .cfo-approval-queue .cfo-approval-queue-table-layout :is(th, td) {
   width: 11.111111%;
 }
@@ -2711,7 +2714,7 @@
   color: var(--color-danger-text);
 }
 
-/* Shared module search field: white frame with a softly filled input surface. */
+/* Shared module search field uses the grey table surface across every workspace. */
 #root .app.app-shell .module-search-frame {
   box-sizing: border-box;
   display: grid;
@@ -2724,8 +2727,15 @@
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--panel);
+  background: var(--table);
   color: var(--muted);
+}
+/* Keep all shared search frames grey, including searches inside data tables. */
+#root .app.app-shell .module-search-frame {
+  background: var(--table) !important;
+}
+#root .app.app-shell .module-search-frame > input {
+  background: transparent !important;
 }
 #root .app.app-shell .module-search-frame > :is(span:first-child, svg:first-child) {
   position: static;
@@ -2751,7 +2761,7 @@
   border: 0;
   border-radius: 6px;
   outline: 0;
-  background: var(--gh-light-control);
+  background: var(--table);
   color: var(--content);
   font-size: var(--font-body) !important;
 }
@@ -2779,7 +2789,7 @@
 }
 #root .app.app-shell.dark .module-search-frame > input,
 #root .app.app-shell.theme-dark .module-search-frame > input {
-  background: var(--gh-dark-control);
+  background: transparent !important;
 }
 #root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
   display: none;

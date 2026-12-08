@@ -72,9 +72,17 @@ export function ListTable<Row>({
 }
 
 /** One responsive control row; keep filters in this panel, above the column headers. */
-export function TableToolbar({ search, filters }: { search: ReactNode; filters?: ReactNode }) {
+export function TableToolbar({
+  search,
+  filters,
+  className,
+}: {
+  search: ReactNode;
+  filters?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="list-table-toolbar">
+    <div className={`list-table-toolbar${className ? ` ${className}` : ''}`}>
       <div className="list-table-search">{search}</div>
       {filters && <div className="list-table-filters">{filters}</div>}
     </div>
