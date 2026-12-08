@@ -8,6 +8,7 @@ import {
   LuWorkflow,
 } from 'react-icons/lu';
 import type { NavigationItem } from '../../../config/navigation.ts';
+import { budgetHolderBudgetSections } from '../../../config/navigation.ts';
 import type { SidebarGroup } from './types.ts';
 
 export const CREATE_REQUISITION = 'Create Requisition';
@@ -31,9 +32,11 @@ export function destinationFor(label: string): string {
 }
 
 /** Whether the sidebar item for `label` is the current page. */
-export function isCurrentItem(page: string, label: string, procurementTab?: string): boolean {
+export function isCurrentItem(page: string, label: string, procurementTab?: string, budgetTab?: string): boolean {
   const tab = procurementConfigurationTab(label);
   if (tab && page === PROCUREMENT_CONFIGURATION_PAGE) return tab === procurementTab;
+  if (page === 'Budget availability' && budgetHolderBudgetSections.some((item) => item.label === label))
+    return label === budgetTab;
   if (page === destinationFor(label)) return true;
   // Every contract page except the overview belongs to the register.
   return (
@@ -191,7 +194,7 @@ export function referenceSidebarMenu({
       { title: 'Goods receiving', items: receiving },
       { title: 'Suppliers', items: vendors },
       { title: role === 'contract-officer' ? 'Contracts repository' : 'Orders & delivery', items: fulfilment },
-      { title: 'Finance', items: finance },
+      { title: role === 'budget-holder' ? 'Budget' : 'Finance', items: finance },
       { title: 'Reports & activity', items: reports },
       { title: 'My requests', items: requests },
     ].filter((group) => group.items.length),

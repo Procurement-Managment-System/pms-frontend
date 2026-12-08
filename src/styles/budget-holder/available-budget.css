@@ -11,21 +11,7 @@
 .bhav-summary p { margin:0; color:var(--muted); font-size:11px; }
 .bhav-summary strong { display:block; margin-top:7px; color:var(--content); font-size:19px; font-weight:750; line-height:1.2; }
 .bhav-summary small { display:block; margin-top:6px; color:var(--subtle); font-size:10px; }
-.bhav-content-grid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr); align-items:start; gap:12px; }
-.bhav-check-panel { border:1px solid var(--line); border-radius:10px; background:var(--panel); padding:14px; }
-.bhav-eyebrow { margin:0 0 4px; color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
-.bhav-check-panel h2 { margin:0 0 13px; color:var(--content); font-size:14px; font-weight:700; }
-.bhav-check-panel>label { display:grid; gap:6px; color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
-.bhav-check-panel select { width:100%; height:36px; border:1px solid var(--line); border-radius:7px; background:var(--panel); padding:0 10px; color:var(--content); font-size:11px; font-weight:400; letter-spacing:normal; text-transform:none; }
-.bhav-check-panel dl { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
-.bhav-check-panel dl dt { color:var(--muted); font-size:10px; }
-.bhav-check-panel dl dd { margin:4px 0 0; color:var(--content); font-size:11px; font-weight:700; }
-.bhav-result { margin:12px 0 0; border-radius:8px; padding:9px 10px; font-size:10px; line-height:1.5; }
-.bhav-result-ok { background:#e4f5eb; color:#216743; }
-.bhav-result-short { background:#fff0f0; color:#9b2538; }
-.bhav-result-muted { background:var(--surface); color:var(--muted); }
-.bhav-exception-button { margin-top:9px; border:0; border-radius:7px; background:#6848f5; padding:8px 10px; color:#fff; font-size:10px; font-weight:700; cursor:pointer; }
+.bhav-content-grid { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:12px; }
 .bhav-data-note { margin:0 2px; color:var(--subtle); font-size:10px; }
-@media (max-width:1000px) { .bhav-content-grid { grid-template-columns:1fr; }.bhav-check-panel { max-width:none; } }
 @media (max-width:700px) { .bhav-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }.bhav-controls label { flex-basis:calc(50% - 8px); } }
 @media (max-width:460px) { .bhav-summary { grid-template-columns:1fr; }.bhav-controls label { flex-basis:100%; }.bhav-controls button { flex:1; } }

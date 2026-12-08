@@ -12,6 +12,7 @@ import {
   type CurrentSessionUser,
 } from '../../access/CurrentSessionContext.ts';
 import type { CampusApiRecord } from '../../api/organisations/campuses.ts';
+import type { BudgetToolbarActions } from '../../components/budget-holder/BudgetToolbarActions.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
@@ -24,9 +25,8 @@ import {
   LuUserRoundPlus,
 } from 'react-icons/lu';
 import { AppShell } from '../../components/layout/AppShell.tsx';
-import { navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
+import { budgetHolderBudgetSections, navigationForAccess, requestNavigationForAccess } from '../../config/navigation.ts';
 import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
-import type { BudgetToolbarActions } from '../../components/budget-holder/BudgetToolbarActions.ts';
 import { useDashboard } from '../../hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from '../../hooks/useToast.ts';
 import type { User } from '../../types';
@@ -319,12 +319,29 @@ export function AdminApp({
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
-  const [budgetTab, setBudgetTab] = useState(
-    access.id === 'budget-holder' ? 'Allocated Budget' : 'Available Budget',
-  );
-  const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(
-    null,
-  );
+  const [budgetTab, setBudgetTab] = useState(() => {
+    if (access.id !== 'budget-holder') return 'Available Budget';
+    try {
+      const saved = sessionStorage.getItem('greenhill-budget-holder-tab');
+      return budgetHolderBudgetSections.some((item) => item.label === saved) ? saved! : 'Allocated Budget';
+    } catch {
+      return 'Allocated Budget';
+    }
+  });
+  const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(null);
+  const registerBudgetToolbarActions = useCallback((actions: BudgetToolbarActions | null) => {
+    setBudgetToolbarActions(actions);
+  }, []);
+  const selectBudgetTab = (tab: string) => {
+    if (!budgetHolderBudgetSections.some((item) => item.label === tab)) return;
+    setBudgetTab(tab);
+    try {
+      sessionStorage.setItem('greenhill-budget-holder-tab', tab);
+    } catch {
+      // The current screen still updates if session storage is unavailable.
+    }
+    window.dispatchEvent(new CustomEvent('greenhill:budget-tab', { detail: { tab } }));
+  };
   const [budgetHolderApprovalExport, setBudgetHolderApprovalExport] = useState<(() => void) | null>(null);
   const registerBudgetHolderApprovalExport = useCallback((action: (() => void) | null) => {
     setBudgetHolderApprovalExport(() => action);
@@ -389,6 +406,11 @@ export function AdminApp({
   // even when the destination is the page already shown.
   const shellNavigate = (destination: string) => {
     window.dispatchEvent(new CustomEvent(SHELL_NAVIGATE_EVENT, { detail: destination }));
+    if (access.id === 'budget-holder' && budgetHolderBudgetSections.some((item) => item.label === destination)) {
+      selectBudgetTab(destination);
+      navigate('Budget availability');
+      return;
+    }
     navigate(destination);
   };
 
@@ -763,7 +785,8 @@ export function AdminApp({
                                 if (tab === 'Cost Centre' && access.id === 'finance')
                                   navigate('Financial coding');
                                 else {
-                                  setBudgetTab(tab);
+                                  if (access.id === 'budget-holder') selectBudgetTab(tab);
+                                  else setBudgetTab(tab);
                                   if (page === 'Financial coding') navigate('Budget availability');
                                 }
                               }}
@@ -773,34 +796,11 @@ export function AdminApp({
                           );
                         })}
                       </nav>
-                      {access.id === 'budget-holder' &&
-                        page === 'Budget availability' &&
-                        budgetToolbarActions && (
-                          <div className="ml-auto flex items-center gap-2 pb-2">
-                            {budgetToolbarActions.refresh && (
-                              <button
-                                type="button"
-                                disabled={budgetToolbarActions.refreshing}
-                                onClick={budgetToolbarActions.refresh}
-                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm font-semibold text-content disabled:opacity-50"
-                              >
-                                <LuRefreshCw size={14} aria-hidden="true" />
-                                Refresh
-                              </button>
-                            )}
-                            {budgetToolbarActions.exportCsv && (
-                              <button
-                                type="button"
-                                disabled={budgetToolbarActions.exportDisabled}
-                                onClick={budgetToolbarActions.exportCsv}
-                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm font-semibold text-content disabled:opacity-50"
-                              >
-                                <LuDownload size={14} aria-hidden="true" />
-                                Export
-                              </button>
-                            )}
-                          </div>
-                        )}
+                      {access.id === 'budget-holder' && page === 'Budget availability' && budgetToolbarActions?.exportCsv && (
+                        <button type="button" onClick={budgetToolbarActions.exportCsv} disabled={budgetToolbarActions.exportDisabled} className="ml-auto mb-2 inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">
+                          <LuDownload size={15} aria-hidden="true" /> Export
+                        </button>
+                      )}
                     </div>
                   )}
                 {access.id === 'internal-auditor' && AUDITOR_PAGES.includes(page) ? (
@@ -1129,22 +1129,13 @@ export function AdminApp({
                   />
                 ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
                   budgetTab === 'Allocated Budget' ? (
-                    <BudgetHolderAllocatedBudgetPage
-                      onToolbarActionsChange={setBudgetToolbarActions}
-                    />
+                    <BudgetHolderAllocatedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : budgetTab === 'Committed Budget' ? (
-                    <BudgetHolderCommittedBudgetPage
-                      onToolbarActionsChange={setBudgetToolbarActions}
-                    />
+                    <BudgetHolderCommittedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : budgetTab === 'Exceptional Budget' ? (
-                    <BudgetHolderExceptionalBudgetPage
-                      onToolbarActionsChange={setBudgetToolbarActions}
-                    />
+                    <BudgetHolderExceptionalBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : (
-                    <BudgetHolderBudgetAvailabilityPage
-                      onOpenExceptionalBudget={() => setBudgetTab('Exceptional Budget')}
-                      onToolbarActionsChange={setBudgetToolbarActions}
-                    />
+                    <BudgetHolderBudgetAvailabilityPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   )
                 ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
                   <BudgetHolderPurchaseOrdersPage />
@@ -1194,7 +1185,7 @@ export function AdminApp({
                   access.id === 'budget-holder' ? (
                     <BudgetHolderDashboardPage
                       onOpenBudgets={(tab) => {
-                        setBudgetTab(tab);
+                        selectBudgetTab(tab);
                         navigate('Budget availability');
                       }}
                       onOpenApprovalQueue={() => navigate('Approval queue')}

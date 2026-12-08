@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuBuilding2, LuCheck, LuEye, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuBuilding2, LuCheck, LuEye, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -198,10 +198,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
                   <option value="Approved">Approved ({counts.Approved})</option>
                   <option value="Rejected">Rejected ({counts.Rejected})</option>
                 </Select>
-                <button type="button" onClick={api.reload} disabled={api.busy || api.loading} className="secondary-button inline-flex items-center gap-2 disabled:opacity-50">
-                  <LuRefreshCw aria-hidden="true" /> Refresh
-                </button>
-                <button type="button" className="primary-button" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
+                <button type="button" className="primary-button disabled:cursor-not-allowed disabled:opacity-40" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
                   {bulkBusy ? 'Recording approvals…' : `Approve all shown (${approvable.length})`}
                 </button>
               </div>
