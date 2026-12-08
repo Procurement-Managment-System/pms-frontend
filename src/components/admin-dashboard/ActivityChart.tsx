@@ -1,6 +1,7 @@
 import { createElement, useId, useRef, useState } from 'react';
 import { LuCalendarDays, LuChevronDown } from 'react-icons/lu';
 import { DashboardPanel } from '../dashboard/index.ts';
+import { DatePicker } from '../../design-system/ui/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
@@ -78,10 +79,10 @@ export function ActivityChart({
       action={editableRange ? <div className="dashboard-chart-period dashboard-chart-date-range">
         <LuCalendarDays aria-hidden="true" />
         <label className="sr-only" htmlFor="system-activity-from">Activity start date</label>
-        <input id="system-activity-from" type="date" aria-label="Activity start date" value={editableRange.from} max={editableRange.to || undefined} onChange={(event) => editableRange.onChange({ from: event.target.value })} />
+        <DatePicker id="system-activity-from" aria-label="Activity start date" value={editableRange.from} max={editableRange.to || undefined} onChange={(event) => editableRange.onChange({ from: event.target.value })} />
         <span aria-hidden="true">–</span>
         <label className="sr-only" htmlFor="system-activity-to">Activity end date</label>
-        <input id="system-activity-to" type="date" aria-label="Activity end date" value={editableRange.to} min={editableRange.from || undefined} onChange={(event) => editableRange.onChange({ to: event.target.value })} />
+        <DatePicker id="system-activity-to" aria-label="Activity end date" value={editableRange.to} min={editableRange.from || undefined} onChange={(event) => editableRange.onChange({ to: event.target.value })} />
       </div> :
         onPeriodChange ? <details className="dashboard-chart-period-control" ref={periodPicker}>
           <summary className="dashboard-chart-period">
