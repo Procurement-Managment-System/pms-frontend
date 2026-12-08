@@ -77,14 +77,14 @@ test('asks for confirmation before deleting a school', async () => {
   expect(deleteButton.textContent).toBe('');
   fireEvent.click(deleteButton);
   const dialog = screen.getByRole('dialog', { name: 'Delete Kibuli Primary?' });
-  expect(request).not.toHaveBeenCalledWith('/api/organisation-structure/schools/3/', {
+  expect(request).not.toHaveBeenCalledWith('/api/campuses/3/', {
     method: 'DELETE',
   });
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete school', exact: true }));
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
   expect(screen.queryByRole('row', { name: /Kibuli Primary/ })).toBeNull();
-  expect(request).toHaveBeenCalledWith('/api/organisation-structure/schools/3/', {
+  expect(request).toHaveBeenCalledWith('/api/campuses/3/', {
     method: 'DELETE',
   });
 });

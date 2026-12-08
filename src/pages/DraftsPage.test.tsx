@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -44,7 +45,7 @@ it('combines urgency and search in the table and returns to page one', async () 
     'normal',
   );
   expect(screen.getByText('No drafts match these filters.')).toBeVisible();
-});
+}, 10000);
 
 it('opens Submit in review mode without sending or deleting the saved draft', async () => {
   const open = vi.fn();

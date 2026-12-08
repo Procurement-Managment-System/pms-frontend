@@ -422,7 +422,7 @@
 #root .app.app-shell[data-role='system-admin'] table thead th {
   padding-inline: 12px !important;
 }
-#root .app.app-shell[data-role='system-admin'] table thead th:not(.text-right):not(.text-center) {
+#root .app.app-shell[data-role='system-admin'] table thead th.text-left {
   text-align: left !important;
 }
 #root .app.app-shell[data-role='system-admin'] table thead th.text-right {

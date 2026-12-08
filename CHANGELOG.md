@@ -10,6 +10,56 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Restrict invitation-only navigation. Shared requisition screens and other role workspaces retained.
 - Verification: targeted role, sidebar and Board API tests passed; full integration verification pending.
 
+### System Admin school removal
+
+- Pointed the school Delete action at the backend campus endpoint, which deactivates the campus and records the change.
+- Excluded deactivated campuses from System Admin organization records and active campus choices, while retaining historical data.
+- Updated the confirmation text to describe the actual deactivation behavior. Tests not run, per user request.
+
+### Archive retention summary layout
+
+- Restored the compact eligible-records, retention-period and policy-status cards, with values read from the rule configured in System Settings.
+- Kept the System Settings navigation and archive/register actions; did not restore Set period or Pause policy controls.
+- Tests not run, per user request.
+
+### Shared table alignment
+
+- Centered headings and cell content in shared data tables across user roles, removing the automatic right alignment on each list table's last column.
+- Kept explicit left and right column alignment available for descriptive and numeric fields.
+- Tests not run, per user request.
+
+### Approval routes table alignment
+
+- Centered route table headings and cell content within equally sized columns; long route and trigger text now wraps instead of truncating.
+- Tests not run, per user request.
+
+### Retention periods in years
+
+- Changed System Settings and Archive & retention to read and display retention periods in years, while preserving a converted day count for the existing archive eligibility API.
+- Made Archive & retention read-only for retention rule changes and prioritized the explicitly named requisition retention rule when applying eligibility.
+- Tests not run, per user request.
+
+### Page search field color consistency
+
+- Matched the inner “Find a page” input background to the shared grey surface used by its outer search control in both themes.
+- Tests not run, per user request.
+
+### System Administrator proposal visibility
+
+- Removed proposer names and raw proposed configuration inspection from the shared System Administrator change review across all configuration modules.
+- Kept proposal reasons, effective dates, scopes, statuses, review notes and approval actions available.
+- Tests not run, per user request.
+
+### Guidance card removal
+
+- Removed the static configuration guidance and release checklist rail across System Administrator configuration views.
+- Removed the requester dashboard quick guide while preserving request actions, status and live data panels.
+- Removed static Finance and service-delivery guidance cards; RFQ guidance cards remain unchanged.
+- Tests not run, per user request.
+
+### Department Head approval history
+
+- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board retains its separate collective decision history.
 
 ### Fix archive retention CI checks
 

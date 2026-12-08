@@ -806,7 +806,7 @@
   padding: 0;
   border: 0;
   outline: 0;
-  background: transparent !important;
+  background: var(--table) !important;
   color: var(--content);
   font-size: 13px !important;
 }

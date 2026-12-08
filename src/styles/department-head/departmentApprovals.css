@@ -374,6 +374,44 @@
 .approval-history-table > button:disabled { opacity: .55; cursor: not-allowed; }
 .approval-history-table > h3, .approval-history-table > h4 { margin: 12px 16px 6px; color: var(--approval-text); font-size: 12px; }
 .approval-history-table > h4 { font-size: 13px; }
+
+/* Department Head approval history table */
+.approval-history-modal:has(.approval-history-controls) { width: min(1180px, 100%); height: min(80vh, 760px); max-height: 94vh; grid-template-rows: auto minmax(0, 1fr); border-radius: 14px; }
+.approval-history-modal:has(.approval-history-controls) > header { padding: 15px 20px 12px; border-bottom: 0; }
+.approval-history-modal:has(.approval-history-controls) > header h2 { font-size: 21px; font-weight: 750; letter-spacing: -.025em; }
+.approval-history-modal:has(.approval-history-controls) > header span { margin-top: 4px; font-size: 12px; }
+.approval-history-modal:has(.approval-history-controls) .approval-history-table { display: flex; min-height: 0; flex-direction: column; overflow: hidden; padding: 0 14px 12px; }
+.approval-history-controls { display: grid; grid-template-columns: minmax(220px, 1fr) repeat(3, minmax(140px, 170px)); gap: 10px; margin: 0 4px 12px; }
+.approval-history-controls label { display: flex; min-width: 0; align-items: center; }
+.approval-history-controls select { width: 100%; height: 36px; border: 1px solid var(--approval-border); border-radius: 10px; background: var(--approval-panel); color: var(--approval-text); font: inherit; font-size: 12px; }
+.approval-history-controls select { padding: 0 10px; }
+.approval-history-search { width: 100%; min-width: 0; }
+.approval-decision-table-wrap { min-height: 0; flex: 1; overflow: auto; border: 1px solid var(--approval-border); border-radius: 12px; }
+.approval-decision-table { min-width: 880px; }
+.approval-decision-heading, .approval-decision-row { display: grid; grid-template-columns: minmax(190px, 1.55fr) minmax(95px, .85fr) minmax(80px, .65fr) minmax(110px, .8fr) minmax(100px, .8fr) minmax(105px, .8fr) minmax(125px, 1fr); align-items: center; gap: 10px; padding: 11px 12px; }
+.approval-decision-heading { position: sticky; z-index: 1; top: 0; background: color-mix(in srgb, var(--approval-panel) 95%, var(--approval-border)); color: var(--approval-text); font-size: 12px; font-weight: 700; }
+.approval-decision-row { width: 100%; min-height: 54px; border: 0; border-top: 1px solid color-mix(in srgb, var(--approval-border) 72%, transparent); background: var(--approval-panel); color: var(--approval-text); text-align: left; font: inherit; font-size: 13px; cursor: pointer; }
+.approval-decision-row:hover { background: color-mix(in srgb, var(--approval-panel) 94%, var(--approval-border)); }
+.approval-decision-request { display: flex; min-width: 0; align-items: center; gap: 9px; }
+.approval-decision-file { display: grid; width: 26px; height: 28px; flex: 0 0 26px; place-items: center; border-radius: 7px; background: var(--color-brand-50); color: var(--color-brand-500); }
+.approval-decision-request > span:last-child { min-width: 0; }
+.approval-decision-request b, .approval-decision-request small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.approval-decision-request b { font-size: 13px; }
+.approval-decision-request small { margin-top: 2px; color: var(--approval-muted); font-size: 12px; }
+.approval-type-pill, .approval-decision-pill { display: inline-block; border-radius: 999px; padding: 3px 9px; background: var(--color-brand-50); color: var(--color-brand-700); font-size: 12px; font-style: normal; font-weight: 600; white-space: nowrap; }
+.approval-type-pill.is-service { background: var(--color-brand-100); color: var(--color-brand-700); }
+.approval-decision-pill.is-approved { background: var(--color-success-bg); color: var(--color-success-text); }
+.approval-decision-pill.is-rejected { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.approval-decision-pill.is-returned { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.approval-decision-comment { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.approval-history-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px 0; color: var(--approval-text); font-size: 11px; }
+.approval-history-pagination > div { display: flex; gap: 5px; }
+.approval-history-pagination button, .approval-history-back { display: inline-grid; min-width: 28px; height: 28px; place-items: center; border: 1px solid var(--approval-border); border-radius: 7px; background: var(--approval-panel); color: var(--approval-text); cursor: pointer; }
+.approval-history-pagination button.is-current { border-color: var(--approval-navy); background: var(--approval-navy); color: white; }
+.approval-history-pagination button:disabled { opacity: .45; cursor: default; }
+.approval-history-back { display: inline-flex; width: auto; padding: 0 10px; }
+.approval-history-detail { overflow: auto; }
+@media (max-width: 720px) { .approval-history-modal:has(.approval-history-controls) { max-height: 94vh; }.approval-history-controls { grid-template-columns: 1fr 1fr; }.approval-history-search { grid-column: 1 / -1; }.approval-history-pagination { flex-wrap: wrap; } }
 .workflow-approvers, .workflow-reviews { color: var(--approval-muted); font-size: 12px; }
 
 @media (min-width: 1101px) {
@@ -679,5 +717,20 @@
   --line: var(--gh-dark-border);
   color-scheme: dark;
 }
+
+/* Give the decision form more room and raise its text by one pixel. */
+.department-head-approval-confirmation .approval-confirmation-dialog {
+  max-height: 94vh;
+  padding: 24px;
+  font-size: 15px;
+}
+.department-head-approval-confirmation .approval-confirmation-dialog h3 { font-size: 21px; }
+.department-head-approval-confirmation .approval-confirmation-dialog label,
+.department-head-approval-confirmation .approval-confirmation-dialog button { font-size: 15px; }
+.department-head-approval-confirmation .approval-confirmation-dialog textarea { font-size: 15px; }
+.department-head-approval-confirmation .approval-confirmation-dialog dl { font-size: 15px; }
+.department-head-approval-confirmation .approval-confirmation-dialog dl dt,
+.department-head-approval-confirmation .approval-confirmation-dialog dl small,
+.department-head-approval-confirmation .approval-confirmation-dialog dl .text-xs { font-size: 13px; }
 
 

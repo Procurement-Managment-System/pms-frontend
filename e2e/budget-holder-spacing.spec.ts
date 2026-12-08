@@ -18,7 +18,12 @@ interface Spacing {
 async function measure(page: Page, path: string, tab?: string): Promise<Spacing> {
   // This suite visits many fully client-rendered routes; wait for the document response, then
   // synchronize on the page content instead of waiting on unrelated load-time resources.
+  const sessionResponse = page.waitForResponse((response) => {
+    const pathname = new URL(response.url()).pathname.replace(/^\/backend/, '');
+    return pathname.startsWith('/api/auth/session');
+  });
   await page.goto(path, { waitUntil: 'commit' });
+  await sessionResponse;
   const heading = page.locator('main.workspace-main h1').first();
   await expect(heading).toBeVisible({ timeout: 60_000 });
   if (tab) {
@@ -89,6 +94,13 @@ const budgetHolderPages: { path: string; tab?: string }[] = [
   { path: '/drafts' },
 ];
 
+function expectedPagePadding(width: number) {
+  // Match the shared desktop gutter token: clamp(16px, 1.67vw, 24px).
+  const padding = width <= 760 ? 16 : width >= 1024 ? Math.min(24, Math.max(16, width * 0.0167)) : 24;
+  const cssPixels = `${Number(padding.toFixed(3))}px`;
+  return `${cssPixels} ${cssPixels} ${cssPixels} ${cssPixels}`;
+}
+
 async function rolePage(browser: Browser, width: number, roles: string[], overrides = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
@@ -104,6 +116,7 @@ for (const width of [360, 768, 1280]) {
     const generalLanding = await measure(general, '/');
     await expect(general.getByRole('heading', { level: 1 }).first()).toContainText('Good morning');
     const generalPage = await measure(general, '/requests');
+    expect(generalLanding.padding).toBe(expectedPagePadding(width));
     // Desktop gutters scale with the viewport; 1280px uses 21.376px.
     const gutter = width >= 1024 ? Math.min(24, Math.max(16, width * 1.67 / 100)) : width > 760 ? 24 : 16;
     for (const side of generalLanding.padding.split(' ')) {
