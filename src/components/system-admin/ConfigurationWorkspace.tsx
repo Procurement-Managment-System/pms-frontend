@@ -35,6 +35,7 @@ import {
   LuPlus,
   LuServer,
   LuShield,
+  LuUsers,
   LuSlidersHorizontal,
   LuX,
 } from 'react-icons/lu';
@@ -57,7 +58,7 @@ import { configurationPageAreas as pageAreas } from '../../data/system-admin/nav
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import type { Navigate } from '../../types';
 import './workspace.css';
-import { MISSING, formatAmount, formatDateTime, formatMoney } from '../../lib/format/index.ts';
+import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
@@ -357,16 +358,17 @@ export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
 }
 
 export function ConfigurationStats({
+  configuredRoles,
   presentation = 'legacy',
 }: {
+  configuredRoles: number;
   presentation?: 'legacy' | 'reference';
 }) {
   const {
-    data: { summary, financial_year },
+    data: { summary },
     loading,
     error,
   } = useConfiguration();
-  const allocation = !error && financial_year ? formatAmount(summary.allocation) : MISSING;
   const cards = [
     {
       label: 'Organisational units',
@@ -376,11 +378,10 @@ export function ConfigurationStats({
       color: 'purple',
     },
     {
-      label: 'Budget allocation',
-      value: presentation === 'reference' || allocation === MISSING ? allocation : `UGX ${allocation}`,
-      valuePrefix: allocation !== MISSING ? 'UGX' : undefined,
-      note: financial_year?.name || 'Select or configure a financial year',
-      icon: LuLayers,
+      label: 'Configured roles',
+      value: configuredRoles,
+      note: 'Roles available for user assignment',
+      icon: LuUsers,
       color: 'green',
     },
     {

@@ -70,6 +70,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - **Backend handover:** added B19–B25 to `docs/rfp-and-procurement-backend-needs.md`. They cover roles and access set-up, department heads over two schools, paid status against the estimate, RFQ line specifications, the missing supplier and requester service steps, contract separation of duties, and smaller items. The new test records are listed there too.
 - **Frontend findings** were reported for a decision first. Blockers 1, 3 and 4 are fixed above.
 
+## 2026-12-08
+
+- Replaced the System Admin dashboard’s Budget allocation card with Configured roles.
+
 ## 2026-12-07
 
 - Rebuilt Users & Permissions around a user table with multi-role and organisation assignment controls. Staff can select an assigned school, section and department on requisitions.
