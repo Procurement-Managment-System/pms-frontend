@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
 /**
  * The signed-in app for every role except the Department Head workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
@@ -288,6 +289,7 @@ export function AdminApp({
   authenticatedAccess: NonNullable<ReturnType<typeof accessProfileForRoles>>;
   sessionUser?: CurrentSessionUser | null;
 }) {
+  const now = useCurrentTime();
   const rolePreview = useRolePreview();
   const access = authenticatedAccess;
   const staffApi = useApiCollection<{
@@ -685,7 +687,7 @@ export function AdminApp({
                         access.id === 'cfo' ||
                         access.id === 'budget-holder') ? (
                         <div className="flex flex-col items-end gap-1 text-xs text-muted">
-                          <span>{formatDateTime(new Date())} EAT</span>
+                          <span>{formatDateTime(new Date(now))} EAT</span>
                           <button
                             type="button"
                             className="report-link inline-flex items-center gap-1"

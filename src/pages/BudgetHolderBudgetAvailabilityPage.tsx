@@ -1,5 +1,6 @@
+import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LuCheck, LuWallet, LuClock3, LuCoins } from 'react-icons/lu';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { BudgetMetricCard } from '../components/budget-holder/BudgetMetricCard.tsx';
@@ -17,17 +18,24 @@ function isPendingCommitment(status: string) {
   return /pending|submitted|awaiting|in review/i.test(status);
 }
 
+const emptyRequests: RequisitionRecord[] = [];
+const loadRequestsForBudgetHolder = (signal: AbortSignal) => requisitionsApi.listForBudgetHolderReview(signal);
+const loadRequisitionReview = (signal: AbortSignal, id: number) => requisitionsApi.getReview(id, signal);
+const loadCurrentRequisitionReview = (signal: AbortSignal, id: number | string) => loadRequisitionReview(signal, Number(id));
+
 export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, onToolbarActionsChange }: {
   onOpenExceptionalBudget?: () => void;
   onToolbarActionsChange?: (actions: BudgetToolbarActions | null) => void;
 }) {
   const [yearId, setYearId] = useState<number>();
-  const [departmentId, setDepartmentId] = useState<number | null>(null);
+  const [chosenDepartmentId, setDepartmentId] = useState<number | null>(null);
   const [costCentreId, setCostCentreId] = useState('');
   const [search, setSearch] = useState('');
-  const [requests, setRequests] = useState<RequisitionRecord[]>([]);
-  const [requestsLoading, setRequestsLoading] = useState(true);
-  const [requestError, setRequestError] = useState('');
+  const { data: loadedRequests, error: requestError, loading: requestsLoading } = useRequestResult(
+    loadRequestsForBudgetHolder,
+    'Requests in your approval queue could not be loaded.',
+  );
+  const requests = loadedRequests ?? emptyRequests;
   const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
   const { budgets, loading, error, retry } = useBudgetHolderBudgets(yearId);
 
@@ -42,60 +50,28 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
     });
     return [...byId.values()].sort((left, right) => left.name.localeCompare(right.name));
   }, [budgets, requests]);
+  const departmentId = departments.some((item) => item.id === chosenDepartmentId)
+    ? chosenDepartmentId
+    : departments[0]?.id ?? null;
   const budget = budgets.find((item) => item.department.id === departmentId) ?? null;
   const selectedRequests = requests.filter((record) => departmentId == null || record.department === departmentId)
     .sort((left, right) => new Date(right.submitted_at || right.created_at).getTime() - new Date(left.submitted_at || left.created_at).getTime());
   const selectedRequest = selectedRequests.find((record) => record.id === selectedRequestId) ?? selectedRequests[0] ?? null;
   const activeRequestId = selectedRequest?.id;
-  const [review, setReview] = useState<RequisitionRecord | null>(null);
-  const [reviewError, setReviewError] = useState('');
+  const { data: review, error: reviewError } = useRequestResult(
+    loadCurrentRequisitionReview,
+    'Could not check the budget for this request.', activeRequestId != null, activeRequestId ?? 0,
+  );
   const requestBudget = review?.id === activeRequestId ? review?.department_budget : null;
   const sufficient = requestBudget?.has_budget && requestBudget.available_after_request != null
     ? !requestBudget.exceeds_available && !requestBudget.item_budget_issue
     : null;
 
-  useEffect(() => {
-    if (activeRequestId == null) return;
-    const controller = new AbortController();
-    setReview(null);
-    setReviewError('');
-    void requisitionsApi.getReview(activeRequestId, controller.signal)
-      .then((record) => { if (!controller.signal.aborted) setReview(record); })
-      .catch(() => { if (!controller.signal.aborted) setReviewError('Could not check the budget for this request.'); });
-    return () => controller.abort();
-  }, [activeRequestId]);
-
-  useEffect(() => {
-    if (!departments.some((item) => item.id === departmentId)) {
-      setDepartmentId(departments[0]?.id ?? null);
-      setCostCentreId('');
-    }
-  }, [departments, departmentId]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setRequestsLoading(true);
-    setRequestError('');
-    void requisitionsApi.listForBudgetHolderReview(controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setRequests(result); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setRequestError(reason instanceof Error ? reason.message : 'Requests in your approval queue could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setRequestsLoading(false); });
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    if (!selectedRequests.length) {
-      setSelectedRequestId(null);
-      return;
-    }
-    if (!selectedRequests.some((record) => record.id === selectedRequestId)) setSelectedRequestId(selectedRequests[0].id);
-  }, [selectedRequestId, selectedRequests]);
-
   const costCentres = [...(budget?.costCenters ?? [])]
     .sort((left, right) => left.code.localeCompare(right.code) || left.name.localeCompare(right.name));
-  const visibleCostCentres = useMemo(() => costCentres.filter((center) =>
+  const visibleCostCentres = costCentres.filter((center) =>
     (!costCentreId || String(center.id) === costCentreId) &&
-    `${center.code} ${center.name} ${center.lines.map((line) => `${line.code} ${line.name} ${line.gl_code}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase())), [costCentreId, costCentres, search]);
+    `${center.code} ${center.name} ${center.lines.map((line) => `${line.code} ${line.name} ${line.gl_code}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
   const commitmentsByCostCentre = budget?.commitments ?? [];
   const singleCostCentre = costCentres.length === 1;
 
@@ -105,24 +81,27 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
     setSelectedRequestId(null);
   }
 
-  const exportCsv = useCallback(() => {
-    const data = [
-      ['Cost Centre', 'Budget Line', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'],
-      ...visibleCostCentres.map((center) => {
-        const lineNames = center.lines.map((line) => `${line.code} · ${line.name}`).join('; ');
-        return [center.code, lineNames, center.allocated, singleCostCentre ? budget?.committed ?? '' : '', singleCostCentre ? budget?.spent ?? '' : '', singleCostCentre ? budget?.available ?? '' : '', singleCostCentre && budget?.utilizationPercent != null ? `${budget.utilizationPercent}%` : ''];
-      }),
-    ];
-    const content = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'budget-holder-available-budget.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [budget?.committed, budget?.spent, budget?.available, budget?.utilizationPercent, visibleCostCentres, singleCostCentre]);
-
   useEffect(() => {
+    const exportCentres = [...(budget?.costCenters ?? [])]
+      .sort((left, right) => left.code.localeCompare(right.code) || left.name.localeCompare(right.name))
+      .filter((center) => (!costCentreId || String(center.id) === costCentreId) &&
+        `${center.code} ${center.name} ${center.lines.map((line) => `${line.code} ${line.name} ${line.gl_code}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
+    const exportCsv = () => {
+      const data = [
+        ['Cost Centre', 'Budget Line', 'Allocated (UGX)', 'Committed (UGX)', 'Spent (UGX)', 'Available (UGX)', 'Utilisation'],
+        ...exportCentres.map((center) => {
+          const lineNames = center.lines.map((line) => `${line.code} · ${line.name}`).join('; ');
+          return [center.code, lineNames, center.allocated, singleCostCentre ? budget?.committed ?? '' : '', singleCostCentre ? budget?.spent ?? '' : '', singleCostCentre ? budget?.available ?? '' : '', singleCostCentre && budget?.utilizationPercent != null ? `${budget.utilizationPercent}%` : ''];
+        }),
+      ];
+      const content = data.map((line) => line.map(csvCell).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'budget-holder-available-budget.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    };
     onToolbarActionsChange?.({
       refresh: retry,
       exportCsv,
@@ -130,7 +109,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onOpenExceptionalBudget, on
       exportDisabled: false,
     });
     return () => onToolbarActionsChange?.(null);
-  }, [exportCsv, loading, onToolbarActionsChange, retry, visibleCostCentres.length]);
+  }, [budget, costCentreId, loading, onToolbarActionsChange, retry, search, singleCostCentre]);
 
   const totalAllocated = budget?.allocation ?? null;
   const totalCommitted = budget?.committed ?? null;

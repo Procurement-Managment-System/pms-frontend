@@ -1,5 +1,5 @@
 import { AdminActivityCharts } from '../admin-dashboard/AdminActivityCharts.tsx';
-import { useConfiguration } from './ConfigurationWorkspace.tsx';
+import { useConfiguration } from './useConfiguration.ts';
 import { adminDashboardSummary } from '../../utils/adminDashboardSummary.ts';
 
 /** Admin content uses the existing configuration provider and shared chart renderers. */

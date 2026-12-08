@@ -111,7 +111,7 @@
 .supplier-rfq-status-tabs button.active {
   border-color: var(--color-brand-500);
   background: var(--color-brand-500);
-  color: #fff;
+  color: var(--color-white);
 }
 
 .supplier-rfq-status-tabs .status-dot {
@@ -121,10 +121,10 @@
   background: var(--muted);
 }
 
-.supplier-rfq-status-tabs .status-dot.open { background: #17a66a; }
-.supplier-rfq-status-tabs .status-dot.closing-soon { background: #f59e0b; }
-.supplier-rfq-status-tabs .status-dot.closed { background: #8993a5; }
-.supplier-rfq-status-tabs .active .status-dot { background: #fff; }
+.supplier-rfq-status-tabs .status-dot.open { background: var(--color-success); }
+.supplier-rfq-status-tabs .status-dot.closing-soon { background: var(--color-warning); }
+.supplier-rfq-status-tabs .status-dot.closed { background: var(--muted); }
+.supplier-rfq-status-tabs .active .status-dot { background: var(--color-white); }
 
 .supplier-rfq-table-wrap {
   overflow-x: auto;
@@ -226,7 +226,7 @@
   border: 1px solid var(--color-brand-500);
   border-radius: var(--radius-control);
   background: var(--color-brand-500);
-  color: #fff;
+  color: var(--color-white);
   font: inherit;
   font-size: 10px;
   font-weight: 600;
@@ -261,7 +261,7 @@
   font: inherit;
   cursor: pointer;
 }
-.supplier-rfq-pagination button.active { border-color: var(--color-brand-500); background: var(--color-brand-500); color: #fff; }
+.supplier-rfq-pagination button.active { border-color: var(--color-brand-500); background: var(--color-brand-500); color: var(--color-white); }
 .supplier-rfq-pagination button:disabled { opacity: .45; cursor: not-allowed; }
 
 @media (max-width: 700px) {

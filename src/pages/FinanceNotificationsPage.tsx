@@ -114,11 +114,6 @@ export function FinanceNotificationsPage({
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    setNotificationLoading(true);
-    setActionsLoading(true);
-    setNotificationError('');
-    setActionsError('');
-    setActionError('');
 
     void api.list(signal)
       .then((items) => {
@@ -150,6 +145,15 @@ export function FinanceNotificationsPage({
 
     return () => controller.abort();
   }, [api, label, listPending, refreshKey]);
+
+  function refreshNotifications() {
+    setNotificationLoading(true);
+    setActionsLoading(true);
+    setNotificationError('');
+    setActionsError('');
+    setActionError('');
+    setRefreshKey((value) => value + 1);
+  }
 
   const actionByRequestId = useMemo(() => new Map(actions.map((action) => [action.request.id, action])), [actions]);
   const departments = useMemo(() => [...new Set(Object.values(relatedRequests).map((request) => request.department_name).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b)), [relatedRequests]);
@@ -261,7 +265,7 @@ export function FinanceNotificationsPage({
           <p className="m-0 text-xs text-muted">{description}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={() => setRefreshKey((value) => value + 1)} disabled={notificationLoading || actionsLoading}><LuRefreshCw size={14} className={notificationLoading || actionsLoading ? 'animate-spin' : ''}/>Refresh</button>
+          <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold" onClick={refreshNotifications} disabled={notificationLoading || actionsLoading}><LuRefreshCw size={14} className={notificationLoading || actionsLoading ? 'animate-spin' : ''}/>Refresh</button>
           <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold disabled:opacity-50" onClick={() => void markAllRead()} disabled={markingAllRead || notificationLoading || unreadCount === 0}><LuCheckCheck size={14}/>{markingAllRead ? 'Marking…' : 'Mark all read'}</button>
         </div>
       </header>

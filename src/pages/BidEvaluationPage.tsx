@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LuCheck, LuCircleAlert, LuFolderOpen, LuRefreshCw } from 'react-icons/lu';
 import type { CommitteeCriteriaPayload } from '../api/procurement/committee.ts';
 import { evaluationsApi } from '../api/procurement/evaluations.ts';
@@ -50,12 +50,14 @@ function committeeCriteria(criteria: OfficerCriteria): CommitteeCriteriaPayload 
 }
 
 export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId = null, onCreatePurchaseOrder, onPrepareContract }: { initialTab?: BidEvaluationTab; initialRequisitionId?: number | null; onCreatePurchaseOrder?: (requisitionId: number) => void; onPrepareContract?: (requisitionId: number) => void } = {}) {
-  const [selectedId, setSelectedId] = useState<number | null>(initialRequisitionId);
+  const [requestedId, setRequestedId] = useState<number | null>(initialRequisitionId);
   // A section link opens the workspace only for a named requisition; without one the officer picks from the list.
   const [workspaceOpen, setWorkspaceOpen] = useState(initialTab !== 'matrix' && initialRequisitionId !== null);
   const [step, setStep] = useState<EvaluationStep>(stepForTab(initialTab));
-  const data = useBidEvaluationData(selectedId);
+  const data = useBidEvaluationData(requestedId);
   const { requisitions, evaluations, declarations, solicitations, quotesByRequisition } = data;
+  const selectedId = data.loading || requestedId === null || requisitions.some((item) => item.id === requestedId) ? requestedId : null;
+  const setSelectedId = setRequestedId;
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [starting, setStarting] = useState(false);
@@ -63,27 +65,14 @@ export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId 
   const [conflictFor, setConflictFor] = useState<EvaluationStep | null>(null);
   const [conflictSaving, setConflictSaving] = useState(false);
   const [conflictError, setConflictError] = useState('');
-  const [criteria, setCriteria] = useState<OfficerCriteria>(defaultCriteria);
-  const [scores, setScores] = useState<OfficerScores>({});
+  const [criteria, setCriteria] = useState<OfficerCriteria>(() => initialRequisitionId ? loadCriteria(initialRequisitionId) ?? defaultCriteria() : defaultCriteria());
+  const [scores, setScores] = useState<OfficerScores>(() => initialRequisitionId ? loadScores(initialRequisitionId) : {});
   const [mode, setMode] = useState<ScoringMode>(initialTab === 'committee' ? 'committee' : 'self');
   const [decision, setDecision] = useState<OfficerDecision>('award');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [scoreError, setScoreError] = useState('');
   const [awardSeed, setAwardSeed] = useState<{ quoteId: number | null; reason: string }>({ quoteId: null, reason: '' });
-
-  useEffect(() => {
-    // A link to a requisition that is not in the list (no longer approved, say) falls back to the list.
-    if (data.loading || selectedId === null || requisitions.some((item) => item.id === selectedId)) return;
-    setSelectedId(null); setWorkspaceOpen(false);
-  }, [data.loading, requisitions, selectedId]);
-
-  useEffect(() => {
-    setNotice(''); setActionError(''); setScoreError(''); setReason(''); setDecision('award');
-    if (selectedId === null) return;
-    setCriteria(loadCriteria(selectedId) ?? defaultCriteria());
-    setScores(loadScores(selectedId));
-  }, [selectedId]);
 
   const selected = requisitions.find((item) => item.id === selectedId) ?? null;
   const solicitationFor = (id: number) => solicitations.find((item) => item.requisition === id && item.effective_status === 'CLOSED') ?? null;
@@ -122,6 +111,9 @@ export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId 
 
   function open(id: number, next: NextStep) {
     setSelectedId(id); setWorkspaceOpen(true); setRecordOpen(false);
+    setNotice(''); setActionError(''); setScoreError(''); setReason(''); setDecision('award');
+    setCriteria(loadCriteria(id) ?? defaultCriteria());
+    setScores(loadScores(id));
     const target = next.step ?? 'bids';
     // Opening straight at Score or Award still asks the conflict question first, over the bids.
     const needsDeclaration = (target === 'score' || target === 'award') && !declarations.some((item) => item.requisition === id);

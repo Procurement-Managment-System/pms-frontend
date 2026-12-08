@@ -36,7 +36,6 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true); setError('');
     try {
       setRequisitions(await requisitionsApi.listAll());
       setEvaluations([]);
@@ -47,10 +46,9 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
     setLoading(false);
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const loadAudit = useCallback(async () => {
-    setLoading(true); setError('');
     try {
       const result = await activityApi.auditLogs({
         page, page_size: PAGE_SIZE, module: 'requisitions', action: action || undefined,
@@ -63,7 +61,7 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
     } finally { setLoading(false); }
   }, [action, dateFrom, dateTo, page, search]);
 
-  useEffect(() => { if (view === 'audit') void loadAudit(); }, [view, loadAudit]);
+  useEffect(() => { if (view === 'audit') void Promise.resolve().then(loadAudit); }, [view, loadAudit]);
 
   const filteredRows = useMemo(() => {
     const needle = search.trim().toLowerCase();

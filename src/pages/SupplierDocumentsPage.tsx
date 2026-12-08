@@ -1,8 +1,10 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { formatDate, toDate, todayInKampala } from '../lib/format/index.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react';
 import { LuChevronDown, LuChevronLeft, LuChevronRight, LuDownload, LuEllipsis, LuEye, LuGrid2X2, LuList, LuPencil, LuPlus, LuSearch, LuTrash2, LuUpload, LuX } from 'react-icons/lu';
 import { REQUIRED_SUPPLIER_DOCUMENTS, SUPPLIER_DOCUMENT_TYPES, supplierDocumentTypeLabel, type SupplierDocumentType } from '../components/supplier/supplierDocumentTypes.ts';
-import { SupplierFilePreview, supplierFileFormat } from '../components/supplier/SupplierFilePreview.tsx';
+import { SupplierFilePreview } from '../components/supplier/SupplierFilePreview.tsx';
+import { supplierFileFormat } from '../components/supplier/supplierFileFormat.ts';
 import { supplierPortalApi, type SupplierDocument } from '../api/supplierPortal.ts';
 
 type DocumentRow = {
@@ -30,14 +32,16 @@ const submissions: { id: number; date: string; signature: string }[] = [];
 const extensions = ['.pdf', '.png', '.jpg', '.jpeg', '.doc', '.docx', '.xls', '.xlsx'];
 
 function useObjectUrl(file: Blob | null) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [result, setResult] = useState<{ file: Blob; url: string } | null>(null);
   useEffect(() => {
-    if (!file) { setUrl(null); return; }
+    if (!file) return;
     const next = URL.createObjectURL(file);
-    setUrl(next);
+    // Keep the URL paired with the file whose browser resource was allocated in this effect.
+    // eslint-disable-next-line react/set-state-in-effect
+    setResult({ file, url: next });
     return () => URL.revokeObjectURL(next);
   }, [file]);
-  return url;
+  return file && result?.file === file ? result.url : null;
 }
 
 function displayName(document: DocumentRow) { return document.localName ?? document.original_name; }
@@ -136,6 +140,7 @@ function Popup({ title, onClose, children, className = '' }: { title: string; on
 }
 
 export function SupplierDocumentsPage() {
+  const now = useCurrentTime();
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
@@ -145,8 +150,8 @@ export function SupplierDocumentsPage() {
   const [page, setPage] = useState(1);
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [selectedDocument, setSelectedDocument] = useState<DocumentRow | null>(null);
-  const [previewBlob, setPreviewBlob] = useState<{ key: string; blob: Blob } | null>(null);
-  const [previewError, setPreviewError] = useState('');
+  const [downloadedPreview, setPreviewBlob] = useState<{ key: string; blob: Blob } | null>(null);
+  const [previewFailure, setPreviewFailure] = useState<{ key: string; message: string }>();
   const [previewPage, setPreviewPage] = useState(1);
   const [previewZoom, setPreviewZoom] = useState(100);
   const [menuId, setMenuId] = useState<number | null>(null);
@@ -175,7 +180,6 @@ export function SupplierDocumentsPage() {
   const replaceInput = useRef<HTMLInputElement>(null);
   const uploadUrl = useObjectUrl(uploadForm.file);
   const replaceUrl = useObjectUrl(replaceFile);
-  const previewUrl = useObjectUrl(previewBlob?.blob ?? null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -188,14 +192,24 @@ export function SupplierDocumentsPage() {
   }, []);
 
   const previewKey = selectedDocument ? `${selectedDocument.id}:${selectedDocument.localFile?.name ?? ''}:${selectedDocument.localFile?.lastModified ?? ''}` : '';
+  const previewDocumentId = selectedDocument?.id;
+  const localPreviewFile = selectedDocument?.localFile;
+  const previewError = !localPreviewFile && previewFailure?.key === previewKey ? previewFailure.message : '';
+  const previewBlob = localPreviewFile ? { key: previewKey, blob: localPreviewFile } : downloadedPreview;
   useEffect(() => {
-    if (!selectedDocument) { setPreviewBlob(null); setPreviewError(''); return; }
-    if (selectedDocument.localFile) { setPreviewBlob({ key: previewKey, blob: selectedDocument.localFile }); setPreviewError(''); return; }
+    if (previewDocumentId == null || localPreviewFile) return;
     const controller = new AbortController();
-    supplierPortalApi.downloadDocument(selectedDocument.id, controller.signal).then((blob) => { setPreviewBlob({ key: previewKey, blob }); setPreviewError(''); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) { setPreviewBlob(null); setPreviewError(reason instanceof Error ? reason.message : 'Document preview could not be loaded.'); } });
+    supplierPortalApi.downloadDocument(previewDocumentId, controller.signal)
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        setPreviewBlob({ key: previewKey, blob });
+        setPreviewFailure(undefined);
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) setPreviewFailure({ key: previewKey, message: reason instanceof Error ? reason.message : 'Unable to preview this document.' });
+      });
     return () => controller.abort();
-  }, [selectedDocument?.id, selectedDocument?.localFile, previewKey]);
+  }, [previewDocumentId, localPreviewFile, previewKey]);
 
   const tabCounts: Record<Tab, number> = {
     'All Documents': documents.length,
@@ -215,6 +229,7 @@ export function SupplierDocumentsPage() {
   const currentPage = Math.min(page, pages);
   const rows = filtered.slice((currentPage - 1) * 7, currentPage * 7);
   const currentPreviewBlob = previewBlob?.key === previewKey ? previewBlob.blob : null;
+  const previewUrl = useObjectUrl(currentPreviewBlob);
   const uploadPreview = uploadForm.file;
   const replacePreview = replaceFile;
   const uploadedTypeSet = new Set(documents.map(documentType));
@@ -328,7 +343,7 @@ export function SupplierDocumentsPage() {
 
     {dialog === 'upload' && <Popup title="Upload Documents" className="supplier-upload-popup" onClose={closeUpload}><form onSubmit={(event) => void submitUpload(event)}><div className="supplier-popup-form-grid"><label>Document type<select required value={uploadForm.category} onChange={(event) => { setUploadReview(false); updateUpload('category', event.target.value as SupplierDocumentType | ''); }}><option value="" disabled>Choose a document type</option>{SUPPLIER_DOCUMENT_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label><label>Expiry date<input type="date" value={uploadForm.expiryDate} onChange={(event) => updateUpload('expiryDate', event.target.value)}/></label></div><div className="supplier-upload-file-row"><input hidden ref={uploadInput} type="file" accept={extensions.join(',')} onChange={(event) => { chooseUpload(event.target.files?.[0]); event.target.value = ''; }}/><button type="button" className="supplier-submission-form" onClick={() => uploadInput.current?.click()}><LuUpload/>{uploadForm.file ? 'Select Another Document' : 'Choose Document'}</button>{uploadForm.file && <span>{uploadForm.file.name} · {(uploadForm.file.size / 1024).toFixed(0)} KB</span>}</div>{uploadForm.file && <div className="supplier-upload-preview"><DocumentFileIcon name={uploadForm.file.name}/><strong>Selected file preview</strong><div><SupplierFilePreview file={uploadPreview} url={uploadUrl} name={uploadForm.file.name} zoom={uploadZoom} onZoom={setUploadZoom} page={uploadPage} onPage={setUploadPage}/></div></div>}{uploadReview && <div className="supplier-upload-review"><strong>Review before upload</strong><span>{uploadForm.file?.name} · {supplierDocumentTypeLabel(uploadForm.category)}</span><span>Expiry: {uploadForm.expiryDate || 'Not provided'}</span></div>}{actionError && <p className="supplier-popup-error" role="alert">{actionError}</p>}<p className="supplier-popup-note">We save the document type, the file and its expiry date, if it has one.</p><footer><button type="button" onClick={closeUpload}>Cancel</button><button type="button" onClick={() => setUploadReview(false)} hidden={!uploadReview} disabled={busy}>Back to Edit</button><button type="submit" disabled={busy || !uploadForm.file}>{busy ? 'Uploading…' : uploadReview ? 'Confirm Upload' : 'Review Document'}</button></footer></form></Popup>}
 
-    {dialog === 'submission' && <Popup title="Supplier Document Submission" className="supplier-submission-popup" onClose={() => setDialog(null)}><div className="supplier-submission-progress"><span className={submissionStep >= 1 ? 'active' : ''}>1 Supplier Information</span><span className={submissionStep >= 2 ? 'active' : ''}>2 Document Checklist</span><span className={submissionStep >= 3 ? 'active' : ''}>3 Declaration &amp; Signature</span></div>{submissionStep === 1 && <div className="supplier-popup-form-grid">{([['name','Supplier name'],['registration','Registration number'],['taxId','TIN'],['contactPerson','Contact person'],['email','Email'],['phone','Phone number']] as const).map(([key,label]) => <label key={key}>{label}<input value={submissionProfile[key]} onChange={(event) => setSubmissionProfile((current) => ({ ...current, [key]: event.target.value }))} required={key === 'name' || key === 'email'}/></label>)}</div>}{submissionStep === 2 && <div className="supplier-checklist">{requiredTypes.map((type) => { const matches = documents.filter((document) => documentType(document) === type.value); return <section key={type.value}><strong>{type.label}</strong>{matches.length ? matches.map((document) => <label key={document.id}><input type="checkbox" checked={submissionDocs.includes(document.id)} onChange={() => toggleSubmissionDocument(document.id)}/><span>{displayName(document)} · {statusName(document)}</span><button type="button" onClick={() => chooseDocumentsFromSubmission(document.id)}>Preview</button></label>) : <div className="supplier-missing-doc"><small className="missing">Missing</small><button type="button" onClick={() => { setUploadForm({ ...emptyUpload, category: type.value }); setUploadReview(false); setSubmissionStep(2); setReturnToSubmission(true); setDialog('upload'); }}>Upload now</button></div>}</section>; })}</div>}{submissionStep === 3 && <div className="supplier-submission-declaration"><p>I declare that the information and documents selected for this submission are accurate and current.</p><label><input type="checkbox" checked={declarationAccepted} onChange={(event) => setDeclarationAccepted(event.target.checked)}/> I confirm that the supplied information is accurate.</label><SignaturePad value={submissionSignature} onChange={setSubmissionSignature} label="Electronic signature"/><small>Submission date: {dateLabel(new Date().toISOString())}</small></div>}{actionError && <p className="supplier-popup-error" role="alert">{actionError}</p>}{submissions.length > 0 && <div className="supplier-submission-records"><strong>{submissions.length} submission(s) recorded in this page session</strong>{submissions.slice(0, 2).map((record) => <div key={record.id}><span>{dateLabel(record.date)} · {record.id}</span><img src={record.signature} alt="Submitted signature"/></div>)}</div>}<footer><button type="button" onClick={() => setDialog(null)}>Cancel</button>{submissionStep > 1 && <button type="button" onClick={() => { setActionError(''); setSubmissionStep((step) => step - 1); }}>Previous</button>}{submissionStep < 3 ? <button type="button" onClick={nextSubmissionStep}>Next</button> : <button type="button" onClick={submitChecklist}>Submit</button>}</footer></Popup>}
+    {dialog === 'submission' && <Popup title="Supplier Document Submission" className="supplier-submission-popup" onClose={() => setDialog(null)}><div className="supplier-submission-progress"><span className={submissionStep >= 1 ? 'active' : ''}>1 Supplier Information</span><span className={submissionStep >= 2 ? 'active' : ''}>2 Document Checklist</span><span className={submissionStep >= 3 ? 'active' : ''}>3 Declaration &amp; Signature</span></div>{submissionStep === 1 && <div className="supplier-popup-form-grid">{([['name','Supplier name'],['registration','Registration number'],['taxId','TIN'],['contactPerson','Contact person'],['email','Email'],['phone','Phone number']] as const).map(([key,label]) => <label key={key}>{label}<input value={submissionProfile[key]} onChange={(event) => setSubmissionProfile((current) => ({ ...current, [key]: event.target.value }))} required={key === 'name' || key === 'email'}/></label>)}</div>}{submissionStep === 2 && <div className="supplier-checklist">{requiredTypes.map((type) => { const matches = documents.filter((document) => documentType(document) === type.value); return <section key={type.value}><strong>{type.label}</strong>{matches.length ? matches.map((document) => <label key={document.id}><input type="checkbox" checked={submissionDocs.includes(document.id)} onChange={() => toggleSubmissionDocument(document.id)}/><span>{displayName(document)} · {statusName(document)}</span><button type="button" onClick={() => chooseDocumentsFromSubmission(document.id)}>Preview</button></label>) : <div className="supplier-missing-doc"><small className="missing">Missing</small><button type="button" onClick={() => { setUploadForm({ ...emptyUpload, category: type.value }); setUploadReview(false); setSubmissionStep(2); setReturnToSubmission(true); setDialog('upload'); }}>Upload now</button></div>}</section>; })}</div>}{submissionStep === 3 && <div className="supplier-submission-declaration"><p>I declare that the information and documents selected for this submission are accurate and current.</p><label><input type="checkbox" checked={declarationAccepted} onChange={(event) => setDeclarationAccepted(event.target.checked)}/> I confirm that the supplied information is accurate.</label><SignaturePad value={submissionSignature} onChange={setSubmissionSignature} label="Electronic signature"/><small>Submission date: {dateLabel(new Date(now).toISOString())}</small></div>}{actionError && <p className="supplier-popup-error" role="alert">{actionError}</p>}{submissions.length > 0 && <div className="supplier-submission-records"><strong>{submissions.length} submission(s) recorded in this page session</strong>{submissions.slice(0, 2).map((record) => <div key={record.id}><span>{dateLabel(record.date)} · {record.id}</span><img src={record.signature} alt="Submitted signature"/></div>)}</div>}<footer><button type="button" onClick={() => setDialog(null)}>Cancel</button>{submissionStep > 1 && <button type="button" onClick={() => { setActionError(''); setSubmissionStep((step) => step - 1); }}>Previous</button>}{submissionStep < 3 ? <button type="button" onClick={nextSubmissionStep}>Next</button> : <button type="button" onClick={submitChecklist}>Submit</button>}</footer></Popup>}
 
     {dialog === 'edit' && editTarget && <Popup title="Update Details" onClose={() => setDialog(null)}><form onSubmit={saveEdit} className="supplier-popup-form-grid"><label>Document name<input value={editForm.name} onChange={(event) => setEditForm((current) => ({ ...current, name: event.target.value }))} required/></label><label>Category<select value={editForm.category} onChange={(event) => setEditForm((current) => ({ ...current, category: event.target.value as SupplierDocumentType }))}>{[...new Map(categories.map((item) => [item.value, item.label])).entries()].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Issue date<input type="date" value={editForm.issueDate} onChange={(event) => setEditForm((current) => ({ ...current, issueDate: event.target.value }))}/></label><label>Expiry date<input type="date" value={editForm.expiryDate} onChange={(event) => setEditForm((current) => ({ ...current, expiryDate: event.target.value }))}/></label><label className="supplier-popup-wide">Description<textarea rows={3} value={editForm.description} onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))}/></label>{actionError && <p className="supplier-popup-error supplier-popup-wide" role="alert">{actionError}</p>}<p className="supplier-popup-note supplier-popup-wide">These changes stay on this page only and are not saved.</p><footer className="supplier-popup-wide"><button type="button" onClick={() => setDialog(null)}>Cancel</button><button type="submit">Save Details</button></footer></form></Popup>}
 

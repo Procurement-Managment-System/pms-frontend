@@ -41,7 +41,6 @@ export function EvaluationCommitteeMemberPage({ token }: { token: string }) {
   useEffect(() => {
     const controller = new AbortController();
     const unavailable = { title: committeeUnavailableTitle, text: committeeUnavailableMessage, retry: true };
-    setLoading(true); setProblem(null);
     void committeeMemberApi.get(token, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
@@ -58,8 +57,14 @@ export function EvaluationCommitteeMemberPage({ token }: { token: string }) {
     return () => controller.abort();
   }, [token, reloadKey]);
 
+  function retryAssignment() {
+    setLoading(true);
+    setProblem(null);
+    setReloadKey((value) => value + 1);
+  }
+
   if (loading) return <MemberShell><p role="status" className="m-0 text-center text-sm text-muted">Opening your evaluation…</p></MemberShell>;
-  if (problem || !assignment) return <MemberShell><Message tone="warning" title={problem?.title ?? 'Your evaluation could not be opened'}>{problem?.text}{problem?.retry && <div className="mt-3"><Button size="sm" variant="outline" iconStart={<LuRefreshCw aria-hidden="true" />} onClick={() => setReloadKey((value) => value + 1)}>Try again</Button></div>}</Message></MemberShell>;
+  if (problem || !assignment) return <MemberShell><Message tone="warning" title={problem?.title ?? 'Your evaluation could not be opened'}>{problem?.text}{problem?.retry && <div className="mt-3"><Button size="sm" variant="outline" iconStart={<LuRefreshCw aria-hidden="true" />} onClick={retryAssignment}>Try again</Button></div>}</Message></MemberShell>;
 
   const frame = { memberName: assignment.member_name, reference: assignment.solicitation.reference, title: assignment.solicitation.title || assignment.requisition.title, deadline: assignment.deadline };
   if (assignment.status === 'RECUSED') return <MemberShell {...frame}><Message tone="warning" title="You recused yourself">You declared a conflict of interest{assignment.declaration?.declared_at ? ` on ${formatDateTime(assignment.declaration.declared_at)}` : ''}, so you won’t see or score these bids. The procurement officer has been told. Thank you.</Message></MemberShell>;

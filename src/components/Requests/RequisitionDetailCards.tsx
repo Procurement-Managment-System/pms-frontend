@@ -36,6 +36,12 @@ export function RequisitionSummaryCard({
         </div>
       </div>
       <dl className="finance-review-meta">
+        {request.section_name && (
+          <div>
+            <dt>Section</dt>
+            <dd>{request.section_name}</dd>
+          </div>
+        )}
         <div>
           <dt>Requested by</dt>
           <dd>

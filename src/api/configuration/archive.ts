@@ -20,15 +20,7 @@ export function retentionYearsFromRecord(record: AdminWorkspaceRecord) {
     return amount / 365;
   }
 
-  const legacyDays = Number(record.details?.retention_days);
-  return Number.isFinite(legacyDays) && legacyDays > 0 ? legacyDays / 365 : 0;
-}
-
-const daysForYears = (years: number) => Math.round(years * 365);
-
-function retentionDays(record: AdminWorkspaceRecord) {
-  const years = retentionYearsFromRecord(record);
-  return years > 0 ? daysForYears(years) : 0;
+  return 0;
 }
 
 function mapRetentionRule(record: AdminWorkspaceRecord): RetentionPolicy {
@@ -36,8 +28,14 @@ function mapRetentionRule(record: AdminWorkspaceRecord): RetentionPolicy {
   const recordType = String(record.details?.record_type || 'requisitions.requisition');
   const years = retentionYearsFromRecord(record);
   const labels: Record<string, string> = {
-    'requisitions.requisition': 'Requisitions',
-    '*': 'All record types',
+    'requisitions.requisition': 'Requisitions and linked procurement documents',
+    'suppliers.supplier': 'Supplier records',
+    'contracts.contract': 'Contracts',
+    'catalogue.cataloguesubmission': 'Catalogue submissions',
+    'configuration.budgetsubmission': 'Budget submissions',
+    'configuration.documenttemplatefile': 'Document templates',
+    'audit.auditfinding': 'Closed audit records',
+    'stores.deliverydiscrepancy': 'Resolved delivery records',
   };
   return {
     id: Number.isSafeInteger(settingId) ? settingId : 0,
@@ -45,7 +43,6 @@ function mapRetentionRule(record: AdminWorkspaceRecord): RetentionPolicy {
     record_type: recordType,
     record_type_display: labels[recordType] || record.name,
     retention_years: years,
-    retention_days: retentionDays(record),
     is_active: record.status !== 'Inactive',
     description: record.value,
   };
@@ -81,7 +78,6 @@ export interface ArchivedRequisition {
   updated_at: string;
   eligible?: boolean;
   reasons?: string[];
-  retention_days?: number | null;
   age_days?: number | null;
   retention_years?: number | null;
   last_activity_at?: string | null;
@@ -94,8 +90,6 @@ export interface RetentionPolicy {
   record_type: string;
   record_type_display: string;
   retention_years?: number;
-  /** Day equivalent retained for the existing archive API. */
-  retention_days: number;
   is_active: boolean;
   description: string;
 }
@@ -109,6 +103,15 @@ const queryPath = (base: string, params: Record<string, string | boolean | undef
 };
 
 export const archiveApi = {
+  documents(params: { archived?: boolean; include_blocked?: boolean; record_type?: string; search?: string }, signal?: AbortSignal) {
+    return request<ArchivedDocument[]>(queryPath('/api/archive/documents/', params), { signal });
+  },
+  archiveDocument(id: number, reason: string) {
+    return request(`/api/archive/documents/${id}/archive/`, { method: 'POST', body: JSON.stringify({ reason }) });
+  },
+  restoreDocument(id: number) {
+    return request(`/api/archive/documents/${id}/restore/`, { method: 'POST' });
+  },
   storage(signal?: AbortSignal) {
     return request<{ ready: boolean; separate_disk: boolean }>('/api/archive/storage/', { signal });
   },
@@ -124,15 +127,14 @@ export const archiveApi = {
     );
   },
   async createPolicy(retention_years: number) {
-    const retention_days = daysForYears(retention_years);
     const record: AdminWorkspaceRecord = {
       id: crypto.randomUUID(),
-      name: 'Requisition retention',
+      name: 'Requisitions and linked documents',
       scope: 'All schools',
       owner: 'System Administrator',
       value: `Retain requisitions for ${retention_years} ${retention_years === 1 ? 'year' : 'years'} after last activity.`,
       status: 'Active',
-      details: { record_type: 'requisitions.requisition', retention_years, retention_days },
+      details: { record_type: 'requisitions.requisition', retention_years },
     };
     await saveWorkspaceRule(record, 'Configure requisition retention period');
     return mapRetentionRule(record);
@@ -151,7 +153,6 @@ export const archiveApi = {
         ...record.details,
         ...(changes.retention_years === undefined ? {} : {
           retention_years: changes.retention_years,
-          retention_days: daysForYears(changes.retention_years),
         }),
       },
     };
@@ -170,3 +171,22 @@ export const archiveApi = {
     return request<ArchivedRequisition>(`/api/archive/requisitions/${id}/restore/`, { method: 'POST' });
   },
 };
+
+export interface ArchivedDocument {
+  id: number;
+  record_type: string;
+  record_type_display: string;
+  title: string;
+  owner: string;
+  original_name: string;
+  archived_at: string | null;
+  archived_by: number | null;
+  archive_reason: string;
+  eligible: boolean;
+  reasons: string[];
+  retention_years: string | number | null;
+  age_days: number | null;
+  eligible_on: string | null;
+  last_activity_at: string | null;
+  is_archived: boolean;
+}

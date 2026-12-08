@@ -4,7 +4,8 @@ import { SessionWorkspaceContext, useCurrentSessionUser } from '../../access/Cur
 import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CreateRequestButton, CreateRequestContext } from './CreateRequestButton.tsx';
+import { CreateRequestButton } from './CreateRequestButton.tsx';
+import { CreateRequestContext } from './CreateRequestContext.ts';
 import {
   LuBell,
   LuMessageSquare,

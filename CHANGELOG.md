@@ -4,6 +4,47 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+- Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
+
+- Resolved React lint warnings in budget period selection, supplier dashboard dates, requisition workflow loading and notification navigation. The dashboard regression suite and strict UI metrics passed.
+
+- Replaced hard-coded RFQ and approval-history colours with design tokens and migrated archive and history fields to shared controls. Updated the archive test for retention settings navigation. Strict UI metrics and import boundaries passed, along with three archive tests and five approval browser tests.
+
+- Switched Playwright to a production build to prevent development-server reloads during navigation tests. Updated dark search assertions to check the shared palette token. All 90 tests in the three affected browser specs passed.
+
+- Updated the dashboard regression test to verify that the two removed panels stay off the System Admin dashboard. All nine tests in the file passed.
+
+- Merged the incoming frontend changes, preserving shop and section labels in the shared organisation selector. TypeScript, strict UI metrics and all 25 targeted tests passed.
+
+- Displayed the assigned section on catalogue and non-catalogue requisitions, from form entry and submission review through request details, approvals, procurement and delivery. All 21 requisition form tests passed.
+
+- Removed Configuration workspace and Decisions to resolve from the System Admin dashboard. The TypeScript build and all four dashboard component tests passed.
+
+- Added shop reviewers and an all-shop Head of Shops role for the Budget Holder approval step.
+
+### System Admin school removal
+
+- Pointed the school Delete action at the backend campus endpoint, which deactivates the campus and records the change.
+- Excluded deactivated campuses from System Admin organization records and active campus choices, while retaining historical data.
+- Updated the confirmation text to describe the actual deactivation behavior. Tests not run, per user request.
+
+### Archive retention summary layout
+
+- Restored the compact eligible-records, retention-period and policy-status cards, with values read from the rule configured in System Settings.
+- Kept the System Settings navigation and archive/register actions; did not restore Set period or Pause policy controls.
+- Tests not run, per user request.
+
+### Shared table alignment
+
+- Centered headings and cell content in shared data tables across user roles, removing the automatic right alignment on each list table's last column.
+- Kept explicit left and right column alignment available for descriptive and numeric fields.
+- Tests not run, per user request.
+
+### Approval routes table alignment
+
+- Centered route table headings and cell content within equally sized columns; long route and trigger text now wraps instead of truncating.
+- Tests not run, per user request.
+
 ### Retention periods in years
 
 - Changed System Settings and Archive & retention to read and display retention periods in years, while preserving a converted day count for the existing archive eligibility API.

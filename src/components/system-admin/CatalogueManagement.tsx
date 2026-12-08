@@ -6,7 +6,7 @@ import {
   CatalogueDeleteDialog,
   type CatalogueDeleteTarget,
 } from './catalogue-admin/CatalogueDeleteDialog.tsx';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
@@ -70,10 +70,10 @@ export function CatalogueManagement({
   const [file, setFile] = useState<File | null>(null);
   const [updateExisting, setUpdateExisting] = useState(false);
   const [importReport, setImportReport] = useState<string[]>([]);
-  const [error, setError] = useState('');
+  const [actionError, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loadResult, setLoadResult] = useState<{ review: boolean; revision: number; error: string }>();
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [revision, setRevision] = useState(0);
   const [revisionOf, setRevisionOf] = useState<number>();
@@ -82,37 +82,48 @@ export function CatalogueManagement({
   const [reviewStatus, setReviewStatus] = useState('Pending');
   const [reviewSearch, setReviewSearch] = useState('');
   const [reviewPage, setReviewPage] = useState(1);
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const records = await listRecords<Submission>(endpoint);
-      setSubmissions(records);
-      if (!review) {
-        const [loaded, approvedCategories] = await Promise.all([
-          listRecords<Item>('/api/catalogue/items/'),
-          listRecords<CatalogueCategory>('/api/frontend/categories/'),
-        ]);
-        setItems(loaded);
-        setCategories(approvedCategories.filter((category) => category.status === 'Active'));
-      }
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, [review]);
+  const loading = loadResult?.review !== review || loadResult.revision !== revision;
+  const error = actionError || (loading ? '' : loadResult.error);
+
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function load() {
+      try {
+        const records = await listRecords<Submission>(endpoint, signal);
+        if (signal.aborted) return;
+        setSubmissions(records);
+        if (!review) {
+          const [loaded, approvedCategories] = await Promise.all([
+            listRecords<Item>('/api/catalogue/items/', signal),
+            listRecords<CatalogueCategory>('/api/frontend/categories/', signal),
+          ]);
+          if (signal.aborted) return;
+          setItems(loaded);
+          setCategories(approvedCategories.filter((category) => category.status === 'Active'));
+        }
+        setLoadResult({ review, revision, error: '' });
+      } catch (reason) {
+        if (!signal.aborted) setLoadResult({ review, revision, error: errorText(reason) });
+      }
+    }
+
     void load();
-  }, [load, revision]);
+    return () => controller.abort();
+  }, [review, revision]);
+
   useEffect(() => {
     if (!review) return;
     const refresh = () => {
-      if (!busy) void load();
+      if (!busy) {
+        setError('');
+        setRevision((value) => value + 1);
+      }
     };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
-  }, [review, busy, load]);
+  }, [review, busy]);
 
   async function preview(upload: File, update = updateExisting) {
     setRevisionOf(undefined);
@@ -351,7 +362,7 @@ export function CatalogueManagement({
             type="button"
             className="refresh-action-button"
             disabled={busy || loading}
-            onClick={() => setRevision((value) => value + 1)}
+            onClick={() => { setError(''); setRevision((value) => value + 1); }}
           >
             <LuRefreshCw aria-hidden="true" />
             Refresh
@@ -652,7 +663,7 @@ export function CatalogueManagement({
         canDelete={canDeleteCategory}
         onDismissError={() => setError('')}
         onDismissNotice={() => setNotice('')}
-        onRefresh={() => setRevision((value) => value + 1)}
+        onRefresh={() => { setError(''); setRevision((value) => value + 1); }}
         onUpdateExisting={(value) => {
           setUpdateExisting(value);
           if (file) void preview(file, value);

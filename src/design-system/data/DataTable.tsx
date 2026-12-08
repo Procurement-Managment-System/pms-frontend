@@ -227,6 +227,7 @@ export function DataTable<Row>({
                 title={fullText || undefined}
                 className={cx(
                   cellPadding,
+                  column.align === 'start' && 'text-left',
                   column.align === 'end' && 'text-right',
                   visibility(column),
                   column.className,
@@ -260,7 +261,7 @@ export function DataTable<Row>({
       {toolbar && <div className="data-table-toolbar border-b border-line p-3">{toolbar}</div>}
       {/* relative: keeps absolutely placed content (sr-only labels, menus) inside the scroll box */}
       <div className="relative overflow-x-auto">
-        <table className={cx('w-full text-left text-xs', minWidthClass)}>
+        <table className={cx('w-full text-center text-xs', minWidthClass)}>
           <thead className="bg-table text-muted">
             <tr>
               {selecting && (
@@ -279,6 +280,7 @@ export function DataTable<Row>({
                   scope="col"
                   className={cx(
                     'px-3 py-2 font-semibold',
+                    column.align === 'start' && 'text-left',
                     column.align === 'end' && 'text-right',
                     visibility(column),
                   )}
@@ -307,6 +309,7 @@ export function DataTable<Row>({
                           key={column.key}
                           className={cx(
                             cellPadding,
+                            column.align === 'start' && 'text-left',
                             column.align === 'end' && 'text-right',
                             visibility(column),
                           )}

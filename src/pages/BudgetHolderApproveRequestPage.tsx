@@ -46,8 +46,8 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
         <dl className="return-correction-workflow-details">
           <div><dt>Reference</dt><dd>REQ-{String(record.id).padStart(4, '0')}</dd></div>
           <div><dt>Requester</dt><dd>{record.requester_name || '—'}</dd></div>
-          {(record.physical_campus_name || record.campus || record.section_name) &&
-            <div><dt>Request origin</dt><dd>{[record.physical_campus_name, record.campus, record.section_name].filter(Boolean).join(' / ')}</dd></div>}
+          {(record.physical_campus_name || record.campus || record.section_name || record.shop_name) &&
+            <div><dt>Request origin</dt><dd>{[record.physical_campus_name, record.campus, record.section_name, record.shop_name].filter(Boolean).join(' / ')}</dd></div>}
           <div><dt>Department</dt><dd>{record.department_name || '—'}</dd></div>
           <div><dt>School</dt><dd>{record.campus || '—'}</dd></div>
           <div><dt>Request amount</dt><dd>{record.estimated_total == null ? 'Price pending' : formatMoney(record.estimated_total)}</dd></div>

@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -52,8 +53,9 @@ export function DepartmentHeadApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = departmentHeadApprovalSource,
   labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
 }: DepartmentHeadApprovalsPageProps) {
+  const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('oldest');
@@ -80,18 +82,18 @@ export function DepartmentHeadApprovalsPage({
   const [sessionDecidedIds, setSessionDecidedIds] = useState<number[]>([]);
 
   const serverSearch = source.searchOnServer ? search : '';
+  const loading = !loadedKey || loadedKey.source !== source || loadedKey.search !== serverSearch;
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
     void source.list(serverSearch, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .then((items) => { if (!controller.signal.aborted) { setRecords(items); setLoadedKey({ source, search: serverSearch }); } })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
           setRecords([]);
+          setLoadedKey({ source, search: serverSearch });
           emitToast(reason instanceof Error ? reason.message : 'Approvals could not be loaded.', 'error');
         }
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      });
     return () => controller.abort();
   }, [source, serverSearch]);
 
@@ -149,13 +151,13 @@ export function DepartmentHeadApprovalsPage({
     const query = historySearch.trim().toLowerCase();
     return decisionHistoryRows.filter(({ record, decision, comments }) => {
       const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.cost_centre, record.budget_line_name, record.request_type_display, comments].join(' ').toLowerCase();
-      const ageDays = (Date.now() - new Date(record.updated_at).getTime()) / 86_400_000;
+      const ageDays = (now - new Date(record.updated_at).getTime()) / 86_400_000;
       return (!query || searchable.includes(query))
         && (!historyCostCentre || (record.cost_centre || record.budget_line_name) === historyCostCentre)
         && (historyStatus === 'all' || decision.toLowerCase() === historyStatus)
         && (historyDateRange === 'all' || ageDays <= Number(historyDateRange));
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange]);
+  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
   const historyPageSize = 5;
   const historyPageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / historyPageSize));
   const pagedHistoryRows = filteredHistoryRows.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);
@@ -235,7 +237,7 @@ export function DepartmentHeadApprovalsPage({
     <div className={`approval-row ${compact ? 'approval-row-compact' : ''}`} key={record.id}>
       <div className="approval-request-id"><button className="approval-request-link" type="button" onClick={() => review(record)}>{requestCode(record.id)}</button></div>
       <div className="approval-request-info"><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}{record.status === 'SUBMITTED' && (record.can_review === false || sessionDecidedIds.includes(record.id)) && <span className="approval-status status-pending">{record.current_level_name || (sessionDecidedIds.includes(record.id) ? 'Decision recorded this session' : 'In progress')}</span>}</div>
-      {!compact && <span className="approval-department">{record.department_name || 'Department not set'}</span>}
+      {!compact && <span className="approval-department">{[record.department_name || 'Department not set', record.section_name].filter(Boolean).join(' / ')}</span>}
       <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}

@@ -1,12 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  AttachmentPreviewList,
-  formatFileSize,
-  previewKind,
-  type PreviewFile,
-} from './AttachmentPreview.tsx';
+import { AttachmentPreviewList } from './AttachmentPreview.tsx';
+import { formatFileSize, previewKind, type PreviewFile } from './attachmentPreviews.ts';
 
 const files: PreviewFile[] = [
   { key: 'a', name: 'quotation.PNG', size: 4096, url: 'blob:quotation-image' },

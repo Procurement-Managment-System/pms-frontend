@@ -22,14 +22,8 @@ import { formatDate, formatDateTime } from '../../lib/format/index.ts';
 import { AuditNotice, AuditorFrame } from './auditorShared.tsx';
 import { useAuditResource } from './auditorHelpers.ts';
 import { actionLabel } from './auditTrailFormat.ts';
-import {
-  EvidenceFiles,
-  IssueFlag,
-  STATUS_TEXT,
-  downloadFile,
-  severityText,
-  severityTone,
-} from './issueParts.tsx';
+import { EvidenceFiles, IssueFlag } from './issueParts.tsx';
+import { STATUS_TEXT, downloadFile, severityText, severityTone } from './issueFormatting.ts';
 
 const REPLY_TITLE: Record<IssueReply['kind'], string> = {
   owner_reply: 'Reply',
