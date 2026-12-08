@@ -26,6 +26,7 @@ import {
   LuFileText,
   LuLayers,
   LuPencil,
+  LuTrash2,
   LuPlus,
   LuServer,
   LuShield,
@@ -2605,6 +2606,8 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
 function RecordTable({
   rows,
   onEdit,
+  onDelete,
+  actionsBusy,
   readOnly,
   emptyMessage,
   onOpen,
@@ -2618,6 +2621,8 @@ function RecordTable({
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
+  onDelete?: (row: RecordItem) => void;
+  actionsBusy?: boolean;
   readOnly: boolean;
   emptyMessage?: string;
   onOpen?: (row: RecordItem) => void;
@@ -2697,9 +2702,36 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
+                  {onDelete ? (
+                    <div className="catalogue-admin-actions">
+                      <button
+                        type="button"
+                        className="text-button catalogue-admin-icon-button catalogue-admin-edit"
+                        aria-label={`Edit rule: ${row.name}`}
+                        title="Edit rule"
+                        disabled={actionsBusy}
+                        onClick={() => onEdit(row)}
+                      >
+                        <LuPencil size={15} aria-hidden="true" />
+                      </button>
+                      {/^setting:\d+$/.test(row.id) && (
+                        <button
+                          type="button"
+                          className="text-button catalogue-admin-icon-button catalogue-admin-delete"
+                          aria-label={`Delete rule: ${row.name}`}
+                          title="Delete rule"
+                          disabled={actionsBusy}
+                          onClick={() => onDelete(row)}
+                        >
+                          <LuTrash2 size={15} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  ) : (
                     <button type="button" className="text-button" onClick={() => onEdit(row)}>
                       {editLabel} <LuArrowUpRight />
                     </button>
+                  )}
                   </td>
                 )}
               </tr>
@@ -3315,6 +3347,8 @@ function ProcurementSteps({
 }) {
   const {
     data: { records },
+    busy,
+    mutate,
   } = useConfiguration();
   const step =
     procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
@@ -3419,6 +3453,17 @@ function ProcurementSteps({
           <RecordTable
             rows={rows}
             onEdit={(row) => onEdit(row, group.tab)}
+            onDelete={
+              step.id === 'sourcing'
+                ? (row) => {
+                    if (window.confirm(`Delete the rule "${row.name}"?`)) {
+                      const settingId = row.id.slice('setting:'.length);
+                      void mutate(() => systemSettingsApi.deleteParameter(settingId));
+                    }
+                  }
+                : undefined
+            }
+            actionsBusy={busy}
             readOnly={false}
             nameHeading="Rule"
             scopeHeading="Scope"
