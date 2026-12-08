@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
 import { ArchiveManagementPage } from './ArchiveManagementPage.tsx';
 
-const policy = { id: 1, retention_days: 30, is_active: true, record_type: 'requisitions.requisition', record_type_display: 'Requisitions', description: '' } satisfies RetentionPolicy;
-const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_display: 'Verified', eligible: true, retention_days: 30 } as ArchivedRequisition;
+const policy = { id: 1, retention_years: 1, is_active: true, record_type: 'requisitions.requisition', record_type_display: 'Requisitions', description: '' } satisfies RetentionPolicy;
+const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_display: 'Verified', eligible: true, retention_years: 1 } as ArchivedRequisition;
 
 describe('Archive management', () => {
   beforeEach(() => {

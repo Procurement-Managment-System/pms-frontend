@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LuArchive, LuRotateCcw, LuShieldAlert, LuRefreshCw } from 'react-icons/lu';
 import { ApiError } from '../api/client.ts';
-import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
+import { archiveApi, type ArchivedDocument, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { formatDate, formatDateTime } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
@@ -18,21 +18,23 @@ function applyRetentionRule(
   policy: RetentionPolicy | undefined,
   calculateEligibility: boolean,
 ): ArchivedRequisition {
-  const retentionYears = policy?.retention_years ?? (policy?.retention_days ? policy.retention_days / 365 : 0);
+  const retentionYears = Number(policy?.retention_years || 0);
   const retentionDays = Math.round(retentionYears * 365);
-  if (!policy?.is_active || !retentionYears || !retentionDays) return record;
+  if (!policy?.is_active || !retentionYears) return record;
   const activityDate = record.last_activity_at || record.updated_at;
   const activityTime = activityDate ? new Date(activityDate).getTime() : Number.NaN;
   const ageDays = record.age_days ?? (Number.isFinite(activityTime)
     ? Math.max(0, Math.floor((Date.now() - activityTime) / 86_400_000))
     : undefined);
   const eligibilityDate = Number.isFinite(activityTime) ? new Date(activityTime) : null;
-  if (eligibilityDate) eligibilityDate.setUTCDate(eligibilityDate.getUTCDate() + retentionDays);
+  if (eligibilityDate) {
+    eligibilityDate.setUTCFullYear(eligibilityDate.getUTCFullYear() + Math.floor(retentionYears));
+    eligibilityDate.setUTCDate(eligibilityDate.getUTCDate() + Math.round((retentionYears % 1) * 365));
+  }
   if (!calculateEligibility || typeof ageDays !== 'number') {
     return {
       ...record,
       retention_years: retentionYears,
-      retention_days: retentionDays,
       ...(eligibilityDate ? { eligible_on: eligibilityDate.toISOString().slice(0, 10) } : {}),
     };
   }
@@ -48,7 +50,6 @@ function applyRetentionRule(
   return {
     ...record,
     retention_years: retentionYears,
-    retention_days: retentionDays,
     age_days: ageDays,
     eligible,
     reasons,
@@ -63,12 +64,12 @@ function formatYears(value: number) {
 
 function recordRetentionYears(record: ArchivedRequisition) {
   if (record.retention_years != null) return record.retention_years;
-  return record.retention_days == null ? undefined : record.retention_days / 365;
+  return undefined;
 }
 
 function selectRequisitionPolicy(policies: RetentionPolicy[]) {
   const matching = policies.filter((policy) =>
-    policy.record_type === 'requisitions.requisition' || policy.record_type === '*',
+    policy.record_type === 'requisitions.requisition',
   );
   const active = matching.filter((policy) => policy.is_active);
   const available = active.length ? active : matching;
@@ -83,6 +84,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
   const [legalHold, setLegalHold] = useState('');
   const [includeBlocked, setIncludeBlocked] = useState(true);
   const [records, setRecords] = useState<ArchivedRequisition[]>([]);
+  const [documents, setDocuments] = useState<ArchivedDocument[]>([]);
   const [policies, setPolicies] = useState<RetentionPolicy[]>([]);
   const [selected, setSelected] = useState<ArchivedRequisition | null>(null);
   const [pending, setPending] = useState<PendingAction>(null);
@@ -99,10 +101,11 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
     setLoading(true); setError('');
-    const [recordsResult, policiesResult, storageResult] = await Promise.allSettled([
+    const [recordsResult, documentsResult, policiesResult, storageResult] = await Promise.allSettled([
         view === 'eligible'
           ? archiveApi.eligible({ search: search.trim(), status, include_ineligible: includeBlocked })
           : archiveApi.archived({ search: search.trim(), status, is_legal_hold: legalHold === '' ? undefined : legalHold === 'true' }),
+        archiveApi.documents({ archived: view === 'archived', include_blocked: includeBlocked, search: search.trim() }),
         archiveApi.policies(),
         archiveApi.storage(),
     ]);
@@ -117,6 +120,8 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
       setError(cause instanceof ApiError && cause.status === 403 ? `Access denied. ${message}` : message);
       setRecords([]);
     }
+    if (documentsResult.status === 'fulfilled') setDocuments(documentsResult.value);
+    else setDocuments([]);
     if (policiesResult.status === 'fulfilled') {
       setPolicies(policiesResult.value); setPolicyError('');
     } else {
@@ -129,7 +134,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
 
   const activeRequisitionPolicy = selectRequisitionPolicy(policies);
   const configuredRetentionYears = activeRequisitionPolicy
-    ? activeRequisitionPolicy.retention_years ?? activeRequisitionPolicy.retention_days / 365
+    ? Number(activeRequisitionPolicy.retention_years)
     : undefined;
   const displayRecords = records.map((record) => applyRetentionRule(record, activeRequisitionPolicy, view === 'eligible'));
   const eligibleCount = displayRecords.filter((record) => record.eligible).length;
@@ -173,7 +178,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
       <article className="rounded-xl border border-line bg-panel p-4">
         <p className="m-0 text-sm text-muted">Retention period</p>
         <strong className="mt-1 block text-lg">{policyError ? 'Unavailable' : configuredRetentionYears ? formatYears(configuredRetentionYears) : 'Not configured'}</strong>
-        <p className="mb-0 mt-3 text-sm text-muted">{activeRequisitionPolicy ? 'Applied to closed requests.' : 'Configure this in System Settings.'}</p>
+        <p className="mb-0 mt-3 text-sm text-muted">{activeRequisitionPolicy ? 'Applied to closed requests and linked documents.' : 'Configure this in System Settings.'}</p>
       </article>
       <article className="rounded-xl border border-line bg-panel p-4">
         <p className="m-0 text-sm text-muted">Policy status</p>
@@ -191,9 +196,9 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
         <button type="button" className={`${button} ${view === 'archived' ? 'border-primary bg-primary/10 text-primary' : ''}`} onClick={() => { setView('archived'); setSelected(null); }}>Archive register</button>
       </div>
       <DataTable
-        label={view === 'archived' ? 'Archived requisitions' : 'Requisitions to review for archiving'}
+        label={view === 'archived' ? 'Archived requisitions and documents' : 'Requisitions and documents to review for archiving'}
         title="Records"
-        countLabel={`${records.length} ${records.length === 1 ? 'record' : 'records'}`}
+        countLabel={`${records.length + documents.length} ${records.length + documents.length === 1 ? 'record' : 'records'}`}
         framed={false}
         minWidthClass="min-w-215"
         toolbar={(
@@ -208,7 +213,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
         loading={loading}
         rows={error ? [] : displayRecords}
         rowKey={(record) => record.id}
-        empty={{ title: error ? 'Archive records could not be loaded.' : `No ${view === 'eligible' ? 'eligible' : 'archived'} requisitions match these filters.` }}
+        empty={{ title: error ? 'Archive records could not be loaded.' : `No ${view === 'eligible' ? 'eligible' : 'archived'} records match these filters.` }}
         columns={[
           { key: 'requisition', header: 'Requisition', cell: (record) => <><button type="button" className="font-semibold text-primary hover:underline" onClick={() => void inspect(record)}>{record.title || `Requisition #${record.id}`}</button><div className="mt-1 text-xs text-muted">#{record.id} · {record.requester_name || 'Requester unavailable'} · {record.department_name || 'No department'}</div></> },
           { key: 'status', header: 'Status', cell: (record) => <><span>{record.status_display || record.status}</span><div className="text-xs text-muted">Payment: {record.payment_status_display || record.payment_status || '—'}</div></> },
@@ -218,6 +223,26 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
           { key: 'action', header: 'Action', cell: (record) => <div className="flex gap-2"><button className={button} type="button" onClick={() => void inspect(record)}>Details</button>{view === 'eligible' ? <button className={button} type="button" disabled={!record.eligible} onClick={() => { setPending({ type: 'archive', record }); setReason(''); }}><LuArchive size={15}/>Archive</button> : <button className={button} type="button" onClick={() => setPending({ type: 'restore', record })}><LuRotateCcw size={15}/>Restore</button>}</div> },
         ]}
       />
+      <div className="border-t border-line">
+        <DataTable
+          label={view === 'archived' ? 'Archived documents' : 'Documents to review for archiving'}
+          title="Documents across the system"
+          countLabel={`${documents.length} ${documents.length === 1 ? 'document' : 'documents'}`}
+          framed={false}
+          minWidthClass="min-w-215"
+          loading={loading}
+          rows={documents}
+          rowKey={(document) => `document-${document.id}`}
+          empty={{ title: 'No documents match these filters.' }}
+          columns={[
+            { key: 'document', header: 'Document', cell: (document) => <><span className="font-semibold">{document.original_name || document.title || 'Document'}</span><div className="mt-1 text-xs text-muted">{document.record_type_display} · {document.owner}</div></> },
+            { key: 'eligibility', header: 'Retention / safeguard', cell: (document) => view === 'archived' ? 'Archived' : document.eligible ? <span className="text-emerald-700 dark:text-emerald-300">Eligible · {formatYears(Number(document.retention_years || 0))}</span> : <span className="text-rose-700 dark:text-rose-300">{document.reasons.join('; ') || 'Not eligible'}</span> },
+            { key: 'activity', header: view === 'archived' ? 'Archive date' : 'Last activity', cell: (document) => formatDateTime(view === 'archived' ? document.archived_at : document.last_activity_at) },
+            { key: 'eligible-on', header: 'Retention date', cell: (document) => view === 'eligible' ? document.eligible_on ? formatDate(document.eligible_on) : document.eligible ? 'Eligible now' : '—' : '—' },
+            { key: 'action', header: 'Action', cell: (document) => view === 'eligible' ? <button className={button} type="button" disabled={!document.eligible || busy} onClick={async () => { setBusy(true); setError(''); try { await archiveApi.archiveDocument(document.id, ''); setNotice('Document archived.'); await load(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Document could not be archived.'); } finally { setBusy(false); } }}> <LuArchive size={15}/>Archive</button> : <button className={button} type="button" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { await archiveApi.restoreDocument(document.id); setNotice('Document restored.'); await load(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Document could not be restored.'); } finally { setBusy(false); } }}><LuRotateCcw size={15}/>Restore</button> },
+          ]}
+        />
+      </div>
       {policyError && <p className="m-0 border-t border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-700 dark:text-amber-300">Retention policy could not be loaded.</p>}
     </section>
 
@@ -229,7 +254,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
 </Dialog>
 )}
 
-    {!loading && <p className="text-sm text-muted">{!storage ? 'Archive storage unavailable.' : !storage.ready ? 'Archive storage not connected. Documents stay here.' : storage.separate_disk ? 'Request attachments and receipts move to archive storage.' : 'Archive folder uses the same disk. No disk space saved.'}</p>}
+    {!loading && <p className="text-sm text-muted">{!storage ? 'Archive storage unavailable.' : !storage.ready ? 'Archive storage not connected. Documents stay here.' : storage.separate_disk ? 'Eligible files across requisitions, suppliers, contracts, budgets, catalogues, audit records, and delivery records move to archive storage.' : 'Archive folder uses the same disk. No disk space saved.'}</p>}
     {pending && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"><section role="dialog" aria-modal="true" aria-labelledby="archive-action-title" className="w-full max-w-lg rounded-2xl border border-line bg-panel p-5 shadow-xl">
       <h2 id="archive-action-title" className="m-0 text-xl font-bold">{pending.type === 'archive' ? 'Archive requisition?' : 'Restore requisition?'}</h2>
       <p className="mt-2 text-sm text-muted">{pending.record.title || `Requisition #${pending.record.id}`}</p>
