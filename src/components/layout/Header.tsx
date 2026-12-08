@@ -224,27 +224,25 @@ export function Header({
             <LuMessageSquare size={21} />
           </button>
         )}
-        {accessProfile.id === 'system-admin' && (
-          <button
-            type="button"
-            className="icon-button notification-button"
-            aria-label="Notifications"
-            aria-expanded={notificationsOpen}
-            onClick={() => {
-              if (!notificationsOpen) notifications.reload();
-              setNotificationsOpen((open) => !open);
-              setProfileOpen(false);
-            }}
-          >
-            <LuBell size={22} />
+        <button
+          type="button"
+          className="icon-button notification-button"
+          aria-label="Notifications"
+          aria-expanded={notificationsOpen}
+          onClick={() => {
+            if (!notificationsOpen) notifications.reload();
+            setNotificationsOpen((open) => !open);
+            setProfileOpen(false);
+          }}
+        >
+          <LuBell size={22} />
 
-            {unreadCount > 0 && (
-              <span className="header-notification-count">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </button>
-        )}
+          {unreadCount > 0 && (
+            <span className="header-notification-count">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </button>
 
         {/* Profile trigger */}
         <button

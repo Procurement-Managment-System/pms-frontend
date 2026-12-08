@@ -26,20 +26,6 @@ export interface UserOrganisation {
   assignments: OrganisationAssignment[];
 }
 
-export function organisationLocations(record?: UserOrganisation) {
-  return (record?.assignments ?? []).map((assignment) =>
-    [
-      assignment.physical_campus_name,
-      assignment.school_name,
-      assignment.section_name,
-      assignment.shop_name,
-      assignment.department_name,
-    ]
-      .filter(Boolean)
-      .join(' / '),
-  );
-}
-
 type Choice = { id: number; name: string };
 type AssignmentFields = Pick<
   OrganisationAssignment,

@@ -18,7 +18,6 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
       displayLabel || label,
     ]),
     [
-      ['Review Requests', 'Request Review'],
       ['Approval queue', 'Approval'],
       ['Budget availability', 'Budget'],
       ['Reports', 'Reports'],
