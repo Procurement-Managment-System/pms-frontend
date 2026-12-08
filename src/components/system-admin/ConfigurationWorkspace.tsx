@@ -33,10 +33,8 @@ import {
   LuLayers,
   LuPencil,
   LuPlus,
-  LuServer,
   LuShield,
   LuUsers,
-  LuSlidersHorizontal,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -67,13 +65,6 @@ const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
   area === 'workflows' || area === 'suppliers' ? 'policies' : area;
 const normalizeTab = (tab?: string) =>
   tab === 'Purchase steps' || tab === 'Route simulator' ? 'Purchase rules' : tab;
-const icons = {
-  organisation: LuBuilding2,
-  policies: LuSlidersHorizontal,
-  services: LuServer,
-  changes: LuShield,
-  access: LuShield,
-};
 const areaPages: Record<Area, string> = {
   organisation: 'Organisations',
   policies: 'Procurement configuration',
@@ -284,79 +275,6 @@ function Surface({
     </section>
   );
 }
-export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
-  const descriptions: Record<string, string> = {
-    organisation: 'Schools, departments and cost centres.',
-    policies: 'Purchasing rules, workflows and catalogue.',
-    services: 'SAGE, notifications and document standards.',
-    changes: 'Review proposed configuration changes.',
-  };
-  return (
-    <div className="sa-workspace sa-home-grid mt-6">
-      <Surface title="Configuration workspace">
-        <ConfigurationStatus />
-        <div className="sa-area-grid">
-          {referenceSections
-            .filter((s) => s.id !== 'access')
-            .map((section) => {
-              const Icon = icons[section.id];
-              return (
-                <button
-                  key={section.id}
-                  onClick={() => go(section.id, navigate)}
-                  className="sa-area-card"
-                >
-                  <span className="sa-symbol">
-                    <Icon size={20} />
-                  </span>
-                  <div>
-                    <h3>{section.label}</h3>
-                    <p>{descriptions[section.id]}</p>
-                  </div>
-                  <LuArrowUpRight className="sa-area-arrow" />
-                </button>
-              );
-            })}
-        </div>
-      </Surface>
-      <aside className="sa-rail">
-        <Surface title="Decisions to resolve" note="Before activation">
-          {(
-            [
-              [
-                'Confirm financial authority',
-                'Approve amount bands, signing limits and exception authorities.',
-                'policies',
-              ],
-              [
-                'Resolve eligible identities',
-                'Confirm the roles, scopes and independence of eligible approvers.',
-                'access',
-              ],
-              [
-                'Agree financial integration',
-                'Confirm SAGE ownership, account mapping and reconciliation.',
-                'services',
-              ],
-            ] as const
-          ).map(([title, note, area], index) => (
-            <button className="sa-decision" key={title} onClick={() => go(area, navigate)}>
-              <span>0{index + 1}</span>
-              <div>
-                <h3>{title}</h3>
-                <p>{note}</p>
-                <small>
-                  Review decision <LuArrowRight />
-                </small>
-              </div>
-            </button>
-          ))}
-        </Surface>
-      </aside>
-    </div>
-  );
-}
-
 export function ConfigurationStats({
   configuredRoles,
   presentation = 'legacy',

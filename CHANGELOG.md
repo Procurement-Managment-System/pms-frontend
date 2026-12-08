@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+- Removed Configuration workspace and Decisions to resolve from the System Admin dashboard. The TypeScript build and all four dashboard component tests passed.
+
 - Added shop reviewers and an all-shop Head of Shops role for the Budget Holder approval step.
 
 ### Refresh spacing and RFQ browser expectations

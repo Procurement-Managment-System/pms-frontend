@@ -5,7 +5,6 @@ import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.t
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { DashboardFrame, DashboardPanel } from '../design-system/index.ts';
-import { ConfigurationOverview } from '../components/system-admin/ConfigurationWorkspace.tsx';
 import { DashboardPage, type DashboardPageProps } from './DashboardPage.tsx';
 import { RequesterDashboardPage } from './RequesterDashboardPage.tsx';
 import { SupplierDashboard } from './SupplierDashboard.tsx';
@@ -33,7 +32,6 @@ export function NonApproverDashboardPage(props: Props) {
       return (
         <DashboardFrame {...dashboardContent.admin} title={dashboardTitle} className="admin-dashboard-pilot">
           <DashboardPage {...props} />
-          <ConfigurationOverview navigate={props.navigate} />
         </DashboardFrame>
       );
     case 'general-user':
