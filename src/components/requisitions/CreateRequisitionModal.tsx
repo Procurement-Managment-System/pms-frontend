@@ -152,6 +152,9 @@ export function CreateRequisitionForm({
   const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
     entry.campus === form.campus && entry.department === form.department && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
   ) : null;
+  const sectionName = useDraftAssignment
+    ? draftAssignment?.section_name ?? (form.section ? String(form.section) : '')
+    : organisation?.section_name;
   useEffect(() => {
     if (!organisation || formLoading || draftLoadError || useDraftAssignment) return;
     const shop = organisation.shop ?? (assignments.length ? null : undefined);
@@ -404,6 +407,11 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
+                    {sectionName && (
+                      <FormField id="request-section" label="Section">
+                        {(control) => <input {...control} readOnly value={sectionName} />}
+                      </FormField>
+                    )}
                     {(draftAssignment?.shop_name || organisation?.shop_name) && (
                       <FormField id="shop" label="Shop">
                         {(control) => <input {...control} readOnly value={draftAssignment?.shop_name || organisation?.shop_name || ''} />}
@@ -725,6 +733,7 @@ export function CreateRequisitionForm({
                             departments.find((item) => String(item.id) === form.department)?.name ||
                               form.department,
                           ],
+                          ...(sectionName ? [['Section', sectionName]] : []),
                           ['Category', form.category],
                           [
                             'Priority',

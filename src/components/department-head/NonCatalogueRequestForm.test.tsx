@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
     campus: 'GreenHill Academy',
     department: '7',
     department_name: 'Health Department',
+    section: 5,
+    section_name: 'Lower Primary',
     message: '',
   },
 }));
@@ -116,15 +118,17 @@ it.each([false, true])(
   async (ownerScoped) => {
     setup(ownerScoped);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Create requisition');
+    expect(screen.getByLabelText('Section')).toHaveValue('Lower Primary');
     await review();
     const file = new File(['evidence'], 'evidence.pdf', { type: 'application/pdf' });
     await userEvent.upload(screen.getByLabelText(/Supporting documents/), file);
     await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
     expect(screen.getByRole('heading', { name: 'Review & Submit' })).toBeVisible();
+    expect(screen.getByText('Lower Primary')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Submit to Finance' }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(42, false, ownerScoped));
     expect(mocks.create).toHaveBeenCalledWith(
-      expect.objectContaining({ is_non_catalogue: true, title: 'Custom clinic trolley' }),
+      expect.objectContaining({ is_non_catalogue: true, title: 'Custom clinic trolley', section: 5 }),
       false,
       ownerScoped,
     );

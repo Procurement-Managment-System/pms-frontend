@@ -314,7 +314,7 @@ export function FinanceApprovalQueuePage() {
                   <span className="faq-request-meta">{record.items.length} item{record.items.length === 1 ? '' : 's'} · {record.current_level_name || 'Finance review'}</span>
                 </td>
                 <td>
-                  <strong className="faq-cell-primary">{record.department_name || 'Department not set'}</strong>
+                  <strong className="faq-cell-primary">{record.department_name || 'Department not set'}</strong>{record.section_name && <span>{record.section_name}</span>}
                   <span className="faq-cell-secondary">Requested by {record.requester_name || 'Requester unavailable'}</span>
                 </td>
                 <td className="is-amount">{total == null ? 'Price pending' : formatMoney(total)}</td>

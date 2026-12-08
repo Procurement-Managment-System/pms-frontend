@@ -168,6 +168,9 @@ export function DeliveryDetailsPage({
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   Delivery #{activeDelivery.id}
                 </p>
+                {activeRequisition?.section_name && (
+                  <p className="mt-1 text-sm text-muted">Section: {activeRequisition.section_name}</p>
+                )}
               </div>
               <button
                 type="button"

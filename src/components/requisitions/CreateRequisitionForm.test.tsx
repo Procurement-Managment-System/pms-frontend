@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
     campus: 'GreenHill Academy',
     department: '7',
     department_name: 'Health Department',
+    section: 5,
+    section_name: 'Lower Primary',
     message: '',
   },
 }));
@@ -247,6 +249,7 @@ it.each(['goods', 'services'])(
     await basic(kind);
     expect(screen.getByLabelText('School')).toHaveValue('GreenHill Academy');
     expect(screen.getByLabelText('Department')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Section')).toHaveValue('Lower Primary');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.selectOptions(
       screen.getByLabelText(kind === 'goods' ? /^Item\s*$/ : /^Service\s*$/),
@@ -268,6 +271,7 @@ it.each(['goods', 'services'])(
     await userEvent.upload(screen.getByLabelText('Supporting documents'), evidence);
     await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
     expect(screen.getByText('Deliver to the clinic.')).toBeVisible();
+    expect(screen.getByText('Lower Primary')).toBeVisible();
     expect(screen.getByText('2030-01-10')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Edit basic information' }));
     expect(screen.getByLabelText('Requisition title')).toHaveValue('Term medical supplies');
@@ -279,6 +283,7 @@ it.each(['goods', 'services'])(
         requestKind: kind,
         title: 'Term medical supplies',
         comments: 'Deliver to the clinic.',
+        section: 5,
       }),
       undefined,
     );

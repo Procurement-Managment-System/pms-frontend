@@ -84,7 +84,7 @@ function columnsFor(
         align: 'end',
         cell: (item) => formatMoney(requisitionAmount(item), { missing: 'Pricing incomplete' }),
       },
-      { key: 'department', header: 'Department', cell: (item) => item.department_name },
+      { key: 'department', header: 'Department', cell: (item) => [item.department_name, item.section_name].filter(Boolean).join(' / ') },
       {
         ...status,
         cell: (item) => (
@@ -113,7 +113,7 @@ function columnsFor(
       cell: (item) => requestCode(item.id),
     },
     title('Request'),
-    { key: 'department', header: 'Department', cell: (item) => item.department_name },
+    { key: 'department', header: 'Department', cell: (item) => [item.department_name, item.section_name].filter(Boolean).join(' / ') },
     { key: 'category', header: 'Category', cell: (item) => item.request_type_display },
     {
       key: 'items',

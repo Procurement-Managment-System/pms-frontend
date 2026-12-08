@@ -556,6 +556,12 @@ function OpenNonCatalogueRequestForm({
                     />
                   </label>
 
+                  {organisation?.section_name && (
+                    <label className="purchase-field">
+                      <span>Section</span>
+                      <input data-ds="" readOnly value={organisation.section_name} />
+                    </label>
+                  )}
                   {organisation?.shop_name && (
                     <label className="purchase-field">
                       Shop
@@ -931,6 +937,7 @@ function OpenNonCatalogueRequestForm({
                       ['Title', values.title],
                       ['School', values.campus],
                       ['Department', organisation?.department_name || values.department],
+                      ...(organisation?.section_name ? [['Section', organisation.section_name]] : []),
                       ['Category', values.category],
                       ['Priority', values.priority],
                       ['Request type', values.itemType],
