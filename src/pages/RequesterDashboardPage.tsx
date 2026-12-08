@@ -528,22 +528,6 @@ export function RequesterDashboardPage({
               <EmptyInsight text="You're all caught up. No drafts or returned requests need action." />
             )}
           </DashboardPanel>
-          <DashboardPanel title="Quick guide" className="requester-guide-panel">
-            <ol className="requester-guide-list">
-              <li>
-                <span>1</span>
-                <p>Choose items and quantities</p>
-              </li>
-              <li>
-                <span>2</span>
-                <p>Add purpose and submit</p>
-              </li>
-              <li>
-                <span>3</span>
-                <p>Follow progress under My requests</p>
-              </li>
-            </ol>
-          </DashboardPanel>
         </div>
       </div>
 

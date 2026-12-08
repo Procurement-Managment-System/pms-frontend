@@ -42,6 +42,7 @@ export function BoardApprovalsPage({
       onReviewRequest={onReviewRequest}
       source={exceptionsOnly ? boardExceptionSource : boardApprovalSource}
       labels={exceptionsOnly ? exceptionLabels : boardLabels}
+      showDecisionHistoryTable={false}
       returnUnavailableHint={BOARD_RETURN_UNAVAILABLE}
       renderFrame={(content) => (
         <div className={`approvals-workspace board-approvals${dark ? ' theme-dark' : ''}`}>
