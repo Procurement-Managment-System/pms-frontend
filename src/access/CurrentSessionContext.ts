@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { AccessProfile } from './roleProfiles.ts';
 
 export interface CurrentSessionUser {
   id: string;
@@ -12,3 +13,8 @@ export const CurrentSessionContext = createContext<CurrentSessionUser | null>(nu
 export function useCurrentSessionUser() {
   return useContext(CurrentSessionContext);
 }
+
+export const SessionWorkspaceContext = createContext<{
+  profiles: AccessProfile[];
+  select: (profileId: AccessProfile['id']) => void;
+} | null>(null);

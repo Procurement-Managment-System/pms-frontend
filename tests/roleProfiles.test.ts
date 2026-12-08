@@ -4,6 +4,7 @@ import { navigationForAccess } from '../src/config/navigation.ts';
 
 import {
   accessProfileForRoles,
+  assignedWorkspaceProfiles,
   roleProfiles,
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
@@ -26,7 +27,13 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
     ],
   );
   // Department approvals is a tab of the Approval page, not a sidebar item.
-  for (const page of ['Review request', 'Approve request', 'Return request', 'Reject request', 'Department approvals']) {
+  for (const page of [
+    'Review request',
+    'Approve request',
+    'Return request',
+    'Reject request',
+    'Department approvals',
+  ]) {
     assert.ok(profile.pages.includes(page), `${page} remains available inside the workspace`);
   }
 });
@@ -44,7 +51,11 @@ test('internal requester roles can open the shared create-request flow', () => {
   // supplier-specific workflows. Store Managers use the same owner-only request flow as staff.
   const excluded = ['supplier', 'board-member', 'internal-auditor'];
   for (const profile of Object.values(roleProfiles)) {
-    assert.equal(profile.capabilities.includes('createRequisition'), !excluded.includes(profile.id), profile.label);
+    assert.equal(
+      profile.capabilities.includes('createRequisition'),
+      !excluded.includes(profile.id),
+      profile.label,
+    );
   }
 });
 
@@ -170,6 +181,16 @@ test('workspaces expose supported destinations and omit unavailable destinations
     assert.ok(!profile.pages.includes('Personal settings'));
     assert.ok(profile.pages.includes('Notifications'));
   }
+});
+
+test('accounts can switch among assigned workspaces while restrictive roles retain precedence', () => {
+  const ids = (roles: string[]) => assignedWorkspaceProfiles(roles).map((role) => role.id);
+  assert.deepEqual(ids(['General User', 'Finance Officer', 'Finance']), [
+    'general-user',
+    'finance',
+  ]);
+  assert.deepEqual(ids(['Supplier', 'Finance Officer']), ['supplier']);
+  assert.deepEqual(ids(['Store Manager', 'General User']), ['store-manager']);
 });
 
 test('Budget Holder can open the configuration changes assigned to them', () => {

@@ -254,7 +254,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
         rowKey={(row) => row.id}
         toolbar={
           <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-            <div className="min-w-56 flex-1">
+            <div className="w-full min-w-56 max-w-[420px] shrink-0">
               <SearchInput
                 value={query}
                 onValueChange={setQuery}

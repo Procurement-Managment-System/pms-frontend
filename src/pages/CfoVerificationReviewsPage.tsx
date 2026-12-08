@@ -6,6 +6,7 @@ import { DataTable } from '../components/data/index.ts';
 import { DetailItem, DetailList } from '../components/detail/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { UnderlineTabs } from '../components/shared/UnderlineTabs.tsx';
+import { TableToolbar } from '../design-system/index.ts';
 import { Dialog, SearchInput, Select } from '../design-system/ui/index.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
@@ -242,40 +243,47 @@ export function CfoVerificationReviewsPage() {
         rows={visible}
         rowKey={(row) => row.record.id}
         toolbar={
-          <div className="grid gap-2 lg:grid-cols-[minmax(230px,1fr)_170px_180px]">
-            <SearchInput
-              value={search}
-              onValueChange={setSearch}
-              placeholder="Search requests…"
-              aria-label="Search requests"
-            />
-            <label className="sr-only" htmlFor="cfo-vr-department">
-              Department
-            </label>
-            <Select
-              id="cfo-vr-department"
-              value={department}
-              onChange={(event) => setDepartment(event.target.value)}
-            >
-              <option>All departments</option>
-              {departments.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-            <label className="sr-only" htmlFor="cfo-vr-budget">
-              Budget check
-            </label>
-            <Select
-              id="cfo-vr-budget"
-              value={budgetCheck}
-              onChange={(event) => setBudgetCheck(event.target.value)}
-            >
-              <option>All budget checks</option>
-              {[...new Set(rows.map((row) => row.budgetLabel))].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-          </div>
+          <TableToolbar
+            className="cfo-table-toolbar"
+            search={
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Search requests…"
+                aria-label="Search requests"
+              />
+            }
+            filters={
+              <>
+                <label className="sr-only" htmlFor="cfo-vr-department">
+                  Department
+                </label>
+                <Select
+                  id="cfo-vr-department"
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                >
+                  <option>All departments</option>
+                  {departments.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+                <label className="sr-only" htmlFor="cfo-vr-budget">
+                  Budget check
+                </label>
+                <Select
+                  id="cfo-vr-budget"
+                  value={budgetCheck}
+                  onChange={(event) => setBudgetCheck(event.target.value)}
+                >
+                  <option>All budget checks</option>
+                  {[...new Set(rows.map((row) => row.budgetLabel))].map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+              </>
+            }
+          />
         }
         empty={{
           title: loading ? 'Loading verification reviews…' : 'No requests match these filters.',
