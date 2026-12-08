@@ -104,7 +104,7 @@ export function DepartmentHeadApprovalsPage({
     [records],
   );
   const rejected = useMemo(() => records.filter((record) => record.status === 'REJECTED'), [records]);
-  const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION'), [records]);
+  const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED'), [records]);
   const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : tab === 'returned' ? returned : records;
   const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const filtered = useMemo(() => {
@@ -137,7 +137,7 @@ export function DepartmentHeadApprovalsPage({
   const decisionHistoryRows = useMemo(() => records.flatMap((record) => {
     const decision = record.status === 'APPROVED' ? 'Approved'
       : record.status === 'REJECTED' ? 'Rejected'
-        : record.status === 'RETURNED_FOR_REVISION' ? 'Returned' : '';
+        : record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : '';
     if (!decision) return [];
     const latestReview = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
     const date = latestReview?.created_at || (decision === 'Approved' ? record.updated_at : decision === 'Rejected' ? record.rejected_at : record.returned_at) || '';
