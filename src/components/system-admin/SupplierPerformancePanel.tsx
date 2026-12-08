@@ -9,6 +9,7 @@ import {
 } from '../../design-system/index.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { Input } from '../../design-system/ui/index.ts';
+import { useRequestResult } from '../../hooks/useRequestResult.ts';
 
 type Supplier = { id: number; name: string };
 type SupplierResult = {
@@ -51,6 +52,13 @@ type Performance = {
   outcomes: { key: string; value: number }[];
   monthly: { month: string; on_time: number; late: number; overdue: number }[];
   suppliers: SupplierResult[];
+};
+
+const loadSupplierPerformance = (signal: AbortSignal, key: number | string) => {
+  const { from, to, scope, supplier } = JSON.parse(String(key)) as { from: string; to: string; scope: string; supplier: string };
+  const query = new URLSearchParams({ from, to, school: scope });
+  if (supplier) query.set('supplier', supplier);
+  return request<Performance>(`/api/suppliers/performance/?${query}`, { signal });
 };
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
@@ -110,10 +118,11 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
   const [status, setStatus] = useState('All statuses');
   const [from, setFrom] = useState(firstDate);
   const [to, setTo] = useState(today);
-  const [data, setData] = useState<Performance | null>(null);
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const queryKey = JSON.stringify({ from, to, scope, supplier, revision });
+  const { data, loading, error: requestError } = useRequestResult(loadSupplierPerformance, 'Supplier performance could not be loaded.', Boolean(from && to), queryKey);
+  const visibleError = error || requestError || (!from || !to ? 'Select both dispatch dates.' : '');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,31 +133,6 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
       });
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    setData(null);
-    if (!from || !to) {
-      setLoading(false);
-      setError('Select both dispatch dates.');
-      return () => controller.abort();
-    }
-    const query = new URLSearchParams({ from, to, school: scope });
-    if (supplier) query.set('supplier', supplier);
-    void request<Performance>(`/api/suppliers/performance/?${query}`, { signal: controller.signal })
-      .then((snapshot) => {
-        if (!controller.signal.aborted) setData(snapshot);
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted) setError(message(reason));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [supplier, from, to, scope, revision]);
 
   const rows = useMemo(
     () =>
@@ -317,7 +301,7 @@ export function SupplierPerformancePanel({ scope }: { scope: string }) {
           </div>
         }
         loading={loading}
-        error={error || null}
+        error={visibleError || null}
         onRetry={() => setRevision((value) => value + 1)}
         empty={{
           title:

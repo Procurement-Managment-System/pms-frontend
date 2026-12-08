@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cartToRequisition, consumeCartSelection } from '../src/utils/catalogueCart.ts';
-import type { CartEntry } from '../src/components/procurement/CatalogueCart.tsx';
+import type { CartEntry } from '../src/components/procurement/useCatalogueCart.ts';
 
 const pens: CartEntry = {
   item: {

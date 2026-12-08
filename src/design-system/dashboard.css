@@ -234,21 +234,6 @@
   justify-content: space-between;
   gap: 12px;
 }
-#root .app.app-shell .gh-design .sa-home-grid {
-  margin: 0;
-  gap: 20px;
-}
-#root .app.app-shell .gh-design .sa-area-card {
-  padding: 16px;
-  gap: 12px;
-  border-radius: var(--radius-control);
-}
-#root .app.app-shell .gh-design .sa-area-card p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 12px !important;
-  line-height: 1.5;
-}
 #root .app.app-shell .gh-design .sa-rail {
   gap: 20px;
 }

@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
@@ -7,7 +8,7 @@ import {
   DashboardPanel,
   DashboardTable,
 } from '../components/dashboard/index.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import {
@@ -25,6 +26,14 @@ import {
   resolveRequesterVisibleStatuses,
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
+
+function subscribeToHeaderSearch(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+const getHeaderSearch = () => document.getElementById('requester-header-search');
+const getServerHeaderSearch = () => null;
 import { listRecords } from '../hooks/useApiCollection.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
@@ -282,13 +291,11 @@ export function RequesterDashboardPage({
   onViewRequest?: (id: number) => void;
   profileName?: string;
 }) {
+  const now = useCurrentTime();
   const [appliedFilters] = useState(defaultDashboardFilters);
   const [query, setQuery] = useState('');
-  const [searchHost, setSearchHost] = useState<HTMLElement | null>(null);
+  const searchHost = useSyncExternalStore(subscribeToHeaderSearch, getHeaderSearch, getServerHeaderSearch);
   const sessionUser = useCurrentSessionUser();
-  useEffect(() => {
-    setSearchHost(document.getElementById('requester-header-search'));
-  }, []);
   const { requests, catalogueItems, categories, loading, error, notice, retry } =
     useRequesterDashboardData();
   const periodSummary = useMemo(
@@ -332,7 +339,7 @@ export function RequesterDashboardPage({
       timeZone: 'Africa/Kampala',
       hour: 'numeric',
       hourCycle: 'h23',
-    }).format(new Date()),
+    }).format(new Date(now)),
   );
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const searchControl = (

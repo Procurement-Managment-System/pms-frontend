@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LuPencil, LuTrash2 } from 'react-icons/lu';
-import { request } from '../../api/client.ts';
+import { ApiError, request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   Badge,
@@ -57,6 +57,7 @@ export function CampusAndSectionSettings({
   const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
   const [deletedSchools, setDeletedSchools] = useState<number[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const [canDeactivate, setCanDeactivate] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const page = useOrganisationPagination(
     schools.filter((school) => !deletedSchools.includes(school.id)),
@@ -67,6 +68,15 @@ export function CampusAndSectionSettings({
     if (selectedId !== null) sectionPanel.current?.focus();
   }, [selectedId]);
   const ownSections = sections.records.filter((section) => section.school === selectedId);
+
+  function openSections(school: School) {
+    if (selectedId === school.id) {
+      sectionPanel.current?.focus();
+      return;
+    }
+    setSelectedId(school.id);
+    setAddingSection(false);
+  }
 
   async function addCampus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,22 +97,41 @@ export function CampusAndSectionSettings({
 
   function closeDelete() {
     setDeleteError('');
+    setCanDeactivate(false);
     setSchoolToDelete(null);
+  }
+
+  function removeSchoolFromDirectory(id: number) {
+    setDeletedSchools((ids) => ids.includes(id) ? ids : [...ids, id]);
+    if (selectedId === id) setSelectedId(null);
+    closeDelete();
+    onSchoolDeleted?.();
   }
 
   async function deleteSchool() {
     if (!schoolToDelete || deleting) return;
     setDeleting(true);
     try {
-      await request(`/api/campuses/${schoolToDelete.id}/`, {
+      await request(`/api/organisation-structure/schools/${schoolToDelete.id}/`, {
         method: 'DELETE',
       });
-      setDeletedSchools((ids) => [...ids, schoolToDelete.id]);
-      if (selectedId === schoolToDelete.id) setSelectedId(null);
-      closeDelete();
-      onSchoolDeleted?.();
+      removeSchoolFromDirectory(schoolToDelete.id);
     } catch (error) {
+      setCanDeactivate(error instanceof ApiError && error.status === 409);
       setDeleteError(error instanceof Error ? error.message : 'Unable to delete school.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function deactivateSchool() {
+    if (!schoolToDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await request(`/api/campuses/${schoolToDelete.id}/`, { method: 'DELETE' });
+      removeSchoolFromDirectory(schoolToDelete.id);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to deactivate school.');
     } finally {
       setDeleting(false);
     }
@@ -138,17 +167,30 @@ export function CampusAndSectionSettings({
         rowKey={(school) => school.id}
         activeRow={{
           activeKey: selectedId,
-          onActivate: (school) => {
-            if (selectedId === school.id) {
-              sectionPanel.current?.focus();
-              return;
-            }
-            setSelectedId(school.id);
-            setAddingSection(false);
-          },
+          onActivate: openSections,
         }}
         columns={[
-          { key: 'school', header: 'School', cell: (school) => <strong>{school.name}</strong> },
+          {
+            key: 'school',
+            header: 'School',
+            cell: (school) => (
+              <div className="grid justify-items-start gap-1">
+                <strong>{school.name}</strong>
+                <button
+                  type="button"
+                  className="cursor-pointer text-sm underline underline-offset-2"
+                  aria-label={`Manage sections for ${school.name}`}
+                  aria-expanded={selectedId === school.id}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    openSections(school);
+                  }}
+                >
+                  Manage sections
+                </button>
+              </div>
+            ),
+          },
           {
             key: 'campus',
             header: 'Campus',
@@ -271,12 +313,15 @@ export function CampusAndSectionSettings({
           if (!deleting) closeDelete();
         }}
         title={schoolToDelete ? `Delete ${schoolToDelete.name}?` : 'Delete school'}
-        description="This deactivates the school and removes it from active organization lists. Historical records are preserved."
+        description="Permanently delete an unused school. If linked records prevent deletion, deactivate it to remove it from active lists while preserving its history."
         footer={
           <>
             <Button type="button" variant="secondary" disabled={deleting} onClick={closeDelete}>
               Cancel
             </Button>
+            {canDeactivate && <Button type="button" variant="secondary" disabled={deleting} onClick={() => void deactivateSchool()}>
+              Deactivate and keep history
+            </Button>}
             <Button
               type="button"
               variant="danger"

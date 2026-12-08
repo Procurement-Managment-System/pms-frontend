@@ -1,6 +1,7 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { readSupplierRfqSelection, rememberSupplierRfq } from '../services/supplierRfqSelection.ts';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuMessageCircle, LuSend, LuTrash2, LuUpload, LuFileText, LuFilter, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import './supplierOpportunities.css';
 import './supplierRequisitions.css';
@@ -59,6 +60,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const requestLocked = useRef(false);
   const [quoteBusy, setQuoteBusy] = useState(false);
+  const now = useCurrentTime();
   const [inactive, setInactive] = useState(false);
   const [retryFiles, setRetryFiles] = useState<File[]>([]);
   const [quoteNotice, setQuoteNotice] = useState('');
@@ -71,7 +73,6 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   }).sort((a, b) => sort === 'Closing soon' ? Date.parse(a.closing_at) - Date.parse(b.closing_at) : Date.parse(b.closing_at) - Date.parse(a.closing_at)), [opportunities, search, category, campus, status, sort]);
   const rfqRecords = useMemo(() => opportunities.filter((item) => item.kind === 'RFQ'), [opportunities]);
   const rfqCounts = useMemo(() => {
-    const now = Date.now();
     const day = 24 * 60 * 60 * 1000;
     return {
       all: rfqRecords.length,
@@ -79,9 +80,8 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       closing: rfqRecords.filter((item) => Date.parse(item.closing_at) > now && Date.parse(item.closing_at) <= now + 3 * day && item.effective_status === 'PUBLISHED').length,
       closed: rfqRecords.filter((item) => Date.parse(item.closing_at) <= now || item.effective_status !== 'PUBLISHED').length,
     };
-  }, [rfqRecords]);
+  }, [rfqRecords, now]);
   const filteredRfqs = useMemo(() => {
-    const now = Date.now();
     const day = 24 * 60 * 60 * 1000;
     const query = search.trim().toLowerCase();
     return rfqRecords.filter((item) => {
@@ -92,10 +92,16 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       const matchesFilter = rfqStatusFilter === 'All RFQs' || (rfqStatusFilter === 'Closed' ? isClosed : rfqStatusFilter === 'Closing Soon' ? isClosing : !isClosed && !isClosing);
       return matchesSearch && matchesFilter;
     }).sort((a, b) => Date.parse(a.closing_at) - Date.parse(b.closing_at));
-  }, [rfqRecords, search, rfqStatusFilter]);
+  }, [rfqRecords, search, rfqStatusFilter, now]);
   const rfqPageSize = 5;
   const rfqPageCount = Math.max(1, Math.ceil(filteredRfqs.length / rfqPageSize));
   const pagedRfqs = filteredRfqs.slice((rfqPage - 1) * rfqPageSize, rfqPage * rfqPageSize);
+
+  const openQuote = useCallback((item: Opportunity) => {
+    if (inactive || Date.parse(item.closing_at) <= Date.now() || item.effective_status !== 'PUBLISHED' || item.quoted) return;
+    setSelected(item); setScreen('quote'); setResponse(''); setAcceptedTerms(false); setQuoteNotice(''); setAttachedFiles([]); setRetryFiles([]);
+    setQuoteLines(item.items.map((line, index) => ({ id: index + 1, item: line.name ?? `RFQ item ${index + 1}`, quantity: Number(line.quantity) || 1, unit: line.unit || 'Unit', unitPrice: 0 })));
+  }, [inactive]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -138,7 +144,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     }).catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load opportunities.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [initialScreen, owner]);
+  }, [initialScreen, owner, openQuote]);
 
   useEffect(() => {
     if (initialScreen === 'new-quote') sessionStorage.removeItem('supplier-new-quotation');
@@ -161,11 +167,6 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to load RFQ details.'); }
     finally { setDetailLoading(false); }
     navigate('Supplier Requisition Details');
-  }
-  function openQuote(item: Opportunity) {
-    if (inactive || Date.parse(item.closing_at) <= Date.now() || item.effective_status !== 'PUBLISHED' || item.quoted) return;
-    setSelected(item); setScreen('quote'); setResponse(''); setAcceptedTerms(false); setQuoteNotice(''); setAttachedFiles([]); setRetryFiles([]);
-    setQuoteLines(item.items.map((line, index) => ({ id: index + 1, item: line.name ?? `RFQ item ${index + 1}`, quantity: Number(line.quantity) || 1, unit: line.unit || 'Unit', unitPrice: 0 })));
   }
   const quoteAmount = quoteLines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
   function changeLine(id: number, field: 'quantity' | 'unitPrice', value: string) {
@@ -237,7 +238,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
 
   if (screen === 'quote' && !selected) {
-    const available = opportunities.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > Date.now());
+    const available = opportunities.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > now);
     return <section className="supplier-opportunities supplier-new-quote-page" aria-label="Start a quotation">
       <button type="button" className="op-back-link" onClick={() => setScreen('list')}><LuArrowLeft /> Back to opportunities</button>
       <header><h1>Submit Quotation</h1><p>Select an open RFQ to prepare your quotation.</p></header>
@@ -250,7 +251,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}{error && <p role="alert">{error}</p>}
     {retryFiles.length > 0 && <button className="secondary-button min-h-10" type="button" disabled={quoteBusy}
       onClick={() => void retryAttachments()}>Try the attachment again</button>}
-    <header className="supplier-requisition-title"><div><h1>{wordingFor(selected).short} – {selected.reference}</h1><p>{selected.title}</p></div><div>{!selected.quoted && selected.effective_status === 'PUBLISHED' && Date.parse(selected.closing_at) > Date.now() && <button type="button" className="supplier-requisition-quote" onClick={() => openQuote(selected)}><LuSend/> {wordingFor(selected).submit}</button>}<button type="button" className="supplier-requisition-message" onClick={() => { rememberSupplierRfq(owner, selected.invitation_id); navigate('Messages'); }}>Ask a question</button></div></header>
+    <header className="supplier-requisition-title"><div><h1>{wordingFor(selected).short} – {selected.reference}</h1><p>{selected.title}</p></div><div>{!selected.quoted && selected.effective_status === 'PUBLISHED' && Date.parse(selected.closing_at) > now && <button type="button" className="supplier-requisition-quote" onClick={() => openQuote(selected)}><LuSend/> {wordingFor(selected).submit}</button>}<button type="button" className="supplier-requisition-message" onClick={() => { rememberSupplierRfq(owner, selected.invitation_id); navigate('Messages'); }}>Ask a question</button></div></header>
     <section className="supplier-requisition-overview"><header><span><LuClipboardList/></span><div><strong>{selected.title}</strong><small>{selected.reference} · {typeLabel(selected)}</small></div><b className={`supplier-requisition-status ${selected.quoted ? 'quoted' : 'open'}`}>{selected.quote_status ?? selected.effective_status}</b></header><div className="supplier-requisition-meta"><div><small>Applicable campus</small><strong>{selected.campus}</strong></div><div><small>Reference</small><strong>{selected.reference}</strong></div><div><small>Closing Date &amp; Time</small><strong><LuCalendarDays/>{selected.closes}</strong></div><div><small>Type</small><strong>{typeLabel(selected)}</strong></div></div></section>
     <section className="supplier-requisition-items"><h2>Requirements &amp; specifications</h2><p>{selected.description}</p><div><table><thead><tr><th>Item / Description</th><th>Quantity</th><th>Unit</th><th>Details</th></tr></thead><tbody>{selected.items.map((line, index) => <tr key={`${selected.invitation_id}-${index}`}><td>{line.name || 'Not provided'}</td><td>{line.quantity ?? 'Not provided'}</td><td>{line.unit || 'Not provided'}</td><td>{line.details || 'Not provided'}</td></tr>)}</tbody></table>{!selected.items.length && <p>No line item details were provided by this RFQ.</p>}</div><footer><strong>Submission requirements</strong><span>Submit a positive {wordingFor(selected).response} amount and response before the stated closing time.</span></footer>
       {selected.attachments.length > 0 && <div><h3>Supporting documents</h3><ul>{selected.attachments.map((file) => <li key={file.id}><button type="button" onClick={() => void downloadAttachment(file)}>{file.name}</button></li>)}</ul></div>}
@@ -290,8 +291,8 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       </nav>
       <div className="supplier-rfq-table-wrap"><table className="supplier-rfq-table"><thead><tr><th scope="col">RFQ Reference</th><th scope="col">Title / Description</th><th scope="col">Campus</th><th scope="col">Closing Date &amp; Time</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
         {pagedRfqs.map((item) => {
-          const expired = Date.parse(item.closing_at) <= Date.now() || item.effective_status !== 'PUBLISHED';
-          const closingSoon = !expired && Date.parse(item.closing_at) <= Date.now() + 3 * 24 * 60 * 60 * 1000;
+          const expired = Date.parse(item.closing_at) <= now || item.effective_status !== 'PUBLISHED';
+          const closingSoon = !expired && Date.parse(item.closing_at) <= now + 3 * 24 * 60 * 60 * 1000;
           const statusLabel = item.quoted ? 'Submitted' : expired ? 'Closed' : closingSoon ? 'Closing Soon' : 'Open';
           const statusClass = item.quoted ? 'submitted' : expired ? 'closed' : closingSoon ? 'closing' : 'open';
           return <tr key={item.invitation_id}><td><button type="button" className="supplier-rfq-reference" onClick={() => void openDetails(item)}><span><LuFileText aria-hidden="true"/></span><b>{item.reference}</b></button></td><td><strong>{item.title}</strong><small>{item.description}</small></td><td><span className="supplier-rfq-campus"><LuClipboardList aria-hidden="true"/>{item.campus}</span></td><td><span className="supplier-rfq-closing"><LuCalendarDays aria-hidden="true"/>{item.closes}</span></td><td><span className={`rfq-status ${statusClass}`}>{statusLabel}</span></td><td>{item.quoted ? <button type="button" className="supplier-rfq-submit submitted" onClick={() => navigate('My Quotations')}>View Quotation</button> : <button type="button" className="supplier-rfq-submit" disabled={expired} onClick={() => openQuote(item)}><LuSend aria-hidden="true"/> Submit Quotation</button>}</td></tr>;
@@ -304,7 +305,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     <p className="supplier-opportunity-count" aria-live="polite">{loading ? 'Loading opportunities…' : `Showing ${visible.length} of ${opportunities.length} opportunities`}</p>
     <div className="supplier-opportunity-grid">
       {visible.map((item) => {
-        const expired = Date.parse(item.closing_at) <= Date.now();
+        const expired = Date.parse(item.closing_at) <= now;
         const statusLabel = item.quoted ? 'Submitted' : expired ? 'Closed' : item.effective_status === 'PUBLISHED' ? 'Open' : item.effective_status.replaceAll('_', ' ').toLowerCase();
         const statusClass = item.quoted ? 'submitted' : expired ? 'closed' : item.effective_status === 'PUBLISHED' ? 'open' : 'pending';
         return <article className="supplier-opportunity-card" key={item.invitation_id}>

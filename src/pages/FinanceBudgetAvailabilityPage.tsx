@@ -59,7 +59,7 @@ function toFinanceRequest(record: RequisitionRecord): FinanceRequestOption {
 export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSaved }: { queueRole?: 'finance' | 'budget-holder'; onDraftSaved?: () => void }) {
   const owner = useCurrentSessionUser()?.id;
   const [financialYear, setFinancialYear] = useState('');
-  const [period, setPeriod] = useState('');
+  const [selectedPeriod, setPeriod] = useState('');
   const [requestId, setRequestId] = useState('');
   const [requestOptions, setRequestOptions] = useState<FinanceRequestOption[]>([]);
   const [liveFinanceRequests, setLiveFinanceRequests] = useState<FinanceRequestOption[]>([]);
@@ -89,13 +89,15 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   const sufficient = hasRequest && balanceAfter != null && balanceAfter >= 0 && !displayRequest.itemBudgetIssue;
   const selectedYear = financialYears.find((year) => year.name === financialYear);
   const yearPeriods = selectedYear ? budgetPeriods.filter((item) => item.parentId === selectedYear.id) : [];
+  const period = yearPeriods.some((item) => item.name === selectedPeriod)
+    ? selectedPeriod
+    : yearPeriods.find((item) => item.status === 'active')?.name ?? yearPeriods[0]?.name ?? '';
   const costCentersForDepartment = costCenters.filter((item) => departmentNames[item.department_id] === department);
   const departmentChoices = departmentOptions.includes(department) ? departmentOptions : [department, ...departmentOptions];
 
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
-    setRequestLoading(true);
     const loadBudgetPeriods = async () => {
       const all: FinancialPeriodRecord[] = [];
       for (let page = 1; ; page += 1) {
@@ -146,18 +148,9 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   }, [queueRole]);
 
   useEffect(() => {
-    if (!yearPeriods.some((item) => item.name === period)) {
-      setPeriod(yearPeriods.find((item) => item.status === 'active')?.name ?? yearPeriods[0]?.name ?? '');
-    }
-  }, [financialYear, financialYears, budgetPeriods, period]);
-
-  useEffect(() => {
     if (!requestId) return;
     const controller = new AbortController();
     const id = Number(requestId.replace(/^REQ-/, ''));
-    setStatus('In progress');
-    setMessage('');
-    setRequestLoading(true);
     void (queueRole === 'budget-holder' ? requisitionsApi.getReview(id, controller.signal) : requisitionsApi.getFinanceReview(id, controller.signal))
       .then((record) => {
         if (controller.signal.aborted) return;
@@ -187,6 +180,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     setBudgetLine(next.line);
     setStatus('In progress');
     setMessage('');
+    setRequestLoading(true);
   }
 
   function saveDraft() {

@@ -13,7 +13,7 @@ import {
 } from '../src/utils/requisitionFormUtils.ts';
 import { needsPurchaseOrder, purchaseOrderItems } from '../src/utils/purchaseOrderLines.ts';
 import { itemsForKind } from '../src/utils/requisitionItemSelection.ts';
-import type { CartEntry } from '../src/components/procurement/CatalogueCart.tsx';
+import type { CartEntry } from '../src/components/procurement/useCatalogueCart.ts';
 
 const mixedForm = (): RequisitionPayload => ({
   ...createEmptyForm(),

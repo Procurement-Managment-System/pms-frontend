@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
 import { ArchiveManagementPage } from './ArchiveManagementPage.tsx';
 
-const policy = { id: 1, retention_days: 30, is_active: true, record_type: 'requisitions.requisition', record_type_display: 'Requisitions', description: '' } satisfies RetentionPolicy;
-const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_display: 'Verified', eligible: true, retention_days: 30 } as ArchivedRequisition;
+const policy = { id: 1, retention_years: 1, is_active: true, record_type: 'requisitions.requisition', record_type_display: 'Requisitions', description: '' } satisfies RetentionPolicy;
+const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_display: 'Verified', eligible: true, retention_years: 1 } as ArchivedRequisition;
 
 describe('Archive management', () => {
   beforeEach(() => {
+    vi.spyOn(archiveApi, 'documents').mockResolvedValue([]);
     vi.spyOn(archiveApi, 'eligible').mockResolvedValue([record]);
     vi.spyOn(archiveApi, 'archived').mockResolvedValue([]);
     vi.spyOn(archiveApi, 'policies').mockResolvedValue([policy]);
@@ -24,16 +25,13 @@ describe('Archive management', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Request archived.');
   });
 
-  it('creates a missing retention policy from the screen', async () => {
+  it('directs policy configuration to System Settings when no rule exists', async () => {
     vi.mocked(archiveApi.policies).mockResolvedValue([]);
-    const create = vi.spyOn(archiveApi, 'createPolicy').mockResolvedValue(policy);
-    render(<ArchiveManagementPage />);
-    await screen.findByText('Cleaning supplies');
-    fireEvent.click(screen.getByRole('button', { name: 'Set requisition period' }));
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Days' }), { target: { value: '45' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save period' }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith(45));
-    expect(await screen.findByRole('status')).toHaveTextContent('Retention period saved.');
+    const configureRules = vi.fn();
+    render(<ArchiveManagementPage onConfigureRules={configureRules} />);
+    expect(await screen.findByText(/Add rules in System Settings/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage rules in System Settings' }));
+    expect(configureRules).toHaveBeenCalledOnce();
   });
 
   it('offers real request statuses and sends the selected filter', async () => {

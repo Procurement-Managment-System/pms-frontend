@@ -19,11 +19,19 @@ export function useLookups(
   const [campuses, setCampuses] = useState<LookupOption[]>([]);
   const [departments, setDepartments] = useState<LookupOption[]>([]);
   const [costCenters, setCostCenters] = useState<LookupOption[]>([]);
-  const [catalogue, setCatalogue] = useState<LookupOption[]>([]);
+  const [catalogueResult, setCatalogueResult] = useState<{
+    kind: RequestKind;
+    category: string;
+    service: LookupService;
+    options: LookupOption[];
+    error: string;
+  }>();
   const [categories, setCategories] = useState<LookupCategory[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const activeCatalogue = catalogueResult?.kind === kind && catalogueResult.category === category &&
+    catalogueResult.service === service ? catalogueResult : undefined;
+  const catalogueLoading = Boolean(kind && category !== 'Other' && !activeCatalogue);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,14 +63,9 @@ export function useLookups(
   }, [service]);
 
   useEffect(() => {
-    if (!kind || category === 'Other') {
-      setCatalogue([]);
-      setCatalogueLoading(false);
-      return;
-    }
+    if (!kind || category === 'Other') return;
     let cancelled = false;
-    setCatalogue([]);
-    setCatalogueLoading(true);
+    const scope = { kind, category, service };
     // A Goods & services request draws on both catalogues; each option remembers which one.
     const kinds: LineKind[] = kind === 'mixed' ? ['goods', 'services'] : [kind];
     Promise.all(
@@ -72,9 +75,12 @@ export function useLookups(
           .then((options) => options.map((option) => ({ ...option, kind: lineKind }))),
       ),
     )
-      .then((lists) => !cancelled && setCatalogue(lists.flat()))
-      .catch(() => !cancelled && setError("Couldn't load the catalogue."))
-      .finally(() => !cancelled && setCatalogueLoading(false));
+      .then((lists) => {
+        if (!cancelled) setCatalogueResult({ ...scope, options: lists.flat(), error: '' });
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogueResult({ ...scope, options: [], error: "Couldn't load the catalogue." });
+      });
     return () => {
       cancelled = true;
     };
@@ -101,9 +107,9 @@ export function useLookups(
     categories: categories.filter((item) => item.status === 'Active'),
     catalogue:
       kind && category !== 'Other'
-        ? catalogue.filter((item) => !category || catalogueCategories(item).includes(category))
+        ? (activeCatalogue?.options ?? []).filter((item) => !category || catalogueCategories(item).includes(category))
         : [],
-    error,
+    error: activeCatalogue?.error || error,
     loading: loading || catalogueLoading,
   };
 }

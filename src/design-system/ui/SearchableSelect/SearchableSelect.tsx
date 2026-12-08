@@ -13,6 +13,7 @@ import {
 import { createPortal } from 'react-dom';
 import { LuCheck, LuSearch } from 'react-icons/lu';
 import { cx } from '../../../lib/cx.ts';
+import { type PanelOption, readOptions, countChoices, filterOptions } from './searchableOptions.ts';
 
 /** Lists with more options than this open a search panel instead of the browser's own list. */
 export const SEARCH_THRESHOLD = 8;
@@ -25,49 +26,12 @@ export interface SearchableSelectProps extends ComponentPropsWithRef<'select'> {
   searchPlaceholder?: string;
 }
 
-interface PanelOption {
-  index: number;
-  value: string;
-  label: string;
-  disabled: boolean;
-  /** Stays visible whatever is typed, e.g. "Other". Set with `data-pinned` on the <option>. */
-  pinned: boolean;
-  placeholder: boolean;
-  text: string;
-}
-
 interface PanelPosition {
   left: number;
   width: number;
   top?: number;
   bottom?: number;
   maxHeight: number;
-}
-
-const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
-
-function readOptions(select: HTMLSelectElement): PanelOption[] {
-  return Array.from(select.options).map((option, index) => ({
-    index,
-    value: option.value,
-    label: option.label || option.text,
-    disabled: option.disabled,
-    pinned: option.dataset.pinned !== undefined,
-    placeholder: option.value === '' && index === 0,
-    // `data-search` adds words that are not in the label, such as an item code.
-    text: normalize(`${option.label || option.text} ${option.dataset.search ?? ''}`),
-  }));
-}
-
-/** Options that count towards "long": not the empty first placeholder. */
-export function countChoices(select: HTMLSelectElement) {
-  return readOptions(select).filter((option) => !option.placeholder).length;
-}
-
-export function filterOptions(options: PanelOption[], query: string) {
-  const words = normalize(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return options;
-  return options.filter((option) => option.pinned || (!option.placeholder && words.every((word) => option.text.includes(word))));
 }
 
 function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
@@ -139,6 +103,8 @@ export function SearchableSelect({
   const listRef = useRef<HTMLUListElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState('options');
+  const [selectedValue, setSelectedValue] = useState('');
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<PanelOption[]>([]);
   const [active, setActive] = useState(-1);
@@ -173,6 +139,8 @@ export function SearchableSelect({
     const nextHost = panelHost(select);
     const shown = filterOptions(all, initialQuery);
     const current = shown.findIndex((option) => option.value === select.value && !option.disabled);
+    setLabel(fieldLabel(select));
+    setSelectedValue(select.value);
     setOptions(all);
     setQuery(initialQuery);
     setActive(current >= 0 && !initialQuery ? current : shown.findIndex((option) => !option.disabled));
@@ -269,8 +237,6 @@ export function SearchableSelect({
     };
   }, [open, host, close]);
 
-  const label = open && selectRef.current ? fieldLabel(selectRef.current) : 'options';
-
   return (
     <>
       <select
@@ -318,7 +284,7 @@ export function SearchableSelect({
           </div>
           <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="m-0 min-h-0 flex-initial list-none overflow-y-auto p-1">
             {visible.map((option, row) => {
-              const selected = option.value === selectRef.current?.value;
+              const selected = option.value === String(props.value ?? selectedValue);
               return (
                 <li
                   key={option.index}

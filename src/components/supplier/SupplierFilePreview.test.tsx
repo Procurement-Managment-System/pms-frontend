@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { SupplierFilePreview, supplierFileFormat } from './SupplierFilePreview.tsx';
+import { SupplierFilePreview } from './SupplierFilePreview.tsx';
+import { supplierFileFormat } from './supplierFileFormat.ts';
 
 describe('supplier document previews', () => {
   it('detects file formats from names and MIME types', () => {

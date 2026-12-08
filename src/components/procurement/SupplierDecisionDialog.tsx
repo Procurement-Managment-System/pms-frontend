@@ -18,8 +18,7 @@ import { formatDate } from '../../lib/format/index.ts';
 import { supplierAccountStatus, supplierDocumentReviewStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { supplierDocumentTypeLabel } from '../supplier/supplierDocumentTypes.ts';
-
-export const supplierCode = (id: number) => `SUP-${String(id).padStart(4, '0')}`;
+import { supplierCode } from './supplierCode.ts';
 
 /** Shortest reason accepted when rejecting a supplier or a document. */
 export const SUPPLIER_REASON_MIN_LENGTH = 10;
