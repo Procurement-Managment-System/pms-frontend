@@ -2722,6 +2722,7 @@
   align-items: center;
   gap: 4px;
   width: 100%;
+  max-width: min(100%, 420px);
   min-width: 0;
   min-height: 50px;
   padding: 3px;
@@ -2793,6 +2794,12 @@
 }
 #root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
   display: none;
+}
+
+/* Native and custom search fields share the same theme-aware grey surface. */
+#root :is(.app.app-shell, .department-head-screen)
+  :is(input[type='search'], input[role='searchbox'], input[placeholder*='Search' i], input[placeholder*='Find' i]) {
+  background-color: var(--table) !important;
 }
 
 /* Refresh actions use the neutral bordered treatment from Archive & retention. */

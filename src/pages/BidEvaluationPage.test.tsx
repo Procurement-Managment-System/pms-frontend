@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { BidEvaluationPage } from './BidEvaluationPage.tsx';
@@ -22,11 +22,11 @@ describe('BidEvaluationPage opened from a stage link', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Class room needs' })).not.toBeInTheDocument();
   });
 
-  it('shows the list when no requisition is named, or the named one is not approved', async () => {
+  it('shows the list without a requisition id, and an empty state for an unknown id', async () => {
     const { unmount } = render(<BidEvaluationPage initialTab="award" />);
     expect(await screen.findByText('Ready for evaluation')).toBeInTheDocument();
     unmount();
     render(<BidEvaluationPage initialTab="award" initialRequisitionId={99} />);
-    await waitFor(() => expect(screen.getByText('Ready for evaluation')).toBeInTheDocument());
+    expect(await screen.findByRole('heading', { name: 'No approved requisitions' })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fromCents, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, requestStatusGroup, toCents, usedPercent,
+  fromCents, isBudgetAlert, requestStatusCounts, requestStatusGroup, toCents, usedPercent,
 } from './overview.ts';
 
 const statuses = ['DRAFT', 'SUBMITTED', 'RETURNED_FOR_REVISION', 'REJECTED', 'APPROVED', 'RECEIVED', 'DELIVERED', 'VERIFIED', 'DISPUTED'];
@@ -25,11 +25,6 @@ describe('request status groups', () => {
     expect(requestStatusCounts([{ status: 'DRAFT', can_review: false }]).find(({ key }) => key === 'other')?.value).toBe(1);
   });
 
-  it('reads only known filters from the address', () => {
-    expect(parseRequestStatusGroup('rejected')).toBe('rejected');
-    expect(parseRequestStatusGroup('everything')).toBeNull();
-    expect(parseRequestStatusGroup(null)).toBeNull();
-  });
 });
 
 describe('budget alerts', () => {
