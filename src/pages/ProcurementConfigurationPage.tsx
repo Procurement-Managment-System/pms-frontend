@@ -43,8 +43,10 @@ export function ProcurementConfigurationPage({
 }) {
   const lastCreateRequest = useRef(createRequest);
   const [tab, setTab] = useState(initialSection);
-  const [supplierCreateRequest, setSupplierCreateRequest] = useState(createRequest);
-  useEffect(() => setSupplierCreateRequest(createRequest), [createRequest]);
+  const [supplierCreate, setSupplierCreate] = useState({ base: createRequest, count: 0 });
+  const supplierCreateRequest = supplierCreate.base === createRequest
+    ? createRequest + supplierCreate.count
+    : createRequest;
   const api = useApiCollection<CatalogueItem>(
     '/api/frontend/catalogue/',
     tab !== 'Supplier management & registry',
@@ -308,7 +310,7 @@ export function ProcurementConfigurationPage({
         <SupplierManagementWorkspace
           createRequest={supplierCreateRequest}
           onRegisterSupplier={() => {
-            setSupplierCreateRequest((current) => current + 1);
+            setSupplierCreate((current) => ({ base: createRequest, count: current.base === createRequest ? current.count + 1 : 1 }));
           }}
         />
       )}

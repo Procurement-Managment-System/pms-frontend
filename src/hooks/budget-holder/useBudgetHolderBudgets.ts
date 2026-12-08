@@ -1,25 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../../api/budgets/budgets.ts';
 
+const emptyBudgets: DepartmentBudgetSnapshot[] = [];
+
 export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: string) {
-  const [budgets, setBudgets] = useState<DepartmentBudgetSnapshot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{
+    financialYear?: number;
+    budgetPeriod?: string;
+    revision: number;
+    budgets: DepartmentBudgetSnapshot[];
+    error: string;
+  }>();
+  const loading = !result || result.financialYear !== financialYear ||
+    result.budgetPeriod !== budgetPeriod || result.revision !== revision;
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    budgetsApi.getAssignedDepartmentBudgets(controller.signal, financialYear, budgetPeriod)
-      .then((value) => { if (!controller.signal.aborted) setBudgets(value); })
+    const scope = { financialYear, budgetPeriod, revision };
+
+    void budgetsApi.getAssignedDepartmentBudgets(controller.signal, financialYear, budgetPeriod)
+      .then((budgets) => {
+        if (!controller.signal.aborted) setResult({ ...scope, budgets, error: '' });
+      })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setBudgets([]);
-          setError(reason instanceof Error ? reason.message : 'Assigned budgets could not be loaded.');
+          setResult({
+            ...scope,
+            budgets: [],
+            error: reason instanceof Error ? reason.message : 'Assigned budgets could not be loaded.',
+          });
         }
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      });
     return () => controller.abort();
   }, [budgetPeriod, financialYear, revision]);
 
@@ -36,5 +48,5 @@ export function useBudgetHolderBudgets(financialYear?: number, budgetPeriod?: st
 
   const retry = useCallback(() => setRevision((value) => value + 1), []);
 
-  return { budgets, loading, error, retry };
+  return { budgets: result?.budgets ?? emptyBudgets, loading, error: loading ? '' : result.error, retry };
 }

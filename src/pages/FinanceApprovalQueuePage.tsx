@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowDownToLine, LuCalendarDays, LuChevronDown, LuFileText, LuFilter, LuRefreshCw } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -100,8 +100,8 @@ export function FinanceApprovalQueuePage() {
     return () => controller.abort();
   }, [records, reviewDetails]);
 
-  const getOutcome = (record: RequisitionRecord) => outcomes[record.id] || serverOutcome(record);
-  const getBudgetInfo = (record: RequisitionRecord): BudgetInfo => {
+  const getOutcome = useCallback((record: RequisitionRecord) => outcomes[record.id] || serverOutcome(record), [outcomes]);
+  const getBudgetInfo = useCallback((record: RequisitionRecord): BudgetInfo => {
     const details = reviewDetails[record.id] || record;
     const budget = details.department_budget;
     if (!budget) {
@@ -112,11 +112,11 @@ export function FinanceApprovalQueuePage() {
     if (budget.exceeds_available) return { key: 'over', label: 'Over budget' };
     if (budget.available_after_request == null) return { key: 'pending', label: 'Pending check' };
     return { key: 'within', label: 'Within budget' };
-  };
+  }, [budgetDetailErrors, reviewDetails]);
 
   const pending = useMemo(() => records.filter((record) =>
     record.status === 'SUBMITTED' && !getOutcome(record),
-  ), [records, outcomes]);
+  ), [records, getOutcome]);
   const pendingValueItems = pending.map(requisitionLinesTotal);
   const pendingValue = pendingValueItems.every((value) => value != null)
     ? pendingValueItems.reduce<number>((sum, value) => sum + (value || 0), 0)
@@ -130,7 +130,7 @@ export function FinanceApprovalQueuePage() {
     Approved: records.filter((record) => getOutcome(record) === 'Approved').length,
     Returned: records.filter((record) => getOutcome(record) === 'Returned').length,
     Rejected: records.filter((record) => getOutcome(record) === 'Rejected').length,
-  }), [records, pending.length, outcomes]);
+  }), [records, pending.length, getOutcome]);
 
   const displayed = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -157,7 +157,7 @@ export function FinanceApprovalQueuePage() {
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [records, outcomes, statusFilter, departmentFilter, budgetFilter, receivedFrom, receivedTo, search, oldestFirst, reviewDetails, budgetDetailErrors]);
+  }, [records, getOutcome, statusFilter, departmentFilter, budgetFilter, receivedFrom, receivedTo, search, oldestFirst, getBudgetInfo]);
 
   if (detailId !== null) {
     return <DashboardPageLayout
@@ -314,7 +314,7 @@ export function FinanceApprovalQueuePage() {
                   <span className="faq-request-meta">{record.items.length} item{record.items.length === 1 ? '' : 's'} · {record.current_level_name || 'Finance review'}</span>
                 </td>
                 <td>
-                  <strong className="faq-cell-primary">{record.department_name || 'Department not set'}</strong>
+                  <strong className="faq-cell-primary">{record.department_name || 'Department not set'}</strong>{record.section_name && <span>{record.section_name}</span>}
                   <span className="faq-cell-secondary">Requested by {record.requester_name || 'Requester unavailable'}</span>
                 </td>
                 <td className="is-amount">{total == null ? 'Price pending' : formatMoney(total)}</td>

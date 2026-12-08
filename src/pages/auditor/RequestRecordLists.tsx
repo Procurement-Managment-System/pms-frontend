@@ -5,7 +5,7 @@ import { Badge, Button } from '../../design-system/index.ts';
 import { formatDate } from '../../lib/format/index.ts';
 import { AuditNotice } from './auditorShared.tsx';
 import { statusTone } from './auditorHelpers.ts';
-import { downloadFile } from './issueParts.tsx';
+import { downloadFile } from './issueFormatting.ts';
 
 const LINK_LABELS: Record<string, string> = {
   rfq: 'RFQ',

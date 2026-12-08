@@ -1,8 +1,9 @@
+import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { LuDownload, LuSearch } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
+import { loadFinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { ItemBudgetsTable } from '../components/budget-holder/ItemBudgetsTable.tsx';
 import { BudgetExceptionsQueue } from '../components/finance/BudgetExceptionsQueue.tsx';
@@ -15,24 +16,15 @@ type Allocation = { id: string; campus: string; department: string; allocated: n
 const number = (value: FinanceMoney | undefined) => { const parsed = Number(value); return value == null || !Number.isFinite(parsed) ? 0 : parsed; };
 
 export function FinanceAllocatedBudgetPage() {
-  const [data, setData] = useState<FinanceBudgetDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [year, setYear] = useState('');
   const [campus, setCampus] = useState('');
   const [department, setDepartment] = useState('');
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void loadFinanceBudgetDashboard({ financialYear: year, campus, department }, controller.signal)
-      .then((snapshot) => { if (!controller.signal.aborted) setData(snapshot); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Allocated budget data could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [year, campus, department]);
+  const loadBudget = useCallback((signal: AbortSignal) =>
+    loadFinanceBudgetDashboard({ financialYear: year, campus, department }, signal),
+  [year, campus, department]);
+  const { data, loading, error } = useRequestResult(loadBudget, 'Allocated budget data could not be loaded.');
 
   const rows = useMemo<Allocation[]>(() => (data?.department_budgets ?? [])
     .map((row) => ({ id: String(row.id), campus: row.campus, department: row.name, allocated: number(row.allocated), committed: number(row.committed), spent: number(row.spent), remaining: number(row.remaining) }))

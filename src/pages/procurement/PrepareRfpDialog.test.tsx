@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rfpProblems } from './PrepareRfpDialog.tsx';
+import { rfpProblems } from './rfpProblems.ts';
 import type { RfpDetails } from '../../api/procurement/quotationFiles.ts';
 
 const valid: RfpDetails = {

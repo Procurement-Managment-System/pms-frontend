@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
 import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
 import { ShopDirectory } from './ShopDirectory.tsx';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
@@ -11,10 +12,8 @@ import {
   type CatalogueAssignment,
 } from './CatalogueAvailabilityEditor.tsx';
 import {
-  createContext,
   Fragment,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -32,11 +31,10 @@ import {
   LuFileText,
   LuLayers,
   LuPencil,
+  LuTrash2,
   LuPlus,
-  LuServer,
   LuShield,
   LuUsers,
-  LuSlidersHorizontal,
   LuX,
 } from 'react-icons/lu';
 import {
@@ -62,19 +60,13 @@ import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, Input, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { ConfigurationContext, useConfiguration } from './useConfiguration.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
   area === 'workflows' || area === 'suppliers' ? 'policies' : area;
 const normalizeTab = (tab?: string) =>
   tab === 'Purchase steps' || tab === 'Route simulator' ? 'Purchase rules' : tab;
-const icons = {
-  organisation: LuBuilding2,
-  policies: LuSlidersHorizontal,
-  services: LuServer,
-  changes: LuShield,
-  access: LuShield,
-};
 const areaPages: Record<Area, string> = {
   organisation: 'Organisations',
   policies: 'Procurement configuration',
@@ -101,22 +93,6 @@ const emptyWorkspace: AdminWorkspace = {
   current_user_id: null,
   open_access: false,
 };
-interface ConfigurationContextValue {
-  data: AdminWorkspace;
-  loading: boolean;
-  busy: boolean;
-  error: string;
-  financialYear: number | undefined;
-  setFinancialYear: (id: number | undefined) => void;
-  reload: () => void;
-  mutate: (action: () => Promise<unknown>) => Promise<boolean>;
-}
-const ConfigurationContext = createContext<ConfigurationContextValue | null>(null);
-export function useConfiguration() {
-  const context = useContext(ConfigurationContext);
-  if (!context) throw new Error('The admin workspace requires its configuration provider.');
-  return context;
-}
 export function ConfigurationProvider({
   enabled,
   children,
@@ -285,79 +261,6 @@ function Surface({
     </section>
   );
 }
-export function ConfigurationOverview({ navigate }: { navigate: Navigate }) {
-  const descriptions: Record<string, string> = {
-    organisation: 'Schools, departments and cost centres.',
-    policies: 'Purchasing rules, workflows and catalogue.',
-    services: 'SAGE, notifications and document standards.',
-    changes: 'Review proposed configuration changes.',
-  };
-  return (
-    <div className="sa-workspace sa-home-grid mt-6">
-      <Surface title="Configuration workspace">
-        <ConfigurationStatus />
-        <div className="sa-area-grid">
-          {referenceSections
-            .filter((s) => s.id !== 'access')
-            .map((section) => {
-              const Icon = icons[section.id];
-              return (
-                <button
-                  key={section.id}
-                  onClick={() => go(section.id, navigate)}
-                  className="sa-area-card"
-                >
-                  <span className="sa-symbol">
-                    <Icon size={20} />
-                  </span>
-                  <div>
-                    <h3>{section.label}</h3>
-                    <p>{descriptions[section.id]}</p>
-                  </div>
-                  <LuArrowUpRight className="sa-area-arrow" />
-                </button>
-              );
-            })}
-        </div>
-      </Surface>
-      <aside className="sa-rail">
-        <Surface title="Decisions to resolve" note="Before activation">
-          {(
-            [
-              [
-                'Confirm financial authority',
-                'Approve amount bands, signing limits and exception authorities.',
-                'policies',
-              ],
-              [
-                'Resolve eligible identities',
-                'Confirm the roles, scopes and independence of eligible approvers.',
-                'access',
-              ],
-              [
-                'Agree financial integration',
-                'Confirm SAGE ownership, account mapping and reconciliation.',
-                'services',
-              ],
-            ] as const
-          ).map(([title, note, area], index) => (
-            <button className="sa-decision" key={title} onClick={() => go(area, navigate)}>
-              <span>0{index + 1}</span>
-              <div>
-                <h3>{title}</h3>
-                <p>{note}</p>
-                <small>
-                  Review decision <LuArrowRight />
-                </small>
-              </div>
-            </button>
-          ))}
-        </Surface>
-      </aside>
-    </div>
-  );
-}
-
 export function ConfigurationStats({
   configuredRoles,
   presentation = 'legacy',
@@ -404,6 +307,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
+  const now = useCurrentTime();
   const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
@@ -600,7 +504,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
         String(
           next.details?.effective_from ||
             data.today ||
-            new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
+            new Date(now).toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' }),
         ),
     );
   }
@@ -2592,6 +2496,8 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
 function RecordTable({
   rows,
   onEdit,
+  onDelete,
+  actionsBusy,
   readOnly,
   emptyMessage,
   onOpen,
@@ -2610,6 +2516,8 @@ function RecordTable({
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
+  onDelete?: (row: RecordItem) => void;
+  actionsBusy?: boolean;
   readOnly: boolean;
   emptyMessage?: string;
   onOpen?: (row: RecordItem) => void;
@@ -2694,7 +2602,32 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    {renderActions ? renderActions(row) : editIconOnly ? (
+                    {renderActions ? renderActions(row) : onDelete ? (
+                      <div className="catalogue-admin-actions">
+                        <button
+                          type="button"
+                          className="text-button catalogue-admin-icon-button catalogue-admin-edit"
+                          aria-label={`Edit rule: ${row.name}`}
+                          title="Edit rule"
+                          disabled={actionsBusy}
+                          onClick={() => onEdit(row)}
+                        >
+                          <LuPencil size={15} aria-hidden="true" />
+                        </button>
+                        {/^setting:\d+$/.test(row.id) && (
+                          <button
+                            type="button"
+                            className="text-button catalogue-admin-icon-button catalogue-admin-delete"
+                            aria-label={`Delete rule: ${row.name}`}
+                            title="Delete rule"
+                            disabled={actionsBusy}
+                            onClick={() => onDelete(row)}
+                          >
+                            <LuTrash2 size={15} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    ) : editIconOnly ? (
                       <IconButton
                         aria-label={editLabel}
                         title={editLabel}
@@ -3355,6 +3288,8 @@ function ProcurementSteps({
 }) {
   const {
     data: { records },
+    busy,
+    mutate,
   } = useConfiguration();
   const step =
     procurementSteps.find((candidate) => candidate.groups.some((group) => group.tab === selectedTab)) ||
@@ -3459,6 +3394,17 @@ function ProcurementSteps({
           <RecordTable
             rows={rows}
             onEdit={(row) => onEdit(row, group.tab)}
+            onDelete={
+              step.id === 'sourcing'
+                ? (row) => {
+                    if (window.confirm(`Delete the rule "${row.name}"?`)) {
+                      const settingId = row.id.slice('setting:'.length);
+                      void mutate(() => systemSettingsApi.deleteParameter(settingId));
+                    }
+                  }
+                : undefined
+            }
+            actionsBusy={busy}
             readOnly={false}
             nameHeading="Rule"
             scopeHeading="Scope"

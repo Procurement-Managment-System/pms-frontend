@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuCalendarDays, LuCircleDollarSign, LuSettings2, LuTrendingUp, LuWallet } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
-import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
+import { loadFinanceBudgetDashboard, type FinanceMoney } from '../api/budgets/financeDashboard.ts';
 import { systemSettingsApi, type FinancialPeriodRecord } from '../api/settings/systemSettings.ts';
 import { formatAmount, formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
@@ -12,13 +13,10 @@ const amount = (value: FinanceMoney | undefined) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 export function CfoBudgetOversightPage() {
-  const [data, setData] = useState<FinanceBudgetDashboard | null>(null);
   const [years, setYears] = useState<FinancialPeriodRecord[]>([]);
   const [periods, setPeriods] = useState<FinancialPeriodRecord[]>([]);
   const [year, setYear] = useState('');
   const [period, setPeriod] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [showPeriodInfo, setShowPeriodInfo] = useState(false);
 
   useEffect(() => {
@@ -40,16 +38,9 @@ export function CfoBudgetOversightPage() {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void loadFinanceBudgetDashboard({ financialYear: year || undefined }, controller.signal)
-      .then((snapshot) => { if (!controller.signal.aborted) setData(snapshot); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) { setData(null); setError(reason instanceof Error ? reason.message : 'Budget oversight data could not be loaded.'); } })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [year]);
+  const loadBudget = useCallback((signal: AbortSignal) =>
+    loadFinanceBudgetDashboard({ financialYear: year || undefined }, signal), [year]);
+  const { data, loading, error } = useRequestResult(loadBudget, 'Budget oversight data could not be loaded.');
 
   const totals = data?.summary;
   const allocated = amount(totals?.allocated);

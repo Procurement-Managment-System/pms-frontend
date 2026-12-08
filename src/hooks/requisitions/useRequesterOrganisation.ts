@@ -29,7 +29,14 @@ export function useRequesterOrganisation(enabled = true) {
   return {
     organisation:
       organisation && choice
-        ? { ...organisation, ...choice, section: choice.section }
+        ? {
+            ...organisation,
+            ...choice,
+            section: choice.section,
+            section_name: choice.section_name,
+            shop: choice.shop,
+            shop_name: choice.shop_name,
+          }
         : organisation,
     error,
     assignments,

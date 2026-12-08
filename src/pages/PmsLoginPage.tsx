@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useState, type FormEvent } from 'react';
 import { request } from '../api/client.ts';
 import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export function PmsLoginPage({ onLogin, message }: Props) {
+  const now = useCurrentTime();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -123,7 +125,7 @@ export function PmsLoginPage({ onLogin, message }: Props) {
               Extend your Horizons
             </p>
             <p className="mt-8 text-xs text-white/50">
-              © {new Date().getFullYear()} Greenhill Schools. All rights reserved.
+              © {new Date(now).getFullYear()} Greenhill Schools. All rights reserved.
             </p>
           </div>
 

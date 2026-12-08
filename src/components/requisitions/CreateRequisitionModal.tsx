@@ -1,7 +1,8 @@
 import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
-import { useCatalogueCart } from '../procurement/CatalogueCart.tsx';
+import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
+import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
+import { useCatalogueCart } from '../procurement/useCatalogueCart.ts';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { LineKind, RequisitionPayload } from '../../types';
@@ -27,8 +28,9 @@ import {
   myRequisitionService,
   type SavedRequisition,
 } from '../../api/requisitions/RequisitionService.ts';
-import { Button, PageHeader, SearchableSelect } from '../../design-system/index.ts';
-import { RequisitionStepper, REQUISITION_STEPS } from './RequisitionStepper.tsx';
+import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { RequisitionStepper } from './RequisitionStepper.tsx';
+import { REQUISITION_STEPS } from './requisitionSteps.ts';
 
 export type { RequisitionPayload } from '../../types';
 
@@ -65,7 +67,6 @@ export function CreateRequisitionForm({
   const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
   const [cartSelection, setCartSelection] = useState(() => (draftId ? [] : cart.basket));
-  const checkoutVersion = useRef(cart.checkoutVersion);
   const finishCartSelection = () => {
     if (!cartSelection.length) return;
     cart.setBasket((current) => consumeCartSelection(current, cartSelection));
@@ -128,15 +129,19 @@ export function CreateRequisitionForm({
     onRequestClarification,
   });
   useEffect(() => {
-    if (checkoutVersion.current === cart.checkoutVersion) return;
-    checkoutVersion.current = cart.checkoutVersion;
-    if (draftId || !cart.basket.length) return;
-    const selected = cartToRequisition(cart.basket);
-    setCartSelection(cart.basket);
-    setField('items', selected.items);
-    setField('category', selected.category);
-    setField('requestKind', selected.requestKind);
-  }, [cart.checkoutVersion, cart.basket, draftId, setField]);
+    const applyCheckout = (event: Event) => {
+      if (draftId) return;
+      const basket = (event as CustomEvent<typeof cart.basket>).detail;
+      if (!basket?.length) return;
+      const selected = cartToRequisition(basket);
+      setCartSelection(basket);
+      setField('items', selected.items);
+      setField('category', selected.category);
+      setField('requestKind', selected.requestKind);
+    };
+    window.addEventListener('greenhill:catalogue-cart-checkout', applyCheckout);
+    return () => window.removeEventListener('greenhill:catalogue-cart-checkout', applyCheckout);
+  }, [draftId, setField]);
 
   const {
     campuses,
@@ -150,10 +155,15 @@ export function CreateRequisitionForm({
   const [changedAssignment, setChangedAssignment] = useState(false);
   const useDraftAssignment = Boolean(draftId && !changedAssignment && assignments.length > 1 && form.campus && form.department);
   const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
-    entry.campus === form.campus && entry.department === form.department && (entry.section ?? null) === (form.section ?? null),
+    entry.campus === form.campus && entry.department === form.department && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
   ) : null;
+  const sectionName = useDraftAssignment
+    ? draftAssignment?.section_name ?? (form.section ? String(form.section) : '')
+    : organisation?.section_name;
   useEffect(() => {
     if (!organisation || formLoading || draftLoadError || useDraftAssignment) return;
+    const shop = organisation.shop ?? (assignments.length ? null : undefined);
+    if (form.shop !== shop) setField('shop', shop);
     const section = organisation.section ?? (assignments.length ? null : undefined);
     if (form.section !== section) setField('section', section);
     if (form.campus !== organisation.campus) setField('campus', organisation.campus);
@@ -162,7 +172,7 @@ export function CreateRequisitionForm({
       setField('costCentre', '');
     }
   }, [organisation, assignments.length, useDraftAssignment, formLoading, draftLoadError,
-    form.campus, form.department, form.section, setField]);
+    form.campus, form.department, form.section, form.shop, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   // On a Goods & services request the picker opens for whichever button was used.
@@ -366,7 +376,7 @@ export function CreateRequisitionForm({
                           >
                             {useDraftAssignment && !draftAssignment && <option value="">Choose an assignment</option>}
                             {assignments.map((entry, index) => <option key={index} value={index}>
-                              {[entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
+                              {[entry.shop_name, entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
                             </option>)}
                           </SearchableSelect>
                         )}
@@ -401,6 +411,17 @@ export function CreateRequisitionForm({
                         />
                       )}
                     </FormField>
+
+                    {sectionName && (
+                      <FormField id="request-section" label="Section">
+                        {(control) => <Input {...control} readOnly value={sectionName} />}
+                      </FormField>
+                    )}
+                    {(draftAssignment?.shop_name || organisation?.shop_name) && (
+                      <FormField id="shop" label="Shop">
+                        {(control) => <Input {...control} readOnly value={draftAssignment?.shop_name || organisation?.shop_name || ''} />}
+                      </FormField>
+                    )}
 
                     <FormField id="category" label="Category" error={getFieldError('category')}>
                       {(control) => (
@@ -717,6 +738,7 @@ export function CreateRequisitionForm({
                             departments.find((item) => String(item.id) === form.department)?.name ||
                               form.department,
                           ],
+                          ...(sectionName ? [['Section', sectionName]] : []),
                           ['Category', form.category],
                           [
                             'Priority',

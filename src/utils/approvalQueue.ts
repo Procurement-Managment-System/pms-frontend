@@ -82,7 +82,7 @@ export interface ApprovalQueueLabels {
 export const departmentHeadApprovalLabels: ApprovalQueueLabels = {
   breadcrumb: 'Department Head / Approvals',
   title: 'Approvals',
-  description: 'Review and approve department requests and purchase orders.',
+  description: 'Review and approve department requests.',
   footerTitle: 'GreenHill PMS · Department Head Approvals',
   footerNote: 'Only requests assigned to your approval authority can be reviewed.',
 };

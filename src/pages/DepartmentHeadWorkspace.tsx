@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CurrentSessionContext, type CurrentSessionUser } from '../access/CurrentSessionContext.ts';
-import { CreateRequestContext } from '../components/layout/CreateRequestButton.tsx';
+import { CreateRequestContext } from '../components/layout/CreateRequestContext.ts';
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';

@@ -56,8 +56,6 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    setPeriodsLoading(true);
-    setPeriodError('');
     async function loadPeriods() {
       const loaded: FinancialPeriodRecord[] = [];
       for (let page = 1; ; page += 1) {
@@ -73,14 +71,11 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    if (activeYearId == null || periodsLoading || periodInitializedFor === activeYearId) return;
-    const available = periods.filter((period) => period.parentId === String(activeYearId))
-      .sort((left, right) => right.startDate.localeCompare(left.startDate));
-    const current = available.find((period) => period.status === 'active') ?? available[0];
+  if (activeYearId != null && !periodsLoading && periodInitializedFor !== activeYearId) {
+    const current = yearPeriods.find((period) => period.status === 'active') ?? yearPeriods[0];
     setPeriodId(current?.id ?? '');
     setPeriodInitializedFor(activeYearId);
-  }, [activeYearId, periodInitializedFor, periods, periodsLoading]);
+  }
 
   const allRows = useMemo<CommitmentRow[]>(() => scopedBudgets.flatMap((budget) =>
     (budget.costCenters ?? []).map((center) => {

@@ -1,4 +1,4 @@
-import type { CartEntry } from '../components/procurement/CatalogueCart.tsx';
+import type { CartEntry } from '../components/procurement/useCatalogueCart.ts';
 import { createEmptyForm, createItem } from '../types/requisition.ts';
 
 export function cartToRequisition(entries: CartEntry[]) {

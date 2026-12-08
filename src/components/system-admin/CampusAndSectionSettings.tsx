@@ -68,6 +68,15 @@ export function CampusAndSectionSettings({
   }, [selectedId]);
   const ownSections = sections.records.filter((section) => section.school === selectedId);
 
+  function openSections(school: School) {
+    if (selectedId === school.id) {
+      sectionPanel.current?.focus();
+      return;
+    }
+    setSelectedId(school.id);
+    setAddingSection(false);
+  }
+
   async function addCampus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -138,17 +147,30 @@ export function CampusAndSectionSettings({
         rowKey={(school) => school.id}
         activeRow={{
           activeKey: selectedId,
-          onActivate: (school) => {
-            if (selectedId === school.id) {
-              sectionPanel.current?.focus();
-              return;
-            }
-            setSelectedId(school.id);
-            setAddingSection(false);
-          },
+          onActivate: openSections,
         }}
         columns={[
-          { key: 'school', header: 'School', cell: (school) => <strong>{school.name}</strong> },
+          {
+            key: 'school',
+            header: 'School',
+            cell: (school) => (
+              <div className="grid justify-items-start gap-1">
+                <strong>{school.name}</strong>
+                <button
+                  type="button"
+                  className="cursor-pointer text-sm underline underline-offset-2"
+                  aria-label={`Manage sections for ${school.name}`}
+                  aria-expanded={selectedId === school.id}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    openSections(school);
+                  }}
+                >
+                  Manage sections
+                </button>
+              </div>
+            ),
+          },
           {
             key: 'campus',
             header: 'Campus',

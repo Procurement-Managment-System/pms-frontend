@@ -17,6 +17,23 @@ import { requisitionStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { CHART_COLOURS } from '../../lib/chart/colours.ts';
 import { DataTable } from '../data/index.ts';
+import { useRequestResult } from '../../hooks/useRequestResult.ts';
+
+const loadDepartmentDashboard = (signal: AbortSignal) => getDepartmentDashboard(10, signal);
+const emptyPayments: PaymentRecord[] = [];
+async function loadFinanceDashboardData(signal: AbortSignal) {
+  const [budget, payments, reviews] = await Promise.allSettled([
+    loadFinanceBudgetDashboard({}, signal),
+    listConfirmedPayments(signal),
+    requisitionsApi.listForReview(signal),
+  ]);
+  return {
+    budget: budget.status === 'fulfilled' ? budget.value : null,
+    payments: payments.status === 'fulfilled' ? payments.value : [],
+    reviews: reviews.status === 'fulfilled' ? reviews.value : [],
+    errors: [budget.status === 'rejected' ? 'Budget totals' : '', payments.status === 'rejected' ? 'Confirmed payments' : '', reviews.status === 'rejected' ? 'Finance review queue' : ''].filter(Boolean),
+  };
+}
 
 function amountValue(value: string | number | null | undefined): number {
   const amount = Number(value ?? 0);
@@ -61,31 +78,20 @@ function DepartmentBudgetGauge({ departmentId }: { departmentId: number }) {
 }
 
 export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onReviewRequest, onPendingApprovalsCount }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; /** Opens a request awaiting this approver where the decision is made. */ onReviewRequest?: (id: number) => void; onPendingApprovalsCount?: (count: number) => void }) {
-  const [departmentData, setDepartmentData] = useState<DepartmentDashboardResponse | null>(null);
-  const [departmentLoading, setDepartmentLoading] = useState(audience === 'department');
-  const [departmentError, setDepartmentError] = useState('');
   const [departmentRevision, setDepartmentRevision] = useState(0);
-  const [financeBudget, setFinanceBudget] = useState<FinanceBudgetDashboard | null>(null);
-  const [financePayments, setFinancePayments] = useState<PaymentRecord[]>([]);
-  const [financeReviews, setFinanceReviews] = useState<RequisitionRecord[]>([]);
-  const [financeLoading, setFinanceLoading] = useState(audience === 'finance');
-  const [financeErrors, setFinanceErrors] = useState<string[]>([]);
   const [financeRevision, setFinanceRevision] = useState(0);
   const finance = audience === 'finance';
-  useEffect(() => {
-    if (finance) return;
-    const controller = new AbortController();
-    setDepartmentLoading(true);
-    setDepartmentError('');
-    getDepartmentDashboard(10, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setDepartmentData(data);
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      setDepartmentData(null);
-      setDepartmentError(error instanceof Error ? error.message : 'Department dashboard could not be loaded.');
-    }).finally(() => { if (!controller.signal.aborted) setDepartmentLoading(false); });
-    return () => controller.abort();
-  }, [departmentRevision, finance]);
+  const departmentResult = useRequestResult(loadDepartmentDashboard, 'Department dashboard could not be loaded.', !finance, departmentRevision);
+  const departmentData: DepartmentDashboardResponse | null = departmentResult.data ?? null;
+  const departmentLoading = departmentResult.loading;
+  const departmentError = departmentResult.error;
+  const financeResult = useRequestResult(loadFinanceDashboardData, 'Finance dashboard could not be loaded.', finance, financeRevision);
+  const financeData = financeResult.data;
+  const financeBudget: FinanceBudgetDashboard | null = financeData?.budget ?? null;
+  const financePayments: PaymentRecord[] = financeData?.payments ?? emptyPayments;
+  const financeReviews: RequisitionRecord[] = financeData?.reviews ?? [];
+  const financeLoading = financeResult.loading;
+  const financeErrors = financeData?.errors ?? [];
   useEffect(() => {
     if (finance) return;
     const changed = (event: Event) => {
@@ -95,29 +101,6 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
     window.addEventListener('greenhill:records-changed', changed);
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, [finance]);
-  useEffect(() => {
-    if (!finance) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    setFinanceLoading(true);
-    setFinanceErrors([]);
-    void Promise.allSettled([
-      loadFinanceBudgetDashboard({}, signal),
-      listConfirmedPayments(signal),
-      requisitionsApi.listForReview(signal),
-    ]).then(([budgetResult, paymentResult, reviewResult]) => {
-      if (signal.aborted) return;
-      const errors: string[] = [];
-      if (budgetResult.status === 'fulfilled') setFinanceBudget(budgetResult.value);
-      else { setFinanceBudget(null); errors.push('Budget totals'); }
-      if (paymentResult.status === 'fulfilled') setFinancePayments(paymentResult.value);
-      else { setFinancePayments([]); errors.push('Confirmed payments'); }
-      if (reviewResult.status === 'fulfilled') setFinanceReviews(reviewResult.value);
-      else { setFinanceReviews([]); errors.push('Finance review queue'); }
-      setFinanceErrors(errors);
-    }).finally(() => { if (!signal.aborted) setFinanceLoading(false); });
-    return () => controller.abort();
-  }, [finance, financeRevision]);
   useEffect(() => {
     if (!finance) return;
     const changed = (event: Event) => {

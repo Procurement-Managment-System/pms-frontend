@@ -10,6 +10,26 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Restrict invitation-only navigation. Shared requisition screens and other role workspaces retained.
 - Verification: targeted role, sidebar and Board API tests passed; full integration verification pending.
 
+### Incoming frontend improvements
+
+- Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
+
+- Resolved React lint warnings in budget period selection, supplier dashboard dates, requisition workflow loading and notification navigation. The dashboard regression suite and strict UI metrics passed.
+
+- Replaced hard-coded RFQ and approval-history colours with design tokens and migrated archive and history fields to shared controls. Updated the archive test for retention settings navigation. Strict UI metrics and import boundaries passed, along with three archive tests and five approval browser tests.
+
+- Switched Playwright to a production build to prevent development-server reloads during navigation tests. Updated dark search assertions to check the shared palette token. All 90 tests in the three affected browser specs passed.
+
+- Updated the dashboard regression test to verify that the two removed panels stay off the System Admin dashboard. All nine tests in the file passed.
+
+- Merged the incoming frontend changes, preserving shop and section labels in the shared organisation selector. TypeScript, strict UI metrics and all 25 targeted tests passed.
+
+- Displayed the assigned section on catalogue and non-catalogue requisitions, from form entry and submission review through request details, approvals, procurement and delivery. All 21 requisition form tests passed.
+
+- Removed Configuration workspace and Decisions to resolve from the System Admin dashboard. The TypeScript build and all four dashboard component tests passed.
+
+- Added shop reviewers and an all-shop Head of Shops role for the Budget Holder approval step.
+
 ### System Admin school removal
 
 - Pointed the school Delete action at the backend campus endpoint, which deactivates the campus and records the change.

@@ -16,6 +16,7 @@ import { requestKindLabel } from '../types/requisition.ts';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { contractItems, needsContract, sumAmounts, withContractItems } from '../utils/contractLines.ts';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
 
 type QueueTab = 'ready' | 'contracts';
 
@@ -26,6 +27,7 @@ const errorText = (reason: unknown, fallback: string) =>
 const servicesValue = (record: RequisitionRecord) =>
   sumAmounts(contractItems(record).map((item) =>
     Number(record.purchase_order_award?.line_prices?.[item.id] ?? item.unit_price ?? item.estimated_unit_cost ?? 0) * item.quantity));
+const loadApprovedRequisitions = (signal: AbortSignal) => requisitionsApi.listApproved(signal);
 
 
 const contractTone = (status: string) =>
@@ -36,12 +38,10 @@ const contractTone = (status: string) =>
  * contracts prepared from requisitions, and (in create mode) the contract preparation screen.
  */
 export function ProcurementContractsPage({ navigate, createMode = false }: { navigate: Navigate; createMode?: boolean }) {
-  const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [contracts, setContracts] = useState<RequisitionContractRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [contractsError, setContractsError] = useState('');
   const [reloadVersion, setReloadVersion] = useState(0);
+  const { data: records = [], loading, error } = useRequestResult(loadApprovedRequisitions, 'Approved requisitions could not be loaded.', true, reloadVersion);
+  const [contracts, setContracts] = useState<RequisitionContractRecord[]>([]);
+  const [contractsError, setContractsError] = useState('');
   const [tab, setTab] = useState<QueueTab>('ready');
   const [search, setSearch] = useState('');
   // An award's "Prepare contract" opens this page with ?request=<id>, straight into that request's form.
@@ -55,19 +55,12 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    setContractsError('');
-    void requisitionsApi.listApproved(controller.signal)
-      .then(setRecords)
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(errorText(reason, 'Approved requisitions could not be loaded.')); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     void requisitionContractsApi.list(controller.signal)
       .then(setContracts)
       .catch((reason: unknown) => { if (!controller.signal.aborted) setContractsError(errorText(reason, 'Contracts could not be loaded.')); });
     return () => controller.abort();
   }, [reloadVersion]);
-  const retry = () => setReloadVersion((version) => version + 1);
+  const retry = () => { setContractsError(''); setReloadVersion((version) => version + 1); };
   // A contract saved here or on another screen changes both lists, so load them again.
   useEffect(() => {
     const changed = (event: Event) => {

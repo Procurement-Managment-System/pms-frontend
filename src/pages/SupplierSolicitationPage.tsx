@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
+import { useCallback, useState } from 'react';
 import {
   supplierInvitationApi,
   type SupplierInvitation,
 } from '../api/procurement/solicitations.ts';
-import {
-  SourcingDocumentLots,
-  sourcingLabels,
-} from './procurement/CompetitiveSourcingWorkspace.tsx';
+import { SourcingDocumentLots } from './procurement/CompetitiveSourcingWorkspace.tsx';
+import { sourcingLabels } from './procurement/sourcingLabels.ts';
 
 function parseSupplierInvitation(value: unknown): SupplierInvitation {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -25,34 +24,20 @@ function parseSupplierInvitation(value: unknown): SupplierInvitation {
 }
 
 export function SupplierSolicitationPage({ token }: { token: string }) {
-  const [item, setItem] = useState<SupplierInvitation>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState<{ token: string; item: SupplierInvitation }>();
+  const [actionError, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [amount, setAmount] = useState('');
   const [response, setResponse] = useState('');
   const [revision, setRevision] = useState(0);
   const [dark, setDark] = useState(() => localStorage.getItem('greenhill.pms.theme') === 'dark');
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void supplierInvitationApi
-      .get(token, controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setItem(parseSupplierInvitation(result));
-      })
-      .catch((reason) => {
-        if (!controller.signal.aborted)
-          setError(
-            reason instanceof Error ? reason.message : 'This invitation could not be loaded.',
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [token, revision]);
+  const loadInvitation = useCallback((signal: AbortSignal) =>
+    supplierInvitationApi.get(token, signal).then(parseSupplierInvitation), [token]);
+  const { data: invitation, loading, error: loadError } = useRequestResult(
+    loadInvitation, 'This invitation could not be loaded.', true, revision, false,
+  );
+  const item = submitted?.token === token ? submitted.item : invitation;
+  const error = actionError || loadError;
   const fail = (reason: unknown) =>
     setError(reason instanceof Error ? reason.message : 'The request could not be completed.');
   return (
@@ -71,7 +56,7 @@ export function SupplierSolicitationPage({ token }: { token: string }) {
         {error && (
           <p role="alert" className="sourcing-error">
             {error}
-            <button type="button" onClick={() => setRevision((v) => v + 1)}>
+            <button type="button" onClick={() => { setError(''); setRevision((v) => v + 1); }}>
               Retry
             </button>
           </p>
@@ -142,9 +127,7 @@ export function SupplierSolicitationPage({ token }: { token: string }) {
                   void supplierInvitationApi
                     .respond(token, amount, response)
                     .then(() =>
-                      setItem((current) =>
-                        current ? { ...current, response_submitted: true } : current,
-                      ),
+                      setSubmitted({ token, item: { ...item, response_submitted: true } }),
                     )
                     .catch(fail)
                     .finally(() => setBusy(false));

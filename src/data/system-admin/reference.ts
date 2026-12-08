@@ -25,12 +25,7 @@ export const referenceSections = [
     label: 'System services',
     icon: 'server',
     description: 'Manage the services that keep procurement connected and accountable.',
-    tabs: [
-      'SAGE integration',
-      'Document templates',
-      'Documents & numbering',
-      'Archive & retention',
-    ],
+    tabs: ['SAGE integration', 'Document templates', 'Archive & retention'],
   },
   {
     id: 'changes',

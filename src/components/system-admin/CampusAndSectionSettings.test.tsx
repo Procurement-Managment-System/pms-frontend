@@ -41,7 +41,7 @@ test('opens school sections from the table and limits parents to that school', a
   const row = within(table).getByRole('row', { name: /Kibuli Primary/ });
   expect(await within(row).findByText('Kibuli', { exact: true })).toBeVisible();
   expect(screen.queryByText('Lower primary')).toBeNull();
-  fireEvent.click(row);
+  fireEvent.click(within(row).getByRole('button', { name: 'Manage sections for Kibuli Primary' }));
 
   const sections = screen.getByRole('region', { name: 'Sections for Kibuli Primary' });
   expect(await within(sections).findByText('Lower primary')).toBeVisible();

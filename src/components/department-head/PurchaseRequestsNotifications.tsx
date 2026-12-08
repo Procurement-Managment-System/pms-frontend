@@ -44,7 +44,7 @@ export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { on
       url.searchParams.delete('view');
       url.searchParams.delete('request');
       url.searchParams.delete('budgetMetric');
-      window.location.href = `${url.pathname}${url.search}${url.hash}`;
+      window.location.assign(`${url.pathname}${url.search}${url.hash}`);
     }
     else onNotice(item.message || item.title);
   }

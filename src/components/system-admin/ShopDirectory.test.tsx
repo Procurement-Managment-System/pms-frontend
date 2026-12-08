@@ -8,6 +8,8 @@ vi.mock('../../api/client.ts', () => ({ request: vi.fn() }));
 test('registers a shop from the directory with an optional campus', async () => {
   vi.mocked(request).mockImplementation(async (path, options) => {
     if (options?.method === 'POST') return { id: 1, ...JSON.parse(String(options.body)) };
+    if (path.includes('/api/users/'))
+      return [{ id: 7, full_name: 'Shop reviewer', is_active: true, roles: [] }];
     if (path.includes('physical-campuses')) return [{ id: 3, name: 'Kibuli' }];
     return [];
   });
@@ -18,11 +20,12 @@ test('registers a shop from the directory with an optional campus', async () => 
   const dialog = screen.getByRole('dialog', { name: 'Register shop' });
   fireEvent.change(within(dialog).getByLabelText('Shop name'), { target: { value: 'Shop A' } });
   fireEvent.change(within(dialog).getByLabelText('Campus'), { target: { value: '3' } });
+  fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Shop reviewer' }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Save shop' }));
 
   expect(await screen.findByRole('row', { name: /Shop A.*Kibuli/ })).toBeVisible();
   expect(request).toHaveBeenCalledWith('/api/organisation-structure/shops/', {
     method: 'POST',
-    body: JSON.stringify({ name: 'Shop A', physical_campus: 3 }),
+    body: JSON.stringify({ name: 'Shop A', physical_campus: 3, reviewers: [7] }),
   });
 });

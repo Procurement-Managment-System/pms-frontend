@@ -10,12 +10,15 @@ import { AccountOverview } from '../components/admin-dashboard/AccountOverview.t
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { LuClipboardList, LuLayers, LuUsers, LuTruck } from 'react-icons/lu';
 import { ConfigurationStats } from '../components/system-admin/ConfigurationWorkspace.tsx';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { requisitionsApi } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
 import { formatDate } from '../lib/format/index.ts';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
+
+const loadProcurementRequests = async (signal: AbortSignal) => (await requisitionsApi.listAll(signal)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -31,36 +34,15 @@ export function DashboardPage({
   procurementView = false,
   notice,
 }: DashboardPageProps) {
-  const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
+  const [procurementRevision, setProcurementRevision] = useState(0);
+  const { data: procurementRecords = [], loading: procurementLoading, error: procurementError } = useRequestResult(
+    loadProcurementRequests,
+    'Approved requisitions could not be loaded.',
+    procurementView,
+    procurementRevision,
+  );
   const [procurementSuppliers, setProcurementSuppliers] = useState<ProcurementSupplier[]>([]);
   const [supplierError, setSupplierError] = useState('');
-  const [procurementError, setProcurementError] = useState('');
-  const [procurementLoading, setProcurementLoading] = useState(true);
-  const [procurementRevision, setProcurementRevision] = useState(0);
-  useEffect(() => {
-    if (!procurementView) return;
-    const controller = new AbortController();
-    setProcurementLoading(true);
-    setProcurementError('');
-    requisitionsApi
-      .listAll(controller.signal)
-      .then((rows) => {
-        if (!controller.signal.aborted)
-          setProcurementRecords(rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setProcurementRecords([]);
-          setProcurementError(
-            reason instanceof Error ? reason.message : 'Approved requisitions could not be loaded.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setProcurementLoading(false);
-      });
-    return () => controller.abort();
-  }, [procurementRevision, procurementView]);
   useEffect(() => {
     if (!procurementView) return;
     const controller = new AbortController();

@@ -86,11 +86,6 @@ export function PurchaseOrdersPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setSupplierLoading(true);
-    setError('');
-    setSupplierError('');
-    setOrdersError('');
     void requisitionsApi.listApproved(controller.signal)
       .then(setRecords)
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(apiErrorMessage(reason, 'Approved requisitions could not be loaded.')); })
@@ -105,7 +100,7 @@ export function PurchaseOrdersPage({
     return () => controller.abort();
   }, [reloadVersion]);
 
-  const retryLoad = () => setReloadVersion((version) => version + 1);
+  const retryLoad = () => { setLoading(true); setSupplierLoading(true); setError(''); setSupplierError(''); setOrdersError(''); setReloadVersion((version) => version + 1); };
 
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const ready = useMemo(
@@ -183,7 +178,7 @@ export function PurchaseOrdersPage({
     if (loading || error || initialRequisitionId === null) return;
     const requisition = ready.find((record) => record.id === initialRequisitionId);
     onInitialRequisitionHandled?.();
-    if (requisition) void chooseRequisition(requisition);
+    if (requisition) void Promise.resolve().then(() => chooseRequisition(requisition));
   });
 
   const preparePreview = (event: FormEvent<HTMLFormElement>) => {

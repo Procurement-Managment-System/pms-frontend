@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   LuCalendarDays,
@@ -80,6 +81,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   dark: boolean;
   toggleTheme: () => void;
 }) {
+  const now = useCurrentTime();
   const [types, setTypes] = useState<ReportType[]>([]);
   const [history, setHistory] = useState<ReportHistoryItem[]>([]);
   const [departmentSummary, setDepartmentSummary] = useState<DepartmentDashboardResponse | null>(null);
@@ -107,15 +109,13 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   const [historyPage, setHistoryPage] = useState(1);
   const departmentBudget = useDepartmentBudget();
   const departmentName = departmentBudget.data?.department.name;
-  const currentReportingPeriod = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date());
+  const currentReportingPeriod = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(new Date(now));
   const typeForKind = (kind: ReportKind | '') => types.find((type) => reportKindFor(type) === kind);
   const selectedTypeDefinition = types.find((type) => type.report_type === typeForKind(filters.reportType)?.report_type);
   const selectedReportResults = selectedReport ? orderedReportResults(selectedReport) : [];
 
-  async function loadReports(showSpinner = false) {
+  const loadReports = useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true);
-    setTypesError('');
-    setHistoryError('');
     const [typesResult, historyResult, dashboardResult] = await Promise.allSettled([
       reportsApi.types('department_head'),
       reportsApi.history(historyPage),
@@ -136,9 +136,9 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     } else setHistoryError(historyResult.reason instanceof Error ? historyResult.reason.message : 'Report history could not be loaded.');
     setLoading(false);
     setRefreshing(false);
-  }
+  }, [historyPage]);
 
-  useEffect(() => { void loadReports(); }, [historyPage, departmentBudget.data?.department.id]);
+  useEffect(() => { void Promise.resolve().then(() => loadReports()); }, [loadReports, departmentBudget.data?.department.id]);
 
   const statusFilterSupported = filters.reportType === 'requests' && Boolean(selectedTypeDefinition?.filters.includes('status'));
   const categories = useMemo(() => [...new Set(history.map((item) => item.filters.category).filter((value): value is string => Boolean(value)))], [history]);

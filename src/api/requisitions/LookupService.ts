@@ -30,6 +30,8 @@ export interface RequesterAssignment {
   campus: string;
   department: string;
   department_name: string;
+  shop?: number;
+  shop_name?: string;
   section?: number;
   section_name?: string;
 }

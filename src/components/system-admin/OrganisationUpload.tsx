@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRequestResult } from '../../hooks/useRequestResult.ts';
+import { useRef, useState } from 'react';
 import {
   LuCheck,
   LuDownload,
@@ -32,22 +33,30 @@ const submissionBatchSize = 5;
 const field =
   'mt-1.5 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content disabled:opacity-50';
 
+const emptyOptions: Options = { schools: [], departments: [], owners: [] };
+const loadOptions = (signal: AbortSignal) => request<Options>(`${endpoint}preview/`, { signal });
+
 export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void }) {
-  const [options, setOptions] = useState<Options>({ schools: [], departments: [], owners: [] });
   const [kind, setKind] = useState<Kind>('departments');
   const [schoolId, setSchoolId] = useState('');
   const [department, setDepartment] = useState('');
-  const [owner, setOwner] = useState('');
+  const [ownerOverride, setOwner] = useState<{ schoolId: string; options: Options; username: string }>();
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [optionsError, setOptionsError] = useState('');
-  const [optionsLoading, setOptionsLoading] = useState(true);
   const [optionsRevision, setOptionsRevision] = useState(0);
   const [filename, setFilename] = useState('');
   const pending = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const { data, loading: optionsLoading, error: optionsError } = useRequestResult(
+    loadOptions, 'Could not load schools. Please try again.', true, optionsRevision,
+  );
+  const options = data ?? emptyOptions;
+  const matchingOwners = options.owners.filter((item) => item.school_ids?.includes(Number(schoolId)));
+  const owner = ownerOverride?.schoolId === schoolId && ownerOverride.options === options
+    ? ownerOverride.username
+    : matchingOwners.length === 1 ? matchingOwners[0].username : '';
   const school = options.schools.find((item) => String(item.id) === schoolId);
   const departments = options.departments.filter(
     (item) =>
@@ -55,29 +64,6 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
       (item.school_ids.length ? item.school_ids.includes(school.id) : item.campus === school.name),
   );
   const ready = rows.filter((row) => !row.skip_reason).length;
-  useEffect(() => {
-    const matches = options.owners.filter((item) => item.school_ids?.includes(Number(schoolId)));
-    setOwner(matches.length === 1 ? matches[0].username : '');
-  }, [schoolId, options.owners]);
-  useEffect(() => {
-    const controller = new AbortController();
-    setOptionsLoading(true);
-    setOptionsError('');
-    request<Options>(`${endpoint}preview/`, { signal: controller.signal })
-      .then((value) => {
-        if (!controller.signal.aborted) setOptions(value);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted)
-          setOptionsError(
-            reason instanceof Error ? reason.message : 'Could not load schools. Please try again.',
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setOptionsLoading(false);
-      });
-    return () => controller.abort();
-  }, [optionsRevision]);
   function reset() {
     setRows([]);
     setFilename('');
@@ -277,7 +263,7 @@ export function OrganisationUpload({ onSubmitted }: { onSubmitted: () => void })
                       className={field}
                       value={owner}
                       onChange={(event) => {
-                        setOwner(event.target.value);
+                        setOwner({ schoolId, options, username: event.target.value });
                         reset();
                       }}
                     >
