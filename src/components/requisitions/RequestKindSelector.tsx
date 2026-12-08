@@ -56,12 +56,6 @@ export function RequestKindSelector({
           );
         })}
       </div>
-      {value === 'mixed' && (
-        <p className="requisition-kind-note">
-          One approval covers the whole request. After approval, goods go to a purchase order and
-          services to a contract.
-        </p>
-      )}
       {error && (
         <p
           id="request-kind-error"

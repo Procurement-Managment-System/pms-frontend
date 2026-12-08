@@ -293,7 +293,7 @@ it('lets a Goods & services request add goods and service lines, each with its o
   render(<CreateRequisitionForm onCancel={vi.fn()} />);
   await basic();
   await userEvent.click(screen.getByRole('radio', { name: /^Goods & services/ }));
-  expect(screen.getByText(/goods go to a purchase order and services to a contract/)).toBeVisible();
+  expect(screen.queryByText(/One approval covers the whole request/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   await userEvent.click(screen.getByRole('button', { name: 'Add service' }));
   expect(screen.queryByRole('button', { name: 'Add Medical tape' })).not.toBeInTheDocument();
