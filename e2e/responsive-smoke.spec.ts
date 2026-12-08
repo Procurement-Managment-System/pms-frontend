@@ -2,12 +2,17 @@ import { expect, test } from '@playwright/test';
 import { roleProfiles } from '../src/access/roleProfiles.ts';
 import { pathForPage } from '../src/app/routes/pagePaths.ts';
 import { auditorOverrides } from './support/auditorFixture.ts';
+import { emptyDashboard } from '../src/data/admin-dashboard/emptyDashboard.ts';
 import { mockApi } from './support/mockApi.ts';
 
 test('admin dashboard fits phones, tablets and short desktop windows', async ({ page }) => {
   await mockApi(page, {
     roles: [roleProfiles['system-admin'].label],
     overrides: {
+      '/api/frontend/dashboard': {
+        ...emptyDashboard,
+        stats: { ...emptyDashboard.stats, configuredRoles: 12 },
+      },
       '/api/configuration/workspace': {
         schools: [],
         changes: [],
@@ -22,11 +27,13 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
     },
   });
   await page.goto('/dashboard');
-  const amount = page
+  const roleCount = page
     .locator('.dashboard-metric-card')
-    .filter({ hasText: 'Budget allocation' })
+    .filter({ hasText: 'Configured roles' })
     .locator('strong');
-  await expect(amount).toContainText('554,077,000');
+  await expect(roleCount).toHaveText('12');
+  await expect(page.locator('.dashboard-stats')).not.toContainText('Budget allocation');
+  await expect(page.locator('.dashboard-stats')).not.toContainText('554,077,000');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   for (const [width, height, columns] of [
     [320, 568, 1],
@@ -39,7 +46,7 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
     [1920, 1080, 4],
   ]) {
     await page.setViewportSize({ width, height });
-    const layout = await amount.evaluate((element) => {
+    const layout = await roleCount.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
       const lines = [...range.getClientRects()].filter((rect) => rect.width > 0);
@@ -69,7 +76,7 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
       };
     });
     const viewport = `${width}×${height}`;
-    expect.soft(layout.fits, `Budget amount fits at ${viewport}`).toBe(true);
+    expect.soft(layout.fits, `Role count fits at ${viewport}`).toBe(true);
     expect.soft(layout.columns, `Card columns at ${viewport}`).toBe(columns);
     if (width >= 1024) {
       expect.soft(layout.chartAlignment, `Chart alignment at ${viewport}`).toBeLessThan(1);
