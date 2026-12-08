@@ -1,4 +1,5 @@
 import { request } from '../client.ts';
+import type { BoardClarification } from './board.ts';
 import type { CurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 
 /** Status of one Board invitation. EXPIRED is worked out by the backend from the expiry time. */
@@ -18,6 +19,7 @@ export interface BoardInvitation {
   last_error: string;
   accepted_at: string | null;
   revoked_at: string | null;
+  vote_recorded?: boolean;
 }
 
 export interface BoardRequestSummary {
@@ -35,12 +37,15 @@ export interface BoardRequestSummary {
 /** What the CFO's Board review panel shows for one request. */
 export interface BoardReviewOverview {
   requisition: BoardRequestSummary;
+  clarifications?: BoardClarification[];
+  decision_due?: string | null;
+  ballot?: { assigned_count: number; votes_cast: number; required_majority: number; closed: boolean; outcome: string };
   /** Whether the request is escalated to the Board, so invitations are allowed. */
   eligible: boolean;
   reasons: string[];
   at_board_stage: boolean;
   board_stage: string | null;
-  members: { id: number; name: string; email: string; role: string; has_signed_in: boolean }[];
+  members: { id: number; name: string; email: string; role: string; has_signed_in: boolean; vote_recorded?: boolean; assigned?: boolean }[];
   invitations: BoardInvitation[];
   decisions: { decision: string; comment: string; reviewer: string; stage: string | null; at: string }[];
   /** Only after asking for a new link. */
@@ -81,6 +86,14 @@ export interface MyBoardInvitations {
 const base = (requestId: number) => `/api/evaluations/board/requisitions/${requestId}/invitations/`;
 
 export const boardInvitationsApi = {
+  deadline: (requestId: number, decision_due: string) => request<BoardReviewOverview>(
+    `/api/evaluations/board/requisitions/${requestId}/deadline/`, { method: 'POST', body: JSON.stringify({ decision_due }) }),
+  remind: (requestId: number, memberId: number) => request<BoardReviewOverview>(
+    `/api/evaluations/board/requisitions/${requestId}/remind/${memberId}/`, { method: 'POST' }),
+  respond: (requestId: number, questionId: number, response: string) => request<BoardReviewOverview>(
+    `/api/evaluations/board/requisitions/${requestId}/clarifications/${questionId}/respond/`,
+    { method: 'POST', body: JSON.stringify({ response }) }),
+
   /** CFO only. */
   overview: (requestId: number, signal?: AbortSignal) =>
     request<BoardReviewOverview>(base(requestId), { signal }),

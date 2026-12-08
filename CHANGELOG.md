@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Board review workspace
+
+- Board-only approval queue, voting and personal history; CFO voting coordination, deadlines, reminders and clarification responses.
+- Restrict invitation-only navigation. Shared requisition screens and other role workspaces retained.
+- Verification: targeted role, sidebar and Board API tests passed; full integration verification pending.
+
+
 ### Fix archive retention CI checks
 
 - Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.

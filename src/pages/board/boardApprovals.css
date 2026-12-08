@@ -35,3 +35,50 @@
 .board-approvals .approval-tabs button.is-active::after {
   display: none;
 }
+/* Board-only workspace; no shared layout or other role styles are altered. */
+.board-workspace { display:grid; gap:18px; color:var(--content); }
+.board-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.board-heading h1 {font-size:28px;font-weight:700;margin:5px 0}
+.board-alert {display:flex;align-items:center;gap:14px;padding:17px 20px;background:var(--accent-soft-bg);color:var(--accent-ink);border:1px solid var(--accent-soft-border);border-radius:12px}
+.board-alert p {font-size:13px;margin:4px 0 0}
+.board-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.board-card {background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.board-card h2 {font-size:17px;font-weight:700;margin:0 0 5px}
+.board-metric>div {display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.board-metric>strong {display:block;font-size:29px;margin-top:14px;font-weight:700}
+.board-metric-icon {color:var(--accent-ink)}
+.board-tabs {display:flex;gap:20px;border-bottom:1px solid var(--line);overflow-x:auto;margin-top:14px}
+.board-tabs button {padding:12px 0;white-space:nowrap;color:var(--muted);font-weight:600;font-size:13px;border-bottom:3px solid transparent}
+.board-tabs button[aria-pressed=true] {color:var(--accent-ink);border-color:var(--accent-indicator)}
+.board-tabs span {background:var(--accent-soft-bg);color:var(--accent-ink);padding:2px 6px;border-radius:5px}
+.board-search {display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:15px 0;color:var(--muted)}
+.board-search input {width:100%;background:transparent;outline:none;color:var(--content)}
+.board-table-scroll {overflow:auto}
+.board-table {width:100%;border-collapse:collapse;font-size:13px;min-width:780px}
+.board-table th {background:var(--table);color:var(--muted);font-size:12px;text-align:left;padding:12px}
+.board-table td {border-bottom:1px solid var(--line);padding:15px 12px}
+.board-request {display:flex;align-items:center;gap:10px}
+.board-request>svg {color:var(--accent-ink);flex:none}
+.board-request small {display:block;color:var(--accent-ink);font-size:11px}
+.board-request strong {display:block;margin-top:4px}
+.board-action,.board-outline {display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:600}
+.board-action,.board-badge {background:var(--accent-soft-bg);color:var(--accent-ink)}
+.board-outline {border:1px solid var(--line);background:var(--panel);color:var(--content)}
+.board-badge {display:inline-block;border-radius:5px;padding:5px 8px;font-size:12px}
+.board-empty {padding:24px;text-align:center;color:var(--muted)}
+.board-review-columns {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(285px,1fr);gap:18px;align-items:start}
+.board-vote-panel {display:grid;gap:12px}
+.board-vote-panel label {display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:8px}
+.board-vote-panel label:has(input:checked) {background:var(--accent-soft-bg);border-color:var(--accent-indicator)}
+.board-vote-panel textarea {width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel);color:var(--content)}
+.board-vote-panel progress {width:100%;accent-color:var(--accent-indicator)}
+@media(max-width:1000px){.board-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.board-review-columns{grid-template-columns:1fr}}
+
+.board-toolbar {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.board-toolbar .board-search {flex:1;min-width:200px}
+.board-metric-icon {padding:8px;width:38px;height:38px;border-radius:10px;background:var(--accent-soft-bg)}
+.board-metric-icon.tone-0 {background:#fff1d8;color:#986815}
+.board-metric-icon.tone-2 {background:#e7f5ea;color:#23784e}
+.board-metric-icon.tone-3 {background:#fdebec;color:#b54553}
+.board-vote-panel button.board-action {justify-content:center;background:var(--accent-indicator);color:white}
+.board-vote-panel button:disabled {opacity:.5;cursor:not-allowed}
