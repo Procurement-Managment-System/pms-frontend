@@ -16,6 +16,8 @@ export interface OrganisationAssignment {
   department_name: string;
   section: number | null;
   section_name: string;
+  shop?: number | null;
+  shop_name?: string;
   is_primary: boolean;
 }
 
@@ -24,10 +26,24 @@ export interface UserOrganisation {
   assignments: OrganisationAssignment[];
 }
 
+export function organisationLocations(record?: UserOrganisation) {
+  return (record?.assignments ?? []).map((assignment) =>
+    [
+      assignment.physical_campus_name,
+      assignment.school_name,
+      assignment.section_name,
+      assignment.shop_name,
+      assignment.department_name,
+    ]
+      .filter(Boolean)
+      .join(' / '),
+  );
+}
+
 type Choice = { id: number; name: string };
 type AssignmentFields = Pick<
   OrganisationAssignment,
-  'physical_campus' | 'school' | 'department' | 'section' | 'is_primary'
+  'physical_campus' | 'school' | 'department' | 'section' | 'shop' | 'is_primary'
 >;
 type AssignmentDraft = AssignmentFields & { key: string };
 const endpoint = '/api/user-organisation-assignments/';
@@ -54,6 +70,9 @@ export function UserOrganisationAssignments({
   const departments = useApiCollection<Choice & { campus: string; school_ids: number[] }>(
     '/api/requisition-lookups/departments/',
   );
+  const shops = useApiCollection<Choice & { physical_campus: number | null }>(
+    '/api/organisation-structure/shops/',
+  );
   const sections = useApiCollection<Choice & { school_id: number }>(
     '/api/requisition-lookups/sections/',
   );
@@ -63,6 +82,7 @@ export function UserOrganisationAssignments({
       physical_campus: assignment.physical_campus,
       school: assignment.school,
       section: assignment.section,
+      ...(assignment.shop ? { shop: assignment.shop } : {}),
       department: assignment.department,
       is_primary: assignment.is_primary,
     })),
@@ -71,7 +91,7 @@ export function UserOrganisationAssignments({
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const choicesLoading =
-    campuses.loading || schools.loading || departments.loading || sections.loading;
+    campuses.loading || schools.loading || departments.loading || sections.loading || shops.loading;
 
   function updateRow(key: string, change: Partial<AssignmentFields>) {
     setSaved(false);
@@ -85,7 +105,7 @@ export function UserOrganisationAssignments({
     try {
       const result = await request<UserOrganisation>(`${endpoint}${user.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify({ assignments: rows.map(({ key, ...assignment }) => assignment) }),
+        body: JSON.stringify({ assignments: rows.map(({ key: _key, ...assignment }) => assignment) }),
       });
       onSaved(result);
       setRows((result.assignments ?? []).map((row) => ({ ...row, key: String(row.id) })));
@@ -134,6 +154,7 @@ export function UserOrganisationAssignments({
       <ApiFeedback {...schools} />
       <ApiFeedback {...departments} />
       <ApiFeedback {...sections} />
+      <ApiFeedback {...shops} />
       {rows.length === 0 && <p className="text-sm text-muted">No organisation assignments.</p>}
       {rows.map((row, index) => {
         const school = schools.records.find((item) => item.id === row.school);
@@ -157,6 +178,7 @@ export function UserOrganisationAssignments({
                   physical_campus,
                   school: null,
                   section: null,
+                  shop: undefined,
                   is_primary: false,
                 }),
               )}
@@ -167,11 +189,16 @@ export function UserOrganisationAssignments({
                   physical_campus: selected ? selected.physical_campus_id : row.physical_campus,
                   department: null,
                   section: null,
+                  shop: undefined,
                   is_primary: false,
                 });
               })}
               {choice('Department', row.department, availableDepartments, (department) =>
-                updateRow(row.key, { department, is_primary: department ? row.is_primary : false }),
+                updateRow(row.key, {
+                  department,
+                  ...(!department ? { shop: undefined } : {}),
+                  is_primary: department ? row.is_primary : false,
+                }),
               )}
               {choice(
                 'Section',
@@ -179,6 +206,16 @@ export function UserOrganisationAssignments({
                 sections.records.filter((item) => item.school_id === row.school),
                 (section) => updateRow(row.key, { section }),
                 !row.school,
+              )}
+              {choice(
+                'Shop',
+                row.shop ?? null,
+                shops.records.filter(
+                  (shop) =>
+                    !shop.physical_campus || shop.physical_campus === school?.physical_campus_id,
+                ),
+                (shop) => updateRow(row.key, { shop }),
+                !row.school || !row.department,
               )}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">

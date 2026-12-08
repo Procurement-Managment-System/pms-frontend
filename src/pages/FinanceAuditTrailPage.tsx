@@ -34,7 +34,6 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
   const [selected, setSelected] = useState<FinanceAuditDetail | null>(null);
   const detailSequence = useRef(0);
   const [records, setRecords] = useState<AuditActivityRecord[]>([]);
-  const [statusMatches, setStatusMatches] = useState<AuditActivityRecord[] | null>(null);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -51,12 +50,10 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(''); setStatusMatches(null);
     const load = status
       ? financeAuditApi.all(filters, controller.signal).then((all) => {
           const matches = all.filter((record) => record.status === status);
           if (!controller.signal.aborted) {
-            setStatusMatches(matches);
             setCount(matches.length);
             setRecords(matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
           }
@@ -74,6 +71,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
   const flagged = records.filter((record) => toneFor(record.status) === 'flagged').length;
   const thisMonth = records.filter((record) => kampalaDate(record.created_at).slice(0, 7) === today.slice(0, 7)).length;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const statusMatches = Boolean(status);
   const firstRow = count ? (page - 1) * PAGE_SIZE + 1 : 0;
   const lastRow = Math.min(page * PAGE_SIZE, count);
 

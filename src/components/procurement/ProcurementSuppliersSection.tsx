@@ -7,7 +7,8 @@ import { formatDate } from '../../lib/format/index.ts';
 import { supplierAccountStatus, supplierDocumentReviewStatus } from '../../lib/status/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { REQUIRED_SUPPLIER_DOCUMENTS, supplierDocumentTypeLabel } from '../supplier/supplierDocumentTypes.ts';
-import { SupplierDecisionDialog, SupplierSummaryCard, supplierCode, type SupplierReview } from './SupplierDecisionDialog.tsx';
+import { SupplierDecisionDialog, SupplierSummaryCard, type SupplierReview } from './SupplierDecisionDialog.tsx';
+import { supplierCode } from './supplierCode.ts';
 import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.tsx';
 
 type StatusFilter = 'all' | 'PENDING' | 'ACTIVE' | 'REJECTED';

@@ -54,6 +54,8 @@ export const statusOf = (record: RequisitionRecord): ApprovalTab | 'returned' =>
 export interface ApprovalQueueSource {
   /** Loads the queue. `search` is the search box text when `searchOnServer` is true, else ''. */
   list: (search: string, signal: AbortSignal) => Promise<RequisitionRecord[]>;
+  /** Optional completed records for history tabs, separate from the actionable review queue. */
+  history?: (signal: AbortSignal) => Promise<RequisitionRecord[]>;
   /** Reload the queue as the search text changes (otherwise the screen only filters locally). */
   searchOnServer: boolean;
   approve: (id: number, comment: string) => Promise<RequisitionRecord>;
@@ -64,6 +66,7 @@ export interface ApprovalQueueSource {
 /** The Department Head review queue: the endpoints the approvals screen has always used. */
 export const departmentHeadApprovalSource: ApprovalQueueSource = {
   list: (search, signal) => requisitionsApi.listReview(search, 100, signal),
+  history: (signal) => requisitionsApi.listAll(signal),
   searchOnServer: true,
   approve: (id, comment) => requisitionsApi.approve(id, false, comment),
   reject: (id, reason) => requisitionsApi.reject(id, reason),
@@ -82,7 +85,7 @@ export interface ApprovalQueueLabels {
 export const departmentHeadApprovalLabels: ApprovalQueueLabels = {
   breadcrumb: 'Department Head / Approvals',
   title: 'Approvals',
-  description: 'Review and approve department requests and purchase orders.',
+  description: 'Review and approve department requests.',
   footerTitle: 'GreenHill PMS · Department Head Approvals',
   footerNote: 'Only requests assigned to your approval authority can be reviewed.',
 };

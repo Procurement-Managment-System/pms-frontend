@@ -90,7 +90,6 @@ export const PAGE_PATHS: Record<string, string> = {
   'Return request': '/return-request',
   'Returns & Damages': '/returns-and-damages',
   'Review request': '/review-request',
-  'Review Requests': '/review-requests',
   'School approvals': '/school-approvals',
   'Sourcing & RFQs': '/sourcing-and-rfqs',
   'Supplier Evaluation': '/supplier-evaluation',

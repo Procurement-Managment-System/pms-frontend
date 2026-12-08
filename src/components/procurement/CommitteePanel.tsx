@@ -74,11 +74,12 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   const solicitationId = solicitation?.id ?? null;
 
   useEffect(() => {
-    setOverview(null); setUnavailable(false); setError(''); setNotice('');
-    if (solicitationId === null) return;
     const controller = new AbortController();
-    setLoading(true);
-    void committeeApi.get(solicitationId, controller.signal)
+    if (solicitationId === null) return () => controller.abort();
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      setOverview(null); setUnavailable(false); setError(''); setNotice(''); setLoading(true);
+      return committeeApi.get(solicitationId, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         // An answer without the overview's shape means the server did not answer properly.
@@ -91,6 +92,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
         else setError(reason instanceof Error ? reason.message : 'The committee could not be loaded.');
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    });
     return () => controller.abort();
   }, [solicitationId, reloadKey]);
 

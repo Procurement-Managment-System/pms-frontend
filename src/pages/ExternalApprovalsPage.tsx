@@ -36,7 +36,6 @@ export function ExternalApprovalsPage() {
   const [expiresAt, setExpiresAt] = useState(() => localDateTime());
 
   async function load(signal?: AbortSignal) {
-    setLoading(true); setError('');
     const [linkResult, requisitionResult] = await Promise.allSettled([
       externalApprovalsApi.list(signal),
       requisitionsApi.listAll(signal),
@@ -54,9 +53,15 @@ export function ExternalApprovalsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void load(controller.signal);
+    void Promise.resolve().then(() => load(controller.signal));
     return () => controller.abort();
   }, []);
+
+  function refresh() {
+    setLoading(true);
+    setError('');
+    void load();
+  }
 
   async function createLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,7 +96,7 @@ export function ExternalApprovalsPage() {
       eyebrow="Procurement · Approvals"
       title="External approval links"
       description="Generate a time-limited link for an external approver to review a submitted requisition and record a decision."
-      controls={<button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:opacity-60"><LuRefreshCw size={16} />Refresh</button>}
+      controls={<button type="button" onClick={refresh} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-sm font-semibold text-content hover:bg-surface disabled:opacity-60"><LuRefreshCw size={16} />Refresh</button>}
     >
       {error && <p role="alert" className="m-0 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}</p>}
       {notice && <p role="status" className="m-0 flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCheck size={17} />{notice}</p>}

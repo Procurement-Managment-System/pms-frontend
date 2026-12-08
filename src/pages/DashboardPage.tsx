@@ -1,7 +1,7 @@
 import { DashboardDetailRow } from '../components/admin-dashboard/DashboardDetailRow.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { DashboardData, Navigate } from '../types';
 import { DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
@@ -10,12 +10,16 @@ import { AccountOverview } from '../components/admin-dashboard/AccountOverview.t
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { LuClipboardList, LuLayers, LuUsers, LuTruck } from 'react-icons/lu';
 import { ConfigurationStats } from '../components/system-admin/ConfigurationWorkspace.tsx';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { requisitionsApi } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { requestCode } from '../utils/recordCodes.ts';
 import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx';
 import { AdminDashboardSummary } from '../components/system-admin/AdminDashboardSummary.tsx';
 import { formatDate } from '../lib/format/index.ts';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
+import { dashboardDataSource } from '../api/admin-dashboard/dataSource.ts';
+
+const loadProcurementRequests = async (signal: AbortSignal) => (await requisitionsApi.listAll(signal)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
 export interface DashboardPageProps {
   data: DashboardData;
@@ -31,36 +35,15 @@ export function DashboardPage({
   procurementView = false,
   notice,
 }: DashboardPageProps) {
-  const [procurementRecords, setProcurementRecords] = useState<RequisitionRecord[]>([]);
+  const [procurementRevision, setProcurementRevision] = useState(0);
+  const { data: procurementRecords = [], loading: procurementLoading, error: procurementError } = useRequestResult(
+    loadProcurementRequests,
+    'Approved requisitions could not be loaded.',
+    procurementView,
+    procurementRevision,
+  );
   const [procurementSuppliers, setProcurementSuppliers] = useState<ProcurementSupplier[]>([]);
   const [supplierError, setSupplierError] = useState('');
-  const [procurementError, setProcurementError] = useState('');
-  const [procurementLoading, setProcurementLoading] = useState(true);
-  const [procurementRevision, setProcurementRevision] = useState(0);
-  useEffect(() => {
-    if (!procurementView) return;
-    const controller = new AbortController();
-    setProcurementLoading(true);
-    setProcurementError('');
-    requisitionsApi
-      .listAll(controller.signal)
-      .then((rows) => {
-        if (!controller.signal.aborted)
-          setProcurementRecords(rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setProcurementRecords([]);
-          setProcurementError(
-            reason instanceof Error ? reason.message : 'Approved requisitions could not be loaded.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setProcurementLoading(false);
-      });
-    return () => controller.abort();
-  }, [procurementRevision, procurementView]);
   useEffect(() => {
     if (!procurementView) return;
     const controller = new AbortController();
@@ -88,7 +71,7 @@ export function DashboardPage({
     (record) => record.status === 'APPROVED',
   );
   const procurementRecentRequisitions = approvedProcurementRecords.slice(0, 4);
-  const [dates] = useState(() => {
+  const [initialDates] = useState(() => {
     const to = new Date();
     const from = new Date(to);
     from.setDate(from.getDate() - days + 1);
@@ -101,10 +84,24 @@ export function DashboardPage({
       }).format(date);
     return { from: iso(from), to: iso(to) };
   });
+  const [dates, setDates] = useState(initialDates);
   const { from, to } = dates;
+  const customRange = from !== initialDates.from || to !== initialDates.to;
+  const validRange = Boolean(from && to && from <= to);
+  const loadActivityRange = useCallback((signal: AbortSignal) => {
+    const rangeDays = Math.floor((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+    return dashboardDataSource.load(rangeDays, '', signal, { from, to });
+  }, [from, to]);
+  const { data: selectedRangeData, loading: rangeLoading, error: rangeError } = useRequestResult(
+    loadActivityRange,
+    'Activity for the selected dates could not be loaded.',
+    !procurementView && customRange && validRange,
+    `${from}:${to}`,
+    false,
+  );
   const records = data.activity.records;
   const points = data.activity.points;
-  const activity = data.activity;
+  const activity = customRange ? selectedRangeData?.activity ?? { total: 0, changePercent: null, points: [], records: [] } : data.activity;
   return (
     <div>
       {notice && <div className="mb-4">{notice}</div>}
@@ -162,9 +159,12 @@ export function DashboardPage({
               days={days}
               from={from}
               to={to}
+              editableRange={!procurementView ? { from, to, onChange: (range) => setDates((current) => ({ ...current, ...range })) } : undefined}
+              loading={!procurementView && customRange && rangeLoading}
+              errorMessage={!procurementView && customRange ? rangeError : undefined}
               title={procurementView ? 'Procurement Activity Trend' : undefined}
               metricLabel={procurementView ? 'Procurement transactions' : undefined}
-              summaryUnavailable={procurementView}
+              summaryUnavailable={procurementView || (!procurementView && customRange && (!validRange || rangeLoading || Boolean(rangeError)))}
             />
           ),
           modules: !procurementView ? (

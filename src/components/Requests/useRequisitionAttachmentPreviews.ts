@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { download, fetchFile } from '../../api/client.ts';
 import type { RequisitionAttachment } from '../../api/requisitions/requisitions.ts';
-import { previewKind, type PreviewFile } from './AttachmentPreview.tsx';
+import { previewKind, type PreviewFile } from './attachmentPreviews.ts';
 
 const PREVIEW_TYPES = { image: '', pdf: 'application/pdf' } as const;
 
@@ -11,12 +11,17 @@ const PREVIEW_TYPES = { image: '', pdf: 'application/pdf' } as const;
  * downloaded. Without `download_url` (older backend) the cards show an icon only.
  */
 export function useRequisitionAttachmentPreviews(attachments: RequisitionAttachment[] | undefined, withoutAuth = false) {
-  const [blobUrls, setBlobUrls] = useState<Record<number, string | null>>({});
+  const [result, setResult] = useState<{ attachments: typeof attachments; withoutAuth: boolean; urls: Record<number, string | null> }>();
+  const blobUrls = result?.attachments === attachments && result?.withoutAuth === withoutAuth ? result.urls : {};
 
   useEffect(() => {
     const controller = new AbortController();
     const created: string[] = [];
-    setBlobUrls({});
+    const updateUrl = (id: number, url: string | null) =>
+      setResult((previous) => {
+        const urls = previous?.attachments === attachments && previous?.withoutAuth === withoutAuth ? previous.urls : {};
+        return { attachments, withoutAuth, urls: { ...urls, [id]: url } };
+      });
     for (const attachment of attachments ?? []) {
       const kind = previewKind(attachment.original_name);
       if (!attachment.download_url || (kind !== 'image' && kind !== 'pdf')) continue;
@@ -27,10 +32,10 @@ export function useRequisitionAttachmentPreviews(attachments: RequisitionAttachm
           const typed = kind === 'pdf' && blob.type !== PREVIEW_TYPES.pdf ? new Blob([blob], { type: PREVIEW_TYPES.pdf }) : blob;
           const url = URL.createObjectURL(typed);
           created.push(url);
-          setBlobUrls((current) => ({ ...current, [attachment.id]: url }));
+          updateUrl(attachment.id, url);
         })
         .catch(() => {
-          if (!controller.signal.aborted) setBlobUrls((current) => ({ ...current, [attachment.id]: null }));
+          if (!controller.signal.aborted) updateUrl(attachment.id, null);
         });
     }
     return () => {

@@ -87,13 +87,10 @@ test('admin pilot keeps its shared slots and supplier uses the refined dashboard
       assert.match(html, /non-approver-dashboard/);
     }
     assert.doesNotMatch(html, /Apply requester filters|requester-filter-actions/);
+    assert.doesNotMatch(html, /Configuration workspace|Decisions to resolve/);
     if (role === 'system-admin') {
       assert.match(html, /Organisation structure/);
       assert.match(html, /User directory/);
-      assert.match(html, /Configuration workspace/);
-      assert.match(html, /Decisions to resolve/);
-    } else {
-      assert.doesNotMatch(html, /Configuration workspace|Decisions to resolve/);
     }
   }
 });

@@ -39,9 +39,9 @@ export function SupplierMessagesPage() {
   }, [owner]);
 
   useEffect(() => {
-    if (selectedId == null) { setClarifications([]); return; }
+    if (selectedId == null) return;
     const controller = new AbortController();
-    supplierPortalApi.clarifications(selectedId, controller.signal).then(setClarifications).catch((reason: unknown) => {
+    supplierPortalApi.clarifications(selectedId, controller.signal).then((items) => { if (!controller.signal.aborted) setClarifications(items); }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load RFQ questions.');
     });
     return () => controller.abort();
@@ -52,7 +52,7 @@ export function SupplierMessagesPage() {
   const visibleConversations = useMemo(() => conversations.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()) || item.detail.toLowerCase().includes(search.trim().toLowerCase())), [conversations, search]);
 
   function selectConversation(id: number) {
-    setSelectedId(id); setMobileConversationOpen(true); setError(''); setNotice('');
+    setClarifications([]); setSelectedId(id); setMobileConversationOpen(true); setError(''); setNotice('');
   }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {

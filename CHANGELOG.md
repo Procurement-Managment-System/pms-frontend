@@ -12,6 +12,125 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Updated browser test fixtures to return the expected dashboard and invitation response formats.
 - Verified the affected browser paths, 66 Node tests, 588 component tests, lint, strict UI metrics, and import boundaries.
 
+### Budget Holder proposals and Department Head decisions
+
+- Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
+
+- Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
+
+### Budget Holder approval queue layout
+
+- Matched the Request approvals view to the approved table preview: compact All, In Review, Approved and Returned tabs, equal-width department/status filters, a trailing advanced-filter icon and request-context columns.
+- Removed summary cards from the Budget Holder queue and placed the current-list Export action at the far right of the Request/Department approvals tabs.
+- Preserved request decision actions and added an em-dash count label during initial loading.
+- Tests not run.
+
+### Consistent searchable dropdowns
+
+- Enabled the shared searchable dropdown panel for all single-select dropdowns in System Admin, CFO and Budget Holder workspaces, including short lists. Existing labels, options, values and change handlers stay intact.
+- Tests not run.
+
+### Budget Holder approvals layout
+
+- Matched Request approvals and Department approvals to the shared approval tabs and table panel structure.
+- Replaced the department side preview with a full-width proposals table; the eye action opens proposal details and review controls in a drawer.
+- Replaced loading counts with em-dash placeholders while request data loads and removed the loading message under the department proposals heading.
+- Tests not run.
+
+### Budget Holder Request Review module
+
+- Removed the Request Review sidebar entry and route from the Budget Holder workspace; Finance Request Review remains available to Finance.
+- Routed Budget Holder dashboard review shortcuts to the Approval queue and removed its obsolete status-query handling.
+- Updated the Budget Holder route inventory and existing dashboard/status utility expectations. Tests not run.
+
+### Budget Holder Reports header
+
+- Removed the Reports title, description, timestamp and refresh banner from the Budget Holder Reports page while keeping report generation and history available.
+- Tests not run.
+
+### Shared search styling
+
+- Capped shared search fields at 420px while preserving smaller local widths and responsive container sizing.
+- Applied the theme-aware grey table surface to native and custom search inputs, including Budget Holder, Department Head, Supplier and Store Manager searches.
+- Tests not run.
+
+### Shared workspace typography
+
+- Aligned Budget Holder, System Admin, CFO and other workspace roles to the design-system type scale: 28px page titles, 17px panel headings, 14px body, 13px labels and 12px captions.
+- Removed role-specific System Admin/CFO type sizing and compact-height font reductions; updated the Budget Holder allocated-budget title override to use the shared token.
+- Tests not run, per instruction.
+
+### Additional frontend updates
+
+- Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
+
+- Resolved React lint warnings in budget period selection, supplier dashboard dates, requisition workflow loading and notification navigation. The dashboard regression suite and strict UI metrics passed.
+
+- Replaced hard-coded RFQ and approval-history colours with design tokens and migrated archive and history fields to shared controls. Updated the archive test for retention settings navigation. Strict UI metrics and import boundaries passed, along with three archive tests and five approval browser tests.
+
+- Switched Playwright to a production build to prevent development-server reloads during navigation tests. Updated dark search assertions to check the shared palette token. All 90 tests in the three affected browser specs passed.
+
+- Updated the dashboard regression test to verify that the two removed panels stay off the System Admin dashboard. All nine tests in the file passed.
+
+- Merged the incoming frontend changes, preserving shop and section labels in the shared organisation selector. TypeScript, strict UI metrics and all 25 targeted tests passed.
+
+- Displayed the assigned section on catalogue and non-catalogue requisitions, from form entry and submission review through request details, approvals, procurement and delivery. All 21 requisition form tests passed.
+
+- Removed Configuration workspace and Decisions to resolve from the System Admin dashboard. The TypeScript build and all four dashboard component tests passed.
+
+- Added shop reviewers and an all-shop Head of Shops role for the Budget Holder approval step.
+
+### System Admin school removal
+
+- Pointed the school Delete action at the backend campus endpoint, which deactivates the campus and records the change.
+- Excluded deactivated campuses from System Admin organization records and active campus choices, while retaining historical data.
+- Updated the confirmation text to describe the actual deactivation behavior. Tests not run, per user request.
+
+### Archive retention summary layout
+
+- Restored the compact eligible-records, retention-period and policy-status cards, with values read from the rule configured in System Settings.
+- Kept the System Settings navigation and archive/register actions; did not restore Set period or Pause policy controls.
+- Tests not run, per user request.
+
+### Shared table alignment
+
+- Centered headings and cell content in shared data tables across user roles, removing the automatic right alignment on each list table's last column.
+- Kept explicit left and right column alignment available for descriptive and numeric fields.
+- Tests not run, per user request.
+
+### Approval routes table alignment
+
+- Centered route table headings and cell content within equally sized columns; long route and trigger text now wraps instead of truncating.
+- Tests not run, per user request.
+
+### Retention periods in years
+
+- Changed System Settings and Archive & retention to read and display retention periods in years, while preserving a converted day count for the existing archive eligibility API.
+- Made Archive & retention read-only for retention rule changes and prioritized the explicitly named requisition retention rule when applying eligibility.
+- Tests not run, per user request.
+
+### Page search field color consistency
+
+- Matched the inner “Find a page” input background to the shared grey surface used by its outer search control in both themes.
+- Tests not run, per user request.
+
+### System Administrator proposal visibility
+
+- Removed proposer names and raw proposed configuration inspection from the shared System Administrator change review across all configuration modules.
+- Kept proposal reasons, effective dates, scopes, statuses, review notes and approval actions available.
+- Tests not run, per user request.
+
+### Guidance card removal
+
+- Removed the static configuration guidance and release checklist rail across System Administrator configuration views.
+- Removed the requester dashboard quick guide while preserving request actions, status and live data panels.
+- Removed static Finance and service-delivery guidance cards; RFQ guidance cards remain unchanged.
+- Tests not run, per user request.
+
+### Department Head approval history
+
+- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board keeps its existing history lookup.
+
 ### Fix archive retention CI checks
 
 - Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.

@@ -28,6 +28,7 @@
 .store-inventory-list-card { display: flex; flex-direction: column; overflow: visible; }
 .store-inventory-filters { display: grid; min-width: 0; grid-template-columns: minmax(115px,1.45fr) minmax(90px,.9fr) minmax(90px,.9fr) minmax(100px,1fr) auto; align-items: center; gap: 7px; padding: 9px 8px; border-bottom: 1px solid #edf0f4; }
 .store-inventory-search,.store-inventory-select,.inventory-reset { display: flex; height: 27px; min-width: 0; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid #dce3ed; border-radius: 6px; background: #fff; color: #56647a; }
+.store-inventory-search { max-width: 420px; border-color: var(--line); background: var(--table); color: var(--muted); }
 .store-inventory-search svg,.store-inventory-select svg,.inventory-reset svg { width: 12px; height: 12px; flex: 0 0 auto; }
 .store-inventory-search input,.store-inventory-select select,.inventory-page-controls select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #202b40; font: inherit; font-size: 8px; }
 .store-inventory-select select { flex: 1; appearance: none; }

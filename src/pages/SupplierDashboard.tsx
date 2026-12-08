@@ -5,7 +5,7 @@ import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { DashboardPanel } from '../components/dashboard/index.ts';
-import { formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
+import { formatMoney, kampalaDate } from '../lib/format/index.ts';
 import { DashboardFrame } from '../design-system/layout/index.ts';
 import type { Navigate } from '../types';
 import { REQUIRED_SUPPLIER_DOCUMENTS } from '../components/supplier/supplierDocumentTypes.ts';
@@ -14,10 +14,6 @@ import './supplierDashboard.css';
 const requiredDocumentTypes = REQUIRED_SUPPLIER_DOCUMENTS.map(({ value, label }) => [value, label] as const);
 const emptyRfqs: SupplierDashboardData['rfqs'] = [];
 const emptyQuotations: SupplierDashboardData['quotations'] = [];
-
-function startDate(days: number) {
-  return kampalaDate(Date.now() - (days - 1) * 86_400_000);
-}
 
 function documentStatus(document?: SupplierDashboardDocument) {
   const status = (document?.effective_status || document?.status || '').toUpperCase();
@@ -61,21 +57,22 @@ function SummaryState({ message }: { message: string }) {
 
 export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
+  const [now, setNow] = useState(() => Date.now());
+  const hour = new Date(now).getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
-  };
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const [data, setData] = useState<SupplierDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [periodDays, setPeriodDays] = useState(30);
-  const from = startDate(periodDays);
-  const to = todayInKampala();
+  const from = kampalaDate(now - (periodDays - 1) * 86_400_000);
+  const to = kampalaDate(now);
   const quoteFilter = 'All statuses';
 
   useEffect(() => {
@@ -91,7 +88,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
   const quotations = data?.quotations ?? emptyQuotations;
   const orders = data?.purchaseOrders ?? [];
   const awards = data?.awards ?? [];
-  const openRFQs = rfqs.filter((rfq) => rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > Date.now()).length;
+  const openRFQs = rfqs.filter((rfq) => rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > now).length;
   const activeOrders = orders.filter((order) => order.receiving_status.toUpperCase() !== 'RECEIVED').length;
   const awaitingQuotes = quotations.filter((quote) => ['SUBMITTED', 'UNDER_EVALUATION'].includes(quote.status.toUpperCase())).length;
   const isLoading = loading && !data;
@@ -167,7 +164,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
   return (
     <DashboardFrame
-      title={`${getGreeting()}, ${data?.profile.name ?? (isLoading ? "Supplier" : "")}`}
+      title={`${greeting}, ${data?.profile.name ?? (isLoading ? "Supplier" : "")}`}
       // eyebrow={<span className="supplier-eyebrow"> <i /></span>}
       description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
       actions={<div className="supplier-dashboard-header-actions">{error && <span role="alert">{error}</span>}<button type="button" onClick={refreshDashboard} disabled={loading}><LuRefreshCw className={loading ? 'is-spinning' : ''} aria-hidden="true" />Refresh</button></div>}
@@ -200,8 +197,8 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
       <div className="supplier-dashboard-grid supplier-dashboard-grid--main">
         <DashboardPanel title="Opportunities worth exploring" titleIcon={<LuMegaphone aria-hidden="true" />} action={<button className="supplier-dashboard-link" type="button" onClick={() => navigate('Opportunities / RFQs')}>View all <LuArrowUpRight aria-hidden="true" /></button>} className="supplier-opportunities-panel">
           {data ? rfqs.length ? <div className="supplier-dashboard-table-wrap"><table className="supplier-dashboard-table"><thead><tr><th>RFQ No.</th><th>Description</th><th>Deadline</th><th>Status</th><th><span className="sr-only">View opportunity</span></th></tr></thead><tbody>{rfqs.slice(0, 4).map((rfq) => {
-            const isOpen = rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > Date.now();
-            const isClosingSoon = isOpen && new Date(rfq.closing_at).getTime() - Date.now() < 7 * 86_400_000;
+            const isOpen = rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > now;
+            const isClosingSoon = isOpen && new Date(rfq.closing_at).getTime() - now < 7 * 86_400_000;
             const status = !isOpen ? (rfq.effective_status.toUpperCase() === 'PUBLISHED' ? 'Closed' : quoteStatusLabel(rfq.effective_status)) : isClosingSoon ? 'Closing soon' : 'Open';
             return <tr key={rfq.invitation_id}><td><span className="supplier-dashboard-reference">{rfq.reference}</span></td><td>{rfq.title}</td><td>{displayDate(rfq.closing_at)}</td><td><span className={`supplier-dashboard-status ${status === 'Open' ? 'open' : status === 'Closed' ? 'closed' : 'soon'}`}>{status}</span></td><td><button type="button" className="supplier-dashboard-row-link" aria-label={`View ${rfq.reference}`} onClick={() => navigate('Opportunities / RFQs')}><LuArrowUpRight aria-hidden="true" /></button></td></tr>;
           })}</tbody></table></div> : <SummaryState message="No opportunities are currently linked to this supplier account." /> : <SummaryState message={isLoading ? 'Loading opportunities…' : dataError} />}

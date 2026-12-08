@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
 import { RfqSupplierInvitees } from '../../components/procurement/RfqSupplierInvitees.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
@@ -17,14 +18,7 @@ import { formatMoney } from '../../lib/format/index.ts';
 import { SearchInput, SearchableSelect } from '../../design-system/ui/index.ts';
 import { RfqClarificationsPanel } from '../../components/procurement/RfqClarificationsPanel.tsx';
 import type { QuotationFile } from '../../api/procurement/quotationFiles.ts';
-
-export const sourcingLabels: Record<SourcingKind, string> = {
-  RFQ: 'Request for quotation',
-  RFP: 'Request for proposal',
-  OPEN_TENDER: 'Open tender',
-  RESTRICTED_TENDER: 'Restricted tender',
-  DIRECT: 'Direct procurement',
-};
+import { sourcingLabels } from './sourcingLabels.ts';
 const errorText = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'The sourcing document could not be saved.';
 const changed = () =>
@@ -119,6 +113,7 @@ export function SourcingDocumentRegister({
   filter?: 'competitive' | 'tender';
   draftsOnly?: boolean;
 }) {
+  const now = useCurrentTime();
   const [records, setRecords] = useState<SolicitationRecord[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -132,8 +127,6 @@ export function SourcingDocumentRegister({
   const [questionsDocument, setQuestionsDocument] = useState<SolicitationRecord>();
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void solicitationsApi
       .list(controller.signal)
       .then((items) => {
@@ -290,7 +283,7 @@ export function SourcingDocumentRegister({
                           busy === item.id ||
                           item.effective_status !== 'CLOSED' ||
                           Boolean(
-                            item.opening_at && new Date(item.opening_at).getTime() > Date.now(),
+                            item.opening_at && new Date(item.opening_at).getTime() > now,
                           )
                         }
                         onClick={() => void showResponses(item)}
@@ -414,8 +407,6 @@ export function CompetitiveSourcingWorkspace({
   }, [documents, published, supplierIds]);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void Promise.all([
       requisitionsApi.listAll(controller.signal),
       suppliersApi.listActive(controller.signal),

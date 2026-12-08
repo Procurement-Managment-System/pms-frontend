@@ -53,9 +53,12 @@ export function InvoiceVerificationWorkspace({ showDocumentVerification = true }
   useEffect(() => {
     if (!needsContracts || contracts) return;
     const controller = new AbortController();
-    setContractsError('');
     void requisitionContractsApi.list(controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setContracts(items); })
+      .then((items) => {
+        if (controller.signal.aborted) return;
+        setContracts(items);
+        setContractsError('');
+      })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setContractsError(cause instanceof Error ? cause.message : 'Service contracts could not be loaded.');
       });

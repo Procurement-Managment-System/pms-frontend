@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button, Dialog, Textarea } from '../../../design-system/ui/index.ts';
 import { ChoiceCards } from './ChoiceCards.tsx';
 
@@ -17,11 +17,14 @@ export interface ConflictDialogProps {
 const listNames = (names: string[]) => names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 
 /** The conflict of interest check, asked the first time the officer goes to score a requisition. */
-export function ConflictDialog({ open, requisitionCode, supplierNames, saving, error, onCancel, onSubmit }: ConflictDialogProps) {
+export function ConflictDialog(props: ConflictDialogProps) {
+  return props.open ? <ConflictDialogContent {...props} /> : null;
+}
+
+function ConflictDialogContent({ open, requisitionCode, supplierNames, saving, error, onCancel, onSubmit }: ConflictDialogProps) {
   const [status, setStatus] = useState<ConflictStatus>('none');
   const [details, setDetails] = useState('');
   const [problem, setProblem] = useState('');
-  useEffect(() => { if (open) { setStatus('none'); setDetails(''); setProblem(''); } }, [open]);
 
   function confirm() {
     if (status !== 'none' && !details.trim()) { setProblem('Describe the interest or your reason for stepping aside.'); return; }

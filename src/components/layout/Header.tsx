@@ -4,7 +4,8 @@ import { SessionWorkspaceContext, useCurrentSessionUser } from '../../access/Cur
 import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
 import { usesNonApproverLayout } from '../../access/roleProfiles.ts';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CreateRequestButton, CreateRequestContext } from './CreateRequestButton.tsx';
+import { CreateRequestButton } from './CreateRequestButton.tsx';
+import { CreateRequestContext } from './CreateRequestContext.ts';
 import {
   LuBell,
   LuMessageSquare,
@@ -223,25 +224,27 @@ export function Header({
             <LuMessageSquare size={21} />
           </button>
         )}
-        <button
-          type="button"
-          className="icon-button notification-button"
-          aria-label="Notifications"
-          aria-expanded={notificationsOpen}
-          onClick={() => {
-            if (!notificationsOpen) notifications.reload();
-            setNotificationsOpen((open) => !open);
-            setProfileOpen(false);
-          }}
-        >
-          <LuBell size={22} />
+        {accessProfile.id === 'system-admin' && (
+          <button
+            type="button"
+            className="icon-button notification-button"
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+            onClick={() => {
+              if (!notificationsOpen) notifications.reload();
+              setNotificationsOpen((open) => !open);
+              setProfileOpen(false);
+            }}
+          >
+            <LuBell size={22} />
 
-          {unreadCount > 0 && (
-            <span className="header-notification-count">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-        </button>
+            {unreadCount > 0 && (
+              <span className="header-notification-count">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Profile trigger */}
         <button

@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
@@ -7,7 +8,7 @@ import {
   DashboardPanel,
   DashboardTable,
 } from '../components/dashboard/index.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import {
@@ -16,15 +17,22 @@ import {
   LuClock3,
   LuCircleCheck,
   LuFilePlus2,
-  LuSearch,
   LuTriangleAlert,
-  LuX,
 } from 'react-icons/lu';
 import {
   requisitionsApi,
   resolveRequesterVisibleStatuses,
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
+import { SearchInput } from '../design-system/ui/index.ts';
+
+function subscribeToHeaderSearch(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+const getHeaderSearch = () => document.getElementById('requester-header-search');
+const getServerHeaderSearch = () => null;
 import { listRecords } from '../hooks/useApiCollection.ts';
 import { requisitionStatus } from '../lib/status/index.ts';
 import { StatusBadge } from '../components/status/StatusBadge.tsx';
@@ -282,13 +290,11 @@ export function RequesterDashboardPage({
   onViewRequest?: (id: number) => void;
   profileName?: string;
 }) {
+  const now = useCurrentTime();
   const [appliedFilters] = useState(defaultDashboardFilters);
   const [query, setQuery] = useState('');
-  const [searchHost, setSearchHost] = useState<HTMLElement | null>(null);
+  const searchHost = useSyncExternalStore(subscribeToHeaderSearch, getHeaderSearch, getServerHeaderSearch);
   const sessionUser = useCurrentSessionUser();
-  useEffect(() => {
-    setSearchHost(document.getElementById('requester-header-search'));
-  }, []);
   const { requests, catalogueItems, categories, loading, error, notice, retry } =
     useRequesterDashboardData();
   const periodSummary = useMemo(
@@ -332,25 +338,11 @@ export function RequesterDashboardPage({
       timeZone: 'Africa/Kampala',
       hour: 'numeric',
       hourCycle: 'h23',
-    }).format(new Date()),
+    }).format(new Date(now)),
   );
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const searchControl = (
-    <label className="requester-search requester-top-search">
-      <LuSearch size={18} aria-hidden="true" />
-      <span className="sr-only">Search requests</span>
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search your requests…"
-      />
-      {query && (
-        <button type="button" aria-label="Clear search" onClick={() => setQuery('')}>
-          <LuX size={16} />
-        </button>
-      )}
-    </label>
+    <SearchInput className="requester-search requester-top-search" aria-label="Search requests" value={query} onValueChange={setQuery} placeholder="Search your requests…" />
   );
   const viewRequest = (id: number) => (onViewRequest ? onViewRequest(id) : navigate('Requests'));
 
@@ -527,22 +519,6 @@ export function RequesterDashboardPage({
             ) : (
               <EmptyInsight text="You're all caught up. No drafts or returned requests need action." />
             )}
-          </DashboardPanel>
-          <DashboardPanel title="Quick guide" className="requester-guide-panel">
-            <ol className="requester-guide-list">
-              <li>
-                <span>1</span>
-                <p>Choose items and quantities</p>
-              </li>
-              <li>
-                <span>2</span>
-                <p>Add purpose and submit</p>
-              </li>
-              <li>
-                <span>3</span>
-                <p>Follow progress under My requests</p>
-              </li>
-            </ol>
           </DashboardPanel>
         </div>
       </div>

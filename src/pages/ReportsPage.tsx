@@ -252,25 +252,8 @@ export function ReportsPage({
 
 
   if (budgetHolder) {
-    const budgetDate = new Intl.DateTimeFormat('en-GB', {
-      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: timezone,
-    }).format(new Date());
-
     return (
       <div className="reports-page budget-holder-reports-page space-y-4">
-        <div className="budget-report-heading">
-          <div>
-            <h2>Reports</h2>
-            <p>Generate and export budget and approval reports for your departments.</p>
-          </div>
-          <div className="budget-report-clock">
-            <span>{budgetDate} EAT</span>
-            <button type="button" className="refresh-action-button" onClick={() => { setError(''); setReportGenerated(''); setRefreshVersion((version) => version + 1); }} disabled={loading}>
-              <LuRefreshCw size={12} /> Refresh
-            </button>
-          </div>
-        </div>
-
         {error && <div className="budget-report-message is-error" role="alert">{error}</div>}
         {reportGenerated && <div className="budget-report-message is-success" role="status">{reportGenerated}</div>}
 
