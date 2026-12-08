@@ -5,6 +5,8 @@ export type ContractRecord = {
   pending_evidence?: number;
   milestones?: ContractMilestone[];
   id: number;
+  /** The request this contract was prepared from, when there is one. */
+  requisition?: number | null;
   reference: string;
   title: string;
   supplier: number;
@@ -38,6 +40,7 @@ export type ContractMilestone = {
   title: string;
   due_date: string;
   obligation: string;
+  amount?: string | null;
   completed_at: string | null;
   completion_notes: string;
 };
@@ -50,6 +53,8 @@ export type ContractDocument = {
 };
 export type ContractEvidence = {
   id: number;
+  /** The milestone this evidence covers. Required on contracts prepared from a request. */
+  milestone?: number | null;
   title: string;
   description: string;
   delivered_on: string;

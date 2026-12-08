@@ -1,4 +1,9 @@
-import { CampusAndSectionSettings } from './CampusAndSectionSettings.tsx';
+import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
+import { ShopDirectory } from './ShopDirectory.tsx';
+import { useOrganisationPagination } from './useOrganisationPagination.ts';
+import { Pagination } from '../../design-system/data/Pagination.tsx';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
   CatalogueAvailabilityEditor,
@@ -47,7 +52,6 @@ import {
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
-import { UserOrganisationAssignments } from '../users/UserOrganisationAssignments.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
@@ -398,7 +402,7 @@ export function ConfigurationStats({
 }
 
 export function ConfigurationWorkspace({ page, navigate }: { page: string; navigate: Navigate }) {
-  const { data, loading, busy, mutate } = useConfiguration();
+  const { data, loading, busy, mutate, reload } = useConfiguration();
   const { records, schools, changes } = data;
   const [area, setArea] = useState<Area>(() => {
     try {
@@ -412,8 +416,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const section = referenceSections.find((s) => s.id === area)!;
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
-      Departments: 'Schools & departments',
-      Services: 'Schools & departments',
       Organisations: 'Schools & departments',
       'Cost centres': 'Cost centres',
       'Budget lines': 'Budget lines',
@@ -471,7 +473,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       )
     : [];
   const isSchoolModule = page === 'Organisations';
-  const isDepartmentModule = page === 'Departments';
+  const departmentRows = organisationRows.filter((row) => row.id.startsWith('department:'));
+  const departmentPage = useOrganisationPagination(departmentRows);
   const isCostCentreModule = page === 'Cost centres';
   const isBudgetLineModule = page === 'Budget lines';
   const [editingChangeId, setEditingChangeId] = useState<string>();
@@ -617,6 +620,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     if (kind === 'Department')
       record.details = { campus_ids: [] };
     if (targetTab === 'Cost centres') {
+      // A department can serve several schools; the backend needs the one this centre belongs to.
+      record.scope = selected || 'All schools';
       record.budget = null;
       record.details = {
         department_id: Number(department?.id.split(':')[1]),
@@ -764,7 +769,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           </button>
         </div>
       </div>
-      {area === 'access' && <UserOrganisationAssignments />}
       {area !== 'policies' && area !== 'organisation' && (
         <div role="tablist" aria-label={section.label} className="sa-tabs">
           {section.tabs.map((t) => (
@@ -843,16 +847,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             setEffective(change.effective);
           }}
         />
-      ) : page === 'Services' ? (
-        <Surface title="Services" note="Service structure">
-          <p>
-            Service departments, cost centres and budget lines will be added when the client
-            provides their structure.
-          </p>
-        </Surface>
       ) : ['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) ? (
         <div className="sa-org-content">
-          {!isSchoolModule && !isDepartmentModule && (
+          {!isSchoolModule && (
             <div className="sa-org-selector">
               <label htmlFor="organisation-school-select">School</label>
               <SearchableSelect
@@ -877,7 +874,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           <div className="sa-rail">
             {isSchoolModule && (
               <Surface
-                title="Campuses, schools and sections"
+                title="Schools"
+                count={<small>{schools.length} records</small>}
                 action={
                   <button type="button" className="sa-button"
                     onClick={() => addOrganisationRecord('Schools & departments', 'School')}>
@@ -887,31 +885,31 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               >
                 <CampusAndSectionSettings
                   key={schools.map((item) => item.record_id).join(',')}
-                  schoolDetails={(id) => {
-                    const item = schools.find((entry) => entry.record_id === `campus:${id}`);
-                    const record = organisationRows.find((entry) => entry.id === item?.record_id);
-                    if (!record || !item) return null;
-                    return (
-                      <div className="flex flex-wrap items-center gap-3 text-sm">
-                        {item.code && <span>{item.code}</span>}
-                        <span>Head of school: {record.owner || 'Unassigned'}</span>
-                        {item.address && <span>Delivery: {item.address}</span>}
-                        <Badge>{record.status}</Badge>
-                        <button type="button" className="text-button"
-                          onClick={() => edit(record, true, 'Schools & departments')}>
-                          Edit school <LuArrowUpRight />
-                        </button>
-                      </div>
-                    );
+                  onSchoolDeleted={reload}
+                  schools={schools.map((school) => {
+                    const record = organisationRows.find((entry) => entry.id === school.record_id);
+                    return {
+                      id: Number(school.record_id.split(':')[1]),
+                      name: school.name,
+                      campusId: Number(record?.details?.physical_campus) || null,
+                      code: school.code,
+                      owner: record?.owner || '',
+                      address: school.address,
+                      status: record?.status || '',
+                    };
+                  })}
+                  onEditSchool={(id) => {
+                    const record = organisationRows.find((entry) => entry.id === `campus:${id}`);
+                    if (record) void edit(record, true, 'Schools & departments');
                   }}
                 />
               </Surface>
             )}
-            {isDepartmentModule && (
+            {isSchoolModule && (
               <div id="organisation-departments">
                 <Surface
                   title="Departments"
-                  count={<small>{organisationRows.filter((row) => row.id.startsWith('department:')).length} records</small>}
+                  count={<small>{departmentRows.length} records</small>}
                   note="A department can serve more than one school."
                   action={
                     <button
@@ -931,8 +929,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   }
                 >
                   <RecordTable
-                    rows={organisationRows
-                      .filter((row) => row.id.startsWith('department:'))}
+                    rows={departmentPage.rows}
                     onEdit={(row) => edit(row, true, 'Schools & departments')}
                     nameHeading="Department"
                     scopeHeading="Assigned schools / head"
@@ -945,10 +942,17 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       return names.length ? names.join(', ') : row.scope;
                     }}
                     editLabel="Edit department"
+                    editIconOnly
                     readOnly={false}
                   />
+                  <Pagination {...departmentPage.pagination} label="Department pages" />
                 </Surface>
               </div>
+            )}
+            {isSchoolModule && (
+              <Surface title="Shops">
+                <ShopDirectory />
+              </Surface>
             )}
             {isCostCentreModule && (
               <>
@@ -1516,6 +1520,8 @@ function WorkspaceFields({
   onChange: (record: RecordItem) => void;
 }) {
   const { data } = useConfiguration();
+  const isSchool = tab === 'Schools & departments' && record.kind === 'School';
+  const campuses = useApiCollection<CampusOption>(campusDirectoryEndpoint, isSchool);
   const details = record.details || {};
   const setDetail = (key: string, value: unknown) =>
     onChange({
@@ -1942,8 +1948,13 @@ function WorkspaceFields({
       )}
       {tab === 'Schools & departments' && (
         <>
-          {record.kind === 'School' &&
-            select('Head of school', 'owner_id', data.users, false)}
+          {record.kind === 'School' && (
+            <>
+              {select('Campus', 'physical_campus', campuses.records)}
+              <ApiFeedback {...campuses} />
+              {select('Head of school', 'owner_id', data.users, false)}
+            </>
+          )}
           {record.kind === 'Department' && (
             <>
               {select('Department head', 'head_id', data.users, false)}
@@ -2613,6 +2624,7 @@ function RecordTable({
   expandedId,
   expandedContent,
   editLabel = 'Edit',
+  editIconOnly = false,
   nameHeading,
   scopeHeading,
   valueHeading,
@@ -2630,6 +2642,7 @@ function RecordTable({
   expandedId?: string;
   expandedContent?: ReactNode;
   editLabel?: string;
+  editIconOnly?: boolean;
   nameHeading?: string;
   scopeHeading?: string;
   valueHeading?: string;
@@ -2707,7 +2720,15 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    {renderActions ? renderActions(row) : (
+                    {renderActions ? renderActions(row) : editIconOnly ? (
+                      <IconButton
+                        aria-label={editLabel}
+                        title={editLabel}
+                        size="sm"
+                        icon={<LuPencil />}
+                        onClick={() => onEdit(row)}
+                      />
+                    ) : (
                       <button type="button" className="text-button" onClick={() => onEdit(row)}>
                         {editLabel} <LuArrowUpRight />
                       </button>

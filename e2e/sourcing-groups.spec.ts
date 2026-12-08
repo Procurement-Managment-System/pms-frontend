@@ -38,12 +38,12 @@ for (const dark of [false, true]) {
     await page.getByRole('button', { name: 'Remove Ballpoint pens from group' }).click();
     await expect(page.getByRole('button', { name: 'Services (0)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ungrouped (1)' })).toBeVisible();
-    await page.getByRole('button', { name: 'Prepare RFQ / RFP', exact: true }).click();
+    await page.getByRole('button', { name: 'Prepare RFQ', exact: true }).click();
     await expect(page.getByLabel('Required delivery date')).toHaveValue('2026-12-11');
-    await page.getByRole('button', { name: 'Generate file' }).click();
+    await page.getByRole('button', { name: 'Generate RFQ' }).click();
     const preview = page.getByRole('dialog', { name: 'Request for quotation' });
     await expect(preview).toBeVisible();
-    expect(generated).toEqual({ title: 'Classroom RFQ', kind: 'RFQ', items: [11, 13], required_delivery_date: '2026-12-11', instructions: '' });
+    expect(generated).toEqual({ title: 'Classroom RFQ', kind: 'RFQ', items: [11, 13], required_delivery_date: '2026-12-11', instructions: 'Prices must stay valid for 30 days.', delivery_place: '', price_valid_days: 30, payment_terms: '' });
     await expect(preview.getByRole('cell').filter({ hasText: 'Exercise books' })).toBeVisible();
     await expect(preview.getByRole('row').filter({ hasText: 'Ballpoint pens' })).toHaveCount(0);
     await expect(preview.getByText('Unit cost', { exact: true })).toBeVisible();

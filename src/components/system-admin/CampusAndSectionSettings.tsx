@@ -1,20 +1,30 @@
-import type { FormEvent, ReactNode } from 'react';
-import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { LuPencil, LuTrash2 } from 'react-icons/lu';
+import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { Button, SearchableSelect } from '../../design-system/index.ts';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Dialog,
+  IconButton,
+  Input,
+  Select,
+} from '../../design-system/index.ts';
+import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
-type Campus = { id: number; name: string };
-type School = Campus & { physical_campus: number | null; school_type: string };
-type Section = Campus & { school: number; parent: number | null };
-
-const endpoint = '/api/organisation-structure/';
-const schoolTypes = [
-  ['nursery', 'Nursery'],
-  ['primary', 'Primary'],
-  ['secondary', 'Secondary'],
-  ['international', 'International'],
-];
+export const campusDirectoryEndpoint = '/api/organisation-structure/physical-campuses/';
+export type CampusOption = { id: number; name: string };
+type School = CampusOption & {
+  campusId: number | null;
+  code: string;
+  owner: string;
+  address: string;
+  status: string;
+};
+type Section = CampusOption & { school: number; parent: number | null };
 
 function SectionList({ sections, parent = null }: { sections: Section[]; parent?: number | null }) {
   const children = sections.filter((section) => section.parent === parent);
@@ -32,14 +42,31 @@ function SectionList({ sections, parent = null }: { sections: Section[]; parent?
 }
 
 export function CampusAndSectionSettings({
-  schoolDetails,
+  schools,
+  onEditSchool,
+  onSchoolDeleted,
 }: {
-  schoolDetails: (id: number) => ReactNode;
+  schools: School[];
+  onEditSchool?: (id: number) => void;
+  onSchoolDeleted?: () => void;
 }) {
-  const campuses = useApiCollection<Campus>(endpoint + 'physical-campuses/');
-  const schools = useApiCollection<School>(endpoint + 'schools/');
-  const sections = useApiCollection<Section>(endpoint + 'sections/');
-  const [addingSection, setAddingSection] = useState<number | null>(null);
+  const campuses = useApiCollection<CampusOption>(campusDirectoryEndpoint);
+  const sections = useApiCollection<Section>('/api/organisation-structure/sections/');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [addingSection, setAddingSection] = useState(false);
+  const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
+  const [deletedSchools, setDeletedSchools] = useState<number[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const page = useOrganisationPagination(
+    schools.filter((school) => !deletedSchools.includes(school.id)),
+  );
+  const selected = schools.find((school) => school.id === selectedId);
+  const sectionPanel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selectedId !== null) sectionPanel.current?.focus();
+  }, [selectedId]);
+  const ownSections = sections.records.filter((section) => section.school === selectedId);
 
   async function addCampus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,172 +82,218 @@ export function CampusAndSectionSettings({
       school,
       parent: Number(data.get('parent')) || null,
     });
-    if (saved) setAddingSection(null);
+    if (saved) setAddingSection(false);
   }
 
-  function renderSchool(school: School) {
-    const ownSections = sections.records.filter((section) => section.school === school.id);
-    return (
-      <article key={school.id} className="rounded-lg border border-line bg-panel p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h4 className="m-0 text-base font-semibold">{school.name}</h4>
-          {schoolDetails(school.id)}
-        </div>
-        <div className="my-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+  function closeDelete() {
+    setDeleteError('');
+    setSchoolToDelete(null);
+  }
+
+  async function deleteSchool() {
+    if (!schoolToDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await request(`/api/organisation-structure/schools/${schoolToDelete.id}/`, {
+        method: 'DELETE',
+      });
+      setDeletedSchools((ids) => [...ids, schoolToDelete.id]);
+      if (selectedId === schoolToDelete.id) setSelectedId(null);
+      closeDelete();
+      onSchoolDeleted?.();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete school.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div role="region" aria-label="School directory" className="space-y-4">
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold">Add campus</summary>
+        <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={addCampus}>
           <label className="grid gap-1">
-            Campus
-            <SearchableSelect
-              aria-label={`Campus for ${school.name}`}
-              value={school.physical_campus ?? ''}
-              disabled={schools.busy || campuses.loading || Boolean(campuses.error)}
-              onChange={(event) => {
-                void schools.save({
-                  id: school.id,
-                  physical_campus: Number(event.target.value) || null,
-                });
-              }}
-            >
-              <option value="">Campus unassigned</option>
-              {campuses.records.map((campus) => (
-                <option key={campus.id} value={campus.id}>
-                  {campus.name}
-                </option>
-              ))}
-            </SearchableSelect>
+            Campus name
+            <Input name="name" required maxLength={120} />
           </label>
-          <label className="grid gap-1">
-            School type
-            <SearchableSelect
-              aria-label={`School type for ${school.name}`}
-              value={school.school_type}
-              disabled={schools.busy}
-              onChange={(event) => {
-                void schools.save({ id: school.id, school_type: event.target.value });
-              }}
-            >
-              <option value="">Choose type</option>
-              {schoolTypes.map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </SearchableSelect>
-          </label>
-        </div>
-        <div className="border-t border-line pt-3">
+          <Button type="submit" disabled={campuses.loading || campuses.busy}>
+            Save campus
+          </Button>
+        </form>
+      </details>
+      <ApiFeedback {...campuses} />
+      <DataTable
+        label="Schools"
+        framed={false}
+        rows={page.rows}
+        pagination={{
+          ...page.pagination,
+          onPageChange: (number) => {
+            setSelectedId(null);
+            setAddingSection(false);
+            page.pagination.onPageChange(number);
+          },
+        }}
+        rowKey={(school) => school.id}
+        activeRow={{
+          activeKey: selectedId,
+          onActivate: (school) => {
+            if (selectedId === school.id) {
+              sectionPanel.current?.focus();
+              return;
+            }
+            setSelectedId(school.id);
+            setAddingSection(false);
+          },
+        }}
+        columns={[
+          { key: 'school', header: 'School', cell: (school) => <strong>{school.name}</strong> },
+          {
+            key: 'campus',
+            header: 'Campus',
+            cell: (school) =>
+              campuses.records.find((campus) => campus.id === school.campusId)?.name ||
+              (school.campusId ? '?' : 'Unassigned'),
+          },
+          { key: 'code', header: 'School code', cell: (school) => school.code || '?' },
+          {
+            key: 'owner',
+            header: 'Head of school',
+            cell: (school) => school.owner || 'Unassigned',
+          },
+          {
+            key: 'address',
+            header: 'Delivery address',
+            hideBelow: 'lg',
+            cell: (school) => school.address || '?',
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            cell: (school) => (
+              <Badge tone={school.status === 'Active' ? 'success' : 'neutral'}>
+                {school.status}
+              </Badge>
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Actions',
+            cell: (school) => (
+              <div role="group" aria-label={`Actions for ${school.name}`} className="flex gap-1">
+                {onEditSchool && (
+                  <IconButton
+                    title="Edit school"
+                    size="sm"
+                    icon={<LuPencil />}
+                    aria-label={`Edit school ${school.name}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEditSchool(school.id);
+                    }}
+                  />
+                )}
+                <IconButton
+                  title="Delete school"
+                  size="sm"
+                  icon={<LuTrash2 />}
+                  aria-label={`Delete school ${school.name}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSchoolToDelete(school);
+                  }}
+                />
+              </div>
+            ),
+          },
+        ]}
+        empty={{ title: 'No schools configured' }}
+      />
+      {selected && (
+        <section
+          ref={sectionPanel}
+          tabIndex={-1}
+          aria-label={`Sections for ${selected.name}`}
+          className="rounded-lg border border-line p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h5 className="m-0 text-sm font-semibold">Sections</h5>
+            <h3 className="m-0 text-base font-semibold">{selected.name} sections</h3>
             <Button
               type="button"
               variant="secondary"
-              aria-expanded={addingSection === school.id}
-              aria-label={`Add section to ${school.name}`}
-              disabled={sections.loading || sections.busy || Boolean(sections.error)}
-              onClick={() => setAddingSection(addingSection === school.id ? null : school.id)}
+              aria-expanded={addingSection}
+              aria-label={
+                addingSection ? 'Cancel adding section' : `Add section to ${selected.name}`
+              }
+              disabled={sections.loading || sections.busy}
+              onClick={() => setAddingSection(!addingSection)}
             >
-              {addingSection === school.id ? 'Cancel' : 'Add section'}
+              {addingSection ? 'Cancel' : 'Add section'}
             </Button>
           </div>
+          <ApiFeedback {...sections} />
           <SectionList sections={ownSections} />
           {!ownSections.length && !sections.loading && !sections.error && (
             <p className="my-2 text-sm text-muted">No sections configured.</p>
           )}
-          {addingSection === school.id && (
+          {addingSection && (
             <form
               className="mt-3 flex flex-wrap items-end gap-3"
-              onSubmit={(event) => void addSection(event, school.id)}
+              onSubmit={(event) => void addSection(event, selected.id)}
             >
               <label className="grid gap-1">
-                Section name{' '}
-                <input
-                  className="rounded-lg border border-line px-3 py-2"
-                  name="name"
-                  required
-                  maxLength={120}
-                />
+                Section name <Input name="name" required maxLength={120} />
               </label>
               {ownSections.length > 0 && (
                 <label className="grid gap-1">
                   Parent section
-                  <select
-                    className="rounded-lg border border-line px-3 py-2"
-                    name="parent"
-                    defaultValue=""
-                  >
+                  <Select name="parent" defaultValue="">
                     <option value="">None</option>
                     {ownSections.map((section) => (
                       <option key={section.id} value={section.id}>
                         {section.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <Button type="submit" disabled={sections.busy}>
                 Save section
               </Button>
-              <ApiFeedback {...sections} />
             </form>
           )}
-        </div>
-      </article>
-    );
-  }
-
-  const unassigned = schools.records.filter(
-    (school) => !campuses.records.some((campus) => campus.id === school.physical_campus),
-  );
-  return (
-    <div role="region" aria-label="Campus directory" className="space-y-5">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={addCampus}>
-        <label className="grid gap-1">
-          Campus name{' '}
-          <input
-            className="rounded-lg border border-line px-3 py-2"
-            name="name"
-            required
-            maxLength={120}
-          />
-        </label>
-        <Button type="submit" disabled={campuses.loading || campuses.busy}>
-          Add campus
-        </Button>
-      </form>
-      <ApiFeedback
-        loading={campuses.loading || schools.loading || sections.loading}
-        busy={campuses.busy || schools.busy}
-        reload={() => {
-          if (campuses.error) campuses.reload();
-          if (schools.error) schools.reload();
-          if (sections.error) sections.reload();
-        }}
-        error={[campuses.error, schools.error, addingSection === null ? sections.error : '']
-          .filter(Boolean)
-          .join(' ')}
-      />
-      {campuses.records.map((campus) => {
-        const campusSchools = schools.records.filter(
-          (school) => school.physical_campus === campus.id,
-        );
-        return (
-          <section
-            key={campus.id}
-            className="space-y-3 rounded-xl border border-line bg-surface p-4"
-          >
-            <h3 className="m-0 text-lg font-semibold">{campus.name}</h3>
-            {campusSchools.map(renderSchool)}
-            {!schools.loading && !schools.error && !campusSchools.length && (
-              <p className="text-sm text-muted">No schools assigned to this campus.</p>
-            )}
-          </section>
-        );
-      })}
-      {unassigned.length > 0 && !campuses.loading && !campuses.error && (
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
-          <h3 className="m-0 text-lg font-semibold">Schools without a campus</h3>
-          {unassigned.map(renderSchool)}
         </section>
       )}
+      <Dialog
+        open={schoolToDelete !== null}
+        onClose={() => {
+          if (!deleting) closeDelete();
+        }}
+        title={schoolToDelete ? `Delete ${schoolToDelete.name}?` : 'Delete school'}
+        description="This permanently removes the school from the directory."
+        footer={
+          <>
+            <Button type="button" variant="secondary" disabled={deleting} onClick={closeDelete}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleting}
+              onClick={() => void deleteSchool()}
+            >
+              Delete school
+            </Button>
+          </>
+        }
+      >
+        {deleteError && (
+          <p role="alert" className="api-error">
+            {deleteError}
+          </p>
+        )}
+      </Dialog>
     </div>
   );
 }

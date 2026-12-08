@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { insertSelectedItem } from '../../utils/requisitionItemSelection.ts';
+import { insertSelectedItem, itemsForKind } from '../../utils/requisitionItemSelection.ts';
 import {
   MAX_SUPPORTING_DOCUMENT_SIZE,
   calculateItemTotal,
   validateRequisition,
 } from '../../utils/requisitionFormUtils.ts';
 import type {
+  LineKind,
   RequestKind,
   RequisitionItem,
   RequisitionPayload,
@@ -153,19 +154,15 @@ export function useRequisitionForm({
   const clearIssue = (field: string) =>
     setIssues((current) => current.filter((issue) => issue.field !== field));
 
-  // Items are tied to the request type (the backend rejects mixed types), so switching resets them.
   const chooseKind = (kind: RequestKind) => {
     if (kind === form.requestKind) return;
-    setForm((current) => ({
-      ...current,
-      requestKind: kind,
-      items: [current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem()],
-    }));
+    setForm((current) => ({ ...current, requestKind: kind, items: itemsForKind(current, kind) }));
     clearIssue('requestKind');
   };
 
   const addItem = (
     selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string },
+    itemKind?: LineKind,
   ) => {
     if (!form.requestKind) {
       setIssues((current) =>
@@ -173,15 +170,22 @@ export function useRequisitionForm({
       );
       return;
     }
-    setForm((current) => ({
-      ...current,
-      items: selection
-        ? insertSelectedItem(current.items, { ...createItem(), ...selection })
-        : [
-            ...current.items,
-            current.category === 'Other' ? { ...createItem(), isCustom: true } : createItem(),
-          ],
-    }));
+    setForm((current) => {
+      const kindPatch = current.requestKind === 'mixed' ? { itemKind: itemKind ?? 'goods' } : {};
+      return {
+        ...current,
+        items: selection
+          ? insertSelectedItem(current.items, { ...createItem(), ...selection, ...kindPatch })
+          : [
+              ...current.items,
+              {
+                ...createItem(),
+                ...(current.category === 'Other' ? { isCustom: true } : {}),
+                ...kindPatch,
+              },
+            ],
+      };
+    });
   };
 
   const updateItem = (id: string, patch: Partial<RequisitionItem>) =>

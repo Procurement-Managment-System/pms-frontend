@@ -196,7 +196,9 @@ export function PurchaseOrdersPage({
     if (!deliveryAddress.trim()) return setFormError('Enter the delivery address.');
     if (!paymentTerms.trim()) return setFormError('Enter the purchase terms.');
     if (selected.items.some((item) => !Number.isFinite(Number(linePrices[item.id])) || Number(linePrices[item.id]) <= 0)) return setFormError('Enter a positive unit price for each approved item.');
-    if (awardedAmount != null && Math.abs(computedTotal - Number(awardedAmount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
+    // On a Goods & services request the quotation also covers the services, which go to a contract.
+    if (awardedAmount != null && selected.request_type === 'mixed' && computedTotal - Number(awardedAmount) > 0.01) return setFormError('The goods prices cannot exceed the awarded quotation amount.');
+    if (awardedAmount != null && selected.request_type !== 'mixed' && Math.abs(computedTotal - Number(awardedAmount)) > 0.01) return setFormError('The item prices must add up to the awarded quotation amount.');
     setPreviewReady(true);
   };
 

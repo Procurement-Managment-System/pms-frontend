@@ -8,12 +8,32 @@ export function useRequesterOrganisation(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    lookupService.requester().then((value) => {
-      if (active) { setOrganisation(value); setError(value.message); }
-    }).catch(() => {
-      if (active) setError('Could not load your school and department. Please reopen the form.');
-    });
-    return () => { active = false; };
+    lookupService
+      .requester()
+      .then((value) => {
+        if (active) {
+          setOrganisation(value);
+          setError(value.message);
+        }
+      })
+      .catch(() => {
+        if (active) setError('Could not load your school and department. Please reopen the form.');
+      });
+    return () => {
+      active = false;
+    };
   }, [enabled]);
-  return { organisation, error };
+  const [selectedIndex, selectAssignment] = useState(0);
+  const assignments = organisation?.assignments ?? [];
+  const choice = assignments[selectedIndex];
+  return {
+    organisation:
+      organisation && choice
+        ? { ...organisation, ...choice, section: choice.section }
+        : organisation,
+    error,
+    assignments,
+    selectedIndex,
+    selectAssignment,
+  };
 }

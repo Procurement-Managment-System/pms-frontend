@@ -6,6 +6,8 @@ export interface SupplierRFQ {
   reference: string;
   title: string;
   kind: string;
+  /** Readable type, e.g. "Request for proposal" (backend item B1). */
+  kind_display?: string;
   closing_at: string;
   effective_status: string;
   quote_status: string | null;

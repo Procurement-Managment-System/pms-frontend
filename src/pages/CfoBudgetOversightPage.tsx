@@ -78,11 +78,11 @@ export function CfoBudgetOversightPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] table-fixed text-left text-xs">
             <colgroup>
-              <col style={{ width: '30%' }} />
-              <col style={{ width: '23%' }} />
-              <col style={{ width: '15%' }} />
-              <col style={{ width: '16%' }} />
-              <col style={{ width: '16%' }} />
+              <col className="w-3/10" />
+              <col className="w-23/100" />
+              <col className="w-3/20" />
+              <col className="w-4/25" />
+              <col className="w-4/25" />
             </colgroup>
             <thead className="bg-table text-muted">
               <tr>

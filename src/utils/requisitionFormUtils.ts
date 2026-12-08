@@ -1,6 +1,10 @@
 import { requiredDateError, urgencyForDate } from './requisitionUrgency.ts';
 
+/** `mixed` is a Goods & services request: each line says whether it is goods or a service. */
 export type RequestKind = 'goods' | 'services' | 'mixed' | '';
+
+/** What one line is. Goods lines go to a purchase order, service lines to a contract. */
+export type LineKind = 'goods' | 'services';
 
 export interface RequisitionItem {
   id: string;
@@ -12,9 +16,12 @@ export interface RequisitionItem {
   unitPrice: number;
   duration: number;
   unit: string;
+  /** Only used when the request is `mixed`; otherwise every line follows the request type. */
+  itemKind?: LineKind;
 }
 
 export interface RequisitionPayload {
+  section?: number | null;
   title: string;
   campus: string;
   department: string;
@@ -40,15 +47,22 @@ export interface RequisitionValidationIssue {
 export const MAX_SUPPORTING_DOCUMENT_SIZE = 5 * 1024 * 1024;
 export const MIN_EMERGENCY_JUSTIFICATION_LENGTH = 20;
 
+export const REQUEST_KINDS: Exclude<RequestKind, ''>[] = ['goods', 'services', 'mixed'];
+
+export const isRequestKind = (value: unknown): value is Exclude<RequestKind, ''> =>
+  REQUEST_KINDS.includes(value as Exclude<RequestKind, ''>);
+
+/** The kind of one line: its own type on a mixed request, otherwise the request type. */
+export function lineKind(item: Pick<RequisitionItem, 'itemKind'>, requestKind: RequestKind): LineKind {
+  if (requestKind === 'mixed') return item.itemKind ?? 'goods';
+  return requestKind === 'services' ? 'services' : 'goods';
+}
+
 export function calculateItemTotal(item: RequisitionItem, requestKind: RequestKind): number {
+  if (!requestKind) return 0;
   const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
-  if (requestKind === 'goods') {
-    return Math.max(0, Number(item.quantity) || 0) * unitPrice;
-  }
-  if (requestKind === 'services') {
-    return Math.max(0, Number(item.duration) || 0) * unitPrice;
-  }
-  return 0;
+  const amount = lineKind(item, requestKind) === 'goods' ? item.quantity : item.duration;
+  return Math.max(0, Number(amount) || 0) * unitPrice;
 }
 
 export function validateRequisition(data: RequisitionPayload): RequisitionValidationIssue[] {
@@ -69,8 +83,11 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (!data.category) {
     addIssue('category', 'Select a category.');
   }
-  if (data.requestKind !== 'goods' && data.requestKind !== 'services') {
-    addIssue('requestKind', 'Please select Goods or Services before submitting your requisition.');
+  if (!isRequestKind(data.requestKind)) {
+    addIssue(
+      'requestKind',
+      'Please select Goods, Services or Goods & services before submitting your requisition.',
+    );
   }
   // Ordinary justification is optional (backend `requisitions.0040_requisition_justification`).
   const dateError = requiredDateError(data.requiredDate);
@@ -97,11 +114,12 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
       addIssue(`${prefix}.name`, 'Enter a description for this item.');
     }
 
-    if (data.requestKind === 'goods') {
+    const kind = data.requestKind ? lineKind(item, data.requestKind) : null;
+    if (kind === 'goods') {
       if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
         addIssue(`${prefix}.quantity`, 'Enter a quantity greater than zero.');
       }
-    } else if (data.requestKind === 'services') {
+    } else if (kind === 'services') {
       if (!item.specification.trim()) {
         addIssue(`${prefix}.specification`, 'Describe the service specifications or scope.');
       }
@@ -110,10 +128,10 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
       }
     }
 
-    if (data.requestKind && !item.unit.trim()) {
+    if (kind && !item.unit.trim()) {
       addIssue(
         `${prefix}.unit`,
-        data.requestKind === 'goods'
+        kind === 'goods'
           ? 'Enter a unit of measure.'
           : 'Enter the service duration unit.',
       );

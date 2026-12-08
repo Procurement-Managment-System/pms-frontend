@@ -43,8 +43,8 @@ test('System Admin → Organisations: a broken import answer is contained to the
   );
   // The Organisations address now opens the campuses and schools workspace. The broken answer must not blank
   // it: the page, its directory and the sidebar stay usable, with no browser errors.
-  await expect(page.getByRole('heading', { level: 2, name: 'Campuses, schools and sections' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Campus directory' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Schools' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'School directory' })).toBeVisible();
   await expect(page.locator('aside').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

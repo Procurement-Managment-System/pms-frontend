@@ -28,6 +28,7 @@ import { externalApprovalsApi, type ExternalApprovalLinkRecord } from '../api/pr
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { DashboardPanel, PanelLink } from '../components/dashboard/index.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
+import { needsPurchaseOrder } from '../utils/purchaseOrderLines.ts';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatMoney, kampalaDate } from '../lib/format/index.ts';
@@ -139,7 +140,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
 
   const methodApprovals = records.filter((record) => record.sourcing_status === 'PENDING_APPROVAL').length;
   const readyToSource = records.filter((record) => record.status === 'APPROVED' && (!record.sourcing_status || ['NOT_ASSIGNED', 'DRAFT'].includes(record.sourcing_status))).length;
-  const readyForPurchaseOrder = records.filter((record) => record.status === 'APPROVED' && record.request_type === 'goods' && (
+  const readyForPurchaseOrder = records.filter((record) => record.status === 'APPROVED' && needsPurchaseOrder(record) && (
     (Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED') || Boolean(record.single_source_purchase)
   )).length;
   const activeSourcing = solicitations.filter((item) => item.effective_status === 'PUBLISHED').length;

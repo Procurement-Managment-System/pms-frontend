@@ -33,6 +33,23 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
+/** Suppliers are only stored when a document is published, so remember a saved draft's picks here. */
+const supplierDraftKey = (id: number) => `greenhill:sourcing-suppliers:${id}`;
+const rememberedSuppliers = (id?: number): number[] => {
+  if (!id) return [];
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(supplierDraftKey(id)) || '[]');
+    return Array.isArray(value) ? value.filter((entry): entry is number => Number.isInteger(entry)) : [];
+  } catch {
+    return [];
+  }
+};
+const rememberSuppliers = (ids: number[], supplierIds: number[]) => {
+  for (const id of ids) {
+    if (supplierIds.length) sessionStorage.setItem(supplierDraftKey(id), JSON.stringify(supplierIds));
+    else sessionStorage.removeItem(supplierDraftKey(id));
+  }
+};
 const eatIso = (value: string) => new Date(`${value}:00+03:00`).toISOString();
 const eatInput = (value?: string | null) => {
   if (!value) return '';
@@ -379,7 +396,7 @@ export function CompetitiveSourcingWorkspace({
   const [closing, setClosing] = useState(eatInput(existing?.closing_at));
   const [opening, setOpening] = useState(eatInput(existing?.opening_at));
   const [shared, setShared] = useState<number[]>(existing?.shared_attachment_ids || []);
-  const [supplierIds, setSupplierIds] = useState<number[]>([]);
+  const [supplierIds, setSupplierIds] = useState<number[]>(() => rememberedSuppliers(existing?.id));
   const [step, setStep] = useState(existing ? 3 : preparedQuotation ? 2 : 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -392,6 +409,9 @@ export function CompetitiveSourcingWorkspace({
   const [changingSuppliers, setChangingSuppliers] = useState(false);
   const published = documents.length > 0 && documents.every((d) => d.status === 'PUBLISHED');
   const tender = kind.includes('TENDER');
+  useEffect(() => {
+    if (documents.length && !published) rememberSuppliers(documents.map((d) => d.id), supplierIds);
+  }, [documents, published, supplierIds]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -506,6 +526,7 @@ export function CompetitiveSourcingWorkspace({
         ids,
       );
       const refreshed = await Promise.all(issued.map((d) => solicitationsApi.get(d.id)));
+      rememberSuppliers(issued.map((d) => d.id), []);
       setDocuments(refreshed);
       changed();
       onPublished?.(refreshed);

@@ -109,7 +109,7 @@ export function CfoSupplierAwardsPage({ onOpenPurchaseOrders }: { onOpenPurchase
     {error && <div role="alert" className="flex items-start gap-2 rounded-card border border-danger-border bg-danger-bg p-3 text-sm text-danger-text"><LuCircleAlert aria-hidden="true" className="mt-0.5 shrink-0" />{error}</div>}
     <section className="overflow-hidden rounded-card border border-line bg-panel" aria-label="Supplier award recommendations">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-4 sm:p-5">
-        <div><h2 className="m-0 text-[17px] font-bold">Award recommendations</h2><p className="mb-0 mt-1 text-sm text-muted">Recommendations submitted by the evaluation team.</p></div>
+        <div><h2 className="m-0 text-lg font-bold">Award recommendations</h2><p className="mb-0 mt-1 text-sm text-muted">Recommendations submitted by the evaluation team.</p></div>
         <div className="flex items-center gap-3"><label className="text-sm font-medium" htmlFor="supplier-award-status">Status</label><Select id="supplier-award-status" aria-label="Filter by status" value={filter} onChange={(event) => setFilter(event.target.value as StatusFilter)} className="w-48">
           <option value="all">All recommendations</option><option value="pending">Awaiting decision</option><option value="awarded">Awarded</option>
         </Select></div>
