@@ -25,23 +25,13 @@ describe('Archive management', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Request archived.');
   });
 
-<<<<<<< HEAD
-  it('directs administrators to System Settings when no retention policy exists', async () => {
-    vi.mocked(archiveApi.policies).mockResolvedValue([]);
-    render(<ArchiveManagementPage />);
-    await screen.findByText('Cleaning supplies');
-    expect(screen.getByText('Add rules in System Settings → Archive & retention.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Set requisition period' })).not.toBeInTheDocument();
-=======
   it('directs policy configuration to System Settings when no rule exists', async () => {
     vi.mocked(archiveApi.policies).mockResolvedValue([]);
     const configureRules = vi.fn();
     render(<ArchiveManagementPage onConfigureRules={configureRules} />);
     expect(await screen.findByText(/Add rules in System Settings/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Manage rules in System Settings' }));
-    expect(configureRules).toHaveBeenCalledOnce();
->>>>>>> 132062c70c28d13fc1731cf6a3e2c29d88d10593
-  });
+    expect(configureRules).toHaveBeenCalledOnce();  });
 
   it('offers real request statuses and sends the selected filter', async () => {
     render(<ArchiveManagementPage />);
