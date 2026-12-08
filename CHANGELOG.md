@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+- Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
+
 - Resolved React lint warnings in budget period selection, supplier dashboard dates, requisition workflow loading and notification navigation. The dashboard regression suite and strict UI metrics passed.
 
 - Replaced hard-coded RFQ and approval-history colours with design tokens and migrated archive and history fields to shared controls. Updated the archive test for retention settings navigation. Strict UI metrics and import boundaries passed, along with three archive tests and five approval browser tests.
