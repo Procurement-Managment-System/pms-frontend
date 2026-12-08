@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Fix archive retention CI checks
+
+- Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.
+- Verified strict UI metrics, import boundaries, 66 Node tests, 588 component tests, and the production build.
+
 ### CFO table toolbar spacing
 
 - Matched the CFO approval queue and verification review search/filter rows to the shared table toolbar layout, keeping search left and filters grouped on the right across CFO list screens.

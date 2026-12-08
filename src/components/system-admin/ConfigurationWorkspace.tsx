@@ -59,7 +59,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { DataTable, type DataTableColumn } from '../../design-system/index.ts';
+import { DataTable, Input, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 
 type Area = (typeof referenceSections)[number]['id'];
@@ -1578,7 +1578,7 @@ function WorkspaceFields({
           </label>
           <label>
             Retention period (days)
-            <input
+            <Input
               type="number"
               min="1"
               step="1"

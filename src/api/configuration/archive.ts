@@ -1,3 +1,4 @@
+import { todayInKampala } from '../../lib/format/index.ts';
 import { request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi, type AdminWorkspaceRecord } from '../settings/systemSettings.ts';
@@ -30,10 +31,6 @@ function mapRetentionRule(record: AdminWorkspaceRecord): RetentionPolicy {
     is_active: record.status !== 'Inactive',
     description: record.value,
   };
-}
-
-function todayInKampala() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 }
 
 async function saveWorkspaceRule(record: AdminWorkspaceRecord, reason: string) {
