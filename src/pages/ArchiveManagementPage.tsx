@@ -178,7 +178,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
       <article className="rounded-xl border border-line bg-panel p-4">
         <p className="m-0 text-sm text-muted">Retention period</p>
         <strong className="mt-1 block text-lg">{policyError ? 'Unavailable' : configuredRetentionYears ? formatYears(configuredRetentionYears) : 'Not configured'}</strong>
-        <p className="mb-0 mt-3 text-sm text-muted">{activeRequisitionPolicy ? 'Applied to closed requests and linked documents.' : 'Configure this in System Settings.'}</p>
+        <p className="mb-0 mt-3 text-sm text-muted">{activeRequisitionPolicy ? 'Applied to closed requests and linked documents.' : 'Add rules in System Settings.'}</p>
       </article>
       <article className="rounded-xl border border-line bg-panel p-4">
         <p className="m-0 text-sm text-muted">Policy status</p>

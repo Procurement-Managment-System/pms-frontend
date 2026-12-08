@@ -8,6 +8,7 @@ const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_d
 
 describe('Archive management', () => {
   beforeEach(() => {
+    vi.spyOn(archiveApi, 'documents').mockResolvedValue([]);
     vi.spyOn(archiveApi, 'eligible').mockResolvedValue([record]);
     vi.spyOn(archiveApi, 'archived').mockResolvedValue([]);
     vi.spyOn(archiveApi, 'policies').mockResolvedValue([policy]);
