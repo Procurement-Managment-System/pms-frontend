@@ -156,12 +156,15 @@ function useSpreadsheet(file: Blob | null, name: string, enabled: boolean) {
 export function SupplierFilePreview({ file, url, name, zoom, onZoom, page, onPage }: PreviewProps) {
   const format = supplierFileFormat(name, file?.type ?? '');
   const spreadsheet = useSpreadsheet(file, name, format === 'excel');
-  const [sheetIndex, setSheetIndex] = useState(0);
+  const [sheetSelection, setSheetSelection] = useState<{ key: string; index: number } | null>(null);
   const [word, setWord] = useState<{ key: string; blocks?: WordBlock[]; error?: string } | null>(null);
   const [pageCount, setPageCount] = useState(1);
-  const [imageZoom, setImageZoom] = useState(1);
-  const [imageDownloadUrl, setImageDownloadUrl] = useState<string | null>(null);
+  const [imageZoomSelection, setImageZoomSelection] = useState<{ key: string; zoom: number } | null>(null);
   const key = `${name}:${file?.size ?? 0}`;
+  const sheetIndex = sheetSelection?.key === key ? sheetSelection.index : 0;
+  const imageZoom = imageZoomSelection?.key === key ? imageZoomSelection.zoom : 1;
+  const setSheetIndex = (index: number) => setSheetSelection({ key, index });
+  const setImageZoom = (update: number | ((current: number) => number)) => setImageZoomSelection((current) => ({ key, zoom: typeof update === 'function' ? update(current?.key === key ? current.zoom : 1) : update }));
   const currentWord = word?.key === key ? word : null;
 
   useEffect(() => {
@@ -174,17 +177,9 @@ export function SupplierFilePreview({ file, url, name, zoom, onZoom, page, onPag
     }
     return () => { active = false; };
   }, [file, format, key, name]);
-  useEffect(() => { setSheetIndex(0); onPage(1); setImageZoom(1); }, [key, onPage]);
-  useEffect(() => {
-    if (!file || format !== 'image') { setImageDownloadUrl(null); return; }
-    const objectUrl = URL.createObjectURL(file);
-    setImageDownloadUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [file, format]);
-
   if (!file || !url) return <div className="supplier-real-preview-note">Select a stored document or choose a local file to preview.</div>;
   if (format === 'pdf') return <div className="supplier-real-file-preview supplier-real-pdf"><div className="supplier-real-preview-toolbar"><span>Page {page} of {pageCount}</span><button type="button" aria-label="Previous PDF page" disabled={page <= 1} onClick={() => onPage(Math.max(1, page - 1))}><LuChevronLeft/></button><button type="button" aria-label="Next PDF page" disabled={page >= pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))}><LuChevronRight/></button><button type="button" aria-label="Zoom out" onClick={() => onZoom(Math.max(50, zoom - 10))}>−</button><span>{zoom}%</span><button type="button" aria-label="Zoom in" onClick={() => onZoom(Math.min(160, zoom + 10))}>+</button><button type="button" aria-label="Fit document" onClick={() => onZoom(100)}>Fit</button><a href={url} download={name}>Download</a></div><iframe title={`PDF preview: ${name}`} src={`${url}#page=${page}&zoom=${zoom}`} /></div>;
-  if (format === 'image') return <div className="supplier-real-file-preview supplier-real-image"><div className="supplier-real-preview-toolbar"><button type="button" onClick={() => setImageZoom((value) => Math.max(.5, value - .1))}>−</button><span>{Math.round(imageZoom * 100)}%</span><button type="button" onClick={() => setImageZoom((value) => Math.min(2, value + .1))}>+</button><button type="button" onClick={() => setImageZoom(1)}>Fit</button><a href={imageDownloadUrl ?? url} download={name}>Download</a></div><div><img src={url} alt={name} style={{ transform: `scale(${imageZoom})` }}/></div></div>;
+  if (format === 'image') return <div className="supplier-real-file-preview supplier-real-image"><div className="supplier-real-preview-toolbar"><button type="button" onClick={() => setImageZoom((value) => Math.max(.5, value - .1))}>−</button><span>{Math.round(imageZoom * 100)}%</span><button type="button" onClick={() => setImageZoom((value) => Math.min(2, value + .1))}>+</button><button type="button" onClick={() => setImageZoom(1)}>Fit</button><a href={url} download={name}>Download</a></div><div><img src={url} alt={name} style={{ transform: `scale(${imageZoom})` }}/></div></div>;
   if (format === 'excel') {
     if (spreadsheet?.error) return <div className="supplier-real-preview-note" role="alert">{spreadsheet.error}</div>;
     if (!spreadsheet?.sheets) return <div className="supplier-real-preview-note" role="status">Reading workbook…</div>;

@@ -27,8 +27,19 @@ function errorMessage(reason: unknown) {
   return reason instanceof Error ? reason.message : 'Payment confirmation could not be saved.';
 }
 
+function draftText(owner: number | undefined, field: string) {
+  try {
+    const raw = readAccountDraft(draftKey, owner);
+    const values = raw ? JSON.parse(raw) as Record<string, unknown> : {};
+    return typeof values[field] === 'string' ? values[field] as string : '';
+  } catch {
+    return '';
+  }
+}
+
 export function PaymentConfirmationPage() {
-  const owner = useCurrentSessionUser()?.id;
+  const sessionOwner = useCurrentSessionUser()?.id;
+  const owner = sessionOwner == null ? undefined : Number(sessionOwner);
   const formRef = useRef<HTMLFormElement>(null);
   const [evidence, setEvidence] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -37,8 +48,8 @@ export function PaymentConfirmationPage() {
   const [invoiceCheck, setInvoiceCheck] = useState<Awaited<ReturnType<typeof confirmCompletedPayment>>['invoice_check'] | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [completedFields, setCompletedFields] = useState(0);
-  const [reference, setReference] = useState('');
-  const [payee, setPayee] = useState('');
+  const [reference, setReference] = useState(() => draftText(owner, 'procurement_reference'));
+  const [payee, setPayee] = useState(() => draftText(owner, 'supplier_name'));
   const [budgetData, setBudgetData] = useState<FinanceBudgetDashboard | null>(null);
   const [budgetError, setBudgetError] = useState('');
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -91,8 +102,6 @@ export function PaymentConfirmationPage() {
           if (field.name && typeof draft[field.name] === 'string') field.value = draft[field.name];
         }
       }
-      setReference(draft.procurement_reference ?? '');
-      setPayee(draft.supplier_name ?? '');
       updateCompletion(form);
       setSaved('Your saved payment draft was restored. Reattach any payment evidence.');
     } catch {

@@ -54,6 +54,8 @@ export function useLocalFilePreviews(files: File[]): PreviewFile[] {
       type: file.type,
       url: URL.createObjectURL(file),
     }));
+    // Object URLs are browser resources: allocate them and publish their matching previews together in this effect.
+    // eslint-disable-next-line react/set-state-in-effect
     setPreviews(next);
     return () => next.forEach((preview) => URL.revokeObjectURL(preview.url));
   }, [files]);

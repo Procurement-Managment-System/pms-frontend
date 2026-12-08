@@ -35,6 +35,7 @@ import { requestBudgetStatus } from '../utils/requestBudgetStatus.ts';
 
 type RequestFilter = 'All' | 'Approved' | 'Pending' | 'Returned' | 'Rejected';
 type Decision = 'approve' | 'reject' | 'return';
+const loadReviewQueue = (signal: AbortSignal) => requisitionsApi.listReview('', 100, signal);
 
 
 function requestAmount(record: RequisitionRecord) {
@@ -104,33 +105,40 @@ export function BudgetApprovalPage({
   onViewBudget?: () => void;
   onBackToQueue?: () => void;
 }) {
+  const [revision, setRevision] = useState(0);
   const owner = useCurrentSessionUser()?.id;
   const approvalKey = owner ? `greenhill.budget-holder.approvals-completed.${owner}` : null;
-  const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [filter, setFilter] = useState<RequestFilter>('All');
+  const { data: loadedRecords = [], loading, error: queueError } = useRequestResult(loadReviewQueue, 'Procurement requests could not be loaded.', true, revision);
+  const [recordsOverride, setRecordsOverride] = useState<RequisitionRecord[] | null>(null);
+  const records = recordsOverride ?? loadedRecords;
+  const error = queueError;
+  const [requestedFilter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [reviewSort, setReviewSort] = useState<'newest' | 'oldest'>('newest');
   const [showReviewFilters, setShowReviewFilters] = useState(false);
   const [requestedReviewPage, setReviewPage] = useState(1);
-  const [previousReviewScope, setPreviousReviewScope] = useState({ filter, search, departmentFilter });
+  const [previousReviewScope, setPreviousReviewScope] = useState({ filter: 'All' as RequestFilter, search: '', departmentFilter: '' });
   const [oldestFirst, setOldestFirst] = useState(true);
-  const [revision, setRevision] = useState(0);
   const savingDecision = useRef(false);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [noteForId, setNoteForId] = useState<number | null>(null);
   const reasonTarget = records.find((record) => record.id === noteForId && record.status === 'SUBMITTED' && record.can_review === true);
   const [noteAction, setNoteAction] = useState<'reject' | 'return'>('return');
-  const [expandedRequestId, setExpandedRequestId] = useState<number | null>(null);
+  const [requestedExpandedRequestId, setExpandedRequestId] = useState<number | null>(null);
   const [approvalDialogRecord, setApprovalDialogRecord] = useState<RequisitionRecord | null>(null);
-  const [reviewPageId, setReviewPageId] = useState<number | null>(null);
-  const [autoOpenDismissed, setAutoOpenDismissed] = useState(false);
+  const [requestedReviewPageId, setReviewPageId] = useState<number | null>(null);
+  const focusScope = `${focusRequestId ?? ''}:${openFirstPending}`;
+  const [dismissedFocusScope, setDismissedFocusScope] = useState<string | null>(null);
+  const autoOpenDismissed = dismissedFocusScope === focusScope;
+  const focusedRequestId = !autoOpenDismissed ? focusRequestId : null;
+  const filter = focusedRequestId != null ? 'All' : requestedFilter;
+  const expandedRequestId = focusedRequestId ?? requestedExpandedRequestId;
+  const reviewPageId = focusedRequestId ?? requestedReviewPageId ?? (openFirstPending && !loading ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)?.id ?? null : null);
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
-  const [budgetCheckFailures, setBudgetCheckFailures] = useState<Record<number, boolean>>({});
+  const [budgetCheckFailureState, setBudgetCheckFailureState] = useState<{ scope: string; failures: Record<number, boolean> }>({ scope: '', failures: {} });
   const [manualLoadingDetailsId, setLoadingDetailsId] = useState<number | null>(null);
   const [failedSelection, setFailedSelection] = useState<{ id: number; filter: RequestFilter }>();
   const [actionError, setActionError] = useState('');
@@ -163,64 +171,32 @@ export function BudgetApprovalPage({
   const { budget, budgetLoading, budgetError } = useBudgetSnapshot(revision, budgetDepartmentId);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    void requisitionsApi
-      .listReview('', 100, controller.signal)
-      .then((items) => {
-        if (!controller.signal.aborted) {
-          setRecords(items);
-        }
-      })
-      .catch((reason: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(reason instanceof Error ? reason.message : 'Procurement requests could not be loaded.');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [revision]);
-
-  useEffect(() => { setAutoOpenDismissed(false); }, [focusRequestId, openFirstPending]);
-
-  useEffect(() => {
     if (autoOpenDismissed || focusRequestId == null || loading) return;
-    setFilter('All');
-    setExpandedRequestId(focusRequestId);
-    setReviewPageId(focusRequestId);
     if (isReviewDetail(reviewDetails[focusRequestId])) return;
 
     const controller = new AbortController();
-    setLoadingDetailsId(focusRequestId);
     void requisitionsApi.getReview(focusRequestId, controller.signal)
       .then((detail) => {
         if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [focusRequestId]: detail }));
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setActionError(reason instanceof Error ? reason.message : 'Request details could not be loaded.');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadingDetailsId((current) => current === focusRequestId ? null : current);
       });
     return () => controller.abort();
   }, [autoOpenDismissed, focusRequestId, loading, reviewDetails]);
 
   useEffect(() => {
-    if (!autoOpenDismissed && openFirstPending && !loading && reviewPageId === null) {
-      const firstPending = records.find((record) => record.status === 'SUBMITTED' && record.can_review);
-      if (firstPending) setReviewPageId(firstPending.id);
-    }
-  }, [autoOpenDismissed, openFirstPending, loading, records, reviewPageId]);
-
-  useEffect(() => {
     if (!initialAction || loading || actionPage !== null || initialActionOpened) return;
-    setInitialActionOpened(true);
-    const selectedRecord = focusRequestId == null
-      ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)
-      : records.find((record) => record.id === focusRequestId);
-    if (selectedRecord) setActionPage({ type: initialAction, record: selectedRecord });
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setInitialActionOpened(true);
+      const selectedRecord = focusRequestId == null
+        ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)
+        : records.find((record) => record.id === focusRequestId);
+      if (selectedRecord) setActionPage({ type: initialAction, record: selectedRecord });
+    });
+    return () => { active = false; };
   }, [actionPage, focusRequestId, initialAction, initialActionOpened, loading, records]);
 
   const counts = useMemo(() => statusCounts(records), [records]);
@@ -360,22 +336,20 @@ export function BudgetApprovalPage({
   const reviewPage = Math.min(requestedReviewPage, reviewPageCount);
   const pagedReviewDisplayed = reviewDisplayed.slice((reviewPage - 1) * reviewPageSize, reviewPage * reviewPageSize);
   const visibleReviewIds = pagedReviewDisplayed.map((record) => record.id).join(',');
+  const budgetCheckFailures = budgetCheckFailureState.scope === visibleReviewIds ? budgetCheckFailureState.failures : {};
   useEffect(() => {
     if (title !== 'Review Requests' || loading || !visibleReviewIds) return;
     const controller = new AbortController();
     const ids = visibleReviewIds.split(',').map(Number);
-    setBudgetCheckFailures({});
-    setReviewDetails((current) => {
-      const next = { ...current };
-      ids.forEach((id) => { delete next[id]; });
-      return next;
-    });
     void Promise.all(ids.map(async (id) => {
       try {
         const detail = await requisitionsApi.getReview(id, controller.signal);
         if (!controller.signal.aborted) setReviewDetails((current) => ({ ...current, [id]: detail }));
       } catch {
-        if (!controller.signal.aborted) setBudgetCheckFailures((current) => ({ ...current, [id]: true }));
+        if (!controller.signal.aborted) setBudgetCheckFailureState((current) => ({
+          scope: visibleReviewIds,
+          failures: current.scope === visibleReviewIds ? { ...current.failures, [id]: true } : { [id]: true },
+        }));
       }
     }));
     return () => controller.abort();
@@ -394,7 +368,7 @@ export function BudgetApprovalPage({
   const selectedDetail = selectedDetailId == null ? undefined : reviewDetails[selectedDetailId];
   const hasSelectedDetail = filter === 'Pending' ? isReviewDetail(selectedDetail) : Boolean(selectedDetail);
   const selectionFailed = failedSelection?.id === selectedDetailId && failedSelection?.filter === filter;
-  const loadingDetailsId = manualLoadingDetailsId ??
+  const loadingDetailsId = manualLoadingDetailsId ?? (focusedRequestId != null && !isReviewDetail(reviewDetails[focusedRequestId]) ? focusedRequestId : null) ??
     (!hasSelectedDetail && !selectionFailed ? selectedDetailId ?? null : null);
 
   useEffect(() => {
@@ -444,7 +418,7 @@ export function BudgetApprovalPage({
     return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
       <RequestDetailsPage
         requestId={String(reviewPageId)}
-        onBack={() => { setAutoOpenDismissed(true); setReviewPageId(null); setRevision((value) => value + 1); }}
+        onBack={() => { setDismissedFocusScope(focusScope); setReviewPageId(null); setRevision((value) => value + 1); }}
         onEditReturned={() => undefined}
         canReview={canReviewSelected}
         canReturn={canReviewSelected}
@@ -565,7 +539,7 @@ export function BudgetApprovalPage({
           </>
         }
       >
-        {(error || actionError) && <div role="alert" className="rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{error || actionError}</div>}
+        {(queueError || error || actionError) && <div role="alert" className="rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{queueError || error || actionError}</div>}
         <section className="review-summary-grid" aria-label="Request summary">
           <article className="review-summary-card review-summary-approved">
             <span className="review-summary-icon"><LuCircleCheck size={19} aria-hidden="true" /></span>
@@ -801,7 +775,7 @@ export function BudgetApprovalPage({
           : decision === 'reject'
             ? await requisitionsApi.reject(record.id, reason)
             : await requisitionsApi.returnForRevision(record.id, reason);
-      setRecords((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setRecordsOverride((current) => (current ?? loadedRecords).map((item) => item.id === updated.id ? updated : item));
       if (decision === 'approve') {
         setSessionApproved((count) => count + 1);
         if (approvalKey) {
@@ -867,9 +841,9 @@ export function BudgetApprovalPage({
         </>
       }
     >
-      {(error || actionError) && (
+      {(queueError || error || actionError) && (
         <div role="alert" className="rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">
-          {error || actionError}
+          {queueError || error || actionError}
         </div>
       )}
       {notice && <div role="status" className="rounded-md border border-success-border bg-success-bg px-3 py-2 text-xs text-success-text">{notice}</div>}

@@ -125,7 +125,7 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
     setLoading(false);
   }, [includeBlocked, legalHold, search, status, view]);
 
-  useEffect(() => { void load(); return () => { loadVersion.current += 1; }; }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); return () => { loadVersion.current += 1; }; }, [load]);
 
   const activeRequisitionPolicy = selectRequisitionPolicy(policies);
   const displayRecords = useMemo(

@@ -32,14 +32,16 @@ const submissions: { id: number; date: string; signature: string }[] = [];
 const extensions = ['.pdf', '.png', '.jpg', '.jpeg', '.doc', '.docx', '.xls', '.xlsx'];
 
 function useObjectUrl(file: Blob | null) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [result, setResult] = useState<{ file: Blob; url: string } | null>(null);
   useEffect(() => {
-    if (!file) { setUrl(null); return; }
+    if (!file) return;
     const next = URL.createObjectURL(file);
-    setUrl(next);
+    // Keep the URL paired with the file whose browser resource was allocated in this effect.
+    // eslint-disable-next-line react/set-state-in-effect
+    setResult({ file, url: next });
     return () => URL.revokeObjectURL(next);
   }, [file]);
-  return url;
+  return file && result?.file === file ? result.url : null;
 }
 
 function displayName(document: DocumentRow) { return document.localName ?? document.original_name; }

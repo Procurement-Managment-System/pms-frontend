@@ -116,8 +116,6 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
 
   const loadReports = useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true);
-    setTypesError('');
-    setHistoryError('');
     const [typesResult, historyResult, dashboardResult] = await Promise.allSettled([
       reportsApi.types('department_head'),
       reportsApi.history(historyPage),
@@ -140,7 +138,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
     setRefreshing(false);
   }, [historyPage]);
 
-  useEffect(() => { void loadReports(); }, [loadReports, departmentBudget.data?.department.id]);
+  useEffect(() => { void Promise.resolve().then(() => loadReports()); }, [loadReports, departmentBudget.data?.department.id]);
 
   const statusFilterSupported = filters.reportType === 'requests' && Boolean(selectedTypeDefinition?.filters.includes('status'));
   const categories = useMemo(() => [...new Set(history.map((item) => item.filters.category).filter((value): value is string => Boolean(value)))], [history]);

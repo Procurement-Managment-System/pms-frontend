@@ -46,6 +46,7 @@ export function CatalogueCartProvider({ owner, children }: { owner: string; chil
       setOpen,
       checkoutVersion,
       checkout: () => {
+        window.dispatchEvent(new CustomEvent('greenhill:catalogue-cart-checkout', { detail: basket }));
         setOpen(false);
         setCheckoutVersion((version) => version + 1);
       },

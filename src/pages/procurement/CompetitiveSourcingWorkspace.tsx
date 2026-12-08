@@ -127,8 +127,6 @@ export function SourcingDocumentRegister({
   const [questionsDocument, setQuestionsDocument] = useState<SolicitationRecord>();
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void solicitationsApi
       .list(controller.signal)
       .then((items) => {
@@ -409,8 +407,6 @@ export function CompetitiveSourcingWorkspace({
   }, [documents, published, supplierIds]);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void Promise.all([
       requisitionsApi.listAll(controller.signal),
       suppliersApi.listActive(controller.signal),

@@ -67,7 +67,6 @@ export function CreateRequisitionForm({
   const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
   const [cartSelection, setCartSelection] = useState(() => (draftId ? [] : cart.basket));
-  const checkoutVersion = useRef(cart.checkoutVersion);
   const finishCartSelection = () => {
     if (!cartSelection.length) return;
     cart.setBasket((current) => consumeCartSelection(current, cartSelection));
@@ -130,15 +129,19 @@ export function CreateRequisitionForm({
     onRequestClarification,
   });
   useEffect(() => {
-    if (checkoutVersion.current === cart.checkoutVersion) return;
-    checkoutVersion.current = cart.checkoutVersion;
-    if (draftId || !cart.basket.length) return;
-    const selected = cartToRequisition(cart.basket);
-    setCartSelection(cart.basket);
-    setField('items', selected.items);
-    setField('category', selected.category);
-    setField('requestKind', selected.requestKind);
-  }, [cart.checkoutVersion, cart.basket, draftId, setField]);
+    const applyCheckout = (event: Event) => {
+      if (draftId) return;
+      const basket = (event as CustomEvent<typeof cart.basket>).detail;
+      if (!basket?.length) return;
+      const selected = cartToRequisition(basket);
+      setCartSelection(basket);
+      setField('items', selected.items);
+      setField('category', selected.category);
+      setField('requestKind', selected.requestKind);
+    };
+    window.addEventListener('greenhill:catalogue-cart-checkout', applyCheckout);
+    return () => window.removeEventListener('greenhill:catalogue-cart-checkout', applyCheckout);
+  }, [draftId, setField]);
 
   const {
     campuses,

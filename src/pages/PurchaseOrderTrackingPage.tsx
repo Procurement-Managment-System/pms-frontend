@@ -1,5 +1,5 @@
 import { useRequestResult } from '../hooks/useRequestResult.ts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { LuCircleAlert, LuCircleCheck, LuRefreshCw, LuTruck } from 'react-icons/lu';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -15,6 +15,7 @@ import { PurchaseOrderDispatchPanel } from '../components/procurement/PurchaseOr
 const deliveryLabels: Record<string, string> = {
   SCHEDULED: 'Scheduled', DISPATCHED: 'Dispatched', IN_TRANSIT: 'In transit', DELAYED: 'Delayed', DELIVERED: 'Delivered',
 };
+const loadPurchaseOrders = async (signal: AbortSignal) => (await purchaseOrdersApi.list(signal)).sort((a, b) => new Date(b.generated_at).getTime() - new Date(a.generated_at).getTime());
 
 function statusBadge(order: PurchaseOrderRecord): { label: string; tone: BadgeTone } {
   switch (order.status) {
@@ -28,30 +29,17 @@ function statusBadge(order: PurchaseOrderRecord): { label: string; tone: BadgeTo
 }
 
 export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) {
-  const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const { data: loadedOrders = [], loading, error: loadError } = useRequestResult(loadPurchaseOrders, 'Purchase orders could not be loaded.', true, reloadKey);
+  const [ordersOverride, setOrdersOverride] = useState<PurchaseOrderRecord[] | null>(null);
+  const orders = ordersOverride ?? loadedOrders;
+  const [error, setError] = useState('');
+  const visibleError = error || loadError;
   const [stage, setStage] = useState<Stage>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError('');
-    void purchaseOrdersApi.list(controller.signal)
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        const sorted = [...items].sort((a, b) => new Date(b.generated_at).getTime() - new Date(a.generated_at).getTime());
-        setOrders(sorted);
-        setSelectedId((current) => current && sorted.some((item) => item.id === current) ? current : null);
-      })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Purchase orders could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [reloadKey]);
 
   const loadUpdates = useCallback((signal: AbortSignal) =>
     purchaseOrdersApi.deliveryUpdates(selectedId!, signal), [selectedId]);
@@ -74,7 +62,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
     setSending(true); setNotice(''); setError('');
     try {
       const saved = await purchaseOrdersApi.dispatch(order.id, recipients);
-      setOrders((current) => current.map((item) => item.id === saved.id ? saved : item));
+      setOrdersOverride((current) => (current ?? loadedOrders).map((item) => item.id === saved.id ? saved : item));
       setNotice(saved.delivery_status === 'SENT' ? `${saved.reference} was sent to ${saved.supplier_name}.` : saved.delivery_status === 'FAILED' ? `${saved.reference} could not be sent. ${saved.last_error || ''}`.trim() : `${saved.reference} is queued for delivery. Refresh to check its status.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The purchase order could not be sent.');
@@ -102,7 +90,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
           label="Purchase orders"
           minWidthClass="min-w-150"
           loading={loading}
-          error={error || null}
+          error={visibleError || null}
           onRetry={() => setReloadKey((value) => value + 1)}
           toolbar={<div className="grid gap-3">
             <SearchInput value={search} onValueChange={setSearch} placeholder="Search by PO, supplier, request…" aria-label="Search purchase orders" />
@@ -132,7 +120,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
               <h2 className="mb-0 mt-1 text-base font-bold">{selected.supplier_name}</h2>
               <p className="mb-0 mt-1 text-xs text-muted">{selected.requisition_title}{selected.department_name ? ` · ${selected.department_name}` : ''} · {formatMoney(selected.total, { currency: selected.currency })}</p>
             </header>
-            <PurchaseOrderSigningPanel order={selected} role="procurement" onChange={(order) => setOrders((current) => current.map((item) => item.id === order.id ? order : item))} />
+            <PurchaseOrderSigningPanel order={selected} role="procurement" onChange={(order) => setOrdersOverride((current) => (current ?? loadedOrders).map((item) => item.id === order.id ? order : item))} />
 
             {selected.delivery_status !== 'SENT' && <div className={`rounded-lg border p-3 text-sm ${selected.delivery_status === 'FAILED' ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200'}`}>
               <p className="m-0 flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={15}/>{selected.delivery_status === 'FAILED' ? `Sending failed after ${selected.delivery_attempts} attempt${selected.delivery_attempts === 1 ? '' : 's'}.${selected.last_error ? ` ${selected.last_error}` : ''}` : 'This order has not been sent to the supplier yet.'}</p>

@@ -18,6 +18,7 @@ import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { Button, Checkbox, FormField, Input, RadioGroup, Select, SearchableSelect, Textarea } from '../design-system/ui/index.ts';
+import { useRequestResult } from '../hooks/useRequestResult.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 const allowedDocumentTypes = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -42,6 +43,12 @@ function requisitionId(value: string): number | null {
   const id = Number(match[1]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
+
+const loadSourcingOverview = (signal: AbortSignal) => Promise.all([
+  requisitionsApi.listApproved(signal),
+  solicitationsApi.list(signal),
+]);
+const loadActiveSuppliers = async (signal: AbortSignal) => (await suppliersApi.listActive(signal)).filter((supplier) => supplier.status === 'ACTIVE');
 
 function localDateTimeMin() {
   const date = new Date(Date.now() + 60_000);
@@ -405,11 +412,10 @@ export function SingleSourceProcurementPage({
   const [pageView, setPageView] = useState<'overview' | 'route-select' | 'form' | 'multiple-rfq' | 'rfq-create' | 'rfp-create' | 'single-source-create' | 'restricted-tender-create' | 'open-tender-create'>('overview');
   const [rfqBuilderInitialIds, setRfqBuilderInitialIds] = useState<number[]>([]);
   const [routeChoice, setRouteChoice] = useState('');
-  const [sourcingDocuments, setSourcingDocuments] = useState<SolicitationRecord[]>([]);
-  const [overviewRecords, setOverviewRecords] = useState<RequisitionRecord[]>([]);
   const [overviewRevision, setOverviewRevision] = useState(0);
-  const [overviewLoading, setOverviewLoading] = useState(true);
-  const [overviewError, setOverviewError] = useState('');
+  const { data: overviewData, loading: overviewLoading, error: overviewError } = useRequestResult(loadSourcingOverview, 'Sourcing records could not be loaded.', true, overviewRevision);
+  const overviewRecords = overviewData?.[0] ?? [];
+  const sourcingDocuments = overviewData?.[1] ?? [];
   const [overviewSearch, setOverviewSearch] = useState('');
   const [batchSearch, setBatchSearch] = useState('');
   const [batchDepartment, setBatchDepartment] = useState('All departments');
@@ -444,9 +450,8 @@ export function SingleSourceProcurementPage({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
-  const [suppliersLoading, setSuppliersLoading] = useState(false);
-  const [suppliersError, setSuppliersError] = useState('');
+  const suppliersEnabled = ['rfq_rfp', 'rfp', 'restricted_tender', 'single_source'].includes(sourcingRoute);
+  const { data: suppliers = [], loading: suppliersLoading, error: suppliersError } = useRequestResult(loadActiveSuppliers, 'The supplier list could not be loaded.', suppliersEnabled, sourcingRoute);
   const [solicitationType, setSolicitationType] = useState<'RFQ' | 'RFP'>('RFQ');
   const [rfqTitle, setRfqTitle] = useState('');
   const [rfqDescription, setRfqDescription] = useState('');
@@ -475,20 +480,6 @@ export function SingleSourceProcurementPage({
     return () => window.removeEventListener('greenhill:records-changed', refresh);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setOverviewLoading(true);
-    setOverviewError('');
-    void Promise.all([requisitionsApi.listApproved(controller.signal), solicitationsApi.list(controller.signal)])
-      .then(([records, documents]) => {
-        if (!controller.signal.aborted) { setOverviewRecords(records); setSourcingDocuments(documents); }
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) setOverviewError(reason instanceof Error ? reason.message : 'Sourcing records could not be loaded.');
-      })
-      .finally(() => { if (!controller.signal.aborted) setOverviewLoading(false); });
-    return () => controller.abort();
-  }, [overviewRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -504,24 +495,6 @@ export function SingleSourceProcurementPage({
       });
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    if (sourcingRoute !== 'rfq_rfp' && sourcingRoute !== 'rfp' && sourcingRoute !== 'restricted_tender' && sourcingRoute !== 'single_source') return;
-    const controller = new AbortController();
-    setSuppliersLoading(true);
-    setSuppliersError('');
-    void suppliersApi.listActive(controller.signal)
-      .then((records) => setSuppliers(records.filter((supplier) => supplier.status === 'ACTIVE')))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          setSuppliersError(error instanceof Error ? error.message : 'The supplier list could not be loaded.');
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSuppliersLoading(false);
-      });
-    return () => controller.abort();
-  }, [sourcingRoute]);
 
   const handleDocumentChange = (file?: File) => {
     setDocument(file ?? null);

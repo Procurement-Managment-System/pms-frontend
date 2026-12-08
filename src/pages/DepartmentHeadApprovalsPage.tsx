@@ -55,7 +55,7 @@ export function DepartmentHeadApprovalsPage({
 }: DepartmentHeadApprovalsPageProps) {
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('oldest');
@@ -82,18 +82,18 @@ export function DepartmentHeadApprovalsPage({
   const [sessionDecidedIds, setSessionDecidedIds] = useState<number[]>([]);
 
   const serverSearch = source.searchOnServer ? search : '';
+  const loading = !loadedKey || loadedKey.source !== source || loadedKey.search !== serverSearch;
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
     void source.list(serverSearch, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .then((items) => { if (!controller.signal.aborted) { setRecords(items); setLoadedKey({ source, search: serverSearch }); } })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
           setRecords([]);
+          setLoadedKey({ source, search: serverSearch });
           emitToast(reason instanceof Error ? reason.message : 'Approvals could not be loaded.', 'error');
         }
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      });
     return () => controller.abort();
   }, [source, serverSearch]);
 

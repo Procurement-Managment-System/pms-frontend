@@ -98,7 +98,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
-    setRequestLoading(true);
     const loadBudgetPeriods = async () => {
       const all: FinancialPeriodRecord[] = [];
       for (let page = 1; ; page += 1) {
@@ -152,9 +151,6 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     if (!requestId) return;
     const controller = new AbortController();
     const id = Number(requestId.replace(/^REQ-/, ''));
-    setStatus('In progress');
-    setMessage('');
-    setRequestLoading(true);
     void (queueRole === 'budget-holder' ? requisitionsApi.getReview(id, controller.signal) : requisitionsApi.getFinanceReview(id, controller.signal))
       .then((record) => {
         if (controller.signal.aborted) return;
@@ -184,6 +180,7 @@ export function FinanceBudgetAvailabilityPage({ queueRole = 'finance', onDraftSa
     setBudgetLine(next.line);
     setStatus('In progress');
     setMessage('');
+    setRequestLoading(true);
   }
 
   function saveDraft() {
