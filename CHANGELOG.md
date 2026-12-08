@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+- Switched Playwright to a production build to prevent development-server reloads during navigation tests. Updated dark search assertions to check the shared palette token. All 90 tests in the three affected browser specs passed.
+
 - Updated the dashboard regression test to verify that the two removed panels stay off the System Admin dashboard. All nine tests in the file passed.
 
 - Merged the incoming frontend changes, preserving shop and section labels in the shared organisation selector. TypeScript, strict UI metrics and all 25 targeted tests passed.
