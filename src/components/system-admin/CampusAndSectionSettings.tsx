@@ -103,7 +103,7 @@ export function CampusAndSectionSettings({
     if (!schoolToDelete || deleting) return;
     setDeleting(true);
     try {
-      await request(`/api/organisation-structure/schools/${schoolToDelete.id}/`, {
+      await request(`/api/campuses/${schoolToDelete.id}/`, {
         method: 'DELETE',
       });
       setDeletedSchools((ids) => [...ids, schoolToDelete.id]);
@@ -293,7 +293,7 @@ export function CampusAndSectionSettings({
           if (!deleting) closeDelete();
         }}
         title={schoolToDelete ? `Delete ${schoolToDelete.name}?` : 'Delete school'}
-        description="This permanently removes the school from the directory."
+        description="This deactivates the school and removes it from active organization lists. Historical records are preserved."
         footer={
           <>
             <Button type="button" variant="secondary" disabled={deleting} onClick={closeDelete}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LuArchive, LuRotateCcw, LuShieldAlert, LuRefreshCw } from 'react-icons/lu';
 import { ApiError } from '../api/client.ts';
 import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
@@ -128,10 +128,10 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
   useEffect(() => { void Promise.resolve().then(load); return () => { loadVersion.current += 1; }; }, [load]);
 
   const activeRequisitionPolicy = selectRequisitionPolicy(policies);
-  const displayRecords = useMemo(
-    () => records.map((record) => applyRetentionRule(record, activeRequisitionPolicy, view === 'eligible')),
-    [activeRequisitionPolicy, records, view],
-  );
+  const configuredRetentionYears = activeRequisitionPolicy
+    ? activeRequisitionPolicy.retention_years ?? activeRequisitionPolicy.retention_days / 365
+    : undefined;
+  const displayRecords = records.map((record) => applyRetentionRule(record, activeRequisitionPolicy, view === 'eligible'));
   const eligibleCount = displayRecords.filter((record) => record.eligible).length;
   const archivedCount = records.length;
 
@@ -166,26 +166,19 @@ export function ArchiveManagementPage({ onConfigureRules }: { onConfigureRules?:
     controls={<button className="refresh-action-button" type="button" onClick={() => void load()} disabled={loading}><LuRefreshCw size={16} aria-hidden="true"/>Refresh</button>}
   >
     <section className="grid gap-4 md:grid-cols-3">
-      <article className="rounded-xl border border-line bg-panel p-4"><p className="m-0 text-sm text-muted">{view === 'eligible' ? 'Eligible records' : 'Archived records'}</p><strong className="mt-1 block text-2xl">{loading ? '…' : view === 'eligible' ? eligibleCount : archivedCount}</strong></article>
-      <article className="rounded-xl border border-line bg-panel p-4 md:col-span-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="m-0 text-sm text-muted">Configured retention rules</p>
-            <strong className="mt-1 block text-lg">{policies.length || 'No'} {policies.length === 1 ? 'rule' : 'rules'}</strong>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {onConfigureRules && <Button variant="outline" onClick={onConfigureRules}>Manage rules in System Settings</Button>}
-          </div>
-        </div>
-        {policies.length > 0 ? (
-          <ul className="mb-0 mt-3 grid gap-2 sm:grid-cols-2">
-            {policies.map((policy) => (
-              <li key={policy.id} className="flex items-center justify-between gap-3 rounded-lg border border-line p-3 text-sm">
-                <span><strong>{policy.record_type_display}</strong><span className="ml-2 text-muted">{policy.retention_years || policy.retention_days ? formatYears(policy.retention_years ?? policy.retention_days / 365) : 'Period not set'}</span><span className="ml-2 text-muted">· {policy.is_active ? 'Active' : 'Inactive'}</span></span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="mb-0 mt-2 text-sm text-muted">Add rules in System Settings → Archive &amp; retention.</p>}
+      <article className="rounded-xl border border-line bg-panel p-4">
+        <p className="m-0 text-sm text-muted">{view === 'eligible' ? 'Eligible records' : 'Archived records'}</p>
+        <strong className="mt-1 block text-2xl">{loading ? '…' : view === 'eligible' ? eligibleCount : archivedCount}</strong>
+      </article>
+      <article className="rounded-xl border border-line bg-panel p-4">
+        <p className="m-0 text-sm text-muted">Retention period</p>
+        <strong className="mt-1 block text-lg">{policyError ? 'Unavailable' : configuredRetentionYears ? formatYears(configuredRetentionYears) : 'Not configured'}</strong>
+        <p className="mb-0 mt-3 text-sm text-muted">{activeRequisitionPolicy ? 'Applied to closed requests.' : 'Configure this in System Settings.'}</p>
+      </article>
+      <article className="rounded-xl border border-line bg-panel p-4">
+        <p className="m-0 text-sm text-muted">Policy status</p>
+        <strong className="mt-1 block text-lg">{policyError ? 'Unavailable' : activeRequisitionPolicy ? activeRequisitionPolicy.is_active ? 'Active' : 'Inactive' : 'Not configured'}</strong>
+        {onConfigureRules && <div className="mt-3"><Button variant="outline" onClick={onConfigureRules}>Manage rules in System Settings</Button></div>}
       </article>
     </section>
 
