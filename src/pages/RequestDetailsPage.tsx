@@ -210,10 +210,7 @@ export default function RequestDetailsPage({
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
-    if (!request?.workflow_route) {
-      setWorkflowRoute(null);
-      return;
-    }
+    if (!request?.workflow_route) return;
     const controller = new AbortController();
     requisitionsApi.getWorkflowRoute(request.workflow_route, controller.signal, withoutAuth)
       .then((route) => {
