@@ -7,6 +7,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Board review workspace
 
 - Board-only approval queue, voting and personal history; CFO voting coordination, deadlines, reminders and clarification responses.
+- Use shared table, form controls and date/money formatters for Board screens to satisfy the strict UI metrics and import boundaries checks.
 - Restrict invitation-only navigation. Shared requisition screens and other role workspaces retained.
 - Verification: targeted role, sidebar and Board API tests passed; full integration verification pending.
 

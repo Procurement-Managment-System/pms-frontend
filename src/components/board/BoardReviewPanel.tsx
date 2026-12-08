@@ -25,6 +25,7 @@ import {
   FormField,
   IconButton,
   Input,
+  DatePicker,
   Select,
   Textarea,
   type BadgeTone,
@@ -176,7 +177,7 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
       )}
       {overview.eligible && <div className="mb-3 rounded-control border border-line p-3 text-sm">
         <strong>Voting deadline</strong><p className="text-muted">{overview.decision_due ?? 'Not set'}</p>
-        <div className="flex gap-2"><input type="date" aria-label="Board voting deadline" value={due} onChange={e=>setDue(e.target.value)}/><Button size="sm" disabled={!due || boardActionBusy} onClick={()=>void saveDeadline()}>Save deadline</Button></div>
+        <div className="flex gap-2"><DatePicker aria-label="Board voting deadline" value={due} onChange={e=>setDue(e.target.value)}/><Button size="sm" disabled={!due || boardActionBusy} onClick={()=>void saveDeadline()}>Save deadline</Button></div>
       </div>}
       {overview.reasons.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-1.5">

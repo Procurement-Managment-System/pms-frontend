@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { LuArrowRight, LuClock, LuUsers, LuCircleCheck, LuCircleX, LuSearch, LuFileText } from 'react-icons/lu';
+import { LuArrowRight, LuClock, LuUsers, LuCircleCheck, LuCircleX, LuFileText } from 'react-icons/lu';
 import { boardApi, type BoardQueueItem, type BoardPersonalDecision } from '../../api/board/board.ts';
 import { BoardInvitationBanner } from './BoardInvitationBanner.tsx';
+import { DataTable, SearchInput, Select } from '../../design-system/index.ts';
+import { formatMoney, formatDate } from '../../lib/format/index.ts';
 import './boardApprovals.css';
 
-const money = (value: string) => 'UGX ' + Number(value).toLocaleString('en-UG', { maximumFractionDigits: 2 });
-const date = (value?: string | null) => value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set';
+const date = (value?: string | null) => formatDate(value, { missing: 'Not set' });
 
 export function BoardApprovalsPage({ onReviewRequest, exceptionsOnly = false, dark = false }: {
   onReviewRequest: (requestId: number) => void; exceptionsOnly?: boolean; dark?: boolean;
@@ -55,12 +56,17 @@ export function BoardApprovalsPage({ onReviewRequest, exceptionsOnly = false, da
     <div className="board-metrics">{metrics.map((m, i) => <article className="board-card board-metric" key={m.label}><div><span>{m.label}</span><m.icon className={`board-metric-icon tone-${i}`} size={22}/></div><strong>{loading || (i > 0 && historyError) ? '—' : m.value}</strong></article>)}</div>
     <section className="board-card"><h2>My assigned requests</h2><p className="text-sm text-muted">Your review queue and decisions</p>
       <nav className="board-tabs" aria-label="Board decision status">{([{key:'pending',label:'Awaiting my vote',count:pending.length},{key:'voted',label:'Voted – awaiting outcome',count:voted.length},{key:'completed',label:'Completed',count:completed.length}] as const).map(t => <button key={t.key} type="button" aria-pressed={tab===t.key} onClick={()=>{setTab(t.key);setReason('');}}>{t.label} <span>{t.count}</span></button>)}</nav>
-      <div className="board-toolbar"><label className="board-search"><LuSearch/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by reference, request title or department" aria-label="Search Board requests"/></label>
-      <select className="board-outline" value={reason} aria-label="Filter review reason" onChange={e=>setReason(e.target.value)}><option value="">All review reasons</option>{reasons.map(r=><option key={r}>{r}</option>)}</select>
-      <select className="board-outline" value={sort} aria-label="Sort requests" onChange={e=>setSort(e.target.value)}><option value="deadline">Earliest deadline</option><option value="recent">Most recent</option><option value="value">Highest value</option></select></div>
-      <div className="board-table-scroll"><table className="board-table"><thead><tr><th>Request details</th><th>Department</th><th>Estimated value</th><th>Review reason</th><th>{tab==='pending'?'Vote by':'My vote / outcome'}</th><th>Action</th></tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={`${r.id}-${i}`}><td><div className="board-request"><LuFileText/><div><small>{r.reference ?? `REQ-${r.id}`}</small><strong>{r.title}</strong></div></div></td><td>{r.department ?? '—'}</td><td>{money(r.total)}</td><td><span className="board-badge">{r.review_reason ?? 'Board approval'}</span></td><td>{tab==='pending'?date(r.decision_due):<><span>{(r as BoardPersonalDecision).my_vote}</span><br/><small>{r.outcome || 'Awaiting outcome'}</small></>}</td><td>{tab==='pending' ? <button className="board-action" type="button" onClick={()=>onReviewRequest(r.id)}>Review &amp; vote <LuArrowRight/></button> : <span className="text-muted text-xs">{date((r as BoardPersonalDecision).voted_at)}</span>}</td></tr>)}</tbody></table></div>
-      {loading ? <p role="status" className="board-empty">Loading requests…</p> : !rows.length && <p className="board-empty">No requests in this view.</p>}
+      <div className="board-toolbar"><SearchInput className="board-search" value={search} onValueChange={setSearch} placeholder="Search by reference, request title or department" aria-label="Search Board requests"/>
+      <Select className="board-outline" value={reason} aria-label="Filter review reason" onChange={e=>setReason(e.target.value)}><option value="">All review reasons</option>{reasons.map(r=><option key={r}>{r}</option>)}</Select>
+      <Select className="board-outline" value={sort} aria-label="Sort requests" onChange={e=>setSort(e.target.value)}><option value="deadline">Earliest deadline</option><option value="recent">Most recent</option><option value="value">Highest value</option></Select></div>
+      <DataTable<BoardQueueItem> label="My assigned requests" framed={false} className="board-table-scroll" rows={rows} rowKey={r => (r as BoardPersonalDecision).receipt ?? r.id} loading={loading} empty={{title: 'No requests in this view.'}} columns={[
+        {key:'request',header:'Request details',cell:r=><div className="board-request"><LuFileText/><div><small>{r.reference ?? `REQ-${r.id}`}</small><strong>{r.title}</strong></div></div>},
+        {key:'department',header:'Department',cell:r=>r.department ?? '-'},
+        {key:'value',header:'Estimated value',cell:r=>formatMoney(r.total)},
+        {key:'reason',header:'Review reason',cell:r=><span className="board-badge">{r.review_reason ?? 'Board approval'}</span>},
+        {key:'vote',header:tab==='pending'?'Vote by':'My vote / outcome',cell:r=>tab==='pending'?date(r.decision_due):<><span>{(r as BoardPersonalDecision).my_vote}</span><br/><small>{r.outcome || 'Awaiting outcome'}</small></>},
+        {key:'action',header:'Action',cell:r=>tab==='pending'?<button className="board-action" type="button" onClick={()=>onReviewRequest(r.id)}>Review &amp; vote <LuArrowRight/></button>:<span className="text-muted text-xs">{date((r as BoardPersonalDecision).voted_at)}</span>},
+      ]}/>
     </section>
   </div>;
 }

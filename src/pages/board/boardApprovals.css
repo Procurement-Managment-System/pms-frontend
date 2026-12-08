@@ -54,9 +54,9 @@
 .board-search {display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:15px 0;color:var(--muted)}
 .board-search input {width:100%;background:transparent;outline:none;color:var(--content)}
 .board-table-scroll {overflow:auto}
-.board-table {width:100%;border-collapse:collapse;font-size:13px;min-width:780px}
-.board-table th {background:var(--table);color:var(--muted);font-size:12px;text-align:left;padding:12px}
-.board-table td {border-bottom:1px solid var(--line);padding:15px 12px}
+.board-table-scroll table {width:100%;border-collapse:collapse;font-size:13px;min-width:780px}
+.board-table-scroll th {background:var(--table);color:var(--muted);font-size:12px;text-align:left;padding:12px}
+.board-table-scroll td {border-bottom:1px solid var(--line);padding:15px 12px}
 .board-request {display:flex;align-items:center;gap:10px}
 .board-request>svg {color:var(--accent-ink);flex:none}
 .board-request small {display:block;color:var(--accent-ink);font-size:11px}

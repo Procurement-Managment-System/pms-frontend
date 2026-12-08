@@ -12,6 +12,7 @@ import {
 import { requisitionsApi } from '../../api/requisitions/requisitions.ts';
 import { DecisionHistoryTable } from '../../components/approvals/DecisionHistoryTable.tsx';
 import '../../styles/requests/requests.css';
+import { Radio, Textarea } from '../../design-system/index.ts';
 import './boardApprovals.css';
 
 type Queue = { requestId: number; item: BoardQueueItem | null } | null;
@@ -132,13 +133,13 @@ export function BoardRequestReviewPage({
         {reviewable && <section className="board-card board-vote-panel"><h2>Cast your vote</h2>
           <p className="text-muted text-sm">Your vote contributes to the collective decision.</p>
           {([['approved','Approve / Yes'],['rejected','Reject / No'],['abstained','Abstain']] as const).map(([value,label]) =>
-            <label key={value}><input type="radio" name="board-vote" checked={vote===value} onChange={()=>setVote(value)} disabled={busy}/>{label}</label>)}
+            <label key={value}><Radio name="board-vote" checked={vote===value} onChange={()=>setVote(value)} disabled={busy}/>{label}</label>)}
           <label className="sr-only" htmlFor="board-vote-comment">Comment (required for No)</label>
-          <textarea id="board-vote-comment" placeholder="Comment (required for No)" value={comment} onChange={e=>setComment(e.target.value)} disabled={busy}/>
+          <Textarea id="board-vote-comment" placeholder="Comment (required for No)" value={comment} onChange={e=>setComment(e.target.value)} disabled={busy}/>
           {voteError && <p role="alert">{voteError}</p>}
           <button type="button" className="board-action" disabled={busy || !vote || (vote==='rejected'&&!comment.trim())} onClick={()=>void submitVote()}>{busy?'Recording…':'Confirm vote'}</button>
           <button className="board-outline" type="button" onClick={()=>setClarifyOpen(x=>!x)} disabled={busy}>Request clarification</button>
-          {clarifyOpen && <><textarea aria-label="Clarification question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="What additional information do you need?"/><button className="board-action" type="button" disabled={busy || !question.trim()} onClick={()=>void askQuestion()}>Send clarification</button></>}
+          {clarifyOpen && <><Textarea aria-label="Clarification question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="What additional information do you need?"/><button className="board-action" type="button" disabled={busy || !question.trim()} onClick={()=>void askQuestion()}>Send clarification</button></>}
           {[...questions,...(item?.clarifications ?? [])].map(q=><div key={q.id}><strong>{q.question}</strong><p className="text-muted text-xs">{q.response || 'Awaiting response'}</p></div>)}
           <p className="text-muted text-xs">Your vote is final once recorded. Individual choices remain private while voting is open.</p>
         </section>}
