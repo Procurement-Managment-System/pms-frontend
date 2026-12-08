@@ -2,7 +2,7 @@
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { Button, IconButton, SearchableSelect } from '../../design-system/index.ts';
+import { Button, IconButton, Radio, SearchableSelect } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { ReviewerAssignments } from './ReviewerAssignments.tsx';
 
@@ -206,8 +206,7 @@ export function UserOrganisationAssignments({
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
+                <Radio
                   name="primary-organisation-assignment"
                   checked={row.is_primary}
                   disabled={!canBeDefault || busy}

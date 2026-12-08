@@ -951,7 +951,16 @@ export function AdminApp({
                 ) : access.id === 'supplier' && page === 'My Quotations' ? (
                   <SupplierMyQuotationsPage />
                 ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
-                  <ArchiveManagementPage />
+                  <ArchiveManagementPage
+                    onConfigureRules={() => {
+                      try {
+                        sessionStorage.setItem('greenhill-admin-area', JSON.stringify({ area: 'services', tab: 'Archive & retention' }));
+                      } catch {
+                        // Navigation still works if browser session storage is unavailable.
+                      }
+                      navigate('System settings');
+                    }}
+                  />
                 ) : access.id === 'procurement-officer' && page === 'Supplier Quotations' ? (
                   <SupplierQuotationsPage
                     onBack={() => navigate('Requisitions')}

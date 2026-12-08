@@ -4,11 +4,52 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+- Merged the incoming frontend changes, preserving shop and section labels in the shared organisation selector. TypeScript, strict UI metrics and all 25 targeted tests passed.
+
 - Displayed the assigned section on catalogue and non-catalogue requisitions, from form entry and submission review through request details, approvals, procurement and delivery. All 21 requisition form tests passed.
 
 - Removed Configuration workspace and Decisions to resolve from the System Admin dashboard. The TypeScript build and all four dashboard component tests passed.
 
 - Added shop reviewers and an all-shop Head of Shops role for the Budget Holder approval step.
+
+### Fix archive retention CI checks
+
+- Used the shared input for retention days and the shared Kampala date formatter for archive eligibility. Updated the archive test to use the current retention-period button label.
+- Verified strict UI metrics, import boundaries, 66 Node tests, 588 component tests, and the production build.
+
+### CFO table toolbar spacing
+
+- Matched the CFO approval queue and verification review search/filter rows to the shared table toolbar layout, keeping search left and filters grouped on the right across CFO list screens.
+- Capped CFO table search fields at 420px so they remain readable without stretching across wide panels.
+- Applied the shared grey table surface to all CFO list search bars while leaving dropdown filters unchanged.
+- Verification not run.
+
+### Supplier performance search width
+
+- Capped the supplier performance search field at 420px while allowing it to fit narrower screens.
+- Centered the Supplier performance table headings, values and totals within their columns.
+
+### Approval routes table cleanup
+
+- Capped the approval route search field at 420px, centered its headings across equally sized columns, and changed row actions to accessible icon-only buttons.
+- Changed shared search bars throughout the app to use the grey table surface, including searches inside data tables.
+
+### Archive retention settings connection
+
+- Connected the Archive & retention screen to the existing System Admin configuration workspace rules, with record type and retention-day fields in the rule editor.
+- Applied active requisition retention periods to retention dates and eligibility shown in the archive review screen, and added a shortcut back to the System Settings rule editor.
+- Tests not run, per user request.
+
+### Document template generation popup
+
+- Replaced the full-height document generator section with a button that opens a focused dialog containing the purchase-order and document-type fields.
+- Kept the Prepare a template section unchanged and aligned the template table columns with the approved Configuration, Scope / owner, Document / file, Added by, Status and Actions layout.
+- Tests not run, per user request.
+
+### Restore the UI form-control metric
+
+- Replaced ten raw controls across requisitions, workspace switching, shops, and user administration with shared design-system controls. Both dropdowns retain native selection, and the assignment radio shares its implementation with RadioGroup.
+- Verified the strict UI metrics check at the existing 328-control baseline, import boundaries, lint, 66 Node tests, 588 component tests, and the production and Storybook builds.
 
 ### Refresh spacing and RFQ browser expectations
 

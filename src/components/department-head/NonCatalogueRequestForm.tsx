@@ -8,7 +8,7 @@ import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
 import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
 import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.ts';
-import { Button, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
 import { RequisitionStepper, REQUISITION_STEPS } from '../requisitions/RequisitionStepper.tsx';
 import { SectionCard } from '../requisitions/formPrimitives.tsx';
 import { RequiredDateField } from '../requisitions/RequiredDateField.tsx';
@@ -519,11 +519,20 @@ function OpenNonCatalogueRequestForm({
                   {assignments.length > 1 && (
                     <label className="purchase-field">
                       Organisation assignment
-                      <select data-ds="" value={selectedIndex ?? 0} onChange={(event) => selectAssignment?.(Number(event.target.value))}>
-                        {assignments.map((entry, index) => <option key={index} value={index}>
-                          {[entry.shop_name, entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
-                        </option>)}
-                      </select>
+                      <SearchableSelect
+                        enableSearch={false}
+                        data-ds=""
+                        value={selectedIndex ?? 0}
+                        onChange={(event) => selectAssignment?.(Number(event.target.value))}
+                      >
+                        {assignments.map((entry, index) => (
+                          <option key={index} value={index}>
+                            {[entry.shop_name, entry.campus, entry.section_name, entry.department_name]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </option>
+                        ))}
+                      </SearchableSelect>
                     </label>
                   )}
                   <label className="purchase-field">
@@ -559,13 +568,13 @@ function OpenNonCatalogueRequestForm({
                   {organisation?.section_name && (
                     <label className="purchase-field">
                       <span>Section</span>
-                      <input data-ds="" readOnly value={organisation.section_name} />
+                      <Input readOnly value={organisation.section_name} />
                     </label>
                   )}
                   {organisation?.shop_name && (
                     <label className="purchase-field">
                       Shop
-                      <input data-ds="" readOnly value={organisation.shop_name} />
+                      <Input readOnly value={organisation.shop_name} />
                     </label>
                   )}
 

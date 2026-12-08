@@ -1,3 +1,4 @@
+import { SearchableSelect } from '../../design-system/index.ts';
 import { useAccess } from '../../access/useAccess.ts';
 import { SessionWorkspaceContext, useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { CatalogueCartButton } from '../procurement/CatalogueCart.tsx';
@@ -334,16 +335,24 @@ export function Header({
             {sessionWorkspaces && sessionWorkspaces.profiles.length > 1 && (
               <label className="mb-3 grid gap-1 text-sm">
                 Workspace
-                <select className="rounded-control border border-line bg-panel px-2 py-2"
+                <SearchableSelect
+                  enableSearch={false}
+                  className="rounded-control border border-line bg-panel px-2 py-2"
                   value={accessProfile.id}
                   onChange={(event) => {
-                    const profile = sessionWorkspaces.profiles.find((entry) => entry.id === event.target.value);
+                    const profile = sessionWorkspaces.profiles.find(
+                      (entry) => entry.id === event.target.value,
+                    );
                     if (profile) sessionWorkspaces.select(profile.id);
                     setProfileOpen(false);
-                  }}>
-                  {sessionWorkspaces.profiles.map((profile) =>
-                    <option key={profile.id} value={profile.id}>{profile.label}</option>)}
-                </select>
+                  }}
+                >
+                  {sessionWorkspaces.profiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.label}
+                    </option>
+                  ))}
+                </SearchableSelect>
               </label>
             )}
             {/* Description */}

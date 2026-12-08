@@ -3,9 +3,11 @@ import { LuPencil, LuPlus } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   Button,
+  Checkbox,
   DataTable,
   Dialog,
   IconButton,
+  Input,
   SearchableSelect,
 } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
@@ -131,12 +133,11 @@ export function ShopDirectory() {
           <form id={formId} onSubmit={saveShop} className="grid gap-4">
             <label className="grid gap-1">
               Shop name
-              <input
+              <Input
                 name="name"
                 required
                 maxLength={120}
                 defaultValue={editing.name}
-                className="rounded-lg border border-line px-3 py-2"
               />
             </label>
             <label className="grid gap-1">
@@ -173,8 +174,7 @@ export function ShopDirectory() {
                   )
                   .map((user) => (
                     <label key={user.id} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={editing.reviewers?.includes(user.id) ?? false}
                         onChange={(event) => {
                           const reviewers = editing.reviewers ?? [];

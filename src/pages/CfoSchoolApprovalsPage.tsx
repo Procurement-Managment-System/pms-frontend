@@ -222,6 +222,7 @@ export function CfoSchoolApprovalsPage({
         }}
         toolbar={
           <TableToolbar
+            className="cfo-table-toolbar"
             search={
               <SearchInput
                 value={search}

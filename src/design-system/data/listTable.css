@@ -49,7 +49,7 @@
   border-radius: var(--radius-control) !important;
 }
 #root .app.app-shell .list-table-panel .list-table-search > div {
-  background: transparent !important;
+  background: var(--table) !important;
   box-shadow: none !important;
   border-radius: var(--radius-control) !important;
 }

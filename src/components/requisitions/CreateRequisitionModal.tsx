@@ -27,7 +27,7 @@ import {
   myRequisitionService,
   type SavedRequisition,
 } from '../../api/requisitions/RequisitionService.ts';
-import { Button, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
 import { RequisitionStepper, REQUISITION_STEPS } from './RequisitionStepper.tsx';
 
 export type { RequisitionPayload } from '../../types';
@@ -409,12 +409,12 @@ export function CreateRequisitionForm({
 
                     {sectionName && (
                       <FormField id="request-section" label="Section">
-                        {(control) => <input {...control} readOnly value={sectionName} />}
+                        {(control) => <Input {...control} readOnly value={sectionName} />}
                       </FormField>
                     )}
                     {(draftAssignment?.shop_name || organisation?.shop_name) && (
                       <FormField id="shop" label="Shop">
-                        {(control) => <input {...control} readOnly value={draftAssignment?.shop_name || organisation?.shop_name || ''} />}
+                        {(control) => <Input {...control} readOnly value={draftAssignment?.shop_name || organisation?.shop_name || ''} />}
                       </FormField>
                     )}
 

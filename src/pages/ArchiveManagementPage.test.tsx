@@ -29,7 +29,7 @@ describe('Archive management', () => {
     const create = vi.spyOn(archiveApi, 'createPolicy').mockResolvedValue(policy);
     render(<ArchiveManagementPage />);
     await screen.findByText('Cleaning supplies');
-    fireEvent.click(screen.getByRole('button', { name: 'Set period' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set requisition period' }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Days' }), { target: { value: '45' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save period' }));
     await waitFor(() => expect(create).toHaveBeenCalledWith(45));
