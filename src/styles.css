@@ -311,6 +311,9 @@
     white-space: nowrap;
     pointer-events: none;
   }
+  #root .app.app-shell[data-role='system-admin'] .header-notification-count {
+    font-size: 10.5px !important;
+  }
   .notification-button i {
     @apply absolute top-0.5 right-1 size-[7px] rounded-full bg-rose-400;
   }
