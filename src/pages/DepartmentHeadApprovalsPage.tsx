@@ -117,7 +117,7 @@ export function DepartmentHeadApprovalsPage({
 
   const allRecords = useMemo(() => {
     const byId = new Map(historyRecords.map((record) => [record.id, record]));
-    // Prefer live queue data so any newly saved decision replaces its older history snapshot.
+
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
   }, [historyRecords, records]);

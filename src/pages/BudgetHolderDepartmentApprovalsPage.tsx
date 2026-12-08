@@ -35,6 +35,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false }: { hid
   );
   const selected = departmentChanges.find((change) => change.id === selectedId);
   const approvable = visible.filter((change) => change.status === 'Pending review' && change.can_review);
+  const figuresReady = !api.loading && !api.error;
 
   async function approveVisible() {
     if (!approvable.length || bulkBusy) return;
@@ -105,7 +106,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false }: { hid
         ].map(({ label, value, icon: Icon }) => (
           <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)} className={`flex items-center gap-4 rounded-xl border bg-panel p-5 text-left ${status === value ? 'border-accent' : 'border-line'}`}>
             <Icon className="text-accent" size={24} aria-hidden="true" />
-            <span><span className="block text-sm text-muted">{label}</span><strong className="text-2xl">{api.loading ? 'â€”' : departmentChanges.filter((change) => !value || change.status === value).length}</strong></span>
+            <span><span className="block text-sm text-muted">{label}</span><strong className="inline-flex min-h-8 items-center text-2xl" aria-live="polite">{!figuresReady ? api.loading ? <span role="status" className="inline-flex items-center gap-2 text-sm font-normal text-muted"><LuRefreshCw className="animate-spin" size={16} aria-hidden="true" /><span className="sr-only">Loading {label.toLowerCase()}</span></span> : '—' : departmentChanges.filter((change) => !value || change.status === value).length}</strong></span>
           </button>
         ))}
       </div>
@@ -113,10 +114,10 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false }: { hid
       {api.error && <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600 dark:text-red-300">{api.error}</p>}
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)]">
         <section className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5" aria-label="Department proposals">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="m-0 text-lg font-semibold">Department proposals</h2><span className="text-xs text-muted">{visible.length} {visible.length === 1 ? 'proposal' : 'proposals'}</span><button type="button" className="secondary-button" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>{bulkBusy ? 'Recording approvalsâ€¦' : `Approve all shown (${approvable.length})`}</button></div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="m-0 text-lg font-semibold">Department proposals</h2><span className="text-xs text-muted" aria-live="polite">{!figuresReady ? api.loading ? 'Loading proposals…' : 'Proposals unavailable' : `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}`}</span><button type="button" className="secondary-button" disabled={!figuresReady || bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>{bulkBusy ? 'Recording approvals…' : figuresReady ? `Approve all shown (${approvable.length})` : 'Loading…'}</button></div>
           <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Department, school, code or proposer" aria-label="Search department proposals" /></div>
           <label className="mb-4 flex items-center gap-3 text-sm">Status<Select aria-label="Filter department proposal status" value={status} onChange={(event) => setStatus(event.target.value)} className="min-w-0"><option value="">All decisions</option><option>Pending review</option><option>Approved</option><option>Rejected</option></Select></label>
-          {api.loading && <p role="status" className="text-sm text-muted">Loading department proposalsâ€¦</p>}
+          {api.loading && <p role="status" className="inline-flex items-center gap-2 text-sm text-muted"><LuRefreshCw className="animate-spin" size={16} aria-hidden="true" />Loading department proposals…</p>}
           {!api.loading && !api.error && !visible.length && <div className="py-10 text-center"><LuBuilding2 size={32} className="mx-auto mb-3 text-muted" aria-hidden="true" /><h3 className="text-sm font-semibold">No proposals assigned to you</h3><p className="text-sm text-muted">Department changes for schools you oversee will appear here.</p></div>}
           <div className="grid gap-3">{visible.map((change) => <button type="button" key={change.id} onClick={() => { setSelectedId(change.id); setNote(''); setClickedAction(null); }} aria-pressed={selectedId === change.id} className={`w-full rounded-lg border p-4 text-left ${selectedId === change.id ? 'border-accent bg-surface' : 'border-line bg-panel'}`}><div className="flex flex-wrap justify-between gap-2"><strong className="break-words text-sm">{change.record.name}</strong><span className="text-xs text-muted">{change.status}</span></div><p className="mb-2 mt-1 text-xs text-muted">{change.record.code || 'Department'} Â· {change.record.scope} Â· Effective {change.effective}</p><p className="m-0 break-words text-xs">Proposed by {change.proposed_by_name}</p></button>)}</div>
         </section>
