@@ -52,6 +52,7 @@ import {
   type AdminConfigurationChange as Change,
   type RouteSimulationResult,
 } from '../../api/settings/systemSettings.ts';
+import { retentionYearsFromRecord } from '../../api/configuration/archive.ts';
 import { CatalogueManagement } from './CatalogueManagement.tsx';
 import { SupplierPerformancePanel } from './SupplierPerformancePanel.tsx';
 import { configurationPageAreas as pageAreas } from '../../data/system-admin/navigation.ts';
@@ -1060,7 +1061,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       ) : tab === 'Budget controls' ? (
         <BudgetControls key={scope} onSave={(record) => edit(record, false)} scope={scope} />
       ) : (
-        <div className="sa-content-grid">
+        <div className={`sa-content-grid${tab === 'Cost centres' ? '' : ' sa-content-grid-single'}`}>
           <Surface
             title="Records"
             count={<small>{filtered.length} records</small>}
@@ -1123,30 +1124,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               }
             />
           </Surface>
-          <aside className="sa-rail">
-            <Surface
-              title={readOnly ? 'Shared authentication' : 'Configuration guidance'}
-              note={readOnly ? 'Identity references' : 'Connected controls'}
-            >
-              <span className="sa-symbol">
-                <LuShield />
-              </span>
-              <h3>{readOnly ? 'One source of identity' : `${tab} controls`}</h3>
-              <p>
-                {readOnly
-                  ? 'Identity provisioning and permission assignment remain with the shared authentication system.'
-                  : 'Keep each rule linked to its school and effective date. Changes are recorded in the audit trail.'}
-              </p>
-              <div className="sa-divider" />
-              <h3>Release checklist</h3>
-              <ul className="sa-checklist">
-                <li>Confirm the scope and configuration details</li>
-                <li>Review financial and workflow impact</li>
-                <li>Record a reason and effective date</li>
-                <li>Obtain approval where required</li>
-              </ul>
-            </Surface>
-            {tab === 'Cost centres' && (
+          {tab === 'Cost centres' && (
+            <aside className="sa-rail">
               <Surface title="Budget position">
                 <p>Available = allocation − reserved − spent</p>
                 {filtered.map((r) => (
@@ -1161,8 +1140,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </div>
                 ))}
               </Surface>
-            )}
-          </aside>
+            </aside>
+          )}
         </div>
       )}
       <dialog
@@ -1577,19 +1556,20 @@ function WorkspaceFields({
             </SearchableSelect>
           </label>
           <label>
-            Retention period (days)
+            Retention period (years)
             <input
               type="number"
-              min="1"
-              step="1"
+              min="0.01"
+              step="0.01"
               required
-              value={String(details.retention_days ?? record.value.match(/(\d+)\s*days?/i)?.[1] ?? '')}
+              value={String(details.retention_years ?? (retentionYearsFromRecord(record) || ''))}
               onChange={(event) => {
-                const days = event.target.value ? Number(event.target.value) : '';
+                const years = event.target.value ? Number(event.target.value) : '';
+                const days = years === '' ? '' : Math.round(years * 365);
                 onChange({
                   ...record,
-                  value: days ? `Retain records for ${days} days after last activity.` : record.value,
-                  details: { ...details, retention_days: days },
+                  value: years === '' ? '' : `Retain records for ${years} ${years === 1 ? 'year' : 'years'} after last activity.`,
+                  details: { ...details, retention_years: years, retention_days: days },
                 });
               }}
             />
@@ -2527,16 +2507,9 @@ function ChangeReview({ audit }: { audit: boolean; onEdit: (change: Change) => v
                     {change.tab} · {change.reason}
                   </p>
                   <small>
-                    Proposed by {change.proposed_by_name || 'Unknown user'} · Effective{' '}
-                    {change.effective} · {change.record.scope}
+                    Effective {change.effective} · {change.record.scope}
                   </small>
                   {change.review_note && <p>Review: {change.review_note}</p>}
-                  <details className="mt-3">
-                    <summary>Inspect proposed configuration</summary>
-                    <pre className="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap text-[10px]">
-                      {JSON.stringify(change.record, null, 2)}
-                    </pre>
-                  </details>
                 </div>
                 <Badge>
                   {change.status === 'Approved' &&

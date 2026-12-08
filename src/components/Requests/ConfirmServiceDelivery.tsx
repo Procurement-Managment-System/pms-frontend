@@ -151,9 +151,6 @@ export function ConfirmServiceDelivery({ request, milestone, onBack, onDone }: P
               Confirmed <strong>{formatMoney(confirmedTotal, { currency: contract?.currency })}</strong> of {formatMoney(contractTotal, { currency: contract?.currency })}
             </p>
           </Card>
-          <Card as="section" padding="md" aria-label="What happens next">
-            <p className="m-0 text-sm text-muted">When you confirm, the supplier’s invoice for this milestone is matched and goes to Finance for payment.</p>
-          </Card>
         </div>
       </div>
     </DashboardFrame>

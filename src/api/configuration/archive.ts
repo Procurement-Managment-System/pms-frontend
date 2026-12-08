@@ -4,28 +4,46 @@ import { adminConfigurationApi, type AdminWorkspaceRecord } from '../settings/sy
 
 const RETENTION_TAB = 'Archive & retention';
 
+export function retentionYearsFromRecord(record: AdminWorkspaceRecord) {
+  const configuredYears = Number(record.details?.retention_years);
+  if (Number.isFinite(configuredYears) && configuredYears > 0) return configuredYears;
+
+  const period = record.value.match(/(\d+(?:\.\d+)?)\s*(days?|weeks?|months?|years?)/i)
+    || record.name.match(/(\d+(?:\.\d+)?)\s*(days?|weeks?|months?|years?)/i);
+  if (period) {
+    const amount = Number(period[1]);
+    const unit = period[2].toLowerCase();
+    if (unit.startsWith('year')) return amount;
+    if (unit.startsWith('month')) return amount / 12;
+    if (unit.startsWith('week')) return amount / (365 / 7);
+    return amount / 365;
+  }
+
+  const legacyDays = Number(record.details?.retention_days);
+  return Number.isFinite(legacyDays) && legacyDays > 0 ? legacyDays / 365 : 0;
+}
+
+const daysForYears = (years: number) => Math.round(years * 365);
+
 function retentionDays(record: AdminWorkspaceRecord) {
-  const configured = Number(record.details?.retention_days);
-  if (Number.isSafeInteger(configured) && configured > 0) return configured;
-  const text = `${record.value} ${record.name}`;
-  const match = text.match(/(\d+)\s*(days?|weeks?|months?|years?)/i);
-  if (!match) return 0;
-  const amount = Number(match[1]);
-  const unit = match[2].toLowerCase();
-  return amount * (unit.startsWith('year') ? 365 : unit.startsWith('month') ? 30 : unit.startsWith('week') ? 7 : 1);
+  const years = retentionYearsFromRecord(record);
+  return years > 0 ? daysForYears(years) : 0;
 }
 
 function mapRetentionRule(record: AdminWorkspaceRecord): RetentionPolicy {
   const settingId = Number(record.id.split(':')[1]);
   const recordType = String(record.details?.record_type || 'requisitions.requisition');
+  const years = retentionYearsFromRecord(record);
   const labels: Record<string, string> = {
     'requisitions.requisition': 'Requisitions',
     '*': 'All record types',
   };
   return {
     id: Number.isSafeInteger(settingId) ? settingId : 0,
+    name: record.name,
     record_type: recordType,
     record_type_display: labels[recordType] || record.name,
+    retention_years: years,
     retention_days: retentionDays(record),
     is_active: record.status !== 'Inactive',
     description: record.value,
@@ -68,14 +86,18 @@ export interface ArchivedRequisition {
   reasons?: string[];
   retention_days?: number | null;
   age_days?: number | null;
+  retention_years?: number | null;
   last_activity_at?: string | null;
   eligible_on?: string | null;
 }
 
 export interface RetentionPolicy {
   id: number;
+  name?: string;
   record_type: string;
   record_type_display: string;
+  retention_years?: number;
+  /** Day equivalent retained for the existing archive API. */
   retention_days: number;
   is_active: boolean;
   description: string;
@@ -104,32 +126,36 @@ export const archiveApi = {
       (workspace.records[RETENTION_TAB] || []).map(mapRetentionRule),
     );
   },
-  async createPolicy(retention_days: number) {
+  async createPolicy(retention_years: number) {
+    const retention_days = daysForYears(retention_years);
     const record: AdminWorkspaceRecord = {
       id: crypto.randomUUID(),
       name: 'Requisition retention',
       scope: 'All schools',
       owner: 'System Administrator',
-      value: `Retain requisitions for ${retention_days} days after last activity.`,
+      value: `Retain requisitions for ${retention_years} ${retention_years === 1 ? 'year' : 'years'} after last activity.`,
       status: 'Active',
-      details: { record_type: 'requisitions.requisition', retention_days },
+      details: { record_type: 'requisitions.requisition', retention_years, retention_days },
     };
     await saveWorkspaceRule(record, 'Configure requisition retention period');
     return mapRetentionRule(record);
   },
-  async updatePolicy(id: number, changes: Partial<Pick<RetentionPolicy, 'is_active' | 'retention_days' | 'description'>>) {
+  async updatePolicy(id: number, changes: Partial<Pick<RetentionPolicy, 'is_active' | 'retention_years' | 'description'>>) {
     const workspace = await adminConfigurationApi.loadWorkspace();
     const record = (workspace.records[RETENTION_TAB] || []).find((item) => Number(item.id.split(':')[1]) === id);
     if (!record) throw new Error('This retention rule is no longer available. Refresh the page.');
     const next: AdminWorkspaceRecord = {
       ...record,
       status: changes.is_active === undefined ? record.status : changes.is_active ? 'Active' : 'Inactive',
-      value: changes.description ?? (changes.retention_days === undefined
+      value: changes.description ?? (changes.retention_years === undefined
         ? record.value
-        : `Retain ${record.name} for ${changes.retention_days} days after last activity.`),
+        : `Retain ${record.name} for ${changes.retention_years} ${changes.retention_years === 1 ? 'year' : 'years'} after last activity.`),
       details: {
         ...record.details,
-        ...(changes.retention_days === undefined ? {} : { retention_days: changes.retention_days }),
+        ...(changes.retention_years === undefined ? {} : {
+          retention_years: changes.retention_years,
+          retention_days: daysForYears(changes.retention_years),
+        }),
       },
     };
     await saveWorkspaceRule(next, `Update ${record.name} retention rule`);
