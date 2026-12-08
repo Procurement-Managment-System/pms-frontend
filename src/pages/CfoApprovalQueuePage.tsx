@@ -9,6 +9,7 @@ import { BoardReviewPanel } from '../components/board/BoardReviewPanel.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { UnderlineTabs } from '../components/shared/UnderlineTabs.tsx';
 import { DelegationFormDialog } from '../components/shared/DelegationFormDialog.tsx';
+import { TableToolbar } from '../design-system/index.ts';
 import { SearchInput, Select } from '../design-system/ui/index.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -272,40 +273,47 @@ export function CfoApprovalQueuePage({
         rows={visible}
         rowKey={(record) => record.id}
         toolbar={
-          <div className="grid gap-2 lg:grid-cols-[minmax(220px,1fr)_160px_170px]">
-            <SearchInput
-              value={search}
-              onValueChange={setSearch}
-              placeholder="Search requests…"
-              aria-label="Search requests"
-            />
-            <label className="sr-only" htmlFor="cfo-queue-department">
-              Department
-            </label>
-            <Select
-              id="cfo-queue-department"
-              value={department}
-              onChange={(event) => setDepartment(event.target.value)}
-            >
-              <option>All departments</option>
-              {departments.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-            <label className="sr-only" htmlFor="cfo-queue-budget">
-              Budget status
-            </label>
-            <Select
-              id="cfo-queue-budget"
-              value={budgetStatus}
-              onChange={(event) => setBudgetStatus(event.target.value)}
-            >
-              <option>All budget statuses</option>
-              {budgetStatuses.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </Select>
-          </div>
+          <TableToolbar
+            className="cfo-table-toolbar"
+            search={
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Search requests…"
+                aria-label="Search requests"
+              />
+            }
+            filters={
+              <>
+                <label className="sr-only" htmlFor="cfo-queue-department">
+                  Department
+                </label>
+                <Select
+                  id="cfo-queue-department"
+                  value={department}
+                  onChange={(event) => setDepartment(event.target.value)}
+                >
+                  <option>All departments</option>
+                  {departments.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+                <label className="sr-only" htmlFor="cfo-queue-budget">
+                  Budget status
+                </label>
+                <Select
+                  id="cfo-queue-budget"
+                  value={budgetStatus}
+                  onChange={(event) => setBudgetStatus(event.target.value)}
+                >
+                  <option>All budget statuses</option>
+                  {budgetStatuses.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </Select>
+              </>
+            }
+          />
         }
         empty={{
           title: loading ? 'Loading executive approval queue…' : 'No requests match these filters.',

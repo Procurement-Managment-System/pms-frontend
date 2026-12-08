@@ -247,6 +247,9 @@
   min-width: 0;
   gap: 20px;
 }
+.supplier-performance-table :is(th, td) {
+  text-align: center;
+}
 #root .app.app-shell[data-role='system-admin'] .supplier-performance-table .data-table-empty-message {
   padding-block: 32px;
 }
@@ -363,6 +366,15 @@
 .sa-record-table th:nth-child(3) { width: 31%; }
 .sa-record-table th:nth-child(4) { width: 13%; }
 .sa-record-table th:nth-child(5) { width: 12%; }
+.sa-record-table.sa-document-templates-table th:nth-child(1) { width: 21%; }
+.sa-record-table.sa-document-templates-table th:nth-child(2) { width: 17%; }
+.sa-record-table.sa-document-templates-table th:nth-child(3) { width: 27%; }
+.sa-record-table.sa-document-templates-table th:nth-child(4) { width: 14%; }
+.sa-record-table.sa-document-templates-table th:nth-child(5) { width: 13%; }
+.sa-record-table.sa-document-templates-table th:nth-child(6) { width: 8%; }
+.sa-record-table.sa-document-templates-table td:last-child {
+  text-align: center;
+}
 .sa-record-table td {
   max-width: 18rem;
   overflow: hidden;
@@ -626,13 +638,22 @@
   @apply min-h-10;
 }
 .sa-approval-routes-toolbar {
-  @apply flex flex-wrap items-end gap-3;
+  @apply flex flex-wrap items-end justify-between gap-3;
 }
 .sa-approval-routes-search {
-  @apply min-w-56 flex-1;
+  min-width: 14rem;
+  max-width: 26.25rem;
+  flex: 0 1 26.25rem;
 }
-.sa-approval-routes-toolbar > select {
+.sa-approval-routes-filters {
+  @apply flex min-w-0 flex-wrap items-end justify-end gap-3;
+  flex: 1 1 auto;
+}
+.sa-approval-routes-filters select {
   @apply min-w-40;
+}
+.sa-approval-routes-filters select:last-child {
+  min-width: 18rem;
 }
 .sa-approval-route-name {
   @apply grid min-w-40 gap-1;
@@ -647,8 +668,18 @@
 .sa-approval-route-actions {
   @apply flex items-center gap-2;
 }
-.sa-approval-route-actions .sa-button {
-  @apply whitespace-nowrap px-3 py-2;
+.sa-approval-routes-table table {
+  table-layout: fixed;
+}
+.sa-approval-routes-table thead th {
+  width: 20%;
+  text-align: center;
+}
+.sa-approval-routes-table tbody td:nth-child(n + 3) {
+  text-align: center;
+}
+.sa-approval-route-actions {
+  justify-content: center;
 }
 .sa-approval-route-dialog {
   @apply max-w-xl;

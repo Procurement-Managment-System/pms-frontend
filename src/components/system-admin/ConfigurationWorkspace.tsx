@@ -1389,6 +1389,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                       : 'Description'
                     : tab === 'Approval matrix'
                       ? 'Description'
+                    : tab === 'Archive & retention'
+                      ? 'Rule description'
                     : 'Control / configuration value'}
                   <textarea
                     value={editing.value}
@@ -1562,6 +1564,38 @@ function WorkspaceFields({
   }[];
   return (
     <>
+      {tab === 'Archive & retention' && (
+        <>
+          <label>
+            Applies to
+            <SearchableSelect
+              value={String(details.record_type || 'requisitions.requisition')}
+              onChange={(event) => setDetail('record_type', event.target.value)}
+            >
+              <option value="requisitions.requisition">Requisitions</option>
+              <option value="*">All record types</option>
+            </SearchableSelect>
+          </label>
+          <label>
+            Retention period (days)
+            <input
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={String(details.retention_days ?? record.value.match(/(\d+)\s*days?/i)?.[1] ?? '')}
+              onChange={(event) => {
+                const days = event.target.value ? Number(event.target.value) : '';
+                onChange({
+                  ...record,
+                  value: days ? `Retain records for ${days} days after last activity.` : record.value,
+                  details: { ...details, retention_days: days },
+                });
+              }}
+            />
+          </label>
+        </>
+      )}
       {tab === 'Performance' && (
         <>
           <label>
@@ -2597,6 +2631,9 @@ function RecordTable({
   valueHeading,
   renderValue,
   renderScope,
+  actionHeading,
+  tableClassName,
+  renderActions,
 }: {
   rows: RecordItem[];
   onEdit: (row: RecordItem) => void;
@@ -2612,10 +2649,13 @@ function RecordTable({
   valueHeading?: string;
   renderValue?: (row: RecordItem) => ReactNode;
   renderScope?: (row: RecordItem) => ReactNode;
+  actionHeading?: string;
+  tableClassName?: string;
+  renderActions?: (row: RecordItem) => ReactNode;
 }) {
   return (
     <div className={`sa-table-wrap ${onOpen ? 'sa-expandable-records' : ''}`}>
-      <table className={onOpen ? 'sa-expandable-table' : 'sa-record-table'}>
+      <table className={`${onOpen ? 'sa-expandable-table' : 'sa-record-table'} ${tableClassName || ''}`}>
         <thead>
           <tr>
             <th>{nameHeading || (onOpen ? 'Department' : 'Configuration')}</th>
@@ -2625,7 +2665,7 @@ function RecordTable({
             <th>Status</th>
             {!readOnly && (
               <th>
-                <span className="sr-only">Actions</span>
+                {actionHeading || <span className="sr-only">Actions</span>}
               </th>
             )}
           </tr>
@@ -2681,7 +2721,7 @@ function RecordTable({
                 </td>
                 {!readOnly && (
                   <td>
-                    {editIconOnly ? (
+                    {renderActions ? renderActions(row) : editIconOnly ? (
                       <IconButton
                         aria-label={editLabel}
                         title={editLabel}
@@ -3143,7 +3183,9 @@ function DocumentTemplates({
   const [order, setOrder] = useState('');
   const [kind, setKind] = useState('purchase_order');
   const [error, setError] = useState('');
+  const [generationError, setGenerationError] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [generatorOpen, setGeneratorOpen] = useState(false);
   useEffect(() => {
     let active = true;
     adminConfigurationApi.templateSources()
@@ -3177,9 +3219,21 @@ function DocumentTemplates({
         count={<small>{rows.length} records</small>}
         note="Upload Word or fillable PDF templates. Files become available for automatic filling after approval."
         action={
-          <button className="sa-button" onClick={onAdd}>
-            <LuPlus /> Add template
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              className="sa-button"
+              onClick={() => {
+                setGenerationError('');
+                setGeneratorOpen(true);
+              }}
+            >
+              <LuDownload aria-hidden="true" /> Generate a document
+            </button>
+            <button type="button" className="sa-button" onClick={onAdd}>
+              <LuPlus aria-hidden="true" /> Add template
+            </button>
+          </div>
         }
       >
         <RecordTable
@@ -3187,6 +3241,18 @@ function DocumentTemplates({
           onEdit={onEdit}
           readOnly={false}
           valueHeading="Document / file"
+          actionHeading="Actions"
+          tableClassName="sa-document-templates-table"
+          renderActions={(row) => (
+            <IconButton
+              variant="ghost"
+              size="sm"
+              icon={<LuPencil />}
+              aria-label={`Edit ${row.name}`}
+              title={`Edit ${row.name}`}
+              onClick={() => onEdit(row)}
+            />
+          )}
           renderValue={(row) => (
             <>
               <span>{String(row.details?.document_type || '').replaceAll('_', ' ')}</span>
@@ -3207,15 +3273,43 @@ function DocumentTemplates({
           )}
         />
       </Surface>
-      <Surface
+      <Dialog
+        open={generatorOpen}
+        onClose={() => {
+          if (!generating) setGeneratorOpen(false);
+        }}
+        closeLabel="Close document generation"
         title="Generate a document"
-        note="Fields are filled from the saved purchase order. Receipts also use its recorded delivery. A generated contract document still needs the normal contract review and signing."
+        description="Fields are filled from the saved purchase order. Receipts also use its recorded delivery. Generated contracts still need normal review and signing."
+        size="md"
+        closeOnBackdrop={!generating}
+        footer={
+          <>
+            <button
+              type="button"
+              className="sa-button"
+              disabled={generating}
+              onClick={() => setGeneratorOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="sa-generate-document"
+              className="primary-button"
+              disabled={generating || !order}
+            >
+              <LuDownload aria-hidden="true" /> {generating ? 'Generating…' : 'Generate document'}
+            </button>
+          </>
+        }
       >
         <form
+          id="sa-generate-document"
           className="sa-form-grid"
           onSubmit={async (event) => {
             event.preventDefault();
-            setError('');
+            setGenerationError('');
             setGenerating(true);
             try {
               const blob = await adminConfigurationApi.generateDocument(Number(order), kind);
@@ -3225,8 +3319,9 @@ function DocumentTemplates({
               link.download = `${kind}-${order}${blob.type === 'application/pdf' ? '.pdf' : '.docx'}`;
               link.click();
               setTimeout(() => URL.revokeObjectURL(url), 1000);
+              setGeneratorOpen(false);
             } catch (reason) {
-              setError(
+              setGenerationError(
                 reason instanceof Error ? reason.message : 'Could not generate this document.',
               );
             } finally {
@@ -3262,12 +3357,10 @@ function DocumentTemplates({
               <option value="contract">Contract</option>
             </SearchableSelect>
           </label>
-          <button className="sa-button" disabled={generating || !order}>
-            <LuDownload /> {generating ? 'Generating…' : 'Generate document'}
-          </button>
         </form>
-        {!sources.length && <p>No saved purchase orders are available.</p>}
-      </Surface>
+        {!sources.length && <p className="mt-3 text-sm text-muted">No saved purchase orders are available.</p>}
+        {generationError && <p role="alert" className="sa-callout sa-callout-error mt-3">{generationError}</p>}
+      </Dialog>
     </div>
   );
 }
@@ -3562,12 +3655,22 @@ function ApprovalRoutesPage({
       className: 'whitespace-nowrap',
       cell: (row) => (
         <div className="sa-approval-route-actions">
-          <button type="button" className="sa-button" onClick={() => setStagesRoute(row)}>
-            <LuEye aria-hidden="true" /> View stages
-          </button>
-          <button type="button" className="sa-button" onClick={() => onEdit(row)}>
-            <LuPencil aria-hidden="true" /> Edit
-          </button>
+          <IconButton
+            variant="outline"
+            size="sm"
+            icon={<LuEye />}
+            aria-label={`View stages for ${row.name}`}
+            title="View stages"
+            onClick={() => setStagesRoute(row)}
+          />
+          <IconButton
+            variant="outline"
+            size="sm"
+            icon={<LuPencil />}
+            aria-label={`Edit ${row.name}`}
+            title="Edit route"
+            onClick={() => onEdit(row)}
+          />
         </div>
       ),
     },
@@ -3629,18 +3732,20 @@ function ApprovalRoutesPage({
               aria-label="Search approval routes"
             />
           </div>
-          <SearchableSelect enableSearch={false} aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
-            <option>All requisition types</option>
-            {requisitionTypes.map((type) => <option key={type} value={type}>{type === 'any' ? 'Any type' : type}</option>)}
-          </SearchableSelect>
-          <SearchableSelect aria-label="Filter by route status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option>All statuses</option>
-            {statuses.map((status) => <option key={status}>{status}</option>)}
-          </SearchableSelect>
-          <SearchableSelect aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
-            <option>All departments</option>
-            {departments.map((department) => <option key={department.id} value={department.id.split(':')[1]}>{department.name}</option>)}
-          </SearchableSelect>
+          <div className="sa-approval-routes-filters">
+            <SearchableSelect enableSearch={false} aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+              <option>All requisition types</option>
+              {requisitionTypes.map((type) => <option key={type} value={type}>{type === 'any' ? 'Any type' : type}</option>)}
+            </SearchableSelect>
+            <SearchableSelect aria-label="Filter by route status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option>All statuses</option>
+              {statuses.map((status) => <option key={status}>{status}</option>)}
+            </SearchableSelect>
+            <SearchableSelect aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+              <option>All departments</option>
+              {departments.map((department) => <option key={department.id} value={department.id.split(':')[1]}>{department.name}</option>)}
+            </SearchableSelect>
+          </div>
         </div>
         <DataTable
           label="Approval routes"
@@ -3649,6 +3754,7 @@ function ApprovalRoutesPage({
           rowKey={(row) => row.id}
           minWidthClass="min-w-240"
           framed={false}
+          className="sa-approval-routes-table"
           empty={{
             title: rows.length ? 'No routes match these filters.' : 'No approval routes configured yet.',
             description: rows.length ? undefined : 'Add a route to define the approval stages for matching requests.',
