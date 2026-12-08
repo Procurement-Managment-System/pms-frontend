@@ -1,4 +1,4 @@
-import { LuBanknote, LuCalendarDays, LuFileText, LuPackage, LuUserRound } from 'react-icons/lu';
+import { LuBanknote, LuCalendarDays, LuFileText, LuPackage, LuUserRound, LuWrench } from 'react-icons/lu';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatAmount, formatDate, formatMoney } from '../../lib/format/index.ts';
 import type { StatusDisplay } from '../../lib/status/index.ts';
@@ -88,6 +88,13 @@ export function RequisitionItemsCard({
   total: number | null;
 }) {
   const items = request.items ?? [];
+  const isService = (item: (typeof items)[number]) =>
+    request.request_type === 'services' || (request.request_type === 'mixed' && item.item_type === 'services');
+  // On a Goods & services request each line says where it is fulfilled.
+  const fulfilledBy = (item: (typeof items)[number]) =>
+    isService(item)
+      ? `Service · ${request.contract?.reference ?? 'contract'}`
+      : `Goods · ${request.purchase_order?.reference ?? 'purchase order'}`;
   return (
     <section
       className="finance-review-card finance-review-items-card"
@@ -130,12 +137,15 @@ export function RequisitionItemsCard({
                   <td>
                     <div className="finance-review-item">
                       <span className="finance-review-icon-tile is-small" aria-hidden="true">
-                        <LuPackage size={16} />
+                        {isService(item) ? <LuWrench size={16} /> : <LuPackage size={16} />}
                       </span>
                       <div>
                         <span className="finance-review-item-name">
                           {item.custom_name || item.catalogue_item_name || 'Unspecified item'}
                         </span>
+                        {request.request_type === 'mixed' && (
+                          <small className="finance-review-item-subtitle">{fulfilledBy(item)}</small>
+                        )}
                         {item.custom_details && (
                           <small className="finance-review-item-subtitle">
                             {item.custom_details}
@@ -145,7 +155,10 @@ export function RequisitionItemsCard({
                     </div>
                   </td>
                   <td>{item.notes || request.technical_specifications || '—'}</td>
-                  <td>{item.quantity}</td>
+                  <td>
+                    {item.quantity}
+                    {item.unit ? ` ${item.unit}` : ''}
+                  </td>
                   <td>{formatAmount(item.unit_price, { missing: 'Not available' })}</td>
                   <td>
                     {formatAmount(

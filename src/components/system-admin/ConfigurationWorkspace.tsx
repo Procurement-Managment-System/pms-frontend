@@ -620,6 +620,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     if (kind === 'Department')
       record.details = { campus_ids: [] };
     if (targetTab === 'Cost centres') {
+      // A department can serve several schools; the backend needs the one this centre belongs to.
+      record.scope = selected || 'All schools';
       record.budget = null;
       record.details = {
         department_id: Number(department?.id.split(':')[1]),
@@ -3626,7 +3628,7 @@ function ApprovalRoutesPage({
               aria-label="Search approval routes"
             />
           </div>
-          <SearchableSelect aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+          <SearchableSelect enableSearch={false} aria-label="Filter by requisition type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
             <option>All requisition types</option>
             {requisitionTypes.map((type) => <option key={type} value={type}>{type === 'any' ? 'Any type' : type}</option>)}
           </SearchableSelect>

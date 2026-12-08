@@ -1,4 +1,5 @@
 import type {
+  LineKind,
   RequestKind,
   RequisitionItem,
   RequisitionPayload,
@@ -8,6 +9,7 @@ import { KIND_REQUIRED, amountKeyFor, createItem } from '../../types/requisition
 import { ApiError } from './ApiClient.ts';
 import type { RequisitionRecord } from './requisitions.ts';
 import { urgencyForDate } from '../../utils/requisitionUrgency.ts';
+import { lineKind } from '../../utils/requisitionFormUtils.ts';
 
 export interface RequisitionRequest {
   section?: number | null;
@@ -24,6 +26,8 @@ export interface RequisitionRequest {
   is_non_catalogue: boolean;
   emergency_justification: string;
   items: {
+    /** Sent only when `request_type` is `mixed`. */
+    item_type?: LineKind;
     catalogue_item: number | null;
     custom_name: string;
     custom_details: string;
@@ -69,7 +73,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export class RequisitionMapper {
   static toRequest(form: RequisitionPayload): RequisitionRequest {
     const isEmergency = urgencyForDate(form.requiredDate) === 'emergency';
-    const amountKey = amountKeyFor(form.requestKind || 'goods');
+    const kind = form.requestKind || 'goods';
+    const amountKey = (item: RequisitionItem) => amountKeyFor(lineKind(item, kind));
     return {
       title: form.title,
       campus: form.campus,
@@ -92,13 +97,14 @@ export class RequisitionMapper {
             item.specification.trim() !== '' ||
             item.unit.trim() !== '' ||
             item.unitPrice !== 0 ||
-            item[amountKey] !== 1,
+            item[amountKey(item)] !== 1,
         )
         .map((item) => ({
+          ...(kind === 'mixed' ? { item_type: lineKind(item, kind) } : {}),
           catalogue_item: item.isCustom ? null : item.catalogueItemId,
           custom_name: item.isCustom ? item.name.trim() : '',
           custom_details: item.isCustom ? item.specification : '',
-          quantity: item[amountKey],
+          quantity: item[amountKey(item)],
           unit: item.unit,
           estimated_unit_cost:
             Number.isFinite(item.unitPrice) && item.unitPrice > 0
@@ -136,6 +142,9 @@ export class RequisitionMapper {
               unitPrice: Number(item.estimated_unit_cost ?? item.unit_price) || 0,
               duration: Number(item.quantity) || 1,
               unit: item.unit ?? '',
+              ...(record.request_type === 'mixed'
+                ? { itemKind: item.item_type === 'services' ? 'services' : 'goods' }
+                : {}),
             }))
           : [createItem()],
       clarificationRecipient: '',
@@ -203,9 +212,10 @@ export class RequisitionMapper {
         catalogue_item: 'name',
         custom_name: 'name',
         custom_details: 'specification',
-        quantity: amountKeyFor(form.requestKind || 'goods'),
+        quantity: amountKeyFor(lineKind(item, form.requestKind || 'goods')),
         estimated_unit_cost: 'unitPrice',
         notes: 'specification',
+        item_type: 'name',
       };
       return Object.entries(entry).flatMap(([key, messages]) =>
         toMessages(messages).map((message) => ({

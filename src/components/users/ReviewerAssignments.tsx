@@ -1,7 +1,7 @@
 ﻿import type { FormEvent } from 'react';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { Button } from '../../design-system/ui/index.ts';
+import { Button, Input, Select } from '../../design-system/ui/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
 type Scope = { id: number; name: string };
@@ -90,19 +90,19 @@ export function ReviewerAssignments({
         ))}
       <form onSubmit={add} className="flex flex-wrap items-end gap-3 pt-3">
         <label>
-          Reviewer title <input name="title" required maxLength={120} />
+          Reviewer title <Input name="title" required maxLength={120} />
         </label>
         {scopes.map(({ label, name, options }) => (
           <label key={name}>
             {label}{' '}
-            <select name={name} defaultValue="">
+            <Select name={name} defaultValue="">
               <option value="">Any {label.toLowerCase()}</option>
               {options.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ))}
         <Button type="submit" disabled={reviewers.busy}>

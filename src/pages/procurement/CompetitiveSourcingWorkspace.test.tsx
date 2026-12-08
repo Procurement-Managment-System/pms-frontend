@@ -23,4 +23,26 @@ describe('prepared document sourcing', () => {
     expect(create.mock.calls[0][0][0]).toMatchObject({ prepared_quotation: 5, requisitions: [1], kind: 'DIRECT' });
     expect(create.mock.calls[0][0][0]).not.toHaveProperty('procurement_rule');
   });
+
+  it('keeps the ticked suppliers when the saved draft is opened again', async () => {
+    sessionStorage.clear();
+    const quotation = { id: 6, title: 'Wiring RFP', reference: 'RFP-6', content: { kind: 'RFP', instructions: '', items: [{ id: 11, requisition_id: 2 }] } } as QuotationFile;
+    const suppliers = [1, 2, 3].map((id) => ({ id, name: `Supplier ${id}`, email: `s${id}@example.test`, status: 'ACTIVE' }));
+    vi.spyOn(requisitionsApi, 'listAll').mockResolvedValue([{ id: 2, status: 'APPROVED', title: 'Wiring', items: [], department_name: 'ICT' } as unknown as RequisitionRecord]);
+    vi.spyOn(suppliersApi, 'listActive').mockResolvedValue(suppliers as Awaited<ReturnType<typeof suppliersApi.listActive>>);
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue([]);
+    const draft = { id: 21, title: 'Wiring RFP', status: 'DRAFT', effective_status: 'DRAFT', kind: 'RESTRICTED_TENDER', requisition: 2, requisition_ids: [2], closing_at: '2099-12-10T09:00:00Z', opening_at: '2099-12-10T10:00:00Z' } as SolicitationRecord;
+    vi.spyOn(solicitationsApi, 'createBatch').mockResolvedValue([draft]);
+    const first = render(<CompetitiveSourcingWorkspace initialKind="RESTRICTED_TENDER" initialIds={[2]} preparedQuotation={quotation} onBack={() => {}} />);
+    await waitFor(() => expect(screen.queryByText(/Loading approved requests/)).not.toBeInTheDocument());
+    for (const name of ['Supplier 1', 'Supplier 2', 'Supplier 3']) fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(name) }));
+    fireEvent.change(screen.getByLabelText('Closing date and time (EAT)'), { target: { value: '2099-12-10T12:00' } });
+    fireEvent.change(screen.getByLabelText(/Opening date and time/), { target: { value: '2099-12-10T13:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save & review document' }));
+    expect(await screen.findByText(/Supplier 1, Supplier 2, Supplier 3/)).toBeInTheDocument();
+    first.unmount();
+
+    render(<CompetitiveSourcingWorkspace existing={draft} onBack={() => {}} />);
+    expect(await screen.findByText(/Supplier 1, Supplier 2, Supplier 3/)).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import type { ServiceMilestone } from '../../api/requisitions/fulfilment.ts';
+import { ConfirmServiceDelivery } from './ConfirmServiceDelivery.tsx';
+import { FulfilmentProgressCard } from './FulfilmentProgressCard.tsx';
 import { LuPencil } from 'react-icons/lu';
 import { Button, Card, DashboardFrame } from '../../design-system/index.ts';
 import type { StatusDisplay } from '../../lib/status/index.ts';
@@ -25,6 +29,8 @@ interface Props {
   backLabel?: string;
   onEdit: (id: number) => void;
   onNewRequest?: () => void;
+  /** Reloads the request, e.g. after the requester confirms a service milestone. */
+  onChanged?: () => void;
 }
 
 /** Read-only requester view. Reviewers keep their own decision controls and budget panels. */
@@ -44,7 +50,20 @@ export function RequesterRequisitionDetails({
   backLabel = 'My requests',
   onEdit,
   onNewRequest,
+  onChanged,
 }: Props) {
+  const [reviewing, setReviewing] = useState<ServiceMilestone | null>(null);
+  const [notice, setNotice] = useState('');
+  if (reviewing) {
+    return (
+      <ConfirmServiceDelivery
+        request={request}
+        milestone={reviewing}
+        onBack={() => setReviewing(null)}
+        onDone={(message) => { setReviewing(null); setNotice(message); onChanged?.(); }}
+      />
+    );
+  }
   const editableDraft = request.status === 'DRAFT' && !returned && !rejected && request.can_edit;
   return (
     <DashboardFrame
@@ -66,6 +85,12 @@ export function RequesterRequisitionDetails({
         currentLabel={currentLabel}
         tone={tone}
       />
+      {notice && (
+        <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-content" role="status">
+          {notice}
+        </p>
+      )}
+      <FulfilmentProgressCard request={request} onReview={(milestone) => { setNotice(''); setReviewing(milestone); }} />
       {(returned || rejected) && (
         <Card
           as="section"

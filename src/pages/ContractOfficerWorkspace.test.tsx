@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContractOfficerWorkspace } from './ContractOfficerWorkspace.tsx';
 import { request } from '../api/client.ts';
@@ -59,5 +59,42 @@ describe('Contract Officer workspace', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Contract portfolio')).not.toBeInTheDocument();
     await waitFor(() => expect(request).toHaveBeenCalled());
+  });
+
+  it('asks which milestone service evidence covers on a contract prepared from a request', async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    window.history.replaceState({}, '', '/contract-register?contractId=2');
+    const record = {
+      id: 2, reference: 'CT-2026-00002', title: 'Science lab rewiring', requisition: 7, supplier: 1,
+      supplier_name: 'Kampala Facility Works', department: 1, department_name: 'ICT', kind: 'SERVICES',
+      value: '1900000.00', currency: 'UGX', start_date: '2027-01-04', end_date: '2027-01-22', notice_days: 30,
+      description: '', obligations: '', status: 'APPROVED', display_status: 'Scheduled', added_by: 'jemma',
+      created_at: '2026-12-08T00:00:00Z', updated_at: '2026-12-08T00:00:00Z',
+    };
+    const detail = {
+      ...record, events: [], documents: [], evidence: [], change_requests: [],
+      milestones: [
+        { id: 11, title: 'Mobilisation', due_date: '2027-01-06', obligation: '', amount: '570000.00', completed_at: null, completion_notes: '' },
+        { id: 12, title: 'Completion', due_date: '2027-01-22', obligation: '', amount: '1330000.00', completed_at: null, completion_notes: '' },
+      ],
+    };
+    vi.mocked(request).mockImplementation(async (url: string) =>
+      url.startsWith('/api/contracts/2/') ? detail : url.startsWith('/api/contracts/?') ? [record] : []);
+    render(<ContractOfficerWorkspace page="Contracts" navigate={vi.fn()} />);
+    // The contract details open in a <dialog>, which jsdom keeps hidden from role queries.
+    fireEvent.click(await screen.findByRole('button', { name: 'Service sign-off', hidden: true }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add evidence', hidden: true }));
+    const milestone = await screen.findByRole('combobox', { name: /Milestone/, hidden: true });
+    expect(milestone).toBeRequired();
+    expect(within(milestone).getAllByRole('option', { hidden: true }).map((option) => option.textContent)).toEqual([
+      'Choose a milestone', expect.stringContaining('Mobilisation'), expect.stringContaining('Completion'),
+    ]);
+    fireEvent.change(milestone, { target: { value: '12' } });
+    fireEvent.submit(milestone.closest('form') as HTMLFormElement);
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith('/api/contracts/2/evidence/', expect.objectContaining({ method: 'POST' })),
+    );
+    const call = vi.mocked(request).mock.calls.find(([url]) => url === '/api/contracts/2/evidence/');
+    expect((call?.[1]?.body as FormData).get('milestone')).toBe('12');
   });
 });

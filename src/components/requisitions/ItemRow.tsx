@@ -1,7 +1,7 @@
 import './itemRow.css';
 import { useEffect } from 'react';
 import { LuPackage, LuWrench, LuTrash2 } from 'react-icons/lu';
-import type { RequestKind, RequisitionItem } from '../../types';
+import type { LineKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import { amountKeyFor } from '../../types/requisition.ts';
 import { FormField } from './formPrimitives.tsx';
@@ -31,7 +31,8 @@ const COPY = {
 interface ItemRowProps {
   item: RequisitionItem;
   index: number;
-  kind: RequestKind;
+  /** This line's own kind (see `lineKind`), so a Goods & services request can mix them. */
+  kind: LineKind;
   catalogue: LookupOption[];
   canRemove: boolean;
   getError: (field: string) => string | undefined;
@@ -53,7 +54,11 @@ export function ItemRow({
   const amountKey = amountKeyFor(kind);
   const errorFor = (field: string) => getError(`items.${item.id}.${field}`);
   const idFor = (field: string) => `item-${item.id}-${field}`;
-  const catalogueUnit = catalogue.find((option) => option.id === item.catalogueItemId)?.unit;
+  // The catalogue sends ids as text and saved lines as numbers, so compare them as text; otherwise
+  // the unit stays editable and a typed unit that differs from the budget's loses the price.
+  const catalogueUnit = item.catalogueItemId == null
+    ? undefined
+    : catalogue.find((option) => String(option.id) === String(item.catalogueItemId))?.unit;
   useEffect(() => {
     if (!item.isCustom && catalogueUnit && item.unit !== catalogueUnit) {
       onChange(item.id, { unit: catalogueUnit });

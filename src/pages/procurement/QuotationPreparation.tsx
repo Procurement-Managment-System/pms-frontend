@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Button, DataTable, Dialog, FormField, Input, SearchableSelect, Select, Textarea } from '../../design-system/index.ts';
-import { quotationFilesApi, type QuotationFile, type QuotationItem } from '../../api/procurement/quotationFiles.ts';
-import { formatDate } from '../../lib/format/index.ts';
+import { Button, DataTable, Dialog, FormField, SearchableSelect } from '../../design-system/index.ts';
+import { quotationFilesApi, type QuotationFile, type QuotationFileInput, type QuotationItem } from '../../api/procurement/quotationFiles.ts';
 import '../../styles/procurement/quotationDocument.css';
+import { QuotationDocumentPreview } from './QuotationDocumentPreview.tsx';
 import { CompetitiveSourcingWorkspace } from './CompetitiveSourcingWorkspace.tsx';
+import { PrepareRfqDialog } from './PrepareRfqDialog.tsx';
+import { PrepareRfpDialog } from './PrepareRfpDialog.tsx';
 import { solicitationsApi, type SolicitationRecord, type SourcingKind } from '../../api/procurement/solicitations.ts';
 
 const ungrouped = '__ungrouped__';
@@ -19,17 +21,14 @@ export function QuotationPreparation({ search }: { search: string }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState(false);
+  // Which document is being prepared: an RFQ prices items, an RFP asks for a proposal and a sealed price.
+  const [editing, setEditing] = useState<'RFQ' | 'RFP' | null>(null);
   const [preview, setPreview] = useState<QuotationFile | null>(null);
   const [sourcing, setSourcing] = useState<QuotationFile | null>(null);
   const [existingSourcing, setExistingSourcing] = useState<SolicitationRecord | undefined>();
   const [method, setMethod] = useState<SourcingKind | ''>('');
   const [methodConfirmed, setMethodConfirmed] = useState(false);
   const [removing, setRemoving] = useState<QuotationFile | null>(null);
-  const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<'RFQ' | 'RFP'>('RFQ');
-  const [delivery, setDelivery] = useState('');
-  const [instructions, setInstructions] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,14 +54,15 @@ export function QuotationPreparation({ search }: { search: string }) {
     .toLowerCase().includes(search.trim().toLowerCase()));
   const refresh = () => { setLoading(true); setRevision((value) => value + 1); };
 
-  async function generate() {
+  const earliestDate = members.map((item) => item.required_date).filter((value): value is string => Boolean(value)).sort()[0] || '';
+  const openForm = (kind: 'RFQ' | 'RFP') => { setError(''); setEditing(kind); };
+  async function generate(data: QuotationFileInput) {
     setBusy(true); setError('');
     try {
-      const file = await quotationFilesApi.create({ title: title.trim(), kind, items: members.map((item) => item.id),
-        required_delivery_date: delivery || null, instructions: instructions.trim() });
+      const file = await quotationFilesApi.create(data);
       setFiles((previous) => [file, ...previous]);
       setItems((previous) => previous.filter((item) => !members.some((member) => member.id === item.id)));
-      setEditing(false); setPreview(file);
+      setEditing(null); setPreview(file);
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
@@ -127,11 +127,10 @@ export function QuotationPreparation({ search }: { search: string }) {
         <FormField label="Add item"><SearchableSelect aria-label="Add item to RFQ group" value="" onChange={(event) => {
           if (event.target.value) setAssignments((previous) => ({ ...previous, [Number(event.target.value)]: currentKey }));
         }}><option value="">Choose item</option>{otherItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.reference} · {item.category}</option>)}</SearchableSelect></FormField>
-        <Button disabled={!members.length} onClick={() => {
-          setTitle(`${group?.label || 'Items'} ${kind}`); setInstructions('');
-          setDelivery(members.map((item) => item.required_date).filter((value): value is string => Boolean(value)).sort()[0] || '');
-          setEditing(true);
-        }}>Prepare RFQ / RFP</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!members.length} onClick={() => openForm('RFQ')}>Prepare RFQ</Button>
+          <Button variant="outline" disabled={!members.length} onClick={() => openForm('RFP')}>Prepare RFP</Button>
+        </div>
       </div>}
       <DataTable label="Approved RFQ items" framed={false} rows={visible} rowKey={(item) => item.id}
         empty={{ title: items.length ? 'No items in this group.' : 'No approved items awaiting RFQ.' }}
@@ -149,28 +148,14 @@ export function QuotationPreparation({ search }: { search: string }) {
         <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void startSourcing(file)}>{file.sourcing_id ? 'View sourcing' : 'Start sourcing'}</Button><Button variant="ghost" disabled={busy || Boolean(file.sourcing_id)} onClick={() => setRemoving(file)}>Remove</Button></div>
       </div>)}
     </div>}
-    <Dialog open={editing} onClose={() => { if (!busy) setEditing(false); }} title="Prepare a supplier document" description={`${members.length} items · Supplier prices stay blank.`}
-      footer={<><Button variant="ghost" disabled={busy} onClick={() => setEditing(false)}>Cancel</Button><Button loading={busy} disabled={!title.trim() || !members.length} onClick={() => void generate()}>Generate file</Button></>}>
-      <div className="grid gap-4"><p className="m-0 text-sm text-muted">The document will be saved under Prepared documents. You can download it later.</p><FormField label="Document type"><Select aria-label="Document type" value={kind} onChange={(event) => { const next = event.target.value as 'RFQ' | 'RFP'; setKind(next); setTitle((current) => current.replace(/\bRF[QP]$/, next)); }}><option value="RFQ">Request for quotation (RFQ)</option><option value="RFP">Request for proposal (RFP)</option></Select></FormField><FormField label="Title"><Input value={title} maxLength={150} onChange={(event) => setTitle(event.target.value)} /></FormField>
-        <FormField label="Required delivery date"><Input type="date" value={delivery} onChange={(event) => setDelivery(event.target.value)} /></FormField>
-        <FormField label="Instructions (optional)"><Textarea value={instructions} maxLength={5000} onChange={(event) => setInstructions(event.target.value)} /></FormField>
-        {error && <p role="alert" className="text-danger">{error}</p>}</div>
-    </Dialog>
+    {editing === 'RFQ' && <PrepareRfqDialog itemIds={members.map((item) => item.id)} defaultTitle={`${group?.label || 'Items'} RFQ`}
+      defaultDelivery={earliestDate} busy={busy} error={error} onCancel={() => setEditing(null)} onSubmit={(data) => void generate(data)} />}
+    {editing === 'RFP' && <PrepareRfpDialog itemIds={members.map((item) => item.id)} defaultFinish={earliestDate}
+      busy={busy} error={error} onCancel={() => setEditing(null)} onSubmit={(data) => void generate(data)} />}
     <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} title={preview?.content.kind === 'RFP' ? 'Request for proposal' : 'Request for quotation'} size="lg" className="quotation-preview-dialog"
       description="Saved under Prepared documents. Download a copy whenever you need it."
       footer={preview && <><Button variant="outline" disabled={busy} onClick={() => void download(preview, 'xlsx')}>Download Excel</Button><Button variant="outline" disabled={busy} onClick={() => void download(preview, 'docx')}>Download Word</Button><Button variant="outline" disabled={busy} onClick={() => void download(preview, 'pdf')}>Download PDF</Button><Button disabled={busy} onClick={() => setPreview(null)}>Done</Button></>}>
-      {preview && <article className="quotation-document" aria-label="Supplier document preview">
-        <header className="quotation-document__header"><div><strong>GREENHILL</strong><span>SCHOOLS</span>{preview.content.schools.map((school) => <p key={school.name}>{school.name}<br />{[school.address, school.phone].filter(Boolean).join(' · ')}</p>)}</div><small>PROCUREMENT<br />SUPPLIER COPY</small></header>
-        <div className="quotation-document__banner"><div>REQUEST FOR <strong>{preview.content.kind === 'RFP' ? 'PROPOSAL' : 'QUOTATION'}</strong></div><div><small>REFERENCE NUMBER</small><b>{preview.reference}</b><small>Issued {formatDate(preview.content.issued_on)}</small></div></div>
-        <div className="quotation-document__meta"><div><small>REQUESTING SCHOOL / BUSINESS UNIT</small><b>{preview.content.schools.map((school) => school.name).join(', ') || 'Not specified'}</b></div><div><small>DEPARTMENT</small><b>{[...new Set(preview.content.items.map((item) => item.department).filter(Boolean))].join(', ') || 'Not specified'}</b></div></div>
-        <p className="quotation-document__supplier"><small>SUPPLIER / BUSINESS NAME</small></p>
-        <div className="quotation-document__dates"><div><small>REQUIRED DELIVERY DATE</small><b>{formatDate(preview.content.required_delivery_date)}</b></div><div><small>SUPPLIER PROPOSED DATE</small><b>________________________</b></div></div>
-        <h3>01 &nbsp; ITEMS &amp; SPECIFICATIONS <small>CURRENCY UGX</small></h3>
-        <div className="quotation-document__scroll"><table><thead><tr><th>No.</th><th>Item / specification</th><th>UOM</th><th>Qty</th><th>Unit cost</th><th>Total cost</th></tr></thead><tbody>{preview.content.items.map((item, index) => <tr key={item.id}><td>{String(index + 1).padStart(2, '0')}</td><td><b>{item.name}</b><p>{item.details}</p><small>{item.reference}</small></td><td>{item.unit}</td><td>{item.quantity}</td><td></td><td></td></tr>)}</tbody><tfoot>{['Subtotal', 'Discount', 'VAT / tax', 'Delivery / other charges', 'TOTAL QUOTATION · UGX'].map((label) => <tr key={label}><th colSpan={5}>{label}</th><td></td></tr>)}</tfoot></table></div>
-        {preview.content.instructions && <p className="quotation-document__instructions"><b>Instructions</b><br />{preview.content.instructions}</p>}
-        <div className="quotation-document__signature"><span>Payment terms: ____________________</span><span>Offer valid until: ____________________</span><span>Authorised supplier representative: ____________________</span></div>
-        <footer>GREENHILL SCHOOLS / {preview.content.kind || 'RFQ'} / {preview.reference}</footer>
-        {error && <p role="alert" className="text-danger">{error}</p>}</article>}
+      {preview && <><QuotationDocumentPreview file={preview} />{error && <p role="alert" className="text-danger">{error}</p>}</>}
     </Dialog>
     <Dialog open={Boolean(removing)} onClose={() => { if (!busy) setRemoving(null); }} title="Remove RFQ?" description="Its items will be available again."
       footer={<><Button variant="ghost" disabled={busy} onClick={() => setRemoving(null)}>Cancel</Button><Button loading={busy} onClick={() => void remove()}>Remove RFQ</Button></>}>

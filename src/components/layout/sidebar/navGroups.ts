@@ -157,11 +157,14 @@ export function referenceSidebarMenu({
     ),
   );
   const finance = pages.filter(
-    ({ label }) => /budget|financial|payment/i.test(label),
+    ({ label }) => /budget|financial|payment|invoice/i.test(label),
   );
+  // Supplier awards lead to purchase orders, so they sit with Orders & delivery.
   const vendors = pages.filter(
     ({ label }) =>
-      /supplier|vendor|comparison/i.test(label) && !finance.some((item) => item.label === label),
+      /supplier|vendor|comparison/i.test(label) &&
+      !/supplier awards/i.test(label) &&
+      !finance.some((item) => item.label === label),
   );
   const reports = pages.filter(
     ({ label }) =>
@@ -171,7 +174,7 @@ export function referenceSidebarMenu({
   );
   const fulfilment = pages.filter(
     ({ label }) =>
-      /purchase orders?|deliveries|contract/i.test(label) &&
+      /purchase orders?|deliveries|contract|supplier awards/i.test(label) &&
       !(role !== 'contract-officer' && label === 'Contracts') &&
       ![...finance, ...vendors, ...reports].some((item) => item.label === label),
   );

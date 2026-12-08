@@ -3,7 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { LuPencil, LuTrash2 } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { Badge, Button, DataTable, Dialog, IconButton } from '../../design-system/index.ts';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Dialog,
+  IconButton,
+  Input,
+  Select,
+} from '../../design-system/index.ts';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 
@@ -107,12 +115,7 @@ export function CampusAndSectionSettings({
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={addCampus}>
           <label className="grid gap-1">
             Campus name
-            <input
-              className="rounded-lg border border-line px-3 py-2"
-              name="name"
-              required
-              maxLength={120}
-            />
+            <Input name="name" required maxLength={120} />
           </label>
           <Button type="submit" disabled={campuses.loading || campuses.busy}>
             Save campus
@@ -240,29 +243,19 @@ export function CampusAndSectionSettings({
               onSubmit={(event) => void addSection(event, selected.id)}
             >
               <label className="grid gap-1">
-                Section name
-                <input
-                  className="rounded-lg border border-line px-3 py-2"
-                  name="name"
-                  required
-                  maxLength={120}
-                />
+                Section name <Input name="name" required maxLength={120} />
               </label>
               {ownSections.length > 0 && (
                 <label className="grid gap-1">
                   Parent section
-                  <select
-                    className="rounded-lg border border-line px-3 py-2"
-                    name="parent"
-                    defaultValue=""
-                  >
+                  <Select name="parent" defaultValue="">
                     <option value="">None</option>
                     {ownSections.map((section) => (
                       <option key={section.id} value={section.id}>
                         {section.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <Button type="submit" disabled={sections.busy}>

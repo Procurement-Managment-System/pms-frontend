@@ -22,7 +22,7 @@ it('retries only unsaved attachments after the quotation is recorded', async () 
   const card = title.closest('article');
   expect(card).not.toBeNull();
   fireEvent.click(within(card!).getByRole('button', { name: /view/i }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Submit Quotation' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Submit quotation' }));
   fireEvent.change(screen.getByLabelText('Response / offer details'), { target: { value: 'Delivery included.' } });
   fireEvent.change(screen.getByLabelText('Unit price for Desk'), { target: { value: '120.50' } });
   fireEvent.click(screen.getByLabelText(/I confirm/));
@@ -51,4 +51,35 @@ it('explains that a pending account must be active before it can see requests', 
   expect(rfqs).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Edit company profile' }));
   expect(navigate).toHaveBeenCalledWith('Company Profile');
+});
+
+it('calls an RFP a request for proposal and asks for a proposal', async () => {
+  vi.restoreAllMocks();
+  const rfp = { ...rfq, invitation_id: 42, reference: 'RFP-42', title: 'Science block rewiring', kind: 'RFP' };
+  vi.spyOn(supplierPortalApi, 'profile').mockResolvedValue({ status: 'ACTIVE' } as SupplierProfile);
+  vi.spyOn(supplierPortalApi, 'rfqs').mockResolvedValue([rfp]);
+  vi.spyOn(supplierPortalApi, 'rfq').mockResolvedValue(rfp);
+  render(<SupplierOpportunitiesPage navigate={vi.fn()} />);
+
+  const card = (await screen.findByText('Science block rewiring')).closest('article')!;
+  fireEvent.click(within(card).getByRole('button', { name: /view/i }));
+  expect(await screen.findByRole('heading', { name: 'RFP – RFP-42' })).toBeVisible();
+  expect(screen.getAllByText('Request for proposal').length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Submit proposal' }));
+  expect(await screen.findByRole('heading', { name: 'Submit proposal' })).toBeVisible();
+});
+
+it('shows a tender type in words, not as a code', async () => {
+  vi.restoreAllMocks();
+  const tender = { ...rfq, invitation_id: 43, reference: 'RT-43', title: 'Kitchen gas', kind: 'RESTRICTED_TENDER' };
+  vi.spyOn(supplierPortalApi, 'profile').mockResolvedValue({ status: 'ACTIVE' } as SupplierProfile);
+  vi.spyOn(supplierPortalApi, 'rfqs').mockResolvedValue([tender]);
+  vi.spyOn(supplierPortalApi, 'rfq').mockResolvedValue(tender);
+  render(<SupplierOpportunitiesPage navigate={vi.fn()} />);
+
+  const card = (await screen.findByText('Kitchen gas')).closest('article')!;
+  fireEvent.click(within(card).getByRole('button', { name: /view/i }));
+  await screen.findByRole('heading', { name: 'RFQ – RT-43' });
+  expect(screen.getAllByText('Restricted Tender').length).toBeGreaterThan(0);
+  expect(screen.queryByText('RESTRICTED_TENDER')).not.toBeInTheDocument();
 });

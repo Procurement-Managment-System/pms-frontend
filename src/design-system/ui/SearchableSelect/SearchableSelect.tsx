@@ -18,6 +18,8 @@ import { cx } from '../../../lib/cx.ts';
 export const SEARCH_THRESHOLD = 8;
 
 export interface SearchableSelectProps extends ComponentPropsWithRef<'select'> {
+  /** Keep this select native even on screens that enable searching for every dropdown. */
+  enableSearch?: boolean;
   /** Lists longer than this get the search panel. Default 8. */
   searchThreshold?: number;
   searchPlaceholder?: string;
@@ -124,6 +126,7 @@ function measure(select: HTMLSelectElement, host: HTMLElement): PanelPosition {
  * On touch screens the phone's own picker is kept.
  */
 export function SearchableSelect({
+  enableSearch = true,
   searchThreshold = SEARCH_THRESHOLD,
   searchPlaceholder = 'Type to search…',
   ref,
@@ -161,7 +164,7 @@ export function SearchableSelect({
   function isLong(select: HTMLSelectElement) {
     const systemAdmin = select.closest('.app.app-shell[data-role="system-admin"]');
     const threshold = systemAdmin ? 0 : searchThreshold;
-    return searchable && !select.disabled && countChoices(select) > threshold;
+    return enableSearch && searchable && !select.disabled && countChoices(select) > threshold;
   }
 
   function openPanel(select: HTMLSelectElement, initialQuery = '') {

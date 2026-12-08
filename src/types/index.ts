@@ -80,6 +80,7 @@ export interface DashboardData {
 export type Navigate = (page: string) => void;
 
 export type {
+  LineKind,
   RequestKind,
   RequisitionItem,
   RequisitionPayload,

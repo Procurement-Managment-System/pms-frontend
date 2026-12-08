@@ -25,7 +25,7 @@ type DashboardProps = {
   onOpenRequests: (status?: RequestStatusGroup) => void;
   /** Opens the request in the review dialog, where the decisions are. */
   onOpenRequest: (id: number) => void;
-  /** Opens the read-only request details. */
+  /** Opens the read-only request details; the title opens the review instead while the request awaits this holder. */
   onViewRequest: (id: number) => void;
   onOpenNotifications: () => void;
 };
@@ -202,7 +202,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
                     <span className="flex min-w-32 items-center gap-3">
                       <Avatar name={record.requester_name || 'Requester'} size="sm" />
                       <span className="grid min-w-0">
-                        <button type="button" className="text-button truncate text-left" onClick={() => onViewRequest(record.id)}>{record.title || 'Purchase request'}</button>
+                        <button type="button" className="text-button truncate text-left" onClick={() => (isAwaitingHolder(record) ? onOpenRequest(record.id) : onViewRequest(record.id))}>{record.title || 'Purchase request'}</button>
                         <small className="truncate text-muted">{[record.requester_name, record.department_name].filter(Boolean).join(' · ') || '—'}</small>
                         {/* Phones: status and date sit under the title instead of in their own column. */}
                         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">

@@ -34,6 +34,10 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
     ...(profile.pages.includes('Users & Permissions')
       ? [{ label: 'Users & permissions', destination: 'Users & Permissions' }]
       : []),
+    // Catalogue is the first tab of Procurement configuration, so find it by its own name too.
+    ...(profile.pages.includes('Procurement configuration')
+      ? [{ label: 'Catalogue', destination: 'Procurement configuration' }]
+      : []),
   ];
   return (
     <div

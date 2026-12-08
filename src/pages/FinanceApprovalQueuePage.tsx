@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowDownToLine, LuCalendarDays, LuChevronDown, LuFileText, LuFilter, LuRefreshCw } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
+import { BudgetSubmissions } from '../components/budget-holder/BudgetSubmissions.tsx';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
@@ -201,7 +202,7 @@ export function FinanceApprovalQueuePage() {
   return <DashboardPageLayout
     eyebrow="Finance workspace"
     title="Approvals"
-    description="Review requests assigned to Finance."
+    description="Review requests and budgets assigned to Finance."
     className="finance-dashboard finance-approval-page"
     controls={<button type="button" className="faq-export" onClick={() => downloadCsv(
       'finance-request-approvals',
@@ -337,5 +338,7 @@ export function FinanceApprovalQueuePage() {
         <a href="/budget-availability">Open budget availability <span aria-hidden="true">→</span></a>
       </div>
     </section>
+    {/* Budgets go to Finance before the CFO; this is where Finance reviews them. */}
+    <BudgetSubmissions />
   </DashboardPageLayout>;
 }

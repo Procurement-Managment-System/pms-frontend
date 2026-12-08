@@ -117,6 +117,9 @@ const ProcurementRequisitionsPage = lazy(() =>
 const ProcurementConfigurationPage = lazy(() =>
   import('../../pages/ProcurementConfigurationPage.tsx').then(({ ProcurementConfigurationPage }) => ({ default: ProcurementConfigurationPage })),
 );
+const ProcurementContractsPage = lazy(() =>
+  import('../../pages/ProcurementContractsPage.tsx').then(({ ProcurementContractsPage }) => ({ default: ProcurementContractsPage })),
+);
 const PurchaseOrdersPage = lazy(() =>
   import('../../pages/PurchaseOrdersPage.tsx').then(({ PurchaseOrdersPage }) => ({ default: PurchaseOrdersPage })),
 );
@@ -150,6 +153,9 @@ const BudgetHolderDepartmentApprovalsPage = lazy(() =>
 const CfoVerificationReviewsPage = lazy(() =>
   import('../../pages/CfoVerificationReviewsPage.tsx').then(({ CfoVerificationReviewsPage }) => ({ default: CfoVerificationReviewsPage })),
 );
+const CfoInvoiceVerificationPage = lazy(() =>
+  import('../../pages/CfoInvoiceVerificationPage.tsx').then(({ CfoInvoiceVerificationPage }) => ({ default: CfoInvoiceVerificationPage })),
+);
 const CfoApprovalQueuePage = lazy(() =>
   import('../../pages/CfoApprovalQueuePage.tsx').then(({ CfoApprovalQueuePage }) => ({ default: CfoApprovalQueuePage })),
 );
@@ -161,6 +167,9 @@ const CfoBudgetOversightPage = lazy(() =>
 );
 const CfoPurchaseOrdersPage = lazy(() =>
   import('../../pages/CfoPurchaseOrdersPage.tsx').then(({ CfoPurchaseOrdersPage }) => ({ default: CfoPurchaseOrdersPage })),
+);
+const CfoSupplierAwardsPage = lazy(() =>
+  import('../../pages/CfoSupplierAwardsPage.tsx').then(({ CfoSupplierAwardsPage }) => ({ default: CfoSupplierAwardsPage })),
 );
 const FinanceDashboardPage = lazy(() =>
   import('../../pages/FinanceDashboardPage.tsx').then(({ FinanceDashboardPage }) => ({ default: FinanceDashboardPage })),
@@ -581,7 +590,9 @@ export function AdminApp({
                       page === 'Budget utilization' ||
                       page === 'Audit trail' ||
                       page === 'Purchase orders' ||
-                      page === 'Verification reviews')
+                      page === 'Supplier awards' ||
+                      page === 'Verification reviews' ||
+                      page === 'Supplier invoices')
                   ) &&
                   !(
                     access.id === 'budget-holder' &&
@@ -592,6 +603,7 @@ export function AdminApp({
                       'Review Requests',
                       'Incoming requests',
                       'Review request',
+                      'Configuration approvals',
                     ].includes(page)
                   ) &&
                   !(access.id === 'budget-holder' && page === 'Purchase orders') &&
@@ -607,6 +619,7 @@ export function AdminApp({
                   page !== 'My Drafts' &&
                   page !== 'Create Requisition' &&
                   page !== 'Create Purchase Order' &&
+                  page !== 'Create Contract' &&
                   page !== 'Purchase Order Tracking' &&
                   page !== 'Deliveries' &&
                   page !== 'Contracts' &&
@@ -894,7 +907,9 @@ export function AdminApp({
                   />
                 ) : access.id === 'contract-officer' && page.startsWith('Contract') ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} />
-                ) : (access.id === 'procurement-officer' || access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
+                ) : access.id === 'procurement-officer' && (page === 'Contracts' || page === 'Create Contract') ? (
+                  <ProcurementContractsPage key={page} navigate={navigate} createMode={page === 'Create Contract'} />
+                ) : (access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
                   <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
                 ) : access.id === 'system-admin' && page === 'Users & Permissions' ? (
                   <UsersPermissionsPage key={staffRevision} />
@@ -975,6 +990,11 @@ export function AdminApp({
                       setOrderRequisitionId(requisitionId);
                       navigate('Create Purchase Order');
                     }}
+                    onPrepareContract={(requisitionId) => {
+                      navigate('Create Contract');
+                      // The request lives in the address, so Create Contract opens straight into its form.
+                      window.history.replaceState(window.history.state, '', `${window.location.pathname}?request=${requisitionId}`);
+                    }}
                   />
                 ) : access.id === 'procurement-officer' && page === 'External Approvals' ? (
                   <ExternalApprovalsPage />
@@ -1007,6 +1027,8 @@ export function AdminApp({
                   />
                 ) : access.id === 'cfo' && page === 'Verification reviews' ? (
                   <CfoVerificationReviewsPage />
+                ) : access.id === 'cfo' && page === 'Supplier invoices' ? (
+                  <CfoInvoiceVerificationPage />
                 ) : access.id === 'cfo' && page === 'Configuration approvals' ? (
                   <CfoConfigurationApprovalsPage
                     focusChangeId={configurationChangeId}
@@ -1014,8 +1036,16 @@ export function AdminApp({
                     onOpenConfigurations={() => navigate('Configuration approvals')}
                     onBackToApproval={() => navigate('Approval')}
                   />
+                ) : access.id === 'budget-holder' && page === 'Configuration approvals' ? (
+                  <CfoConfigurationApprovalsPage
+                    eyebrow="Budget Holder / Approvals"
+                    description="Review cost centre and budget line changes assigned to you."
+                    focusChangeId={configurationChangeId}
+                  />
                 ) : access.id === 'cfo' && page === 'Purchase orders' ? (
                   <CfoPurchaseOrdersPage />
+                ) : access.id === 'cfo' && page === 'Supplier awards' ? (
+                  <CfoSupplierAwardsPage onOpenPurchaseOrders={() => navigate('Purchase orders')} />
                 ) : access.id === 'cfo' && page === 'Budget utilization' ? (
                   <CfoBudgetOversightPage />
                 ) : page === 'Executive Dashboard' ? (
