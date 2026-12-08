@@ -518,11 +518,20 @@ function OpenNonCatalogueRequestForm({
                   {assignments.length > 1 && (
                     <label className="purchase-field">
                       Organisation assignment
-                      <select data-ds="" value={selectedIndex ?? 0} onChange={(event) => selectAssignment?.(Number(event.target.value))}>
-                        {assignments.map((entry, index) => <option key={index} value={index}>
-                          {[entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
-                        </option>)}
-                      </select>
+                      <SearchableSelect
+                        enableSearch={false}
+                        data-ds=""
+                        value={selectedIndex ?? 0}
+                        onChange={(event) => selectAssignment?.(Number(event.target.value))}
+                      >
+                        {assignments.map((entry, index) => (
+                          <option key={index} value={index}>
+                            {[entry.campus, entry.section_name, entry.department_name]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </option>
+                        ))}
+                      </SearchableSelect>
                     </label>
                   )}
                   <label className="purchase-field">

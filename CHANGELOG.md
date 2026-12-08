@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Restore the UI form-control metric
+
+- Replaced ten raw controls across requisitions, workspace switching, shops, and user administration with shared design-system controls. Both dropdowns retain native selection, and the assignment radio shares its implementation with RadioGroup.
+- Verified the strict UI metrics check at the existing 328-control baseline, import boundaries, lint, 66 Node tests, 588 component tests, and the production and Storybook builds.
+
 ### Refresh spacing and RFQ browser expectations
 
 - Updated Budget Holder spacing checks to the responsive desktop gutter (`clamp(16px, 1.67vw, 24px)`), retaining comparisons against General User pages and allowing numeric serialization rounding.
