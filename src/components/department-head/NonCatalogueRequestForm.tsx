@@ -227,6 +227,7 @@ function OpenNonCatalogueRequestForm({
     return {
       title: values.title.trim(),
       campus: values.campus,
+      ...(organisation?.shop || assignments.length ? { shop: organisation?.shop ?? null } : {}),
       ...(organisation?.section || assignments.length ? { section: organisation?.section ?? null } : {}),
       department: Number(organisation?.department) || null,
       cost_centre: values.costCentre,
@@ -520,7 +521,7 @@ function OpenNonCatalogueRequestForm({
                       Organisation assignment
                       <select data-ds="" value={selectedIndex ?? 0} onChange={(event) => selectAssignment?.(Number(event.target.value))}>
                         {assignments.map((entry, index) => <option key={index} value={index}>
-                          {[entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
+                          {[entry.shop_name, entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
                         </option>)}
                       </select>
                     </label>
@@ -554,6 +555,13 @@ function OpenNonCatalogueRequestForm({
                       placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
                     />
                   </label>
+
+                  {organisation?.shop_name && (
+                    <label className="purchase-field">
+                      Shop
+                      <input data-ds="" readOnly value={organisation.shop_name} />
+                    </label>
+                  )}
 
                   <label className="purchase-field">
                     <span>

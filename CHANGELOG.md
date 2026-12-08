@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+- Added shop reviewers and an all-shop Head of Shops role for the Budget Holder approval step.
+
 ### Refresh spacing and RFQ browser expectations
 
 - Updated Budget Holder spacing checks to the responsive desktop gutter (`clamp(16px, 1.67vw, 24px)`), retaining comparisons against General User pages and allowing numeric serialization rounding.

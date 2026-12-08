@@ -40,6 +40,7 @@ function locations(record?: UserOrganisation) {
       assignment.physical_campus_name,
       assignment.school_name,
       assignment.section_name,
+      assignment.shop_name,
       assignment.department_name,
     ]
       .filter(Boolean)

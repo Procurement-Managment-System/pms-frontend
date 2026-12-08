@@ -438,6 +438,7 @@ export default function RequestDetailsPage({
     request.physical_campus_name,
     request.campus,
     request.section_name,
+    request.shop_name,
     request.department_name || 'Department not selected',
   ]
     .filter(Boolean)
