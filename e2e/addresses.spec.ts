@@ -225,13 +225,20 @@ test('an external approver can read and scroll the public decision page', async 
 test('Board approvals stay open when invitation data is incomplete', async ({ page }) => {
   await mockApi(page, {
     roles: ['Board Member'],
-    overrides: { '/api/evaluations/board/my-invitations/': { invited_only: true } },
+    overrides: {
+      '/api/evaluations/board/my-invitations/': { invited_only: true },
+      '/api/evaluations/board/requisitions-for-review/': { results: [], next: null },
+      '/api/evaluations/board/my-decisions/': { results: [], next: null },
+    },
   });
   const response = page.waitForResponse((item) => item.url().includes('/board/my-invitations/'));
   await page.goto('/board-approvals');
-  await response;
-  await expect(page.getByText('No approvals', { exact: true })).toBeVisible();
+  expect((await response).ok()).toBe(true);
+  await expect(page).toHaveURL(/\/board-approvals$/);
   await expect(page.getByRole('heading', { name: 'Board approvals', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My assigned requests' })
+    .getByText('No requests in this view.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Board invitation' })).toHaveCount(0);
 });
 
 test('Board reports load without requesting administrator activity', async ({ page }) => {

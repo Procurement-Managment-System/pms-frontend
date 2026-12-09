@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Fix the Board approvals browser test
+
+- Checked the current empty queue after an incomplete invitation response, with the Board queue and history explicitly mocked. All 31 Chromium address tests passed without the backend.
+
 ### GreenHill staff sign-in
 
 - Added GreenHill sign-in when enabled by the PMS backend and kept the existing supplier credentials form.
