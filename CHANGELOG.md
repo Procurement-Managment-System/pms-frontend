@@ -2,13 +2,20 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-09
+
+### Budget submodule routes and test fixes
+
+- Added distinct web addresses for Allocated, Committed, Available and Exceptional Budget tabs, and made direct links open the matching tab.
+- Updated Budget Holder navigation expectations and scoped the notifications header assertion to System Admin, which is the only role that renders that control.
+- Resolved the Department approvals and Archive management test merge conflicts.
+- Validation: all 295 frontend unit tests passed and typecheck passed. Archive Management (3 tests) and Header (18 tests) passed on targeted reruns. The full component suite had 132 passing files; its single Header expectation failure was corrected and the file then passed all tests.
+
 ## 2026-12-08
 
-<<<<<<< HEAD
 - Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
 
 - Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
-=======
 ### Budget Holder approval queue layout
 
 - Matched the Request approvals view to the approved table preview: compact All, In Review, Approved and Returned tabs, equal-width department/status filters, a trailing advanced-filter icon and request-context columns.
@@ -52,7 +59,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Tests not run, per instruction.
 
 ### Additional frontend updates
->>>>>>> cf9707814885e67cfcb6f5b51a980172d15fc193
 
 - Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
 

@@ -80,7 +80,7 @@ it.each(Object.values(roleProfiles))(
   },
 );
 
-it('keeps permitted page navigation, profile, notifications, cart and mobile menu actions working', async () => {
+it('keeps permitted page navigation, profile, cart and mobile menu actions working', async () => {
   const actions = setup(roleProfiles.finance);
   await userEvent.type(screen.getByRole('searchbox'), 'budget availability');
   await userEvent.click(screen.getByRole('button', { name: 'Budget availability' }));
@@ -89,12 +89,16 @@ it('keeps permitted page navigation, profile, notifications, cart and mobile men
   expect(screen.getByText('Janet Kato')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
   expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
-  await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
-  expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Cart' }));
   expect(actions.checkout).toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
   expect(actions.openSidebar).toHaveBeenCalled();
+});
+
+it('lets System Admin open notifications', async () => {
+  setup(roleProfiles['system-admin']);
+  await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
 });
 
 it('offers one create shortcut with hover and keyboard help and keeps the existing destination', async () => {

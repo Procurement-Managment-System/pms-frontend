@@ -321,6 +321,7 @@ export function AdminApp({
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
   const [budgetTab, setBudgetTab] = useState(() => {
     if (access.id !== 'budget-holder') return 'Available Budget';
+    if (budgetHolderBudgetSections.some((item) => item.label === page)) return page;
     try {
       const saved = sessionStorage.getItem('greenhill-budget-holder-tab');
       return budgetHolderBudgetSections.some((item) => item.label === saved) ? saved! : 'Allocated Budget';
@@ -329,6 +330,7 @@ export function AdminApp({
     }
   });
   const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(null);
+  const isDirectBudgetSubmodule = access.id === 'budget-holder' && budgetHolderBudgetSections.some((item) => item.label === page);
   const registerBudgetToolbarActions = useCallback((actions: BudgetToolbarActions | null) => {
     setBudgetToolbarActions(actions);
   }, []);
@@ -576,7 +578,7 @@ export function AdminApp({
                 {page === 'Approval queue' && access.id === 'budget-holder' && (
                   <OrganisationApprovalRequests excludeDepartments />
                 )}
-                {access.id === 'budget-holder' && page === 'Budget availability' && (
+                {access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) && (
                   <BudgetSubmissions author />
                 )}
                 {access.id !== 'contract-officer' &&
@@ -609,7 +611,7 @@ export function AdminApp({
                   page !== 'Financial coding' &&
                   page !== 'Approval queue' &&
                   !(access.id === 'finance' && page === 'Budget availability') &&
-                  !(access.id === 'budget-holder' && page === 'Budget availability') &&
+                  !(access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule)) &&
                   !(
                     access.id === 'cfo' &&
                     (page === 'Configuration approvals' ||
@@ -758,7 +760,7 @@ export function AdminApp({
                     </div>
                   )}
                 {(access.id === 'finance' || access.id === 'budget-holder') &&
-                  (page === 'Budget availability' ||
+                  (page === 'Budget availability' || isDirectBudgetSubmodule ||
                     (access.id === 'finance' && page === 'Financial coding')) && (
                     <div className="mb-5 flex flex-wrap items-end gap-2 border-b border-line">
                       <nav className="flex flex-wrap" aria-label="Budget sections" role="tablist">
@@ -773,7 +775,7 @@ export function AdminApp({
                           const active =
                             tab === 'Cost Centre'
                               ? access.id === 'finance' && page === 'Financial coding'
-                              : page === 'Budget availability' && budgetTab === tab;
+                              : (page === 'Budget availability' || isDirectBudgetSubmodule) && budgetTab === tab;
                           return (
                             <button
                               key={tab}
@@ -787,6 +789,7 @@ export function AdminApp({
                                 else {
                                   if (access.id === 'budget-holder') selectBudgetTab(tab);
                                   else setBudgetTab(tab);
+                                  if (access.id === 'budget-holder' && isDirectBudgetSubmodule) navigate('Budget availability');
                                   if (page === 'Financial coding') navigate('Budget availability');
                                 }
                               }}
@@ -796,7 +799,7 @@ export function AdminApp({
                           );
                         })}
                       </nav>
-                      {access.id === 'budget-holder' && page === 'Budget availability' && budgetToolbarActions?.exportCsv && (
+                      {access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) && budgetToolbarActions?.exportCsv && (
                         <button type="button" onClick={budgetToolbarActions.exportCsv} disabled={budgetToolbarActions.exportDisabled} className="ml-auto mb-2 inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">
                           <LuDownload size={15} aria-hidden="true" /> Export
                         </button>
@@ -1127,7 +1130,7 @@ export function AdminApp({
                     }
                     onBackToQueue={() => navigate('Approval queue')}
                   />
-                ) : access.id === 'budget-holder' && page === 'Budget availability' ? (
+                ) : access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) ? (
                   budgetTab === 'Allocated Budget' ? (
                     <BudgetHolderAllocatedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : budgetTab === 'Committed Budget' ? (
