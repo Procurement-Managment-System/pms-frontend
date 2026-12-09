@@ -2,8 +2,27 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-09
+
+### Budget Holder Playwright fixes
+
+- Initialized Budget Holder tab state after route navigation is available, preventing a startup reference error.
+- Updated Exceptional Budget browser tests to find decision controls in the current “Available Actions” section.
+- Validation: all 93 Budget Holder Playwright tests passed; `git diff --check` passed.
+
+### Budget submodule routes and test fixes
+
+- Added distinct web addresses for Allocated, Committed, Available and Exceptional Budget tabs, and made direct links open the matching tab.
+- Updated Budget Holder navigation expectations and scoped the notifications header assertion to System Admin, which is the only role that renders that control.
+- Resolved all five frontend merge conflicts in the changelog, Header test, Archive Management test, Department approvals page and shared navigation test.
+- Notifications visibility now follows profile permissions. The Department approvals screen keeps its table and drawer layout without the removed cards or Refresh action.
+- Validation: TypeScript passed; all 297 unit tests and 590 component tests passed.
+
 ## 2026-12-08
 
+- Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
+
+- Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
 ### Restore the Tailwind UI metric
 
 - Moved the GreenHill sign-in and alert colors into named design tokens while preserving the existing palette. The strict UI check passed at 731 arbitrary utilities against a baseline of 732.

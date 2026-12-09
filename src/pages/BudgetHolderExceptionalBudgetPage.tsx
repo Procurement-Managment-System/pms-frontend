@@ -2,8 +2,8 @@ import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
 import { approvalBlockedReason } from '../lib/approvals/approvalBlockedReason.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LuCalendarClock, LuCheck, LuCircleDollarSign, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LuCheck } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { BudgetToolbarActions } from '../components/budget-holder/BudgetToolbarActions.ts';
 import { budgetsApi, type DepartmentBudgetSnapshot } from '../api/budgets/budgets.ts';
@@ -71,7 +71,6 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
   const requested = selected ? amountOf(selected) : null;
   const rawAvailable = budget?.available ?? selected?.department_budget?.available ?? null;
   const available = rawAvailable == null || !Number.isFinite(Number(rawAvailable)) ? null : Number(rawAvailable);
-  const shortfall = requested != null && available != null ? Math.max(0, requested - available) : null;
 
   useEffect(() => {
     if (selectedId == null) return;
@@ -154,24 +153,17 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
     refresh();
   }
 
-  return <DashboardPageLayout eyebrow="Budget Holder / Budget / Exceptional Budget" title="Budget Exception Handling" description="Review requests against your budget balances and refer requests that need an exception to Finance." className="budget-holder-exception-page">
+  return <DashboardPageLayout eyebrow="Budget Holder / Budget / Exceptional Budget" title="Budget Exception Handling" description="Review requests against your budget balances and refer requests that need an exception to Finance." hideTitle className="budget-holder-exception-page">
     {error && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">{error}</div>}
 
     <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-request-select">
       <label id="exception-request-select" className="grid gap-2 text-xs font-semibold">Request from your review queue
-        <Select value={selectedId ?? ''} onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)} disabled={loading || records.length === 0}>
+        <Select className="w-full max-w-md" value={selectedId ?? ''} onChange={(event) => setSelectedId(event.target.value ? Number(event.target.value) : null)} disabled={loading}>
           {records.length === 0 && <option value="">{loading ? 'Loading review queue…' : 'No requests available'}</option>}
           {records.map((record) => <option key={record.id} value={record.id}>REQ-{String(record.id).padStart(4, '0')} · {record.title} · {record.status_display || record.status}</option>)}
         </Select>
       </label>
     </section>
-
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      <SummaryCard label="Requested Amount" value={formatMoney(requested ?? 0)} note={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : 'Select a request'} icon={<LuCircleDollarSign size={17}/>} />
-      <SummaryCard label="Available Balance" value={formatMoney(Number(available ?? 0))} note={budget?.department.name ?? selected?.department_name ?? 'Department budget unavailable'} icon={<LuShieldCheck size={17}/>} />
-      <SummaryCard label="Budget Shortfall" value={formatMoney(shortfall ?? 0)} note={shortfall == null ? 'Request total or balance unavailable' : 'Compared with department available balance'} icon={<LuTriangleAlert size={17}/>} warning={shortfall != null && shortfall > 0} />
-      <SummaryCard label="Request Status" value={selected?.status_display || selected?.status || (loading ? 'Loading' : '—')} note={tracking?.current_level_name || 'Current approval stage unavailable'} icon={<LuCalendarClock size={17}/>} />
-    </div>
 
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
       <div className="grid gap-5">
@@ -199,19 +191,6 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
             ]} /></div>}
         </section>
 
-        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-decision">
-          <div className="mb-3"><h2 id="exception-decision" className="m-0 text-sm font-bold">Review Decision</h2><p className="mb-0 mt-1 text-[10px] text-muted">Decisions use the same rules as the review queue. A referred exception goes to independent Finance review.</p></div>
-          {!selected ? <p className="m-0 text-xs text-muted">Select a request to see the decisions available to you.</p>
-            : !reviewable ? <p role="status" className="m-0 text-xs text-muted">Loading the decisions available to you…</p>
-            : !(canApprove || canReturn || canReject || canRefer || approveBlocked) ? <p className="m-0 text-xs text-muted">No Budget Holder decision is currently available for this request.</p>
-            : <div className="grid gap-2"><div className="flex flex-wrap justify-end gap-2">
-              {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Send back for changes</button>}
-              {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Reject</button>}
-              {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Request exception</button>}
-              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
-            </div>
-            <ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-[10px] text-muted" /></div>}
-        </section>
       </div>
 
       <aside className="grid gap-5">
@@ -225,7 +204,17 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
           </ol>}
           {!trackingLoading && !tracking && !trackingError && <p className="text-xs text-muted">Select a request to view its timeline.</p>}
         </section>
-        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><DetailList className="mt-3"><DetailItem label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><DetailItem label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><DetailItem label="Next step" value={canApprove || canReturn || canReject || canRefer ? 'Use Review Decision to approve, send back, reject or refer an exception.' : 'No Budget Holder decision is currently available.'} /></DetailList><p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">Supplementary funding and budget reallocation are handled by Finance.</p></section>
+        <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-sm font-bold">Available Actions</h2><DetailList className="mt-3"><DetailItem label="Current stage" value={tracking?.current_level_name || selected?.current_level_name || '—'} /><DetailItem label="Workflow route" value={tracking?.workflow_route_name || selected?.workflow_route_name || '—'} /><DetailItem label="Next step" value={canApprove || canReturn || canReject || canRefer ? 'Choose an available action below.' : 'No Budget Holder decision is currently available.'} /></DetailList>
+          {!selected ? <p className="mb-0 mt-3 text-xs text-muted">Select a request to see the available actions.</p>
+            : !reviewable ? <p role="status" className="mb-0 mt-3 text-xs text-muted">Loading available actions…</p>
+            : !(canApprove || canReturn || canReject || canRefer || approveBlocked) ? <p className="mb-0 mt-3 text-xs text-muted">No decision is currently available for this request.</p>
+            : <div className="mt-3 grid gap-2"><div className="flex flex-wrap justify-end gap-2">
+              {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Send back for changes</button>}
+              {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Reject</button>}
+              {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Request exception</button>}
+              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
+            </div><ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-[10px] text-muted" /></div>}
+          <p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">Supplementary funding and budget reallocation are handled by Finance.</p></section>
       </aside>
     </div>
 
@@ -236,11 +225,6 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       onClose={() => setDecision(null)} onConfirm={(reason) => decide(decision, reason)} />}
   </DashboardPageLayout>;
 }
-
-function SummaryCard({ label, value, note, icon, warning = false }: { label: string; value: string; note: string; icon: ReactNode; warning?: boolean }) {
-  return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-start justify-between gap-2"><div><p className="m-0 text-[10px] font-bold uppercase tracking-wide text-muted">{label}</p><strong className={`mt-1 block text-[clamp(18px,1.8vw,25px)] font-bold leading-tight ${warning ? 'text-amber-700 dark:text-amber-300' : 'text-content'}`}>{value}</strong><small className="mt-1 block text-[10px] text-muted">{note}</small></div><span className={`rounded-md p-2 ${warning ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-surface text-accent'}`}>{icon}</span></div></article>;
-}
-
 
 function TimelineItem({ title, detail, done = false, current = false }: { title: string; detail: string; done?: boolean; current?: boolean }) {
   return <li className="relative"><span className={`absolute -left-[21px] top-0.5 grid size-3 place-items-center rounded-full ring-4 ring-panel ${done ? 'bg-emerald-600 text-white' : current ? 'bg-amber-500' : 'border border-muted bg-panel'}`}>{done && <LuCheck size={8}/>}</span><strong className={current ? 'text-amber-700 dark:text-amber-300' : 'text-content'}>{title}</strong><p className="mb-0 mt-1 text-[9px] text-muted">{detail}</p></li>;

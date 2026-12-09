@@ -66,7 +66,11 @@ it.each(Object.values(roleProfiles))(
     expect(screen.getByRole('searchbox', { name: 'Find a page' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toHaveTextContent('JK');
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+    if (profile.pages.includes('Notifications')) {
+      expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+    } else {
+      expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
+    }
     expect(Boolean(screen.queryByRole('button', { name: 'Cart' }))).toBe(
       profile.capabilities.includes('createRequisition'),
     );
@@ -76,7 +80,7 @@ it.each(Object.values(roleProfiles))(
   },
 );
 
-it('keeps permitted page navigation, profile, cart and mobile menu actions working', async () => {
+it('keeps permitted page navigation, profile, notifications, cart and mobile menu actions working', async () => {
   const actions = setup(roleProfiles.finance);
   await userEvent.type(screen.getByRole('searchbox'), 'budget availability');
   await userEvent.click(screen.getByRole('button', { name: 'Budget availability' }));
@@ -85,13 +89,15 @@ it('keeps permitted page navigation, profile, cart and mobile menu actions worki
   expect(screen.getByText('Janet Kato')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
   expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
+  await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Cart' }));
   expect(actions.checkout).toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
   expect(actions.openSidebar).toHaveBeenCalled();
 });
 
-it('opens notifications for the System Admin', async () => {
+it('lets System Admin open notifications', async () => {
   setup(roleProfiles['system-admin']);
   await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
   expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
