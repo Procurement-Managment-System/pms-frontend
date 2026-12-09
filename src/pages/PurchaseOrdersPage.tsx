@@ -247,7 +247,7 @@ export function PurchaseOrdersPage({
       description={createMode ? 'Choose an approved requisition to prepare its purchase order.' : 'Prepare purchase orders from approved requisitions and review their progress.'}
       controls={createMode
         ? <button type="button" onClick={() => navigate('Purchase Orders')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Purchase Orders</button>
-        : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create PO</button></div>}
+        : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-600">+ Create PO</button></div>}
       className="procurement-purchase-orders"
     >
       {createMode && !selected && (

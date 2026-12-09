@@ -249,7 +249,7 @@
     transition: fill 120ms;
   }
   .requester-overview-bar:hover {
-    fill: #7455e8;
+    fill: var(--color-brand-500);
   }
   .requester-overview-total {
     margin-top: 6px;
@@ -315,10 +315,10 @@
     @apply absolute top-0.5 right-1 size-[7px] rounded-full bg-rose-400;
   }
   .profile {
-    @apply size-8 rounded-full bg-[#46445e] text-[11px] font-semibold text-white;
+    @apply size-8 rounded-full bg-brand-700 text-[11px] font-semibold text-white;
   }
   .primary-button {
-    @apply rounded-lg bg-accent px-5 py-2.5 text-[12px] font-semibold text-white hover:brightness-110;
+    @apply rounded-lg bg-brand-500 px-5 py-2.5 text-[12px] font-semibold text-white enabled:hover:bg-brand-600 enabled:active:bg-brand-700;
   }
   .stat {
     @apply relative flex min-h-36 flex-col justify-center gap-2 rounded-xl bg-panel px-5 py-5 text-content before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded before:bg-accent;
@@ -330,7 +330,7 @@
     @apply bg-[#efc44f];
   }
   .stat.lavender {
-    @apply bg-[#b29add];
+    @apply bg-brand-blue-500;
   }
   .stat > span {
     @apply text-[12px] font-normal text-white/80;
@@ -437,7 +437,7 @@
     text-decoration: none;
   }
   .reports-page .report-refresh-link svg {
-    color: var(--color-brand-500);
+    color: var(--accent-ink);
   }
   .reports-page .report-refresh-link:focus-visible {
     outline: 2px solid var(--color-brand-500);
@@ -544,7 +544,7 @@
     @apply m-0 text-[11px] text-[#7483a0];
   }
   .budget-holder-reports-page .budget-report-section-heading .report-link {
-    @apply text-[#5448ec];
+    @apply text-accent-ink;
   }
   .budget-report-form {
     @apply grid items-end gap-3;
@@ -554,10 +554,10 @@
     @apply gap-1.5 text-[11px] text-[#24375e];
   }
   .budget-report-generate {
-    @apply h-9 rounded-lg bg-[#6254ee] px-4 text-xs font-semibold text-white hover:bg-[#5546df];
+    @apply h-9 rounded-lg bg-brand-500 px-4 text-xs font-semibold text-white hover:bg-brand-600;
   }
   .budget-report-advanced {
-    @apply mt-3 text-[11px] text-[#5448ec];
+    @apply mt-3 text-[11px] text-accent-ink;
   }
   .budget-report-advanced summary {
     @apply w-fit cursor-pointer font-semibold hover:underline;
@@ -590,11 +590,11 @@
     @apply flex min-w-[245px] flex-wrap items-center gap-x-3 gap-y-1;
   }
   .budget-report-row-actions button {
-    @apply inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[10px] font-semibold text-[#5448ec] hover:underline disabled:opacity-50;
+    @apply inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[10px] font-semibold text-accent-ink hover:underline disabled:opacity-50;
   }
   .budget-holder-reports-page .budget-report-row-actions button.report-row-action,
   .reports-page .report-link.report-row-action {
-    @apply h-8 w-8 justify-center rounded-md p-0 text-brand-500 hover:bg-brand-50 hover:no-underline;
+    @apply h-8 w-8 justify-center rounded-md p-0 text-accent-ink hover:bg-brand-50 hover:no-underline;
   }
   .budget-report-pagination {
     @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#687b9d];
@@ -603,7 +603,7 @@
     @apply flex items-center gap-2;
   }
   .budget-report-pagination button {
-    @apply border-0 bg-transparent px-1 text-sm text-[#5448ec] disabled:opacity-40;
+    @apply border-0 bg-transparent px-1 text-sm text-accent-ink disabled:opacity-40;
   }
   .budget-report-message {
     @apply rounded-lg border px-3 py-2 text-xs;
@@ -660,7 +660,7 @@
     @apply bg-warning;
   }
   .avatar.purple {
-    @apply bg-accent;
+    @apply bg-brand-blue-500;
   }
   .user-info {
     @apply min-w-0 flex-1;
@@ -682,7 +682,7 @@
     @apply text-warning;
   }
   .badge.inactive {
-    @apply text-[#bba3e6];
+    @apply text-muted;
   }
   .time {
     @apply hidden w-14 shrink-0 text-right text-[10px] text-subtle md:block;
@@ -1993,7 +1993,7 @@
     @apply text-warning;
   }
   .supplier-summary article:nth-child(3) strong {
-    @apply text-[#bba3e6];
+    @apply text-brand-300;
   }
   .supplier-summary article span,
   .supplier-summary > p {
@@ -2246,7 +2246,7 @@
     @apply rotate-180;
   }
   .shell-help {
-    @apply flex w-auto shrink-0 flex-col gap-1.5 rounded-lg bg-violet-600 px-3 py-2.5 text-left text-white;
+    @apply flex w-auto shrink-0 flex-col gap-1.5 rounded-lg bg-brand-600 px-3 py-2.5 text-left text-white;
     position: static;
     margin: 0 8px;
   }
@@ -2419,7 +2419,7 @@
 #root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]):focus-within,
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> input[placeholder*="search" i]):focus-within,
 #root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]):focus-within {
-  border-color:#8a77f8 !important;
+  border-color:var(--color-brand-400) !important;
   box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand-500) 24%,transparent) !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
@@ -2460,7 +2460,7 @@
   font-family:Montserrat,Arial,sans-serif !important;
 }
 #root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
-  border-color:#8a77f8 !important;
+  border-color:var(--color-brand-400) !important;
   outline:2px solid color-mix(in srgb,var(--color-brand-500) 22%,transparent) !important;
   outline-offset:1px;
 }
@@ -2609,7 +2609,7 @@
 #root .app.app-shell .underline-tabs button[role='tab'][aria-selected='true'] {
   border-color: transparent transparent var(--color-brand-500) !important;
   background: var(--table);
-  color: var(--color-brand-500) !important;
+  color: var(--accent-ink) !important;
 }
 
 .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:focus-visible {
@@ -2678,13 +2678,13 @@
 }
 
 #root .app.app-shell .cfo-budget-oversight .cfo-refresh-button {
-  border-color: #704cf3 !important;
-  background: #704cf3 !important;
+  border-color: var(--color-brand-500) !important;
+  background: var(--color-brand-500) !important;
   color: #fff !important;
 }
 #root .app.app-shell .cfo-budget-oversight .cfo-refresh-button:hover {
-  border-color: #5d3be0 !important;
-  background: #5d3be0 !important;
+  border-color: var(--color-brand-500) !important;
+  background: var(--color-brand-500) !important;
 }
 
 .cfo-budget-oversight .cfo-budget-icon,
@@ -2786,7 +2786,7 @@
 }
 #root .app.app-shell .module-search-frame:focus-within {
   border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 2px rgb(112 76 243 / 16%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 16%, transparent);
 }
 #root .app.app-shell.dark .module-search-frame > input,
 #root .app.app-shell.theme-dark .module-search-frame > input {

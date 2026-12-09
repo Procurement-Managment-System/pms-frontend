@@ -47,7 +47,7 @@ function contrast(foreground: string, background: string) {
 
 const NORMAL_TEXT = 4.5;
 
-const brandSteps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+const brandSteps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 const statuses = ['success', 'warning', 'danger', 'info'];
 const statusParts = ['text', 'bg', 'border'];
 const semanticPalette = {
@@ -61,9 +61,12 @@ const semanticPalette = {
   line: ['--gh-light-border', '--gh-dark-border'],
 };
 
-test('the brand scale is complete and 500 is the primary purple', () => {
-  for (const step of brandSteps) hex(`--color-brand-${step}`, staticTokens);
-  assert.equal(staticTokens['--color-brand-500'].toLowerCase(), '#704cf3');
+test('the brand scales are complete with green primary actions and GH blue accents', () => {
+  for (const step of brandSteps) {
+    hex(`--color-brand-${step}`, staticTokens);
+    hex(`--color-brand-blue-${step}`, staticTokens);
+  }
+  assert.equal(staticTokens['--color-brand-500'].toLowerCase(), '#26834b');
 });
 
 test('every status colour has text, background and border values in light and dark', () => {

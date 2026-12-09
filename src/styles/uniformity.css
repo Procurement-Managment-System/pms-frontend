@@ -446,8 +446,8 @@
   --muted: #596985;
   --subtle: #697895;
   --line: #dfe4f0;
-  --workspace-purple-tint: #eee9fc;
-  --workspace-purple-ink: #5937c9;
+  --workspace-purple-tint: var(--color-brand-50);
+  --workspace-purple-ink: var(--color-brand-500);
 }
 #root .app.app-shell.non-approver-shell.light main {
   background: var(--surface);
@@ -480,7 +480,7 @@
 }
 #root .app.app-shell.non-approver-shell.light .header-role-preview {
   background-color: var(--workspace-purple-tint);
-  border-color: #d8cef9;
+  border-color: var(--color-brand-100);
   color: var(--workspace-purple-ink);
 }
 #root .app.app-shell.non-approver-shell.light :is(.sa-scope, .dashboard-filters) {
@@ -496,7 +496,7 @@
   color: #77839b;
 }
 #root .app.app-shell.non-approver-shell.light :is(input, select, textarea):focus {
-  border-color: #a58bef;
+  border-color: var(--color-brand-300);
   outline-color: var(--color-brand-500);
 }
 #root .app.app-shell.non-approver-shell.light .sa-workspace thead {
@@ -504,7 +504,7 @@
   color: #405178;
 }
 #root .app.app-shell.non-approver-shell.light .sa-workspace tbody tr:hover {
-  background-color: #f7f5fe;
+  background-color: var(--color-brand-50);
 }
 #root .app.app-shell.non-approver-shell.light :is(.sa-symbol, .sa-subareas button[aria-pressed='true'], .sa-tree button[aria-selected='true']) {
   background-color: var(--workspace-purple-tint);

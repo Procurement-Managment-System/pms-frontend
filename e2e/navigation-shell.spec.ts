@@ -167,7 +167,7 @@ for (const [role, searchLabel] of [
     await page.locator('.requester-sidebar-account > summary').click();
     const toggle = page.getByRole('button', { name: 'Light mode', exact: true });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveCSS('color', 'rgb(203, 194, 255)');
+    await expect(toggle).toHaveCSS('color', 'rgb(168, 217, 188)');
     await toggle.click();
     await expect(page.getByRole('button', { name: 'Dark mode', exact: true })).toHaveAttribute(
       'aria-pressed',

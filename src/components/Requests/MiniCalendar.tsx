@@ -23,7 +23,7 @@ export default function MiniCalendar() {
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}
         {cells.map((d, i) => (
-          <span key={i} className={`grid h-8 place-items-center rounded-full ${d && isToday(d) ? 'bg-purple-600 text-white' : 'text-slate-200'}`}>
+          <span key={i} className={`grid h-8 place-items-center rounded-full ${d && isToday(d) ? 'bg-brand-600 text-white' : 'text-slate-200'}`}>
             {d}
           </span>
         ))}

@@ -1,5 +1,5 @@
 .return-correction-page {
-  --return-status-pending: #b982df;
+  --return-status-pending: var(--color-brand-400);
   --return-status-progress: #e986a0;
   --return-status-complete: #d7e4f1;
 }
@@ -414,7 +414,7 @@
 .return-correction-save-button {
   border-color: var(--color-brand-500);
   background: var(--panel);
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 
 .return-correction-continue-button {
@@ -422,7 +422,7 @@
   background: var(--color-brand-500);
   color: #fff;
 }
-.return-correction-save-button:hover:not(:disabled) { background: #f2edff; }
+.return-correction-save-button:hover:not(:disabled) { background: var(--color-brand-50); }
 .return-correction-continue-button:hover:not(:disabled) { border-color: var(--color-brand-600) !important; background: var(--color-brand-600); }
 
 .return-correction-actions button:focus-visible {

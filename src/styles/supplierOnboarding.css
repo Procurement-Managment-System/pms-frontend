@@ -285,7 +285,7 @@
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 
 .supplier-field-grid {

@@ -33,7 +33,7 @@
 .supplier-invoice-id { font-weight: 650; }.supplier-invoice-amount { text-align: right; font-variant-numeric: tabular-nums; }
 .supplier-invoice-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: #fff0ce; color: #ad6a00; font-size: 7px; line-height: 1; }
 .supplier-invoice-status::before { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; content: ''; }
-.supplier-invoice-status.sent { background: #e6f2ff; color: #0874d1; }.supplier-invoice-status.processing { background: #f0e7ff; color: #6336c2; }.supplier-invoice-status.paid { background: #def6e6; color: #187c3b; }
+.supplier-invoice-status.sent { background: #e6f2ff; color: #0874d1; }.supplier-invoice-status.processing { background: var(--color-brand-50); color: var(--accent-ink); }.supplier-invoice-status.paid { background: #def6e6; color: #187c3b; }
 .supplier-invoice-actions { position: relative; display: flex; align-items: center; gap: 4px; }
 .supplier-invoice-actions > button { display: grid; width: 22px; height: 20px; place-items: center; border: 1px solid #d8e0e9; border-radius: 5px; background: white; color: #27364c; cursor: pointer; }
 .supplier-invoice-actions > button svg { width: 11px; height: 11px; }
@@ -86,8 +86,8 @@
 .supplier-invoice-form footer button.primary,
 .supplier-invoice-detail footer button.primary,
 .supplier-create-invoice-form footer button.primary {
-  border-color: var(--accent, var(--color-brand-500, #7047eb));
-  background: var(--accent, var(--color-brand-500, #7047eb));
+  border-color: var(--accent, var(--color-brand-500, var(--color-brand-500)));
+  background: var(--accent, var(--color-brand-500, var(--color-brand-500)));
   color: #fff;
 }
 .supplier-invoices-heading button:hover,

@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts'
 const NAVY = '#203468';
 const GOLD = '#F1BA1B';
 const BLUE = '#2AA4DD';
-const PLUM = '#733089';
+const PLUM = 'var(--color-brand-700)';
 const LINE = '#D3D4D6';
 const MUTED = '#64748B';
 
@@ -235,14 +235,13 @@ function Closed({ title, message, intro }: { title: string; message: ReactNode; 
       <div
         role="alert"
         className="rounded-lg border p-4 text-sm leading-6"
-        style={{ color: PLUM, borderColor: PLUM, backgroundColor: '#FAF5FC' }}
+        style={{ color: PLUM, borderColor: PLUM, backgroundColor: 'var(--color-brand-50)' }}
       >
         {message}
       </div>
       <a
         href="/"
-        className="mt-6 block w-full rounded-lg px-5 py-4 text-center text-sm font-bold tracking-wide text-white shadow-md transition hover:brightness-110"
-        style={{ backgroundColor: NAVY }}
+        className="mt-6 block w-full rounded-lg bg-brand-500 px-5 py-4 text-center text-sm font-bold tracking-wide text-white shadow-md transition hover:bg-brand-600"
       >
         GO TO SIGN IN
       </a>
@@ -456,7 +455,7 @@ function SetupForm({ token, invitation }: { token: string; invitation: PublicBoa
           <div
             role="alert"
             className="rounded-lg border p-4 text-sm"
-            style={{ color: PLUM, borderColor: PLUM, backgroundColor: '#FAF5FC' }}
+            style={{ color: PLUM, borderColor: PLUM, backgroundColor: 'var(--color-brand-50)' }}
           >
             {error}
           </div>
@@ -465,8 +464,7 @@ function SetupForm({ token, invitation }: { token: string; invitation: PublicBoa
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-lg px-5 py-4 text-sm font-bold tracking-wide text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-          style={{ backgroundColor: NAVY }}
+          className="w-full rounded-lg bg-brand-500 px-5 py-4 text-sm font-bold tracking-wide text-white shadow-md transition enabled:hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Setting up…' : existing ? 'SIGN IN & OPEN REQUEST' : 'CREATE ACCOUNT & OPEN REQUEST'}
         </button>

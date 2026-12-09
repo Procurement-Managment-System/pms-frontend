@@ -300,7 +300,7 @@
 }
 #root .app.app-shell .gh-design.admin-dashboard-pilot .workspace-dashboard-header > div > p:first-child {
   margin: 0;
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
   font-size: 12px !important;
   font-weight: 700;
   letter-spacing: 1px;

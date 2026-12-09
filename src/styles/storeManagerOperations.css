@@ -84,7 +84,7 @@
 .store-ops-form h2 { margin: 0; padding-top: 3px; color: #1d2b42; font-size: 12px; }
 .store-ops-form > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .store-ops-form footer button,.store-grn-actions button,.store-report-filters button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid #d5deea; border-radius: 6px; background: #fff; color: #35455d; font-size: 9px; font-weight: 600; }
-.store-ops-form footer button.primary { border-color: #0878e8; background: #0878e8; color: #fff; }
+.store-ops-form footer button.primary { border-color: #0878e8; background: var(--color-brand-500); color: #fff; }
 .store-ops-form > small { color: #6d7a8e; font-size: 8px; }
 .store-ops-attach { display: flex !important; min-height: 38px; align-items: center; padding: 7px 10px; border: 1px dashed #b7c7da; border-radius: 7px; }
 .store-ops-attach svg { width: 15px; height: 15px; color: #247ec9; }

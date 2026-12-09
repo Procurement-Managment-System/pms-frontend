@@ -112,7 +112,7 @@
 
 .department-head-screen.theme-dark .budget-service-error {
   border-color: #683d4b;
-  background: #302632;
+  background: var(--color-brand-900);
   color: #f4dce0;
 }
 .department-head-screen.theme-dark .budget-service-error__icon { background: #51313e; color: #ff9cab; }

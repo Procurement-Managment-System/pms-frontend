@@ -4,6 +4,20 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-09
 
+### Greenhill brand colors across the frontend
+
+- Developed on `temp/greenhill-brand-colors` from `dev`; the original logo files and logo component remain unchanged.
+- Replaced the shared purple action ramp with Greenhill green, including darker hover/pressed states, focus rings, selected navigation and theme-aware interaction tints.
+- Added the GH indigo ramp for secondary accents, chart series and overview tiles. Kept status labels, warning/danger colors and neutral light/dark surfaces.
+- Replaced legacy hard-coded purple, violet and indigo utilities, hexadecimal colors and translucent RGB values across admin, requester, department head, budget holder, finance, procurement, supplier, contract and store workspaces. Converted remaining blue primary controls to green.
+- Kept routes, authentication, API calls, event handlers, permissions, forms, layout and workflow logic unchanged. The standalone central-auth image remains a preview; PMS sign-in retains its existing authentication flow.
+- Added decision 0005, updated design guidance and tightened the existing UI metrics baseline after reducing raw color values.
+- Validation: production build/TypeScript, lint, UI metrics, import boundaries and `git diff --check` passed. Lint retains the pre-existing `DepartmentHeadApprovalsPage.tsx:103` set-state-in-effect warning.
+- All 297 logic tests passed. The component run passed 598/600 cases initially; the two missing-element failures in OrganisationUpload and BudgetReviewStatus both passed on isolated reruns (three tests across those files), without changing production logic or test timeouts.
+- The full Chromium run passed 300 cases and skipped 60; two appearance-control assertions still expected the former purple color. Updated those palette expectations; all 26 final navigation, login and draft review/submission checks passed against the final build, covering both formerly failing cases (302 distinct active browser cases passed across the runs).
+- Visually reviewed the original-logo dashboard in light/dark mode, Users, Organisations, Create requisition and Reports with browser-local sample responses. Verified Add user normal/hover colors and dialog open/close. Green button contrast with white text: 4.74:1 normal, 6.16:1 hover, 7.88:1 pressed; GH blue: 9.63:1.
+
+
 ### Budget Holder Playwright fixes
 
 - Initialized Budget Holder tab state after route navigation is available, preventing a startup reference error.

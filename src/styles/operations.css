@@ -24,7 +24,7 @@
 }
 #root
   :is(.app.operations-shell.dark, .department-head-screen:not(.non-catalogue-dialog).theme-dark) {
-  --operations-primary: #b3a0ff;
+  --operations-primary: var(--color-brand-200);
   --surface: var(--gh-dark-topbar);
   --shell: #23283c;
   --panel: var(--gh-dark-card);
@@ -185,7 +185,7 @@
   color: #fff;
 }
 .operations-button--primary:hover {
-  background: #5937c9;
+  background: var(--color-brand-500);
 }
 .operations-button:disabled {
   opacity: 0.55;
@@ -1108,7 +1108,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   padding: 28px 30px;
   border-radius: 16px;
   color: #fff;
-  background: linear-gradient(115deg, #332765, #6441cb 72%, #805bed);
+  background: linear-gradient(115deg, var(--color-brand-800), var(--color-brand-500) 72%, var(--color-brand-400));
   overflow: hidden;
 }
 #root .operations-shell .contract-workspace-hero :is(h2, p, span, strong, svg) {

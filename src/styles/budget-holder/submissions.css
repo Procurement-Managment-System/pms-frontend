@@ -62,7 +62,7 @@
   cursor: pointer;
 }
 .budget-submissions button.primary-button {
-  background: var(--accent, #7047eb);
+  background: var(--accent, var(--color-brand-500));
   color: white;
   border-color: transparent;
 }
@@ -94,7 +94,7 @@
   font-size: 13px;
 }
 .budget-upload-steps li[aria-current] {
-  color: var(--accent, #7047eb);
+  color: var(--accent, var(--color-brand-500));
   font-weight: 600;
 }
 .budget-upload-steps li > span {
@@ -138,18 +138,18 @@
   justify-items: center;
   gap: 10px;
   text-align: center;
-  border: 1px dashed var(--accent, #7047eb);
+  border: 1px dashed var(--accent, var(--color-brand-500));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent, #7047eb) 4%, var(--panel));
+  background: color-mix(in srgb, var(--accent, var(--color-brand-500)) 4%, var(--panel));
   padding: 28px 20px;
 }
 .budget-upload-drop > svg {
-  color: var(--accent, #7047eb);
+  color: var(--accent, var(--color-brand-500));
   width: 46px;
   height: 46px;
   padding: 10px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent, #7047eb) 12%, var(--panel));
+  background: color-mix(in srgb, var(--accent, var(--color-brand-500)) 12%, var(--panel));
 }
 .budget-upload-drop > strong { font-size: 16px; }
 .budget-upload-drop p {
@@ -166,7 +166,7 @@
   overflow: hidden;
   padding: 10px 18px;
   border-radius: 8px;
-  background: var(--accent, #7047eb);
+  background: var(--accent, var(--color-brand-500));
   color: white;
   font-weight: 600;
   cursor: pointer;
@@ -179,7 +179,7 @@
   cursor: pointer;
 }
 .budget-upload-file:focus-within {
-  outline: 2px solid var(--accent, #7047eb);
+  outline: 2px solid var(--accent, var(--color-brand-500));
   outline-offset: 3px;
 }
 .budget-upload-table {
@@ -345,5 +345,5 @@
   height: 18px;
   flex: 0 0 18px;
   margin: 2px 0 0;
-  accent-color: #7047eb;
+  accent-color: var(--color-brand-500);
 }

@@ -60,7 +60,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
         {/* Brand panel */}
         <section
           className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 xl:p-16 text-white"
-          style={{ backgroundColor: '#203468' }}
+          style={{ backgroundColor: 'var(--color-brand-blue-500)' }}
         >
           {/* Decorative brand shapes */}
           <div
@@ -69,7 +69,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
           />
           <div
             className="absolute -bottom-40 -left-24 h-96 w-96 rounded-full opacity-10"
-            style={{ backgroundColor: '#733089' }}
+            style={{ backgroundColor: 'var(--color-brand-700)' }}
           />
           <div
             className="absolute right-16 top-1/2 h-40 w-40 -translate-y-1/2 rotate-45 border-2 opacity-20"
@@ -153,7 +153,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
                 >
                   GREENHILL SCHOOLS
                 </h1>
-                <p className="text-xs tracking-wider" style={{ color: '#733089' }}>
+                <p className="text-xs tracking-wider" style={{ color: 'var(--color-brand-700)' }}>
                   Extend your Horizons
                 </p>
               </div>
@@ -193,7 +193,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             <div className="mb-6">
               <a
                 href={apiUrl('/auth/sso/login/')}
-                className="block w-full rounded-lg bg-sign-in-ink px-5 py-4 text-center text-sm font-bold text-white shadow-md hover:brightness-110"
+                className="block w-full rounded-lg bg-brand-500 px-5 py-4 text-center text-sm font-bold text-white shadow-md hover:bg-brand-600"
               >
                 Sign in with GreenHill
               </a>
@@ -270,8 +270,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg px-5 py-4 text-sm font-bold tracking-wide text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-              style={{ backgroundColor: '#203468' }}
+              className="w-full rounded-lg bg-brand-500 px-5 py-4 text-sm font-bold tracking-wide text-white shadow-md transition enabled:hover:bg-brand-600 enabled:active:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? 'Signing in...' : ssoEnabled ? 'Sign in as a supplier' : 'Sign in to your account'}
             </button>
