@@ -312,7 +312,7 @@ export function Header({
               <div className="min-w-0 flex-1">
                 <p
                   className={`truncate text-sm font-bold transition-colors duration-300
-            text-gray-900 dark:text-white`}
+            text-content dark:text-white`}
                 >
                   {profileName}
                 </p>

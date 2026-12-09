@@ -132,8 +132,8 @@
   --requester-green: #45bf76;
   --requester-gold: #e5ae08;
   --requester-red: #e75d78;
-  --requester-ink: #202a45;
-  --requester-muted: #76819c;
+  --requester-ink: #000;
+  --requester-muted: #000;
   --requester-line: #e8eaf2;
   --requester-background: #f4f7f5;
   --requester-active: var(--color-brand-50);
@@ -142,9 +142,9 @@
   --gh-light-panel: #fff;
   --gh-light-shell: #fff;
   --gh-light-table: #edf0f8;
-  --gh-light-content: #222a40;
-  --gh-light-muted: #616b82;
-  --gh-light-subtle: #667085;
+  --gh-light-content: #000;
+  --gh-light-muted: #000;
+  --gh-light-subtle: #000;
   --gh-light-border: #dce1ec;
   --gh-light-control: #f4f5fc;
 

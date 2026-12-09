@@ -245,7 +245,7 @@ function Closed({ title, message, intro }: { title: string; message: ReactNode; 
       >
         GO TO SIGN IN
       </a>
-      <p className="mt-8 text-center text-xs leading-6" style={{ color: '#94A3B8' }}>
+      <p className="mt-8 text-center text-xs leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
         Secure access for authorised Greenhill Schools personnel.
       </p>
     </div>
@@ -381,7 +381,7 @@ function SetupForm({ token, invitation }: { token: string; invitation: PublicBoa
             />
             <LuLock className="absolute right-4 top-1/2 -translate-y-1/2" size={15} style={{ color: MUTED }} aria-hidden="true" />
           </div>
-          <p id="board-email-hint" className="mt-1.5 text-xs" style={{ color: '#94A3B8' }}>
+          <p id="board-email-hint" className="mt-1.5 text-xs" style={{ color: 'var(--content, var(--gh-light-content))' }}>
             This is the address the invitation was sent to.
           </p>
         </div>
@@ -429,7 +429,7 @@ function SetupForm({ token, invitation }: { token: string; invitation: PublicBoa
           )}
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6" style={{ color: '#475569' }}>
+        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
           <input
             type="checkbox"
             checked={agreed}
@@ -471,7 +471,7 @@ function SetupForm({ token, invitation }: { token: string; invitation: PublicBoa
 
         <div className="flex items-center gap-3 pt-1">
           <div className="h-px flex-1" style={{ backgroundColor: LINE }} />
-          <span className="text-xs" style={{ color: '#94A3B8' }}>
+          <span className="text-xs" style={{ color: 'var(--content, var(--gh-light-content))' }}>
             GREENHILL SCHOOLS
           </span>
           <div className="h-px flex-1" style={{ backgroundColor: LINE }} />
@@ -479,7 +479,7 @@ function SetupForm({ token, invitation }: { token: string; invitation: PublicBoa
       </form>
 
       {!existing && (
-        <p className="mt-8 text-center text-xs" style={{ color: '#94A3B8' }}>
+        <p className="mt-8 text-center text-xs" style={{ color: 'var(--content, var(--gh-light-content))' }}>
           Already have a Greenhill account?{' '}
           <a href="/" className="font-semibold underline" style={{ color: NAVY }}>
             Sign in instead

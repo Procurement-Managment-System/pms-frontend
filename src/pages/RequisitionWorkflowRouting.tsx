@@ -34,7 +34,7 @@ function RequisitionTypeSelection({
   return (
     <section>
       <h2 className="text-lg font-semibold">What are you requesting?</h2>
-      <p className={`mt-1 text-sm ${dark ? 'text-slate-300' : 'text-gray-500'}`}>
+      <p className={`mt-1 text-sm ${dark ? 'text-slate-300' : 'text-content'}`}>
         Select the type of requisition to continue.
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -46,7 +46,7 @@ function RequisitionTypeSelection({
         >
           <LuPackage className="mb-3 text-brand-400" size={24} />
           <span className="block font-semibold">Goods</span>
-          <span className={`mt-1 block text-sm ${dark ? 'text-slate-300' : 'text-gray-500'}`}>
+          <span className={`mt-1 block text-sm ${dark ? 'text-slate-300' : 'text-content'}`}>
             Request physical items, equipment, or supplies.
           </span>
         </button>
@@ -58,7 +58,7 @@ function RequisitionTypeSelection({
         >
           <LuBriefcaseBusiness className="mb-3 text-brand-400" size={24} />
           <span className="block font-semibold">Services</span>
-          <span className={`mt-1 block text-sm ${dark ? 'text-slate-300' : 'text-gray-500'}`}>
+          <span className={`mt-1 block text-sm ${dark ? 'text-slate-300' : 'text-content'}`}>
             Request professional services or contract work.
           </span>
         </button>
@@ -92,7 +92,7 @@ export function RequisitionWorkflowRouting({
   const inputClass = `w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-brand-400 ${
     dark
       ? 'border-slate-600 bg-[#171B2B] text-white'
-      : 'border-gray-300 bg-white text-gray-900'
+      : 'border-gray-300 bg-white text-content'
   }`;
 
   const labelClass = 'mb-1.5 block text-sm font-medium';
@@ -148,7 +148,7 @@ export function RequisitionWorkflowRouting({
       className={`min-h-screen p-4 sm:p-6 lg:p-8 ${
         dark
           ? 'bg-[#171B2B] text-white'
-          : 'bg-[#F5F7FA] text-gray-900'
+          : 'bg-[#F5F7FA] text-content'
       }`}
     >
       <div className="mx-auto max-w-4xl">
@@ -163,7 +163,7 @@ export function RequisitionWorkflowRouting({
 
           <p
             className={`mt-2 text-sm ${
-              dark ? 'text-slate-300' : 'text-gray-500'
+              dark ? 'text-slate-300' : 'text-content'
             }`}
           >
             Provide the request type and the relevant details.
@@ -191,7 +191,7 @@ export function RequisitionWorkflowRouting({
             </p>
             <p
               className={`text-sm ${
-                dark ? 'text-slate-300' : 'text-gray-500'
+                dark ? 'text-slate-300' : 'text-content'
               }`}
             >
               {step === 1
@@ -232,7 +232,7 @@ export function RequisitionWorkflowRouting({
                   </h2>
                   <p
                     className={`mt-1 text-sm ${
-                      dark ? 'text-slate-300' : 'text-gray-500'
+                      dark ? 'text-slate-300' : 'text-content'
                     }`}
                   >
                     Complete the required information below.

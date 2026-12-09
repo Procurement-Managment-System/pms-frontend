@@ -74,7 +74,7 @@ export function UserFormDialog({
           <h2 id="user-form-title" className="text-lg font-semibold">
             {user ? 'Edit user' : 'Create user'}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-content">
             {user
               ? 'Update this user’s details and access.'
               : 'Add a user to the GreenHill procurement system. Campus assignment can be added later.'}
@@ -85,7 +85,7 @@ export function UserFormDialog({
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="rounded-lg p-2 text-slate-400 hover:bg-slate-700 hover:text-white"
+          className="rounded-lg p-2 text-content hover:bg-slate-700 hover:text-white"
         >
           <LuX size={20} />
         </button>
@@ -145,7 +145,7 @@ export function UserFormDialog({
 
           <div>
             <label htmlFor="user-organization" className="mb-2 block text-sm text-slate-300">
-              Campus / organization <span className="text-slate-400">(optional)</span>
+              Campus / organization <span className="text-content">(optional)</span>
             </label>
             <Select
               id="user-organization"

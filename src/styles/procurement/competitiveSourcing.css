@@ -221,7 +221,7 @@
   --surface: #f5f6fa;
   --line: #dfe4ee;
   --content: #172b46;
-  --muted: #65738b;
+  --muted: var(--gh-light-muted);
   --accent: var(--color-brand-500);
   min-height: 100dvh;
   background: var(--surface);

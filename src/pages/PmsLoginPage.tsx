@@ -178,7 +178,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
               Welcome back
             </h2>
 
-            <p className="mt-3 text-sm leading-6" style={{ color: '#64748B' }}>
+            <p className="mt-3 text-sm leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
               Sign in to access your procurement workspace.
             </p>
           </div>
@@ -277,17 +277,17 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
 
             <div className="flex items-center gap-3 pt-2">
               <div className="h-px flex-1" style={{ backgroundColor: '#D3D4D6' }} />
-              <span className="text-xs" style={{ color: '#94A3B8' }}>
+              <span className="text-xs" style={{ color: 'var(--content, var(--gh-light-content))' }}>
                 GREENHILL SCHOOLS
               </span>
               <div className="h-px flex-1" style={{ backgroundColor: '#D3D4D6' }} />
             </div>
           </form>
 
-          <p className="mt-10 text-center text-xs leading-6" style={{ color: '#94A3B8' }}>
+          <p className="mt-10 text-center text-xs leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
             Secure access for authorised Greenhill Schools personnel.
           </p>
-          <p className="mt-2 text-center text-xs" style={{ color: '#475569' }}>
+          <p className="mt-2 text-center text-xs" style={{ color: 'var(--content, var(--gh-light-content))' }}>
             Suppliers register by invitation.
           </p>
         </section>

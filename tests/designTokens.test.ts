@@ -138,8 +138,8 @@ test('hint and placeholder text (subtle) is readable on light backgrounds', () =
   }
 });
 
-test('subtle text stays lighter than secondary text so hints still read as hints', () => {
-  const subtle = luminance(hex('--gh-light-subtle', rootTokens));
-  const muted = luminance(hex('--gh-light-muted', rootTokens));
-  assert.ok(subtle > muted, 'subtle should be lighter than muted in the light theme');
+test('light body, secondary and hint text use black', () => {
+  for (const token of ['--gh-light-content', '--gh-light-muted', '--gh-light-subtle', '--requester-ink', '--requester-muted']) {
+    assert.equal(hex(token, rootTokens), '#000');
+  }
 });

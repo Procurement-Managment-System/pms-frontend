@@ -13,7 +13,7 @@ export default function RejectionPanel({ request, onBack }: Props) {
         {r.by}, {r.role} · {formatDateTime(r.at)}
       </p>
       <p className="mt-3 text-sm text-slate-200">{r.reason}</p>
-      <p className="mt-3 text-sm text-slate-400">Current status: <span className="text-rose-400">{request.status}</span></p>
+      <p className="mt-3 text-sm text-content">Current status: <span className="text-rose-400">{request.status}</span></p>
       <div className="mt-4 flex justify-end">
         <button onClick={onBack} className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">Back to Requests</button>
       </div>

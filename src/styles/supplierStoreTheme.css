@@ -759,7 +759,7 @@
 .app[data-role='supplier'].dark :is(.supplier-file-icon-archive, .supplier-file-icon-other) {
   border-color: #525a72;
   background: #30364b;
-  color: #b5bfd8;
+  color: var(--content);
 }
 
 .app[data-role='supplier'].dark .supplier-delivery-kpis .all svg {

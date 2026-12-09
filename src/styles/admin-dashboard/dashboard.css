@@ -538,7 +538,7 @@
   }
 
   .dashboard-page .avatar {
-    @apply flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-[#172334];
+    @apply flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-content;
   }
 
   .dashboard-page .avatar.green {

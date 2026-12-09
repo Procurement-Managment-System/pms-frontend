@@ -87,7 +87,7 @@
 .non-catalogue-notice { margin: 10px 0 0; border-radius: 7px; padding: 10px 12px; font-size: 14px; }
 .non-catalogue-notice.success { background: #e7f6ee; color: #246542; }
 .non-catalogue-notice.error { background: #fff0f0; color: #a33a42; }
-.non-catalogue-notice.info { background: #edf2ff; color: #3d5594; }
+.non-catalogue-notice.info { background: #edf2ff; color: var(--content); }
 .non-catalogue-dialog.theme-dark .non-catalogue-dialog-header, .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions { background: var(--shell); }
 .non-catalogue-dialog.theme-dark .non-catalogue-step-card { background: var(--panel); }
 .non-catalogue-dialog.theme-dark .non-catalogue-form-hint, .non-catalogue-dialog.theme-dark .non-catalogue-spec-help { border-color: var(--line); background: var(--table); color: var(--content); }

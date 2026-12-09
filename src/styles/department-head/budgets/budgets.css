@@ -34,7 +34,7 @@
   border-radius: 10px;
   background: #f7faff;
   padding: 10px 12px;
-  color: #5e6d82;
+  color: var(--content);
   font-size: 11px;
 }
 .dh-budget-preview .dh-budget-preview-note strong { color: #345b91; }

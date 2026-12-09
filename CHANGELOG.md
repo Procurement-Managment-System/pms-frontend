@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-09
 
+### Neutral tables and black body text
+
+- Removed the green table-hover wash and switched selected shared table rows to the existing neutral table surface. Empty table rows stay white when hovered; table headings retain their previous fill.
+- Set light-theme primary, secondary and hint prose to black, including requester and role-specific text aliases. Replaced legacy neutral gray/slate text utilities and CSS text colors with theme-aware body text. Status colors, green controls and white action labels retain their own colors.
+- Kept dark themes readable through their existing semantic text palette. White document-preview sheets explicitly use black text even inside dark workspaces.
+- Updated the existing token test to reflect the requested black secondary/hint text instead of requiring a lighter gray. Validation: production build/TypeScript, lint (one existing warning), UI metrics, import boundaries, 9 token/contrast checks, 41 table/button/badge component checks, and 24 focused Chromium checks passed. Browser inspection confirmed the Budget lines empty row is white under hover with black text, and Add user retains its green fill, white label and working dialog.
+
 ### Match dashboard backgrounds to the Greenhill previews
 
 - Follow-up to committed palette change `1f7e8089` (merged into `dev` as `b7a0ff80`); prepared as a separate commit on `temp/greenhill-brand-colors`.

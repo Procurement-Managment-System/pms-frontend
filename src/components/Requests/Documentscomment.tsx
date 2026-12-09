@@ -37,7 +37,7 @@ export default function DocumentsComments({ request, currentUser = 'You', onAddC
       </ul>
 
       <h2 className="mb-3 mt-6 text-lg font-semibold text-white">Comments</h2>
-      <label htmlFor="comment" className="text-xs text-slate-400">Add a comment</label>
+      <label htmlFor="comment" className="text-xs text-content">Add a comment</label>
       <div className="mt-1 flex gap-2">
         <Input
           id="comment" value={text} onChange={(e) => setText(e.target.value)}
@@ -48,7 +48,7 @@ export default function DocumentsComments({ request, currentUser = 'You', onAddC
       <ul className="mt-4 space-y-3">
         {comments.map((c) => (
           <li key={c.id}>
-            <p className="text-xs text-slate-400">{c.author} · {formatDateTime(c.createdAt)}</p>
+            <p className="text-xs text-content">{c.author} · {formatDateTime(c.createdAt)}</p>
             <p>{c.text}</p>
           </li>
         ))}

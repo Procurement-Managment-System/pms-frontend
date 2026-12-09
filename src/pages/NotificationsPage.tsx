@@ -553,19 +553,19 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
     setShowUnreadOnly(false);
   };
 
-  const pageText = dark ? 'text-slate-100' : 'text-slate-800';
-  const mutedText = dark ? 'text-slate-400' : 'text-slate-600';
-  const subtleText = dark ? 'text-slate-500' : 'text-slate-500';
+  const pageText = dark ? 'text-slate-100' : 'text-content';
+  const mutedText = dark ? 'text-content' : 'text-content';
+  const subtleText = dark ? 'text-content' : 'text-content';
 
   const panelClass = dark ? 'border-[#343B52] bg-[#20263A]' : 'border-slate-200 bg-white';
 
   const inputClass = dark
-    ? 'border-[#3A4159] bg-[#171B2B] text-white placeholder:text-slate-500'
-    : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400';
+    ? 'border-[#3A4159] bg-[#171B2B] text-white placeholder:text-content'
+    : 'border-slate-300 bg-white text-content placeholder:text-content';
 
   const inactiveFilterClass = dark
-    ? 'bg-[#282E43] text-slate-400 hover:bg-[#343B52] hover:text-white'
-    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900';
+    ? 'bg-[#282E43] text-content hover:bg-[#343B52] hover:text-white'
+    : 'bg-slate-100 text-content hover:bg-slate-200 hover:text-content';
 
   const dividerClass = dark ? 'border-[#343B52]' : 'border-slate-200';
 
@@ -620,7 +620,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
           <div className={`border-b p-4 sm:p-5 ${dividerClass}`}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h2 className={`text-lg font-semibold ${dark ? 'text-white' : 'text-slate-900'}`}>
+                <h2 className={`text-lg font-semibold ${dark ? 'text-white' : 'text-content'}`}>
                   All notifications
                 </h2>
                 <p className={`mt-1 text-sm ${mutedText}`}>
@@ -673,8 +673,8 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                         activeFilter === filter
                           ? 'bg-white/15 text-white'
                           : dark
-                            ? 'bg-[#171B2B] text-slate-400'
-                            : 'bg-white text-slate-600'
+                            ? 'bg-[#171B2B] text-content'
+                            : 'bg-white text-content'
                       }`}
                     >
                       {count}
@@ -735,10 +735,10 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                                   item.read
                                     ? dark
                                       ? 'font-medium text-slate-300'
-                                      : 'font-medium text-slate-700'
+                                      : 'font-medium text-content'
                                     : dark
                                       ? 'font-semibold text-white'
-                                      : 'font-semibold text-slate-900'
+                                      : 'font-semibold text-content'
                                 }`}
                               >
                                 {item.title}
@@ -768,8 +768,8 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                               <span
                                 className={`rounded-md px-2 py-1 ${
                                   dark
-                                    ? 'bg-[#171B2B] text-slate-400'
-                                    : 'bg-slate-100 text-slate-600'
+                                    ? 'bg-[#171B2B] text-content'
+                                    : 'bg-slate-100 text-content'
                                 }`}
                               >
                                 {item.type}
@@ -807,8 +807,8 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                               onClick={() => markAsRead(item.id)}
                               className={`rounded-lg p-2 transition disabled:cursor-default disabled:opacity-30 ${
                                 dark
-                                  ? 'text-slate-500 hover:bg-[#343B52] hover:text-emerald-400'
-                                  : 'text-slate-500 hover:bg-slate-200 hover:text-emerald-600'
+                                  ? 'text-content hover:bg-[#343B52] hover:text-emerald-400'
+                                  : 'text-content hover:bg-slate-200 hover:text-emerald-600'
                               }`}
                             >
                               <LuCheck size={17} />
@@ -819,7 +819,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                               title="Delete notification"
                               aria-label={`Delete ${item.title}`}
                               onClick={() => deleteNotification(item.id)}
-                              className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-500"
+                              className="rounded-lg p-2 text-content transition hover:bg-rose-500/10 hover:text-rose-500"
                             >
                               <LuTrash2 size={17} />
                             </button>
@@ -834,7 +834,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               <div className="flex flex-col items-center px-6 py-16 text-center">
                 <div
                   className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-                    dark ? 'bg-[#282E43] text-slate-400' : 'bg-slate-100 text-slate-500'
+                    dark ? 'bg-[#282E43] text-content' : 'bg-slate-100 text-content'
                   }`}
                 >
                   <LuBell size={26} />
@@ -842,7 +842,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
 
                 <h3
                   className={`mt-4 text-base font-semibold ${
-                    dark ? 'text-white' : 'text-slate-900'
+                    dark ? 'text-white' : 'text-content'
                   }`}
                 >
                   No notifications found
@@ -901,7 +901,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               <div
                 className={`flex items-center justify-between border-b px-5 py-4 ${dividerClass}`}
               >
-                <h2 className={`text-base font-semibold ${dark ? 'text-white' : 'text-slate-900'}`}>
+                <h2 className={`text-base font-semibold ${dark ? 'text-white' : 'text-content'}`}>
                   Notification details
                 </h2>
 
@@ -911,8 +911,8 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                   aria-label="Close notification details"
                   className={`rounded-lg p-2 transition ${
                     dark
-                      ? 'text-slate-400 hover:bg-[#343B52] hover:text-white'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'text-content hover:bg-[#343B52] hover:text-white'
+                      : 'text-content hover:bg-slate-100 hover:text-content'
                   }`}
                 >
                   <LuX size={18} />
@@ -937,7 +937,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                         <h3
                           id="notification-detail-title"
                           className={`text-lg font-semibold ${
-                            dark ? 'text-white' : 'text-slate-900'
+                            dark ? 'text-white' : 'text-content'
                           }`}
                         >
                           {selectedNotification.title}
@@ -978,7 +978,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                     className={`rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
                       dark
                         ? 'border-[#3A4159] text-slate-300 hover:bg-[#282E43]'
-                        : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                        : 'border-slate-300 text-content hover:bg-slate-100'
                     }`}
                   >
                     {selectedNotification.important ? 'Remove importance' : 'Mark important'}
@@ -1019,11 +1019,11 @@ type DetailRowProps = {
 function DetailRow({ label, value, dark }: DetailRowProps) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <span className="text-sm text-slate-500">{label}</span>
+      <span className="text-sm text-content">{label}</span>
 
       <span
         className={`break-all text-right text-sm font-medium ${
-          dark ? 'text-slate-200' : 'text-slate-800'
+          dark ? 'text-slate-200' : 'text-content'
         }`}
       >
         {value}

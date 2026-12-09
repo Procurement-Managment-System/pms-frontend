@@ -11,3 +11,5 @@ Keep neutral surfaces restrained rather than tinting entire screens green. Succe
 Apply colors through `src/design-system/tokens.css`, shared utilities and existing component styles. Legacy CSS classes and data values named `purple` remain compatible names, not a requirement to display purple. Do not change role access, data, API calls, routes, event handlers or form validation as part of this palette change.
 
 The separately generated central-auth login image is a design preview, not a new authentication implementation. PMS sign-in uses its existing flow and green primary controls.
+
+Light-theme ordinary body text, supporting text and hints use black; status and action colors remain semantic. Dark-theme prose stays light for readability. Table row hover/selection uses neutral table surfaces, and empty rows remain white in light mode.

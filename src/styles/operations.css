@@ -17,9 +17,9 @@
   --shell: #fcfcfb;
   --panel: #ffffff;
   --table: #f3f4f7;
-  --content: #20283b;
-  --muted: #626b7c;
-  --subtle: #697386;
+  --content: var(--gh-light-content);
+  --muted: var(--gh-light-muted);
+  --subtle: var(--gh-light-subtle);
   --line: #e3e6ec;
 }
 #root
@@ -31,7 +31,7 @@
   --table: #30364d;
   --content: var(--gh-dark-primary);
   --muted: var(--gh-dark-secondary);
-  --subtle: #9ba6be;
+  --subtle: var(--gh-light-subtle);
   --line: var(--gh-dark-border);
   --operations-positive: #75dda8;
   --operations-warning: #f2ca72;

@@ -1034,9 +1034,9 @@ export function SingleSourceProcurementPage({
             </div>
             <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile approved requisitions into one RFQ document.</p>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <button type="button" onClick={continueWithRfqCount} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
-                <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">One RFQ document</strong>
-                <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
+              <button type="button" onClick={continueWithRfqCount} className="group rounded-xl border border-line !bg-white p-4 text-left !text-content transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
+                <strong className="block text-sm font-bold !text-content dark:!text-slate-100">One RFQ document</strong>
+                <span className="mt-2 block text-xs leading-5 !text-content dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
                 <span className="mt-3 block text-xs font-bold !text-accent-ink">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
               </button>
             </div>

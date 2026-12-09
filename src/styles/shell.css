@@ -190,7 +190,7 @@
 .payment-gauge-ticks i:nth-child(1) { --tick: 0; }.payment-gauge-ticks i:nth-child(2) { --tick: 1; }.payment-gauge-ticks i:nth-child(3) { --tick: 2; }.payment-gauge-ticks i:nth-child(4) { --tick: 3; }.payment-gauge-ticks i:nth-child(5) { --tick: 4; }.payment-gauge-ticks i:nth-child(6) { --tick: 5; }.payment-gauge-ticks i:nth-child(7) { --tick: 6; }.payment-gauge-ticks i:nth-child(8) { --tick: 7; }.payment-gauge-ticks i:nth-child(9) { --tick: 8; }.payment-gauge-ticks i:nth-child(10) { --tick: 9; }.payment-gauge-ticks i:nth-child(11) { --tick: 10; }.payment-gauge-ticks i:nth-child(12) { --tick: 11; }.payment-gauge-ticks i:nth-child(13) { --tick: 12; }.payment-gauge-ticks i:nth-child(14) { --tick: 13; }.payment-gauge-ticks i:nth-child(15) { --tick: 14; }
 .payment-gauge-ticks i.is-active { background: #556b59; }
 .payment-active-pill,
-.payment-workflow-pill { display: inline-flex; align-items: center; border-radius: 12px; background: #eaf1f6; color: #386386; padding: 5px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.payment-workflow-pill { display: inline-flex; align-items: center; border-radius: 12px; background: #eaf1f6; color: var(--content); padding: 5px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .payment-active-pill.is-ready,
 .payment-workflow-pill.is-ready { background: #e9f4ed; color: #357250; }
 .payment-main-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, .85fr); align-items: stretch; gap: 12px; }
@@ -235,7 +235,7 @@
 .payment-audit-note span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
 .payment-related-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .payment-related-grid > div { display: grid; min-width: 0; justify-items: start; gap: 4px; }
-.payment-related-grid strong { max-width: 100%; overflow: hidden; color: #386386; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.payment-related-grid strong { max-width: 100%; overflow: hidden; color: var(--content); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .payment-related-grid span { max-width: 100%; overflow: hidden; color: var(--subtle); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .payment-related-grid small { border-radius: 10px; background: var(--table); padding: 3px 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .payment-related-grid small.is-linked { background: #e9f4ed; color: #357250; }
@@ -287,7 +287,7 @@
 .app:not(.light) .payment-processing-page .payment-workflow-card dd,
 .app:not(.light) .payment-processing-page .payment-related-grid span,
 .app:not(.light) .payment-processing-page .payment-budget-summary p,
-.app:not(.light) .payment-processing-page .payment-budget-checks p { color: #a9c4df; }
+.app:not(.light) .payment-processing-page .payment-budget-checks p { color: var(--content); }
 .app:not(.light) .payment-utilization-donut > div { background: var(--panel); }
 @media (max-width: 900px) {
   .payment-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

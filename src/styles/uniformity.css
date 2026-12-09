@@ -442,9 +442,9 @@
   --shell: #f7f7fd;
   --panel: #ffffff;
   --table: #f0f1fa;
-  --content: #24345a;
-  --muted: #596985;
-  --subtle: #697895;
+  --content: var(--gh-light-content);
+  --muted: var(--gh-light-muted);
+  --subtle: var(--gh-light-subtle);
   --line: #dfe4f0;
   --workspace-purple-tint: var(--color-brand-50);
   --workspace-purple-ink: var(--color-brand-500);
@@ -461,7 +461,7 @@
   border-color: var(--line);
 }
 #root .app.app-shell.non-approver-shell.light :is(.nav-group-toggle, .requester-workspace-heading) {
-  color: #647395;
+  color: var(--content);
   background-color: transparent;
 }
 #root .app.app-shell.non-approver-shell.light :is(.nav-item, .sidebar-bottom button) {
@@ -493,7 +493,7 @@
   color: var(--content);
 }
 #root .app.app-shell.non-approver-shell.light :is(input, select, textarea)::placeholder {
-  color: #77839b;
+  color: var(--content);
 }
 #root .app.app-shell.non-approver-shell.light :is(input, select, textarea):focus {
   border-color: var(--color-brand-300);
@@ -501,10 +501,10 @@
 }
 #root .app.app-shell.non-approver-shell.light .sa-workspace thead {
   background-color: #eeeefa;
-  color: #405178;
+  color: var(--content);
 }
 #root .app.app-shell.non-approver-shell.light .sa-workspace tbody tr:hover {
-  background-color: var(--color-brand-50);
+  background-color: var(--table);
 }
 #root .app.app-shell.non-approver-shell.light :is(.sa-symbol, .sa-subareas button[aria-pressed='true'], .sa-tree button[aria-selected='true']) {
   background-color: var(--workspace-purple-tint);
@@ -569,7 +569,7 @@
 #root .app.app-shell .approvals-workspace.theme-dark .approval-table-heading,
 #root .app.app-shell .approvals-workspace.theme-dark .approval-summary-card .approval-metric-icon {
   background: var(--table) !important;
-  color: #c3c6d3 !important;
+  color: var(--content) !important;
 }
 #root .app.app-shell .approvals-workspace.theme-dark .approval-empty > svg {
   background: #214a3c !important;
@@ -577,4 +577,9 @@
 }
 #root .app.app-shell .approvals-workspace.theme-dark .approval-empty strong {
   color: var(--approval-text) !important;
+}
+
+/* Empty tables are neutral surfaces, including while the pointer crosses their row. */
+#root :is(.app.app-shell, .department-head-screen) tbody tr:has(> td[colspan]):hover {
+  background: var(--panel) !important;
 }

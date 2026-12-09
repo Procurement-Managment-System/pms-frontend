@@ -32,7 +32,7 @@ export default function App() {
 
   if (!session.checked) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
+      <div className="min-h-screen flex items-center justify-center text-sm text-content">
         Checking your PMS session...
       </div>
     );
