@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { logout } from '../src/services/logout.ts';
 
-function fixture(context: { after: (callback: () => void) => void }) {
+function fixture(context: { after: (callback: () => void) => void }, redirectTo?: string) {
   const originalWindow = globalThis.window;
   const originalFetch = globalThis.fetch;
   const removed: string[] = [], redirects: string[] = [];
@@ -17,7 +17,7 @@ function fixture(context: { after: (callback: () => void) => void }) {
     const url = String(input); calls.push({ url, init });
     const isLogout = url.endsWith('/auth/logout/');
     return new Response(JSON.stringify(isLogout
-      ? (fail ? { detail: 'Logout unavailable' } : { authenticated: false })
+      ? (fail ? { detail: 'Logout unavailable' } : { authenticated: false, redirectTo })
       : { csrfToken: 'fresh-logout-token', user: { id: 42 } }), {
       status: isLogout && fail ? 500 : 200,
       headers: { 'content-type': 'application/json' },
@@ -68,4 +68,12 @@ test('failed logout retains the workspace identity and permits retry', async con
   state.fail(false);
   await logout();
   assert.deepEqual(state.redirects, ['/']);
+});
+
+test('staff logout navigates through central Auth after ending the local session', async context => {
+  const redirect = 'https://auth.example.test/auth/logout-redirect/?next=https%3A%2F%2Fpms.example.test';
+  const state = fixture(context, redirect);
+  await logout();
+  assert.equal(state.calls[1].init?.method, 'POST');
+  assert.deepEqual(state.redirects, [redirect]);
 });

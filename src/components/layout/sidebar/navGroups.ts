@@ -270,7 +270,6 @@ export function supplierGroups(items: NavigationItem[], showDashboard: boolean):
         'Contracts / Awards',
         'Purchase Orders',
         'Deliveries',
-        'Invoices & Payments',
       ]),
     },
   ];

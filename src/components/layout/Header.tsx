@@ -224,7 +224,7 @@ export function Header({
             <LuMessageSquare size={21} />
           </button>
         )}
-        {accessProfile.id === 'system-admin' && (
+        {accessProfile.pages.includes('Notifications') && (
           <button
             type="button"
             className="icon-button notification-button"

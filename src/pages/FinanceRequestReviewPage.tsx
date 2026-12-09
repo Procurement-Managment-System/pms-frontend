@@ -10,34 +10,17 @@ import '../styles/finance-request-review.css';
 import { WorkflowStatusBadge } from '../components/status/WorkflowStatusBadge.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { downloadCsv } from '../api/reports/tabularExport.ts';
-import { formatDate, formatMoney, kampalaDate, todayInKampala } from '../lib/format/index.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { IconButton, ListTable, SearchInput, SearchableSelect, TableToolbar, type DataTableColumn } from '../design-system/index.ts';
 import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.tsx';
 import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequisitionAttachmentPreviews.ts';
 import { emitToast } from '../hooks/useToast.ts';
-import { requestAmount } from '../utils/approvalQueue.ts';
+import { reviewRow, tabs, type RequestRow, type ReviewTab } from '../lib/approvals/requestReviewRows.ts';
+import { ReviewDateFilters } from '../components/approvals/ReviewDateFilters.tsx';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 
 type ReviewDecision = RequestDecision | 'exception';
-
-type ReviewState = 'In Review' | 'Verified' | 'Returned' | 'Rejected';
-type RequestRow = { record: RequisitionRecord; id: string; description: string; department: string; value: number | null; budget: string; state: ReviewState; date: string; requester: string };
-const tabs = ['All Requests', 'In Review', 'Verified', 'Returned', 'Rejected'] as const;
-const budgetHolderTabs = ['All', 'In Review', 'Approved', 'Returned'] as const;
-type ReviewTab = (typeof tabs)[number] | (typeof budgetHolderTabs)[number];
-const requestRef = (id: number, submittedAt?: string | null) => `REQ-${(kampalaDate(submittedAt) || todayInKampala()).slice(0, 4)}-${String(id).padStart(4, '0')}`;
-const reviewRow = (record: RequisitionRecord): RequestRow => ({
-  record,
-  id: requestRef(record.id, record.submitted_at),
-  description: record.title || record.items.map((item) => item.item_name || item.custom_name || item.catalogue_item_name).filter(Boolean).join(', ') || 'Purchase request',
-  department: record.department_name || '—',
-  value: requestAmount(record),
-  budget: record.department_budget ? (record.department_budget.exceeds_available ? 'Over Budget' : 'Within Budget') : 'Pending check',
-  state: record.finance_outcome === 'Returned' || record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : record.finance_outcome === 'Rejected' || record.status === 'REJECTED' ? 'Rejected' : record.finance_outcome === 'Approved' || record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'Verified' : 'In Review',
-  date: formatDate(record.submitted_at),
-  requester: record.requester_name || '—',
-});
 
 export function RequestReviewPage({
   budgetHolder = false,
@@ -345,11 +328,7 @@ export function RequestReviewPage({
                 </div>
               }
             />
-            {showAdvancedFilters && <div className="frr-advanced-filters" id="frr-advanced-filters">
-              <label>Submitted from<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
-              <label>Submitted to<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
-              {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(''); setToDate(''); }}>Clear dates</button>}
-            </div>}
+            {showAdvancedFilters && <ReviewDateFilters from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />}
           </>
         }
       />
@@ -363,11 +342,7 @@ export function RequestReviewPage({
             <button className="frr-filter-button" type="button" aria-label="More filters" aria-expanded={showAdvancedFilters} aria-controls="frr-advanced-filters" onClick={() => setShowAdvancedFilters((visible) => !visible)}><LuFilter size={14}/></button>
           </div>
         {statusFilter && <p className="flex flex-wrap items-center gap-2 text-xs text-muted" role="status">Filtered to: {requestStatusLabel(statusFilter)}.{onClearStatusFilter && <button type="button" className="font-semibold text-accent underline" onClick={onClearStatusFilter}>Show all requests</button>}</p>}
-        {showAdvancedFilters && <div className="frr-advanced-filters" id="frr-advanced-filters">
-          <label>Submitted from<input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} /></label>
-          <label>Submitted to<input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} /></label>
-          {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(''); setToDate(''); }}>Clear dates</button>}
-        </div>}
+        {showAdvancedFilters && <ReviewDateFilters from={fromDate} to={toDate} onFromChange={setFromDate} onToChange={setToDate} />}
         <DataTable
           label="Finance requests"
           minWidthClass="min-w-200"

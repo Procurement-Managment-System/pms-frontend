@@ -1,14 +1,15 @@
 import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useState, type FormEvent } from 'react';
-import { request } from '../api/client.ts';
+import { apiUrl, request } from '../api/client.ts';
 import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
 
 type Props = {
   onLogin: (user: CurrentSessionUser) => void;
   message?: string;
+  ssoEnabled: boolean;
 };
 
-export function PmsLoginPage({ onLogin, message }: Props) {
+export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
   const now = useCurrentTime();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -167,7 +168,7 @@ export function PmsLoginPage({ onLogin, message }: Props) {
                 backgroundColor: '#F5F5F5',
               }}
             >
-              Staff Portal
+              Procurement Portal
             </div>
 
             <h2
@@ -178,10 +179,27 @@ export function PmsLoginPage({ onLogin, message }: Props) {
             </h2>
 
             <p className="mt-3 text-sm leading-6" style={{ color: '#64748B' }}>
-              Sign in with your Greenhill account to access
-              your procurement workspace.
+              Sign in to access your procurement workspace.
             </p>
           </div>
+
+          {(error || message) && (
+            <div role="alert" className="mb-6 rounded-lg border border-sign-in-alert bg-sign-in-alert-bg p-4 text-sm text-sign-in-alert">
+              {error || message}
+            </div>
+          )}
+
+          {ssoEnabled && (
+            <div className="mb-6">
+              <a
+                href={apiUrl('/auth/sso/login/')}
+                className="block w-full rounded-lg bg-sign-in-ink px-5 py-4 text-center text-sm font-bold text-white shadow-md hover:brightness-110"
+              >
+                Sign in with GreenHill
+              </a>
+              <h3 className="mt-6 text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -249,27 +267,13 @@ export function PmsLoginPage({ onLogin, message }: Props) {
               </div>
             </div>
 
-            {(error || message) && (
-              <div
-                role="alert"
-                className="rounded-lg border p-4 text-sm"
-                style={{
-                  color: '#733089',
-                  borderColor: '#733089',
-                  backgroundColor: '#FAF5FC',
-                }}
-              >
-                {error || message}
-              </div>
-            )}
-
             <button
               type="submit"
               disabled={loading}
               className="w-full rounded-lg px-5 py-4 text-sm font-bold tracking-wide text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               style={{ backgroundColor: '#203468' }}
             >
-              {loading ? 'Signing in...' : 'SIGN IN TO YOUR ACCOUNT'}
+              {loading ? 'Signing in...' : ssoEnabled ? 'Sign in as a supplier' : 'Sign in to your account'}
             </button>
 
             <div className="flex items-center gap-3 pt-2">

@@ -86,6 +86,10 @@ function normalizeApiPath(path: string) {
   return path.startsWith('/auth/') ? `/api${path}` : path;
 }
 
+export function apiUrl(path: string) {
+  return `${configuredBaseUrl.replace(/\/$/, '')}${normalizeApiPath(path)}`;
+}
+
 // Database credentials stay on the server. Calls can opt out of browser sessions for public workspaces.
 export function request<T>(
   path: string,
@@ -159,7 +163,7 @@ async function sendRequest<T>(
 
   try {
     response = await fetch(
-      `${configuredBaseUrl.replace(/\/$/, '')}${apiPath}`,
+      apiUrl(apiPath),
       {
         ...options,
         credentials: skipAuth ? 'omit' : 'include',

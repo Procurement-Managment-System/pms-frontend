@@ -59,14 +59,14 @@ function setup(
 }
 
 it.each(Object.values(roleProfiles))(
-  '$label uses the same page finder and visible profile',
+  '$label uses the same page finder, notifications and visible profile',
   (profile) => {
     setup(profile);
     expect(screen.getByRole('banner')).toHaveClass('reference-topbar');
     expect(screen.getByRole('searchbox', { name: 'Find a page' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toHaveTextContent('JK');
-    if (profile.id === 'system-admin') {
+    if (profile.pages.includes('Notifications')) {
       expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
     } else {
       expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ it.each(Object.values(roleProfiles))(
   },
 );
 
-it('keeps permitted page navigation, profile, cart and mobile menu actions working', async () => {
+it('keeps permitted page navigation, profile, notifications, cart and mobile menu actions working', async () => {
   const actions = setup(roleProfiles.finance);
   await userEvent.type(screen.getByRole('searchbox'), 'budget availability');
   await userEvent.click(screen.getByRole('button', { name: 'Budget availability' }));
@@ -89,6 +89,8 @@ it('keeps permitted page navigation, profile, cart and mobile menu actions worki
   expect(screen.getByText('Janet Kato')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
   expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
+  await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Cart' }));
   expect(actions.checkout).toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));

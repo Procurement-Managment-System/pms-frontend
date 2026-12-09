@@ -24,7 +24,7 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
   });
   await page.goto(path, { waitUntil: 'commit' });
   await sessionResponse;
-  const heading = page.locator('main.workspace-main h1').first();
+  const heading = page.locator('main.workspace-main :is(h1, h2)').first();
   await expect(heading).toBeVisible({ timeout: 60_000 });
   if (tab) {
     const tabControl = page.getByRole('tab', { name: tab, exact: true });
@@ -50,19 +50,24 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
       const next = nextShown(element);
       return !next || next.getBoundingClientRect().top >= element.getBoundingClientRect().bottom - 1;
     };
-    // The page header is the h1's block (title and description) whose next sibling sits below it.
-    const h1 = [...main.querySelectorAll('h1')].find(shown)!;
-    let header: Element = h1.closest('header') ?? h1;
+    // Full pages measure from their title block; compact review pages measure the page frame.
+    const pageTitle = [...main.querySelectorAll('h1')].find(shown);
     const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1'].includes(element.tagName);
     // A row of title and actions that wraps on small screens is still one header.
     const row = (element: Element) => {
       const style = getComputedStyle(element);
       return style.display.includes('flex') && style.flexDirection.startsWith('row');
     };
-    while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
-      header = header.parentElement;
+    let frame: Element;
+    if (pageTitle) {
+      let header: Element = pageTitle.closest('header') ?? pageTitle;
+      while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
+        header = header.parentElement;
+      }
+      frame = header.parentElement ?? main;
+    } else {
+      frame = main.querySelector(':scope > .workspace-dashboard') ?? main;
     }
-    const frame = header.parentElement!;
     const children = [...frame.children].filter(shown);
     const gaps = children.slice(1).map((child, index) =>
       Math.round(child.getBoundingClientRect().top - children[index].getBoundingClientRect().bottom));
@@ -80,7 +85,6 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
 }
 
 const budgetHolderPages: { path: string; tab?: string }[] = [
-  { path: '/review-requests' },
   { path: '/approval-queue' },
   { path: '/incoming-requests' },
   { path: '/purchase-orders' },

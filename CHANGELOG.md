@@ -8,14 +8,46 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added distinct web addresses for Allocated, Committed, Available and Exceptional Budget tabs, and made direct links open the matching tab.
 - Updated Budget Holder navigation expectations and scoped the notifications header assertion to System Admin, which is the only role that renders that control.
-- Resolved the Department approvals and Archive management test merge conflicts.
-- Validation: all 295 frontend unit tests passed and typecheck passed. Archive Management (3 tests) and Header (18 tests) passed on targeted reruns. The full component suite had 132 passing files; its single Header expectation failure was corrected and the file then passed all tests.
+- Resolved all five frontend merge conflicts in the changelog, Header test, Archive Management test, Department approvals page and shared navigation test.
+- Notifications visibility now follows profile permissions. The Department approvals screen keeps its table and drawer layout without the removed cards or Refresh action.
+- Validation: TypeScript passed; all 297 unit tests and 590 component tests passed.
 
 ## 2026-12-08
 
 - Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
 
 - Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
+### Restore the Tailwind UI metric
+
+- Moved the GreenHill sign-in and alert colors into named design tokens while preserving the existing palette. The strict UI check passed at 731 arbitrary utilities against a baseline of 732.
+- Verified import boundaries, both sign-in component tests, and all three Chromium login tests.
+
+### Fix the Board approvals browser test
+
+- Checked the current empty queue after an incomplete invitation response, with the Board queue and history explicitly mocked. All 31 Chromium address tests passed without the backend.
+
+### GreenHill staff sign-in
+
+- Added GreenHill sign-in when enabled by the PMS backend and kept the existing supplier credentials form.
+- Recheck staff sessions after refresh and when returning to the app. Staff sign-out clears the PMS session and then opens central Auth sign-out.
+- Verified the supplier and staff sign-in screen, browser sign-in and sign-out with a simulated Auth service, and session persistence on reload.
+
+### Fix role screen errors
+
+- Applied the shared public light theme to External Approval and enabled scrolling on small screens.
+- Kept the Board approval queue usable when invitation data is incomplete. Limited system activity analytics on Reports to the System Administrator workspace.
+- Hid the unfinished Invoices & Payments page from supplier navigation and direct access until supplier-scoped data is available.
+- Updated browser test fixtures to return the expected dashboard and invitation response formats.
+- Verified the affected browser paths, 66 Node tests, 588 component tests, lint, strict UI metrics, and import boundaries.
+
+### Budget Holder proposals and Department Head decisions
+
+- Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
+
+- Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
+
+- Loaded Department Head completed-decision tabs from the department-scoped requisition list so approved and rejected requests stay visible within the department. Pending actions still use the assigned review queue.
+
 ### Budget Holder approval queue layout
 
 - Matched the Request approvals view to the approved table preview: compact All, In Review, Approved and Returned tabs, equal-width department/status filters, a trailing advanced-filter icon and request-context columns.
@@ -59,6 +91,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Tests not run, per instruction.
 
 ### Additional frontend updates
+
+### Board review workspace
+
+- Board-only approval queue, voting and personal history; CFO voting coordination, deadlines, reminders and clarification responses.
+- Use shared table, form controls and date/money formatters for Board screens to satisfy the strict UI metrics and import boundaries checks.
+- Restrict invitation-only navigation. Shared requisition screens and other role workspaces retained.
+- Verification: targeted role, sidebar and Board API tests passed; full integration verification pending.
+
+### Incoming frontend improvements
 
 - Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
 
@@ -127,7 +168,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Department Head approval history
 
-- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board keeps its existing history lookup.
+- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board retains its separate collective decision history.
 
 ### Fix archive retention CI checks
 
@@ -178,6 +219,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Preserved the paginated school directory, campus assignment, section management and delete confirmation while retaining incoming shared form controls. Kept both workspace-switching and Budget Holder configuration approval tests, and both branches' changelog entries.
 - Verification: TypeScript and all 3 school-directory UI tests passed. Node tests: 294/295 passed on the full run; all 9 dashboard tests passed when the failing dashboard file was rerun alone. UI metrics still reports 338 raw controls against a 328 baseline in the combined branches. Conflict marker and whitespace checks passed.
+
+### New request form
+
+- **Goods & services choice:** removed the note that appeared under the request type when Goods & services was chosen. The step where you add items still explains where goods and services go.
 
 ### CI browser tests
 
@@ -1394,3 +1439,7 @@ A services request was taken through the whole workflow in the local app, from r
 - Added the generated requester dashboard concept to `docs/references/requester-dashboard-concept.svg` as the design reference.
 - Refined the requester page against the reference: removed the duplicate create control, date and status filters, and summary clutter; kept live search, request details, and the last-six-month insight period.
 - Simplified the general-user sidebar links and tightened its utility area to match the reference layout.
+- Updated the shared navigation shell test to require a notification control for roles whose access profile includes the Notifications page. This keeps the test aligned with the shared header while preserving role navigation and notification behavior.
+- Validation: `npm run test` passed all 295 tests.
+- Updated two Playwright checks to match existing shared UI behavior: compact Budget Holder review views measure their outer page-frame spacing when they omit a page title, and search palette is checked on the token-colored frame behind its transparent input. Application behavior and presentation are unchanged.
+- Validation: all four affected Playwright scenarios passed at 360px, 768px and 1280px, plus General User dark mode; `git diff --check` passed.

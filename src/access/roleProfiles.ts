@@ -162,7 +162,6 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Contracts / Awards',
       'Purchase Orders',
       'Deliveries',
-      'Invoices & Payments',
       'Supplier Requisition Details',
       'Notifications',
     ],
@@ -256,6 +255,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
   // Django denies internal access when either of these exact groups is present.
   if (names.has('supplier')) return roleProfiles.supplier;
   if (names.has('store manager')) return roleProfiles['store-manager'];
+  if (names.has('board member (invited)'))
+    return { ...roleProfiles['board-member'], pages: ['Board approvals'], capabilities: [] };
+
   if (
     ['system administrator', 'system admin', 'administrator', 'admin'].some((name) =>
       names.has(name),
@@ -306,6 +308,7 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
 
 export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
   const preferred = accessProfileForRoles(roles);
+  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) return preferred ? [preferred] : [];
   if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
     return preferred ? [preferred] : [];
   }

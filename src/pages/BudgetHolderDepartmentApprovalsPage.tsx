@@ -37,6 +37,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
   );
   const selected = departmentChanges.find((change) => change.id === selectedId);
   const approvable = visible.filter((change) => change.status === 'Pending review' && change.can_review);
+  const figuresReady = !api.loading && !api.error;
   function openDetails(change: AdminConfigurationChange) {
     setSelectedId(change.id);
     setNote('');
@@ -51,7 +52,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
   }
 
   async function approveVisible() {
-    if (!approvable.length || bulkBusy) return;
+    if (!figuresReady || !approvable.length || bulkBusy) return;
     setBulkBusy(true);
     setNotice('');
     let approved = 0;
@@ -167,8 +168,8 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
       <ListTable
         label="Department proposals"
         title="Department proposals"
-        countLabel={api.loading ? '— proposals' : `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}`}
-        loadingCountLabel="— proposals"
+        countLabel={figuresReady ? `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}` : api.loading ? 'Loading proposals…' : 'Proposals unavailable'}
+        loadingCountLabel="Loading proposals…"
         rows={visible}
         rowKey={(change) => change.id}
         columns={columns}

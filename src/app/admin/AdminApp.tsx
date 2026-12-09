@@ -245,9 +245,6 @@ const SupplierContractsAwardsPage = lazy(() =>
 const SupplierDeliveriesPage = lazy(() =>
   import('../../pages/SupplierDeliveriesPage.tsx').then(({ SupplierDeliveriesPage }) => ({ default: SupplierDeliveriesPage })),
 );
-const SupplierInvoicesPaymentsPage = lazy(() =>
-  import('../../pages/SupplierInvoicesPaymentsPage.tsx').then(({ SupplierInvoicesPaymentsPage }) => ({ default: SupplierInvoicesPaymentsPage })),
-);
 const SupplierOpportunitiesPage = lazy(() =>
   import('../../pages/SupplierOpportunitiesPage.tsx').then(({ SupplierOpportunitiesPage }) => ({ default: SupplierOpportunitiesPage })),
 );
@@ -665,7 +662,6 @@ export function AdminApp({
                     access.id === 'supplier' &&
                     (page === 'Contracts / Awards' || page === 'Contracts & Awards')
                   ) &&
-                  !(access.id === 'supplier' && page === 'Invoices & Payments') &&
                   !(access.id === 'supplier' && page === 'Supplier Requisition Details') &&
                   page !== 'Purchase Orders' &&
                   (access.id !== 'procurement-officer' || page !== 'Reports') &&
@@ -952,8 +948,6 @@ export function AdminApp({
                   <SupplierPurchaseOrdersPage />
                 ) : access.id === 'supplier' && page === 'Deliveries' ? (
                   <SupplierDeliveriesPage />
-                ) : access.id === 'supplier' && page === 'Invoices & Payments' ? (
-                  <SupplierInvoicesPaymentsPage />
                 ) : access.id === 'supplier' && page === 'My Quotations' ? (
                   <SupplierMyQuotationsPage />
                 ) : access.id === 'system-admin' && page === 'Archive & retention' ? (
@@ -1175,6 +1169,7 @@ export function AdminApp({
                           ? 'department_head'
                           : undefined
                     }
+                    showSystemActivity={access.id === 'system-admin'}
                     budgetHolder={access.id === 'budget-holder'}
                   />
                 ) : page === 'Item Categorization' ? (
