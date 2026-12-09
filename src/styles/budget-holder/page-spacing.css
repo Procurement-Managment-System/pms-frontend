@@ -25,6 +25,13 @@
   margin-top: var(--bh-section-gap) !important;
 }
 
+#root .app.app-shell main.workspace-main.role-spacing-budget-holder .list-table-panel > :is(
+  .list-table-heading,
+  .list-table-toolbar
+) {
+  margin-bottom: var(--bh-section-gap) !important;
+}
+
 /* The page frame: header to content, and between sections. */
 #root .app.app-shell main.workspace-main.role-spacing-budget-holder > :is(.workspace-dashboard, .reports-page) {
   display: grid !important;
