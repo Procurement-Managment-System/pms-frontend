@@ -184,7 +184,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
           </div>
 
           {(error || message) && (
-            <div role="alert" className="mb-6 rounded-lg border border-[#733089] bg-[#FAF5FC] p-4 text-sm text-[#733089]">
+            <div role="alert" className="mb-6 rounded-lg border border-sign-in-alert bg-sign-in-alert-bg p-4 text-sm text-sign-in-alert">
               {error || message}
             </div>
           )}
@@ -193,11 +193,11 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             <div className="mb-6">
               <a
                 href={apiUrl('/auth/sso/login/')}
-                className="block w-full rounded-lg bg-[#203468] px-5 py-4 text-center text-sm font-bold text-white shadow-md hover:brightness-110"
+                className="block w-full rounded-lg bg-sign-in-ink px-5 py-4 text-center text-sm font-bold text-white shadow-md hover:brightness-110"
               >
                 Sign in with GreenHill
               </a>
-              <h3 className="mt-6 text-sm font-semibold text-[#203468]">Supplier sign-in</h3>
+              <h3 className="mt-6 text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>
             </div>
           )}
 

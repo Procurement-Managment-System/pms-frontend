@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### Restore the Tailwind UI metric
+
+- Moved the GreenHill sign-in and alert colors into named design tokens while preserving the existing palette. The strict UI check passed at 731 arbitrary utilities against a baseline of 732.
+- Verified import boundaries, both sign-in component tests, and all three Chromium login tests.
+
 ### Fix the Board approvals browser test
 
 - Checked the current empty queue after an incomplete invitation response, with the Board queue and history explicitly mocked. All 31 Chromium address tests passed without the backend.
