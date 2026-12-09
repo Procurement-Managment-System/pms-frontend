@@ -270,3 +270,10 @@ test('decision history lists reviews and returns, newest first, marking Board st
     ],
   );
 });
+
+
+test('invited Board members see only their assigned approval workspace', () => {
+  const profile = accessProfileForRoles(['Board member (invited)']);
+  assert.deepEqual(profile?.pages, ['Board approvals']);
+  assert.equal(profile && can(profile, 'viewReports'), false);
+});

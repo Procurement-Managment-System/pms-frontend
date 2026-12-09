@@ -86,11 +86,6 @@ export function PurchaseOrdersPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setSupplierLoading(true);
-    setError('');
-    setSupplierError('');
-    setOrdersError('');
     void requisitionsApi.listApproved(controller.signal)
       .then(setRecords)
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(apiErrorMessage(reason, 'Approved requisitions could not be loaded.')); })
@@ -105,14 +100,19 @@ export function PurchaseOrdersPage({
     return () => controller.abort();
   }, [reloadVersion]);
 
-  const retryLoad = () => setReloadVersion((version) => version + 1);
+  const retryLoad = () => { setLoading(true); setSupplierLoading(true); setError(''); setSupplierError(''); setOrdersError(''); setReloadVersion((version) => version + 1); };
 
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const ready = useMemo(
-    () => approved.filter((record) => (['goods', 'services', 'mixed'].includes(record.request_type) && (record.procurement_method === 'single_source'
-      ? Boolean(record.single_source_purchase)
-      : Boolean(record.purchase_order_award)))),
-    [approved],
+    () => approved.filter((record) => (
+      ['goods', 'services', 'mixed'].includes(record.request_type)
+      && !record.purchase_order
+      && !orders.some((order) => order.requisition === record.id)
+      && (record.procurement_method === 'single_source'
+        ? Boolean(record.single_source_purchase)
+        : Boolean(record.purchase_order_award))
+    )),
+    [approved, orders],
   );
   const selectedRecord = ready.find((record) => record.id === selectedId);
   const selected = selectedRecord && selectedRecord.request_type === 'mixed'
@@ -183,7 +183,7 @@ export function PurchaseOrdersPage({
     if (loading || error || initialRequisitionId === null) return;
     const requisition = ready.find((record) => record.id === initialRequisitionId);
     onInitialRequisitionHandled?.();
-    if (requisition) void chooseRequisition(requisition);
+    if (requisition) void Promise.resolve().then(() => chooseRequisition(requisition));
   });
 
   const preparePreview = (event: FormEvent<HTMLFormElement>) => {
@@ -315,8 +315,8 @@ export function PurchaseOrdersPage({
             : { title: 'No matching requisitions', description: 'Try another reference, supplier, or sourcing method.' }}
           columns={[
             { key: 'requisition', header: 'Requisition', cell: (record) => <><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></> },
-            { key: 'supplier', header: 'Supplier', cell: (record) => record.proposed_supplier || <span className="text-muted">Select supplier</span> },
-            { key: 'method', header: 'Method', className: 'text-muted', cell: (record) => record.procurement_method_display || 'Approved sourcing method' },
+            { key: 'supplier', header: 'Supplier', cell: (record) => record.single_source_purchase?.supplier_name || record.purchase_order_award?.supplier_name || record.proposed_supplier || <span className="text-muted">Supplier not recorded</span> },
+            { key: 'method', header: 'Method', className: 'text-muted', cell: (record) => record.procurement_method_display || (record.single_source_purchase ? 'Single source' : record.purchase_order_award ? 'Awarded sourcing' : 'Sourcing complete') },
             { key: 'value', header: 'Value (UGX)', align: 'end', className: 'whitespace-nowrap font-semibold', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? 'Not provided' : formatMoney(amount); } },
             { key: 'status', header: 'Status', cell: () => <Badge tone="info">Awaiting PO</Badge> },
             { key: 'action', header: 'Action', cell: (record) => <Button size="sm" iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => chooseRequisition(record)}>Prepare</Button> },

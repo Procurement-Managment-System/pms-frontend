@@ -24,6 +24,11 @@
   --color-brand-800: #3a1fa0;
   --color-brand-900: #26156b;
 
+  /* Sign-in palette for the public authentication screen. */
+  --color-sign-in-ink: #203468;
+  --color-sign-in-alert: #733089;
+  --color-sign-in-alert-bg: #faf5fc;
+
   /* Status colours: `-text` on `-bg`, outlined with `-border`; the bare name is the solid fill.
      Never use status colours as brand colours. Dark values are set further down. */
   --color-success-text: #147a3a;
@@ -155,11 +160,12 @@
   --accent-ink: var(--color-brand-700);
   --accent-indicator: var(--color-brand-500);
 
-  /* Type roles. Values match styles/uniformity.css today; --text-min is the smallest allowed size. */
+  /* Type roles follow docs/design-system.md across every workspace role. */
   --text-min: 12px;
-  --text-page-title: 25px;
+  --text-page-title: 28px;
   --text-section-title: 17px;
-  --text-card-title: 15px;
+  --text-card-title: 17px;
+  --text-subheading: 14px;
   --text-body: 14px;
   --text-label: 13px;
   --text-caption: 12px;

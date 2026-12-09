@@ -21,9 +21,9 @@
   align-items: center;
   justify-content: center;
   overflow: visible;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--content);
 }
 #root .app.app-shell.department-head-app-shell .topbar .notification-button > svg {

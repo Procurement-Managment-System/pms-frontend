@@ -1,6 +1,6 @@
 import type { StaffSupplier } from '../../api/suppliers.ts';
 import { csvCell } from '../../api/reports/spreadsheetCells.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LuCircleAlert, LuCircleCheck, LuCircleX, LuDownload, LuEye, LuFileText, LuPlus, LuUsers } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ProcurementSuppliersSection } from './ProcurementSuppliersSection.tsx';
@@ -52,7 +52,6 @@ function EmptyWorkspace({ title, message, action }: { title: string; message: st
 
 export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier }: { createRequest: number; onRegisterSupplier: () => void }) {
   const [section, setSection] = useState<SupplierSection>('Overview');
-  const [registerPending, setRegisterPending] = useState(false);
   const api = useApiCollection<StaffSupplier>('/api/suppliers/');
   const suppliers = useMemo<Supplier[]>(() => api.records.map((supplier) => ({
     id: String(supplier.id),
@@ -72,16 +71,9 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
     inactive: suppliers.filter((supplier) => supplier.portalAccess === 'Inactive').length,
   }), [suppliers]);
   const latest = useMemo(() => [...suppliers].sort((left, right) => Number(right.id) - Number(left.id)).slice(0, 5), [suppliers]);
-  useEffect(() => {
-    if (section === 'Supplier Directory' && registerPending) {
-      onRegisterSupplier();
-      setRegisterPending(false);
-    }
-  }, [section, registerPending, onRegisterSupplier]);
-
   function registerSupplier() {
-    setRegisterPending(true);
     setSection('Supplier Directory');
+    onRegisterSupplier();
   }
 
   return (

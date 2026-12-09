@@ -38,7 +38,18 @@ export default function App() {
     );
   }
 
-  if (!session.user) return <PmsLoginPage onLogin={session.signIn} message={session.message} />;
+  if (session.unavailable) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center">
+        <p role="alert">PMS could not check your session right now.</p>
+        <button type="button" className="underline" onClick={session.retry}>Try again</button>
+      </main>
+    );
+  }
+
+  if (!session.user) {
+    return <PmsLoginPage onLogin={session.signIn} message={session.message} ssoEnabled={session.ssoEnabled} />;
+  }
 
   const user = session.user;
   const profiles = assignedWorkspaceProfiles(user.roles);

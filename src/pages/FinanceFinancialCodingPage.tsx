@@ -252,22 +252,22 @@ const ledgerRows: ReferenceRow[] = [
 
 function CostCentresWorkspace() {
   const [centres, setCentres] = useState<CostCenterApiRecord[]>([]);
-  const [allocations, setAllocations] = useState<BudgetAllocationRecord[]>([]);
+  const [allocationResult, setAllocationResult] = useState<{ yearId: string; records: BudgetAllocationRecord[] }>();
   const [years, setYears] = useState<FinancialYearRecord[]>([]);
   const [requests, setRequests] = useState<RequisitionRecord[]>([]);
   const [requestsLoaded, setRequestsLoaded] = useState(false);
   const [selectedYearId, setSelectedYearId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [budgetError, setBudgetError] = useState('');
+  const [budgetErrorResult, setBudgetErrorResult] = useState<{ yearId: string; message: string }>();
   const [commitmentError, setCommitmentError] = useState('');
   const [yearsError, setYearsError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const allocations = allocationResult?.yearId === selectedYearId ? allocationResult.records : [];
+  const budgetError = budgetErrorResult?.yearId === selectedYearId ? budgetErrorResult.message : '';
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError('');
     void listRecords<CostCenterApiRecord>('/api/cost-centers/', controller.signal)
       .then((records) => {
         if (controller.signal.aborted) return;
@@ -284,7 +284,6 @@ function CostCentresWorkspace() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setYearsError('');
     void budgetService.listFinancialYears(false, controller.signal)
       .then((records) => {
         if (controller.signal.aborted) return;
@@ -305,14 +304,12 @@ function CostCentresWorkspace() {
   }, [reloadKey]);
 
   useEffect(() => {
-    if (!selectedYearId) { setAllocations([]); return; }
+    if (!selectedYearId) return;
     const controller = new AbortController();
-    setBudgetError('');
-    setAllocations([]);
     void budgetService.listAllocationsForFinancialYear(Number(selectedYearId), controller.signal)
-      .then((records) => { if (!controller.signal.aborted) setAllocations(records); })
+      .then((records) => { if (!controller.signal.aborted) setAllocationResult({ yearId: selectedYearId, records }); })
       .catch((reason: unknown) => {
-        if (!controller.signal.aborted) setBudgetError(reason instanceof Error ? reason.message : 'Budget allocations could not be loaded.');
+        if (!controller.signal.aborted) setBudgetErrorResult({ yearId: selectedYearId, message: reason instanceof Error ? reason.message : 'Budget allocations could not be loaded.' });
       });
     return () => controller.abort();
   }, [selectedYearId, reloadKey]);

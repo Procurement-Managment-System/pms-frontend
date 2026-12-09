@@ -1,30 +1,25 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { LuMessageSquare, LuRefreshCw, LuX } from 'react-icons/lu';
 import { solicitationsApi, type SolicitationClarificationRecord } from '../../api/procurement/solicitations.ts';
 import { Checkbox, Textarea } from '../../design-system/ui/index.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
+import { useRequestResult } from '../../hooks/useRequestResult.ts';
+
+const loadClarifications = (signal: AbortSignal, key: number | string) => solicitationsApi.clarifications(Number(String(key).split(':')[0]), signal);
 
 /** Supplier questions on one RFQ or tender, and the officer's published answers. */
 export function RfqClarificationsPanel({ solicitationId, reference, onClose }: { solicitationId: number; reference: string; onClose: () => void }) {
-  const [items, setItems] = useState<SolicitationClarificationRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const { data: loadedItems = [], loading, error: loadError } = useRequestResult(loadClarifications, 'Supplier questions could not be loaded.', true, `${solicitationId}:${reloadKey}`);
+  const [itemsOverride, setItemsOverride] = useState<SolicitationClarificationRecord[] | null>(null);
+  const items = itemsOverride ?? [...loadedItems].sort((a, b) => Number(Boolean(a.answered_at)) - Number(Boolean(b.answered_at)) || a.asked_at.localeCompare(b.asked_at));
+  const [error, setError] = useState('');
+  const displayedError = error || loadError;
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [shared, setShared] = useState<Record<number, boolean>>({});
   const [savingId, setSavingId] = useState<number | null>(null);
   const [fieldError, setFieldError] = useState<{ id: number; message: string } | null>(null);
   const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError('');
-    void solicitationsApi.clarifications(solicitationId, controller.signal)
-      .then((records) => { if (!controller.signal.aborted) setItems([...records].sort((a, b) => Number(Boolean(a.answered_at)) - Number(Boolean(b.answered_at)) || a.asked_at.localeCompare(b.asked_at))); })
-      .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Supplier questions could not be loaded.'); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [solicitationId, reloadKey]);
 
   async function answer(event: FormEvent<HTMLFormElement>, item: SolicitationClarificationRecord) {
     event.preventDefault();
@@ -33,7 +28,7 @@ export function RfqClarificationsPanel({ solicitationId, reference, onClose }: {
     setFieldError(null); setSavingId(item.id); setError(''); setNotice('');
     try {
       const saved = await solicitationsApi.respondToClarification(solicitationId, item.id, text, Boolean(shared[item.id]));
-      setItems((current) => current.map((record) => record.id === saved.id ? saved : record));
+      setItemsOverride((current) => (current ?? items).map((record) => record.id === saved.id ? saved : record));
       setNotice(saved.shared_with_all_invitees ? 'Answer published to every invited supplier.' : 'Answer sent to the supplier who asked.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The answer could not be published.');
@@ -52,9 +47,9 @@ export function RfqClarificationsPanel({ solicitationId, reference, onClose }: {
         <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold hover:bg-surface"><LuX size={13} aria-hidden="true"/>Close questions</button>
       </div>
     </header>
-    {error && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}</p>}
+    {displayedError && <p role="alert" className="m-0 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{displayedError}</p>}
     {notice && <p role="status" className="m-0 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</p>}
-    {!loading && items.length === 0 && !error && <p className="m-0 rounded-lg bg-surface p-4 text-sm text-muted">No supplier has asked a question about this document.</p>}
+    {!loading && items.length === 0 && !displayedError && <p className="m-0 rounded-lg bg-surface p-4 text-sm text-muted">No supplier has asked a question about this document.</p>}
     <ol className="m-0 grid list-none gap-3 p-0">{items.map((item, index) => <li key={item.id} className="rounded-lg border border-line bg-surface p-3">
       <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Question {index + 1} · asked {formatDateTime(item.asked_at)}</p>
       <p className="mb-0 mt-1 whitespace-pre-wrap text-sm text-content">{item.question}</p>

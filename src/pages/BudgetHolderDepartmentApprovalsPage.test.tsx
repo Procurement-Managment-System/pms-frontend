@@ -12,7 +12,7 @@ vi.mock('../api/activity/notifications.ts', () => ({ notifyNotificationsChanged:
 
 it('orders proposals by code and approves each eligible shown proposal', async () => {
   render(<BudgetHolderDepartmentApprovalsPage />);
-  const list = screen.getByRole('region', { name: 'Department proposals' });
+  const list = screen.getByRole('table');
   expect(list.textContent?.indexOf('DEP-0001')).toBeLessThan(list.textContent?.indexOf('DEP-0002') ?? -1);
   fireEvent.click(screen.getByRole('button', { name: 'Approve all shown (2)' }));
   await waitFor(() => expect(vi.mocked(adminConfigurationApi.reviewChange)).toHaveBeenCalledTimes(2));

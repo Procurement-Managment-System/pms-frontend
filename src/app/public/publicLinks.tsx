@@ -1,10 +1,5 @@
-import { lazy, type ReactElement } from 'react';
-
-const BoardInvitationPage = lazy(() => import('../../pages/BoardInvitationPage.tsx').then(({ BoardInvitationPage }) => ({ default: BoardInvitationPage })));
-const EvaluationCommitteeMemberPage = lazy(() => import('../../pages/EvaluationCommitteePages.tsx').then(({ EvaluationCommitteeMemberPage }) => ({ default: EvaluationCommitteeMemberPage })));
-const ExternalApprovalReviewPage = lazy(() => import('../../pages/ExternalApprovalsPage.tsx').then(({ ExternalApprovalReviewPage }) => ({ default: ExternalApprovalReviewPage })));
-const SupplierOnboarding = lazy(() => import('../../pages/SupplierOnboardingPage.tsx').then(({ SupplierOnboarding }) => ({ default: SupplierOnboarding })));
-const SupplierSolicitationPage = lazy(() => import('../../pages/SupplierSolicitationPage.tsx').then(({ SupplierSolicitationPage }) => ({ default: SupplierSolicitationPage })));
+import { type ReactElement } from 'react';
+import { BoardInvitationPage, EvaluationCommitteeMemberPage, ExternalApprovalReviewPage, SupplierOnboarding, SupplierSolicitationPage } from './publicScreens.ts';
 
 /**
  * Links people open without signing in. Each must keep working exactly as before

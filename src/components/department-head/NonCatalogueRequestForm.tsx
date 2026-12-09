@@ -6,10 +6,12 @@ import { useRequesterOrganisation } from '../../hooks/requisitions/useRequesterO
 import { requisitionsApi, type DraftPayload } from '../../api/requisitions/requisitions.ts';
 import '../../styles/department-head/createPurchaseRequest.css';
 import '../../styles/department-head/nonCatalogueRequest.css';
-import { AttachmentPreviewList, useLocalFilePreviews } from '../Requests/AttachmentPreview.tsx';
+import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
+import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
 import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.ts';
-import { Button, PageHeader, SearchableSelect } from '../../design-system/index.ts';
-import { RequisitionStepper, REQUISITION_STEPS } from '../requisitions/RequisitionStepper.tsx';
+import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { RequisitionStepper } from '../requisitions/RequisitionStepper.tsx';
+import { REQUISITION_STEPS } from '../requisitions/requisitionSteps.ts';
 import { SectionCard } from '../requisitions/formPrimitives.tsx';
 import { RequiredDateField } from '../requisitions/RequiredDateField.tsx';
 import { requiredDateError, urgencyForDate } from '../../utils/requisitionUrgency.ts';
@@ -227,6 +229,7 @@ function OpenNonCatalogueRequestForm({
     return {
       title: values.title.trim(),
       campus: values.campus,
+      ...(organisation?.shop || assignments.length ? { shop: organisation?.shop ?? null } : {}),
       ...(organisation?.section || assignments.length ? { section: organisation?.section ?? null } : {}),
       department: Number(organisation?.department) || null,
       cost_centre: values.costCentre,
@@ -526,7 +529,7 @@ function OpenNonCatalogueRequestForm({
                       >
                         {assignments.map((entry, index) => (
                           <option key={index} value={index}>
-                            {[entry.campus, entry.section_name, entry.department_name]
+                            {[entry.shop_name, entry.campus, entry.section_name, entry.department_name]
                               .filter(Boolean)
                               .join(' / ')}
                           </option>
@@ -563,6 +566,19 @@ function OpenNonCatalogueRequestForm({
                       placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
                     />
                   </label>
+
+                  {organisation?.section_name && (
+                    <label className="purchase-field">
+                      <span>Section</span>
+                      <Input readOnly value={organisation.section_name} />
+                    </label>
+                  )}
+                  {organisation?.shop_name && (
+                    <label className="purchase-field">
+                      Shop
+                      <Input readOnly value={organisation.shop_name} />
+                    </label>
+                  )}
 
                   <label className="purchase-field">
                     <span>
@@ -932,6 +948,7 @@ function OpenNonCatalogueRequestForm({
                       ['Title', values.title],
                       ['School', values.campus],
                       ['Department', organisation?.department_name || values.department],
+                      ...(organisation?.section_name ? [['Section', organisation.section_name]] : []),
                       ['Category', values.category],
                       ['Priority', values.priority],
                       ['Request type', values.itemType],

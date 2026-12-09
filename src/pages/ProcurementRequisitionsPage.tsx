@@ -59,10 +59,9 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   const [showQuotations, setShowQuotations] = useState(initialWorkflowStage === 'Quotations');
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [workflowStagePreview, setWorkflowStagePreview] = useState<string | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState('');
-  const [detailRecordData, setDetailRecordData] = useState<RequisitionRecord | null>(null);
-  const [approvalHistory, setApprovalHistory] = useState<RequisitionApprovalHistory | null>(null);
+  const [detailErrorState, setDetailError] = useState<{ id: number; message: string } | null>(null);
+  const [detailRecordData, setDetailRecordData] = useState<{ id: number; value: RequisitionRecord } | null>(null);
+  const [approvalHistoryState, setApprovalHistory] = useState<{ id: number; value: RequisitionApprovalHistory } | null>(null);
   const [methodMessage, setMethodMessage] = useState('');
   const [publishedDocument, setPublishedDocument] = useState<SolicitationRecord | null>(null);
   const [retryingInvites, setRetryingInvites] = useState(false);
@@ -116,27 +115,18 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   }, [refresh]);
 
   useEffect(() => {
-    if (detailRecordId == null) {
-      setDetailRecordData(null);
-      setApprovalHistory(null);
-      setDetailError('');
-      return;
-    }
+    if (detailRecordId == null) return;
     const controller = new AbortController();
-    setDetailLoading(true);
-    setDetailError('');
-    setDetailRecordData(null);
-    setApprovalHistory(null);
     const [detailTask, historyTask] = [
       requisitionsApi.getVisible(detailRecordId, controller.signal),
       requisitionsApi.approvalHistory(detailRecordId, controller.signal),
     ];
     void Promise.allSettled([detailTask, historyTask] as const).then(([detail, history]) => {
       if (controller.signal.aborted) return;
-      if (detail.status === 'fulfilled') setDetailRecordData(detail.value);
-      else setDetailError(detail.reason instanceof Error ? detail.reason.message : 'Requisition details could not be loaded.');
-      if (history.status === 'fulfilled') setApprovalHistory(history.value);
-    }).finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
+      if (detail.status === 'fulfilled') setDetailRecordData({ id: detailRecordId, value: detail.value });
+      else setDetailError({ id: detailRecordId, message: detail.reason instanceof Error ? detail.reason.message : 'Requisition details could not be loaded.' });
+      if (history.status === 'fulfilled') setApprovalHistory({ id: detailRecordId, value: history.value });
+    });
     return () => controller.abort();
   }, [detailRecordId, revision]);
 
@@ -259,7 +249,11 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
     }
   }
 
-  const detailRecord = detailRecordData ?? records.find((record) => record.id === detailRecordId) ?? null;
+  const currentDetailData = detailRecordId == null || detailRecordData?.id !== detailRecordId ? null : detailRecordData.value;
+  const currentApprovalHistory = detailRecordId == null || approvalHistoryState?.id !== detailRecordId ? null : approvalHistoryState.value;
+  const detailError = detailRecordId != null && detailErrorState?.id === detailRecordId ? detailErrorState.message : '';
+  const detailLoading = detailRecordId != null && currentDetailData == null && !detailError;
+  const detailRecord = currentDetailData ?? records.find((record) => record.id === detailRecordId) ?? null;
 
   if (workflowStagePreview) return <DashboardPageLayout eyebrow={`Home / Procurement / ${workflowStagePreview}`} title={`${workflowStagePreview} workspace`} description={`Review procurement records at the ${workflowStagePreview} stage.`} className="procurement-requisitions">
     <section className="rounded-xl border border-line bg-panel p-5 shadow-sm">
@@ -278,10 +272,10 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
 
   if (detailRecord) {
     return <DashboardPageLayout eyebrow="Procurement / Requisitions / Review" title="Requisition details" description="Review the request, its items, and approval progress." className="procurement-requisitions" showHeader={false}>
-      {detailLoading && !detailRecordData ? <div role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading requisition details…</div> : null}
+      {detailLoading && !currentDetailData ? <div role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading requisition details…</div> : null}
       {detailError && <div role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800">{detailError}</div>}
       {publishNotice}
-      <ProcurementRequisitionDetail record={detailRecord} solicitation={solicitationByRequisition.get(detailRecord.id)} history={approvalHistory} historyLoading={detailLoading} historyError={detailError} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
+      <ProcurementRequisitionDetail record={detailRecord} solicitation={solicitationByRequisition.get(detailRecord.id)} history={currentApprovalHistory} historyLoading={detailLoading} historyError={detailError} onBack={() => setDetailRecordId(null)} onAssign={() => setMethodRecord(detailRecord)} />
       {methodRecord && <ProcurementMethodAssignment record={methodRecord} rules={rules} existingSolicitation={solicitationByRequisition.get(methodRecord.id)} onClose={() => { setMethodRecord(null); refresh(); }} onComplete={handleSourcingComplete} onOpenWorkspace={onNavigate ? () => { setMethodRecord(null); onNavigate('Sourcing & RFQs'); } : undefined} />}
     </DashboardPageLayout>;
   }
@@ -313,7 +307,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
         { key: 'request', header: 'Request #', className: 'whitespace-nowrap', cell: (record) => <button type="button" className="font-semibold text-content hover:text-accent" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button> },
         { key: 'description', header: 'Item / Description', className: 'max-w-65', cell: (record) => <><span className="block truncate font-medium text-content" title={record.title}>{record.items[0]?.item_name || record.items[0]?.catalogue_item_name || record.items[0]?.custom_name || record.title || 'Purchase requisition'}</span>{record.items.length > 1 && <span className="mt-0.5 block text-[10px] text-muted">+ {record.items.length - 1} more item{record.items.length === 2 ? '' : 's'}</span>}</> },
         { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap font-medium', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? '—' : formatMoney(amount); } },
-        { key: 'department', header: 'Department', cell: (record) => record.department_name || '—' },
+        { key: 'department', header: 'Department', cell: (record) => [record.department_name, record.section_name].filter(Boolean).join(' / ') || '—' },
         { key: 'status', header: 'Status', cell: (record) => <StatusBadge status={requisitionStatus(record.status)} /> },
         { key: 'sourcing', header: 'Sourcing', className: 'whitespace-nowrap', cell: (record) => { const document = solicitationByRequisition.get(record.id); return document ? `${document.kind.replaceAll('_', ' ')} · ${sourcingStage(document.effective_status || document.status)}` : record.single_source_purchase ? 'Single source' : <span className="text-muted">Not started</span>; } },
         { key: 'date', header: 'Date', className: 'whitespace-nowrap', cell: (record) => formatDate(record.created_at) },

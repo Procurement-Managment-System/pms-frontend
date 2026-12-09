@@ -6,6 +6,7 @@ import {
   UserOrganisationAssignments,
   type UserOrganisation,
 } from '../components/users/UserOrganisationAssignments.tsx';
+import { organisationLocations } from '../utils/organisationLocations.ts';
 import {
   Badge,
   Button,
@@ -35,19 +36,6 @@ type Role = { id: number; name: string };
 const pageSize = 10;
 const statusLabels = { active: 'Active', pending: 'Pending', inactive: 'Inactive' };
 
-function locations(record?: UserOrganisation) {
-  return (record?.assignments ?? []).map((assignment) =>
-    [
-      assignment.physical_campus_name,
-      assignment.school_name,
-      assignment.section_name,
-      assignment.department_name,
-    ]
-      .filter(Boolean)
-      .join(' / '),
-  );
-}
-
 export default function UsersPermissionsPage() {
   const users = useApiCollection<User>('/api/users/');
   const roles = useApiCollection<Role>('/api/roles/');
@@ -69,7 +57,7 @@ export default function UsersPermissionsPage() {
           user.full_name,
           user.username,
           user.email,
-          ...locations(organisations.records.find((entry) => entry.id === user.id)),
+          ...organisationLocations(organisations.records.find((entry) => entry.id === user.id)),
         ].some((value) => value.toLowerCase().includes(query))),
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -129,7 +117,7 @@ export default function UsersPermissionsPage() {
         user.username,
         user.email,
         (user.roles ?? []).join('; '),
-        locations(organisations.records.find((entry) => entry.id === user.id)).join('; '),
+        organisationLocations(organisations.records.find((entry) => entry.id === user.id)).join('; '),
         statusLabels[user.status],
       ]),
     ];
@@ -224,7 +212,7 @@ export default function UsersPermissionsPage() {
             key: 'roles',
             header: 'Roles',
             cell: (user) => (
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap justify-center gap-1">
                 {(user.roles ?? []).map((role) => (
                   <Badge key={role} tone="brand">
                     {role}
@@ -238,11 +226,11 @@ export default function UsersPermissionsPage() {
             key: 'organisation',
             header: 'Organisation assignments',
             cell: (user) => {
-              const assigned = locations(
+              const assigned = organisationLocations(
                 organisations.records.find((entry) => entry.id === user.id),
               );
               return assigned.length ? (
-                <ul className="space-y-1">
+                <ul className="m-0 list-none space-y-1 p-0">
                   {assigned.map((label, index) => (
                     <li key={index}>{label}</li>
                   ))}
@@ -265,7 +253,7 @@ export default function UsersPermissionsPage() {
             key: 'actions',
             header: 'Actions',
             cell: (user) => (
-              <div className="flex gap-1">
+              <div className="flex justify-center gap-1">
                 <IconButton
                   size="sm"
                   icon={<LuPencil />}

@@ -1,8 +1,7 @@
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import { LuFilePlus2 } from 'react-icons/lu';
 import { Tooltip } from '../../design-system/index.ts';
-
-export const CreateRequestContext = createContext<(() => void) | null>(null);
+import { CreateRequestContext } from './CreateRequestContext.ts';
 
 /** One header action for every workspace, outside page dialogs. */
 export function CreateRequestButton({ onClick }: { onClick?: () => void }) {

@@ -38,7 +38,6 @@ export function DelegateSpecificationsPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoadStatus('loading');
     void requisitionsApi.listSpecificationDelegations(controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return;
@@ -71,6 +70,7 @@ export function DelegateSpecificationsPage({
   }, [reloadVersion]);
 
   function reloadRequests() {
+    setLoadStatus('loading');
     setReloadVersion((version) => version + 1);
   }
 

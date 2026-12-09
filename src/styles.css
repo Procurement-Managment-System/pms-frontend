@@ -2608,7 +2608,7 @@
 #root .app.app-shell .cfo-approval-tabs button.cfo-approval-tab:is([aria-current='page'], [aria-selected='true']),
 #root .app.app-shell .underline-tabs button[role='tab'][aria-selected='true'] {
   border-color: transparent transparent var(--color-brand-500) !important;
-  background: transparent !important;
+  background: var(--table);
   color: var(--color-brand-500) !important;
 }
 
@@ -2722,6 +2722,7 @@
   align-items: center;
   gap: 4px;
   width: 100%;
+  max-width: min(100%, 420px);
   min-width: 0;
   min-height: 50px;
   padding: 3px;
@@ -2761,7 +2762,7 @@
   border: 0;
   border-radius: 6px;
   outline: 0;
-  background: var(--table);
+  background: transparent !important;
   color: var(--content);
   font-size: var(--font-body) !important;
 }
@@ -2793,6 +2794,12 @@
 }
 #root .app.app-shell .module-search-frame > input::-webkit-search-cancel-button {
   display: none;
+}
+
+/* Native and custom search fields share the same theme-aware grey surface. */
+#root :is(.app.app-shell, .department-head-screen)
+  :is(input[type='search'], input[role='searchbox'], input[placeholder*='Search' i], input[placeholder*='Find' i]) {
+  background-color: var(--table) !important;
 }
 
 /* Refresh actions use the neutral bordered treatment from Archive & retention. */

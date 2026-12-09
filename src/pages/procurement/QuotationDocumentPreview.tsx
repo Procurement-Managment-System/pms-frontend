@@ -3,7 +3,8 @@ import crest from '../../assets/Blue GreenHill logo.png';
 import type { QuotationFile } from '../../api/procurement/quotationFiles.ts';
 import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
 import { formatDate, formatDateTime } from '../../lib/format/index.ts';
-import { RfpDocumentPreview, rfpDetailsOf } from './RfpDocumentPreview.tsx';
+import { RfpDocumentPreview } from './RfpDocumentPreview.tsx';
+import { rfpDetailsOf } from './rfpDetailsOf.ts';
 
 /** Address and phone, skipping an address that only repeats the school name. */
 const schoolContact = ({ name, address, phone }: { name: string; address: string; phone: string }) =>
@@ -13,9 +14,9 @@ const FROM_SUPPLIER = 'Supplier to provide';
 
 /** Supplier copy of a prepared RFQ / RFP, laid out like the printed document. */
 export function QuotationDocumentPreview({ file }: { file: QuotationFile }) {
-  const [sourcing, setSourcing] = useState<SolicitationRecord | null>(null);
+  const [loadedSourcing, setSourcing] = useState<SolicitationRecord | null>(null);
+  const sourcing = loadedSourcing?.id === file.sourcing_id ? loadedSourcing : null;
   useEffect(() => {
-    setSourcing(null);
     if (!file.sourcing_id) return;
     const controller = new AbortController();
     solicitationsApi.get(file.sourcing_id, controller.signal)

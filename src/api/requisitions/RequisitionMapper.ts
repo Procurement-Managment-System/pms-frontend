@@ -12,6 +12,7 @@ import { urgencyForDate } from '../../utils/requisitionUrgency.ts';
 import { lineKind } from '../../utils/requisitionFormUtils.ts';
 
 export interface RequisitionRequest {
+  shop?: number | null;
   section?: number | null;
   title: string;
   campus: string;
@@ -78,6 +79,7 @@ export class RequisitionMapper {
     return {
       title: form.title,
       campus: form.campus,
+      ...(form.shop === undefined ? {} : { shop: form.shop }),
       ...(form.section === undefined ? {} : { section: form.section }),
       cost_centre: form.costCentre,
       category: form.category,
@@ -120,6 +122,7 @@ export class RequisitionMapper {
     return {
       title: record.title ?? '',
       campus: record.campus ?? '',
+      ...(record.shop == null ? {} : { shop: record.shop }),
       ...(record.section == null ? {} : { section: record.section }),
       department: record.department == null ? '' : String(record.department),
       costCentre: record.cost_centre ?? '',

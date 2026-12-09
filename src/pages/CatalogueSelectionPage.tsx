@@ -10,7 +10,7 @@ import {
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
-import { useCatalogueCart } from '../components/procurement/CatalogueCart.tsx';
+import { useCatalogueCart } from '../components/procurement/useCatalogueCart.ts';
 import { Toast, ToastRegion, type ToastTone } from '../design-system/index.ts';
 import '../styles/procurement/catalogueSelection.css';
 
