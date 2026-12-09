@@ -221,9 +221,9 @@
 .payment-form-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
 .payment-save-button,
 .payment-submit-button { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 0 12px; color: var(--content); font-size: 13px; font-weight: 700; }
-.payment-submit-button { border-color: #173d67; background: #173d67; color: #fff; }
+.payment-submit-button { border-color: #173d67; background: var(--color-brand-500); color: #fff; }
 .payment-save-button:hover { background: var(--table); }
-.payment-submit-button:hover { background: #214f7e; }
+.payment-submit-button:hover { background: var(--color-brand-600); }
 .payment-submit-button:disabled { cursor: wait; opacity: .6; }
 .payment-workflow-pill { margin-top: 12px; }
 .payment-workflow-card dl { display: grid; gap: 5px; margin: 18px 0; }

@@ -438,7 +438,7 @@ function getNotificationIcon(type: NotificationType) {
 function getTypeColor(type: NotificationType) {
   switch (type) {
     case 'Approval':
-      return 'text-purple-400 bg-purple-500/10';
+      return 'text-brand-400 bg-brand-500/10';
     case 'Budget':
       return 'text-amber-400 bg-amber-500/10';
     case 'Purchase Order':
@@ -450,7 +450,7 @@ function getTypeColor(type: NotificationType) {
     case 'System':
       return 'text-rose-400 bg-rose-500/10';
     default:
-      return 'text-indigo-400 bg-indigo-500/10';
+      return 'text-brand-blue-400 bg-brand-blue-500/10';
   }
 }
 
@@ -590,7 +590,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               onClick={() => setShowUnreadOnly((current) => !current)}
               className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
                 showUnreadOnly
-                  ? 'border-violet-400 bg-violet-500/15 text-violet-600 dark:text-violet-300'
+                  ? 'border-brand-400 bg-brand-500/15 text-brand-600 dark:text-brand-300'
                   : `${panelClass} ${mutedText} ${
                       dark ? 'hover:bg-[#282E43]' : 'hover:bg-slate-50'
                     }`
@@ -604,7 +604,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               type="button"
               onClick={markAllAsRead}
               disabled={unreadCount === 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <LuCheckCheck size={16} />
               Mark all as read
@@ -664,7 +664,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                     type="button"
                     onClick={() => setActiveFilter(filter)}
                     className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-                      activeFilter === filter ? 'bg-brand-400 text-white' : inactiveFilterClass
+                      activeFilter === filter ? 'bg-brand-500 text-white' : inactiveFilterClass
                     }`}
                   >
                     {filter}
@@ -710,7 +710,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                           className={`group flex gap-3 px-4 py-5 transition sm:gap-4 sm:px-5 ${
                             dark ? 'hover:bg-[#282E43]' : 'hover:bg-slate-50'
                           } ${
-                            !item.read ? (dark ? 'bg-brand-400/[0.035]' : 'bg-violet-50/70') : ''
+                            !item.read ? (dark ? 'bg-brand-400/[0.035]' : 'bg-brand-50/70') : ''
                           }`}
                         >
                           <button
@@ -744,7 +744,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                                 {item.title}
                               </h4>
 
-                              {!item.read && <span className="h-2 w-2 rounded-full bg-brand-400" />}
+                              {!item.read && <span className="h-2 w-2 rounded-full bg-brand-500" />}
 
                               {item.important && (
                                 <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-500">
@@ -855,7 +855,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                 <button
                   type="button"
                   onClick={clearSearchAndFilters}
-                  className="mt-5 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0]"
+                  className="mt-5 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
                 >
                   Clear filters
                 </button>
@@ -875,7 +875,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
               type="button"
               onClick={clearSearchAndFilters}
               className={`self-start text-sm font-medium text-brand-400 transition sm:self-auto ${
-                dark ? 'hover:text-white' : 'hover:text-violet-700'
+                dark ? 'hover:text-white' : 'hover:text-brand-700'
               }`}
             >
               Reset search and filters
@@ -996,7 +996,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                   <button
                     type="button"
                     onClick={() => setSelectedNotification(null)}
-                    className="rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#786EF0]"
+                    className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600"
                   >
                     Close
                   </button>

@@ -285,7 +285,7 @@
   .app.dark.reference-sidebar-shell
   .reference-nav-section
   .nav-group-toggle[aria-expanded='true'] {
-  color: var(--color-brand-200);
+  color: var(--accent-ink);
 }
 .reference-nav-section .nav-group-toggle svg {
   flex-shrink: 0;

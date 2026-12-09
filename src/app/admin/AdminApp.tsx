@@ -1225,7 +1225,7 @@ export function AdminApp({
                   ) : null
                 ) : page === 'Coming soon' ? (
                   <section className="mx-auto mt-16 max-w-2xl rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-500">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-blue-500">
                       Role preview
                     </p>
                     <h1 className="mt-3 text-2xl font-bold text-content">

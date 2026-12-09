@@ -313,7 +313,7 @@ export function CreateRequisitionForm({
             {formLoading && (
               <p
                 role="status"
-                className="rounded-lg bg-indigo-50 px-4 py-3 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200"
+                className="rounded-lg bg-brand-blue-50 px-4 py-3 text-brand-blue-800 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
               >
                 Loading saved draft…
               </p>
@@ -875,7 +875,7 @@ export function CreateRequisitionForm({
               {(lookupError || notice) && (
                 <p
                   role="status"
-                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
+                  className="rounded-lg border border-brand-blue-200 bg-brand-blue-50 px-4 py-3 text-sm text-brand-blue-800 dark:border-brand-blue-900 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
                 >
                   {lookupError || notice}
                 </p>

@@ -25,10 +25,10 @@ function RequisitionTypeSelection({
   const optionClass = (type: RequisitionType) =>
     `rounded-xl border p-5 text-left transition-colors ${
       value === type
-        ? 'border-[#6B51F2] bg-[#6B51F2]/10 ring-2 ring-[#6B51F2]'
+        ? 'border-brand-400 bg-brand-400/10 ring-2 ring-brand-400'
         : dark
-          ? 'border-slate-600 hover:border-[#6B51F2]'
-          : 'border-gray-300 hover:border-[#6B51F2]'
+          ? 'border-slate-600 hover:border-brand-400'
+          : 'border-gray-300 hover:border-brand-400'
     }`;
 
   return (
@@ -89,7 +89,7 @@ export function RequisitionWorkflowRouting({
   const [step, setStep] = useState(1);
   const [status, setStatus] = useState('');
 
-  const inputClass = `w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-[#6B51F2] ${
+  const inputClass = `w-full rounded-lg border px-3 py-2.5 outline-none focus:ring-2 focus:ring-brand-400 ${
     dark
       ? 'border-slate-600 bg-[#171B2B] text-white'
       : 'border-gray-300 bg-white text-gray-900'
@@ -177,7 +177,7 @@ export function RequisitionWorkflowRouting({
               : 'border-gray-200 bg-white'
           }`}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6B51F2]/15 text-brand-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-400/15 text-brand-400">
             {step === 1 ? (
               <LuPackage size={21} />
             ) : (
@@ -239,7 +239,7 @@ export function RequisitionWorkflowRouting({
                   </p>
                 </div>
 
-                <span className="rounded-full bg-[#6B51F2]/15 px-3 py-1 text-sm font-medium text-brand-400">
+                <span className="rounded-full bg-brand-400/15 px-3 py-1 text-sm font-medium text-brand-400">
                   {requestType}
                 </span>
               </div>
@@ -381,7 +381,7 @@ export function RequisitionWorkflowRouting({
             <button
               type="button"
               onClick={handleContinue}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#6B51F2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5940df]"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600"
             >
               {step === 1 ? 'Continue' : 'Validate details'}
               <LuArrowRight size={17} />

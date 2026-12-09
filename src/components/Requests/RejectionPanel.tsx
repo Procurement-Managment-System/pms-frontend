@@ -15,7 +15,7 @@ export default function RejectionPanel({ request, onBack }: Props) {
       <p className="mt-3 text-sm text-slate-200">{r.reason}</p>
       <p className="mt-3 text-sm text-slate-400">Current status: <span className="text-rose-400">{request.status}</span></p>
       <div className="mt-4 flex justify-end">
-        <button onClick={onBack} className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500">Back to Requests</button>
+        <button onClick={onBack} className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">Back to Requests</button>
       </div>
     </section>
   );

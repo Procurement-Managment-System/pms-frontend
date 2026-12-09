@@ -70,7 +70,7 @@ export function ApprovalReviewDialog({
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div><span className="block text-muted">Allocated</span><strong className="mt-1 block">{formatMoney(budget?.allocated)}</strong></div>
               <div><span className="block text-muted">Committed</span><strong className="mt-1 block">{formatMoney(budget?.committed)}</strong></div>
-              <div><span className="block text-muted">Available</span><strong className="mt-1 block text-brand-500">{formatMoney(budget?.available)}</strong></div>
+              <div><span className="block text-muted">Available</span><strong className="mt-1 block text-accent-ink">{formatMoney(budget?.available)}</strong></div>
             </div>
           </section>
 

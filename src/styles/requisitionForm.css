@@ -117,7 +117,7 @@
 }
 .requisition-workflow[data-theme='dark'] .requisition-stepper [aria-current='step'] {
   background: var(--color-brand-900) !important;
-  color: var(--color-brand-200) !important;
+  color: var(--accent-ink) !important;
 }
 .requisition-step-number {
   display: grid;

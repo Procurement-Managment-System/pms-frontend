@@ -65,7 +65,7 @@
 .requests-reset {
   border: 0;
   background: transparent;
-  color: #a49aff;
+  color: var(--accent-ink);
   cursor: pointer;
   font: inherit;
 }
@@ -131,7 +131,7 @@
   grid-column: 2;
   grid-row: 1 / span 3;
   align-self: center;
-  color: #9188ff;
+  color: var(--accent-ink);
 }
 
 .requests-stat-card--progress > svg,
@@ -189,7 +189,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #9085ff;
+  background: var(--color-brand-300);
 }
 
 .requests-trend-panel {
@@ -236,7 +236,7 @@
   margin-inline: auto;
   min-height: 4px;
   border-radius: 3px 3px 0 0;
-  background: #8378ff;
+  background: var(--color-brand-300);
 }
 
 .requests-trend-column small {
@@ -262,7 +262,7 @@
   justify-self: center;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(#f0ba39 0 35%, #49c884 35% 72%, #9284ff 72% 90%, #ef6981 90% 100%);
+  background: conic-gradient(#f0ba39 0 35%, #49c884 35% 72%, var(--color-brand-300) 72% 90%, #ef6981 90% 100%);
 }
 
 .requests-donut > div {
@@ -373,7 +373,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #867bff;
+  background: var(--color-brand-300);
 }
 
 .requests-popular-items li strong {
@@ -438,7 +438,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--color-brand-300);
+  color: var(--accent-ink);
   font-size: 13px;
 }
 .request-reference,
@@ -467,7 +467,7 @@
 }
 .request-primary-action {
   border-color: transparent;
-  background: #817dff;
+  background: var(--color-brand-300);
   color: #fff;
 }
 .request-primary-action:disabled {
@@ -532,7 +532,7 @@
   background: #596074;
 }
 .request-progress-legend .is-complete { background: #45c87c; }
-.request-progress-legend .is-current { background: #817dff; }
+.request-progress-legend .is-current { background: var(--color-brand-300); }
 .request-progress-legend .is-rejected { background: #ed667f; }
 .request-progress-notice {
   --notice-color: #b58519;

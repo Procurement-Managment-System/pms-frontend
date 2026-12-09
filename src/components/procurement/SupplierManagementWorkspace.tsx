@@ -136,6 +136,6 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
 }
 
 function SummaryCard({ label, value, icon, tone }: { label: string; value: number | string; icon: React.ReactNode; tone: 'purple' | 'green' | 'amber' | 'rose' }) {
-  const tones = { purple: 'border-violet-500/40 bg-violet-500/10 text-violet-500', green: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500', amber: 'border-amber-500/40 bg-amber-500/10 text-amber-500', rose: 'border-rose-500/40 bg-rose-500/10 text-rose-500' };
+  const tones = { purple: 'border-brand-500/40 bg-brand-500/10 text-accent-ink', green: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500', amber: 'border-amber-500/40 bg-amber-500/10 text-amber-500', rose: 'border-rose-500/40 bg-rose-500/10 text-rose-500' };
   return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg border ${tones[tone]}`}>{icon}</span><div className="min-w-0"><p className="m-0 truncate text-[9px] text-muted">{label}</p><strong className="block text-lg font-bold leading-tight text-content">{value}</strong></div></article>;
 }

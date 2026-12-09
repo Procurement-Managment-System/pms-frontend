@@ -170,7 +170,7 @@
 .dashboard-page .text-button {
   font-size: 12px;
   font-weight: 400;
-  color: #a494ff;
+  color: var(--accent-ink);
   white-space: nowrap;
 }
 .dashboard-page .activity-card {
@@ -226,7 +226,7 @@
 }
 .dashboard-page .chart-line {
   fill: none;
-  stroke: #a494ff;
+  stroke: var(--chart-purple);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
@@ -550,7 +550,7 @@
   }
 
   .dashboard-page .avatar.purple {
-    @apply bg-accent;
+    @apply bg-brand-blue-500;
   }
 
   .dashboard-page .user-info {
@@ -579,7 +579,7 @@
   }
 
   .dashboard-page .badge.inactive {
-    @apply text-[#bba3e6];
+    @apply text-muted;
   }
 
   .dashboard-page .time {
@@ -672,7 +672,7 @@
 .dashboard-module-summary i {
   display: block;
   height: 5px;
-  background: #a494ff;
+  background: var(--color-brand-300);
   border-radius: 3px;
 }
 .dashboard-page .user-info strong {

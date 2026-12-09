@@ -90,7 +90,7 @@ export function DeliveryDetailsPage({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-500 hover:text-indigo-400"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-brand-blue-500 hover:text-brand-blue-400"
       >
         <LuArrowLeft size={16} aria-hidden="true" /> Back
       </button>
@@ -174,7 +174,7 @@ export function DeliveryDetailsPage({
               </div>
               <button
                 type="button"
-                className="text-sm font-semibold text-indigo-500 hover:text-indigo-400"
+                className="text-sm font-semibold text-brand-blue-500 hover:text-brand-blue-400"
                 onClick={() => onViewRequest(activeDelivery.requisition)}
               >
                 View requisition
@@ -246,7 +246,7 @@ export function DeliveryDetailsPage({
           )}
 
           {canVerify && (
-            <section className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-900 dark:bg-indigo-950/20">
+            <section className="rounded-xl border border-brand-blue-200 bg-brand-blue-50/70 p-5 dark:border-brand-blue-900 dark:bg-brand-blue-950/20">
               <h2 className="font-semibold">Is this delivery correct?</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 Confirm if the recorded items and quantities are correct, or tell us what needs
