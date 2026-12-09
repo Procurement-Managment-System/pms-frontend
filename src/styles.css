@@ -2857,6 +2857,108 @@
   min-width: 0;
   height: 100%;
 }
+
+/* Compact status pills shared across roles: approved, pending, review, and declined states. */
+#root .status-pill-standardized {
+  gap: 4px !important;
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+#root .status-pill-standardized > span[aria-hidden='true'] {
+  width: 4px !important;
+  height: 4px !important;
+  flex: 0 0 4px !important;
+}
+.status-pill-approved {
+  border-color: var(--color-success-border) !important;
+  background: var(--color-success-bg) !important;
+  color: var(--color-success-text) !important;
+}
+.status-pill-pending {
+  border-color: var(--color-warning-border) !important;
+  background: var(--color-warning-bg) !important;
+  color: var(--color-warning-text) !important;
+}
+.status-pill-review {
+  border-color: var(--color-brand-200) !important;
+  background: var(--color-brand-50) !important;
+  color: var(--color-brand-700) !important;
+}
+.status-pill-rejected-returned {
+  border-color: var(--color-danger-border) !important;
+  background: var(--color-danger-bg) !important;
+  color: var(--color-danger-text) !important;
+}
+
+/* Older approval tables have custom badge markup; bring only their request states in line. */
+.department-head-screen .approval-status:is(.status-approved, .status-rejected, .status-returned, .status-pending) {
+  align-items: center !important;
+  gap: 4px !important;
+  border: 1px solid currentColor !important;
+  border-radius: 999px !important;
+  padding: 2px 6px !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+.department-head-screen .approval-status:is(.status-approved, .status-rejected, .status-returned, .status-pending)::before {
+  width: 4px !important;
+  height: 4px !important;
+  flex-basis: 4px !important;
+}
+.department-head-screen .approval-status.status-approved {
+  border-color: var(--color-success-border) !important;
+  background: var(--color-success-bg) !important;
+  color: var(--color-success-text) !important;
+}
+.department-head-screen .approval-status.status-pending {
+  border-color: var(--color-warning-border) !important;
+  background: var(--color-warning-bg) !important;
+  color: var(--color-warning-text) !important;
+}
+.department-head-screen .approval-status.status-rejected,
+.department-head-screen .approval-status.status-returned {
+  border-color: var(--color-danger-border) !important;
+  background: var(--color-danger-bg) !important;
+  color: var(--color-danger-text) !important;
+}
+
+/* Budget Holder review table stores its request status in explicit state classes. */
+.review-status-badge:is(.is-approved, .is-pending, .is-progress, .is-rejected, .is-returned) {
+  border: 1px solid currentColor !important;
+  padding: 2px 6px !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+.review-status-badge:is(.is-approved, .is-pending, .is-progress, .is-rejected, .is-returned)::before {
+  width: 4px !important;
+  height: 4px !important;
+}
+.review-status-badge.is-approved {
+  border-color: var(--color-success-border) !important;
+  background: var(--color-success-bg) !important;
+  color: var(--color-success-text) !important;
+}
+.review-status-badge.is-pending {
+  border-color: var(--color-warning-border) !important;
+  background: var(--color-warning-bg) !important;
+  color: var(--color-warning-text) !important;
+}
+.review-status-badge.is-progress {
+  border-color: var(--color-brand-200) !important;
+  background: var(--color-brand-50) !important;
+  color: var(--color-brand-700) !important;
+}
+.review-status-badge:is(.is-rejected, .is-returned) {
+  border-color: var(--color-danger-border) !important;
+  background: var(--color-danger-bg) !important;
+  color: var(--color-danger-text) !important;
+}
+
 @media (min-width: 1280px) {
   .system-admin-activity-grid {
     grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);

@@ -9,7 +9,7 @@ import {
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
 
-test('Budget Holder sidebar uses existing overview, approval and finance destinations', () => {
+test('Budget Holder sidebar exposes approval, budget submodules and workspace destinations', () => {
   const profile = accessProfileForRoles(['Budget Holder']);
   assert.ok(profile);
   assert.deepEqual(
@@ -19,14 +19,18 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
     ]),
     [
       ['Approval queue', 'Approval'],
-      ['Budget availability', 'Budget'],
+      ['Allocated Budget', 'Allocated Budget'],
+      ['Committed Budget', 'Committed Budget'],
+      ['Available Budget', 'Available Budget'],
+      ['Exceptional Budget', 'Exceptional Budget'],
       ['Reports', 'Reports'],
       ['Purchase orders', 'Purchase orders'],
       ['Contracts', 'Contracts'],
     ],
   );
-  // Department approvals is a tab of the Approval page, not a sidebar item.
+  // Review actions and department approvals stay available inside the workspace.
   for (const page of [
+    'Budget availability',
     'Review request',
     'Approve request',
     'Return request',

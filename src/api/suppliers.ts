@@ -9,6 +9,7 @@ export interface ProcurementSupplier {
 }
 
 export interface StaffSupplier extends ProcurementSupplier {
+  created_at?: string;
   registration_number: string | null;
   tax_id: string;
   contact_person: string;

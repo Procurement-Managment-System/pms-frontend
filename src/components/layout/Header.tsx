@@ -224,25 +224,27 @@ export function Header({
             <LuMessageSquare size={21} />
           </button>
         )}
-        <button
-          type="button"
-          className="icon-button notification-button"
-          aria-label="Notifications"
-          aria-expanded={notificationsOpen}
-          onClick={() => {
-            if (!notificationsOpen) notifications.reload();
-            setNotificationsOpen((open) => !open);
-            setProfileOpen(false);
-          }}
-        >
-          <LuBell size={22} />
+        {accessProfile.pages.includes('Notifications') && (
+          <button
+            type="button"
+            className="icon-button notification-button"
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+            onClick={() => {
+              if (!notificationsOpen) notifications.reload();
+              setNotificationsOpen((open) => !open);
+              setProfileOpen(false);
+            }}
+          >
+            <LuBell size={22} />
 
-          {unreadCount > 0 && (
-            <span className="header-notification-count">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-        </button>
+            {unreadCount > 0 && (
+              <span className="header-notification-count">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Profile trigger */}
         <button

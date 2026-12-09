@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { request } from '../../api/client.ts';
 import { Badge } from '../../design-system/ui/Badge/index.ts';
+import { DataTable, type DataTableColumn } from '../../components/data/index.ts';
 import { formatBudgetDecimal as money } from '../../utils/budgets/budgetDecimal.ts';
 import '../../styles/budget-holder/item-budgets.css';
 
@@ -48,24 +49,44 @@ export function ItemBudgetsTable({ financialYear, department, school, budgetPeri
     window.addEventListener('greenhill:records-changed', refresh);
     return () => window.removeEventListener('greenhill:records-changed', refresh);
   }, []);
-  return <section className="item-budgets" aria-label="Item budgets" aria-busy={loading}>
-    <header><h2>Item budgets</h2><button type="button" onClick={() => setRevision((value) => value + 1)} disabled={loading}>Refresh</button></header>
-    <div className="item-budget-tabs" aria-label="Budget status">
+  const rows = data?.results ?? [];
+  const columns: DataTableColumn<ItemBudget>[] = [
+    { key: 'item', header: 'Item', cell: (row) => <span className="flex min-w-0 flex-col"><strong className="font-semibold">{row.item}</strong><small>{row.item_code} · {row.category}</small><small>{row.shared_department ? 'Shared department' : [row.school, row.section_name].filter(Boolean).join(' / ')} · {row.department}</small><small>{row.start_date} – {row.end_date}</small></span> },
+    { key: 'cost_center', header: 'Cost centre', cell: (row) => row.cost_center },
+    { key: 'unit_cost', header: 'Unit cost', align: 'end', className: 'whitespace-nowrap', cell: (row) => money(row.unit_cost) },
+    { key: 'maximum_quantity', header: 'Max. quantity', align: 'end', className: 'whitespace-nowrap', cell: (row) => <>{money(row.maximum_quantity, 3)} {row.unit}<small>{money(row.quantity_used, 3)} used</small></> },
+    { key: 'allocated', header: 'Allocated', align: 'end', className: 'whitespace-nowrap', cell: (row) => money(row.allocated) },
+    { key: 'reserved', header: 'Reserved', align: 'end', className: 'whitespace-nowrap', cell: (row) => money(row.reserved) },
+    { key: 'spent', header: `Spent${months ? ` (${months}m)` : ''}`, align: 'end', className: 'whitespace-nowrap', cell: (row) => money(months === 3 ? row.spent_3_months : months === 6 ? row.spent_6_months : months === 12 ? row.spent_12_months : row.spent) },
+    { key: 'available', header: 'Available', align: 'end', className: 'whitespace-nowrap', cell: (row) => money(row.available) },
+    { key: 'usage', header: 'Usage', cell: (row) => <><Badge tone={row.status === 'normal' ? 'success' : row.status === 'high_usage' ? 'warning' : 'danger'}>{labels[row.status]}</Badge><small>{money(row.usage_percent)}%</small></> },
+  ];
+  const pageCount = Math.max(page, data?.next ? page + 1 : page);
+  const summary = `${data?.count ?? 0} items · UGX`;
+
+  return <section className="item-budgets list-table-panel" aria-label="Item budgets" aria-busy={loading}>
+    <div className="list-table-heading"><h2>Item budgets</h2><span>{loading ? '— items' : `${data?.count ?? 0} items`}</span><button type="button" onClick={() => setRevision((value) => value + 1)} disabled={loading}>Refresh</button></div>
+    <div className="item-budget-tabs item-budget-status-tabs" aria-label="Budget status">
       {(['', 'high_usage', 'out_of_budget'] as const).map((value) => <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{value ? labels[value] : 'All'}</button>)}
     </div>
-    <div className="item-budget-tools">
-      <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search budgets" aria-label="Search item budgets" />
-      <div className="item-budget-tabs" aria-label="Spending period">{([0, 3, 6, 12] as const).map((value) => <button type="button" key={value} aria-pressed={months === value} onClick={() => setMonths(value)}>{value ? `${value} months` : 'Total'}</button>)}</div>
+    <div className="list-table-toolbar item-budget-tools">
+      <div className="list-table-search"><div className="item-budget-search"><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search budgets" aria-label="Search item budgets" /></div></div>
+      <div className="list-table-filters"><div className="item-budget-tabs item-budget-periods" aria-label="Spending period">{([0, 3, 6, 12] as const).map((value) => <button type="button" key={value} aria-pressed={months === value} onClick={() => setMonths(value)}>{value ? `${value} months` : 'Total'}</button>)}</div></div>
     </div>
-    {error && <p role="alert">{error}</p>}
-    <div className="item-budget-scroll"><table><caption className="sr-only">Approved item budgets. Amounts in UGX. Month filters show payments ending today.</caption><thead><tr>
-      <th>Item</th><th>Cost centre</th><th>Unit cost</th><th>Max. quantity</th><th>Allocated</th><th>Reserved</th><th>Spent {months ? `(${months}m)` : ''}</th><th>Available</th><th>Usage</th>
-    </tr></thead><tbody>{!loading && data?.results.map((row) => <tr key={row.id}>
-      <td><strong>{row.item}</strong><small>{row.item_code} · {row.category}</small><small>{row.shared_department ? 'Shared department' : [row.school, row.section_name].filter(Boolean).join(' / ')} · {row.department}</small><details><summary>Period</summary><small>{row.start_date} – {row.end_date}</small></details></td>
-      <td>{row.cost_center}</td><td>{money(row.unit_cost)}</td><td>{money(row.maximum_quantity, 3)} {row.unit}<small>{money(row.quantity_used, 3)} used</small></td><td>{money(row.allocated)}</td><td>{money(row.reserved)}</td>
-      <td>{money(months === 3 ? row.spent_3_months : months === 6 ? row.spent_6_months : months === 12 ? row.spent_12_months : row.spent)}</td><td>{money(row.available)}</td>
-      <td><Badge tone={row.status === 'normal' ? 'success' : row.status === 'high_usage' ? 'warning' : 'danger'}>{labels[row.status]}</Badge><small>{money(row.usage_percent)}%</small></td>
-    </tr>)}{(loading || (!error && !data?.results.length)) && <tr><td colSpan={9}>{loading ? 'Loading…' : 'No item budgets.'}</td></tr>}</tbody></table></div>
-    <footer><span>{data?.count ?? 0} items · UGX</span><div><button type="button" disabled={loading || !data?.previous} onClick={() => setPagination({ key: filterKey, page: page - 1 })}>Previous</button><span>Page {page}</span><button type="button" disabled={loading || !data?.next} onClick={() => setPagination({ key: filterKey, page: page + 1 })}>Next</button></div></footer>
+    <DataTable
+      label="Item budgets"
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.id}
+      loading={loading}
+      error={error || null}
+      onRetry={() => setRevision((value) => value + 1)}
+      empty={{ title: 'No item budgets.' }}
+      summary={summary}
+      pagination={{ page, pageCount, onPageChange: (next) => setPagination({ key: filterKey, page: next }) }}
+      minWidthClass="min-w-[1000px]"
+      framed={false}
+      className="list-table-data item-budget-data"
+    />
   </section>;
 }

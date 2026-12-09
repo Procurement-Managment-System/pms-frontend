@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuBuilding2, LuCheck, LuClock, LuEye, LuLayers3, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuBuilding2, LuCheck, LuEye, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -38,7 +38,6 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
   const selected = departmentChanges.find((change) => change.id === selectedId);
   const approvable = visible.filter((change) => change.status === 'Pending review' && change.can_review);
   const figuresReady = !api.loading && !api.error;
-
   function openDetails(change: AdminConfigurationChange) {
     setSelectedId(change.id);
     setNote('');
@@ -163,19 +162,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
       showHeader={!hideTitle}
       className="cfo-approvals-page"
     >
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: 'All proposals', value: '', icon: LuLayers3 },
-          { label: 'Awaiting review', value: 'Pending review', icon: LuClock },
-          { label: 'Approved', value: 'Approved', icon: LuCheck },
-          { label: 'Rejected', value: 'Rejected', icon: LuX },
-        ].map(({ label, value, icon: Icon }) => (
-          <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)} className={`flex items-center gap-4 rounded-xl border bg-panel p-5 text-left ${status === value ? 'border-accent' : 'border-line'}`}>
-            <Icon className="text-accent" size={24} aria-hidden="true" />
-            <span><span className="block text-sm text-muted">{label}</span><strong className="inline-flex min-h-8 items-center text-2xl" aria-live="polite">{!figuresReady ? api.loading ? <span role="status" className="inline-flex items-center gap-2 text-sm font-normal text-muted"><LuRefreshCw className="animate-spin" size={16} aria-hidden="true" /><span className="sr-only">Loading {label.toLowerCase()}</span></span> : '—' : departmentChanges.filter((change) => !value || change.status === value).length}</strong></span>
-          </button>
-        ))}
-      </div>
+
       {notice && <p role="status" className="rounded-xl border border-line bg-panel p-4 text-sm">{notice}</p>}
       {api.error && departmentChanges.length > 0 && <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600 dark:text-red-300">{api.error}</p>}
       <ListTable
@@ -212,11 +199,8 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
                   <option value="Approved">Approved ({counts.Approved})</option>
                   <option value="Rejected">Rejected ({counts.Rejected})</option>
                 </Select>
-                <button type="button" onClick={api.reload} disabled={api.busy || api.loading} className="secondary-button inline-flex items-center gap-2 disabled:opacity-50">
-                  <LuRefreshCw aria-hidden="true" /> Refresh
-                </button>
-                <button type="button" className="primary-button" disabled={!figuresReady || bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
-                  {bulkBusy ? 'Recording approvals…' : figuresReady ? `Approve all shown (${approvable.length})` : 'Approve all shown'}
+                <button type="button" className="primary-button disabled:cursor-not-allowed disabled:opacity-40" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
+                  {bulkBusy ? 'Recording approvals…' : `Approve all shown (${approvable.length})`}
                 </button>
               </div>
             }
@@ -274,6 +258,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
           </div>
         )}
       </Drawer>
+
     </DashboardPageLayout>
   );
 }

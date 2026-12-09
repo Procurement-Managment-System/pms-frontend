@@ -960,3 +960,23 @@
 .supplier-dashboard-refined .supplier-dashboard-more[open] > summary::after {
   transform: rotate(225deg);
 }
+
+/* Slightly increase readability in the supplier opportunities card. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .card-heading h2 {
+  font-size: 13px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-link {
+  font-size: 13px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-table th {
+  font-size: 12px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-table td {
+  font-size: 13px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-reference {
+  font-size: 12px !important;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-status {
+  font-size: 11px !important;
+}
