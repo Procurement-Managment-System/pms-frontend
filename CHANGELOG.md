@@ -8,7 +8,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added GreenHill sign-in when enabled by the PMS backend and kept the existing supplier credentials form.
 - Recheck staff sessions after refresh and when returning to the app. Staff sign-out clears the PMS session and then opens central Auth sign-out.
-- Verified the login screen with the supplier and staff sign-in component tests.
+- Verified the supplier and staff sign-in screen, browser sign-in and sign-out with a simulated Auth service, and session persistence on reload.
 
 ### Fix role screen errors
 
