@@ -100,7 +100,7 @@ export function QuotationPreparation({ search }: { search: string }) {
         ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers and the public.'],
         ['RESTRICTED_TENDER', 'Restricted tender', 'Choose the registered suppliers to invite.'],
         ['DIRECT', 'Direct procurement', 'Choose one registered supplier.'],
-      ] as const).map(([value, label, description]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel p-4">
+      ] satisfies [SourcingKind, string, string][]).map(([value, label, description]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel p-4">
         <input type="radio" name="sourcing-method" value={value} checked={method === value} onChange={() => setMethod(value)} />
         <span><strong className="block">{label}</strong><span className="text-muted">{description}</span></span>
       </label>)}
