@@ -65,13 +65,13 @@ export function ItemBudgetsTable({ financialYear, department, school, budgetPeri
   const summary = `${data?.count ?? 0} items · UGX`;
 
   return <section className="item-budgets list-table-panel" aria-label="Item budgets" aria-busy={loading}>
-    <div className="list-table-heading"><h2>Item budgets</h2><span>{loading ? '— items' : `${data?.count ?? 0} items`}</span><button type="button" onClick={() => setRevision((value) => value + 1)} disabled={loading}>Refresh</button></div>
+    <div className="list-table-heading"><h2>Item budgets</h2><span>{loading ? '— items' : `${data?.count ?? 0} items`}</span></div>
     <div className="item-budget-tabs item-budget-status-tabs" aria-label="Budget status">
       {(['', 'high_usage', 'out_of_budget'] as const).map((value) => <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{value ? labels[value] : 'All'}</button>)}
     </div>
     <div className="list-table-toolbar item-budget-tools">
       <div className="list-table-search"><div className="item-budget-search"><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search budgets" aria-label="Search item budgets" /></div></div>
-      <div className="list-table-filters"><div className="item-budget-tabs item-budget-periods" aria-label="Spending period">{([0, 3, 6, 12] as const).map((value) => <button type="button" key={value} aria-pressed={months === value} onClick={() => setMonths(value)}>{value ? `${value} months` : 'Total'}</button>)}</div></div>
+      <div className="list-table-filters"><label className="item-budget-period-select-label"><span className="sr-only">Spending period</span><select className="item-budget-period-select" aria-label="Spending period" value={months} onChange={(event) => setMonths(Number(event.target.value) as 0 | 3 | 6 | 12)}><option value={0}>Total</option><option value={3}>3 months</option><option value={6}>6 months</option><option value={12}>12 months</option></select></label></div>
     </div>
     <DataTable
       label="Item budgets"

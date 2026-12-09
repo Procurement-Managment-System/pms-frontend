@@ -10,12 +10,10 @@
 .item-budget-status-tabs button { min-width:0; flex:1 1 0; text-align:center; }
 .item-budget-search { display:flex; box-sizing:border-box; width:min(100%, 360px); min-width:220px; align-items:center; padding:0 12px; }
 .item-budget-search input { box-sizing:border-box; width:100%; min-width:0; flex:1; padding:9px 0; color:var(--content); }
-.item-budget-periods { gap:8px; padding:0; border:0; overflow:visible; }
-.item-budget-periods button { border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:8px 12px; color:var(--muted); transition:background-color .15s, border-color .15s, color .15s; }
-.item-budget-periods button:hover { border-color:var(--color-brand-500); color: var(--accent-ink); }
-.item-budget-periods button[aria-pressed=true] { border-color:var(--color-brand-500); background:color-mix(in srgb,var(--color-brand-500) 10%,var(--panel)); color: var(--accent-ink); font-weight:600; }
+.item-budget-period-select { min-width:130px; border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:8px 12px; color:var(--content); }
+.item-budget-period-select:hover, .item-budget-period-select:focus-visible { border-color:var(--color-brand-500); }
 .item-budgets table { width:100%; }
 .item-budgets td:first-child { white-space:normal; min-width:220px; max-width:320px; }
 .item-budgets small { display:block; margin-top:5px; color:var(--muted); }
 .budget-exception-queue td:nth-child(2) { white-space:normal; min-width:180px; max-width:420px; }
-@media (max-width: 640px) { .item-budget-status-tabs { width:100%; gap:8px; }.item-budget-search { width:100%; min-width:0; }.item-budget-periods { justify-content:flex-start; flex-wrap:wrap; } }
+@media (max-width: 640px) { .item-budget-status-tabs { width:100%; gap:8px; }.item-budget-search { width:100%; min-width:0; } }
