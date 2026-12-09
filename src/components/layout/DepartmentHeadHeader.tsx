@@ -47,7 +47,7 @@ export function DepartmentHeadHeader({
         </button>
       )}
       {showSearch && (
-        <label className="mr-auto flex h-9 min-w-0 max-w-[560px] flex-1 items-center rounded-md border border-line bg-surface px-3 text-muted">
+        <label className="mr-auto flex h-9 min-w-0 max-w-[420px] flex-1 items-center rounded-md border border-line bg-surface px-3 text-muted">
           <span className="sr-only">Search workspace</span>
           {showSearchIcon && <LuSearch className="mr-2 shrink-0" size={14} aria-hidden="true" />}
           <input

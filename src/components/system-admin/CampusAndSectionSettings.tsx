@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { LuPencil, LuTrash2 } from 'react-icons/lu';
-import { request } from '../../api/client.ts';
+import { ApiError, request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   Badge,
@@ -57,6 +57,7 @@ export function CampusAndSectionSettings({
   const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
   const [deletedSchools, setDeletedSchools] = useState<number[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const [canDeactivate, setCanDeactivate] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const page = useOrganisationPagination(
     schools.filter((school) => !deletedSchools.includes(school.id)),
@@ -96,22 +97,41 @@ export function CampusAndSectionSettings({
 
   function closeDelete() {
     setDeleteError('');
+    setCanDeactivate(false);
     setSchoolToDelete(null);
+  }
+
+  function removeSchoolFromDirectory(id: number) {
+    setDeletedSchools((ids) => ids.includes(id) ? ids : [...ids, id]);
+    if (selectedId === id) setSelectedId(null);
+    closeDelete();
+    onSchoolDeleted?.();
   }
 
   async function deleteSchool() {
     if (!schoolToDelete || deleting) return;
     setDeleting(true);
     try {
-      await request(`/api/campuses/${schoolToDelete.id}/`, {
+      await request(`/api/organisation-structure/schools/${schoolToDelete.id}/`, {
         method: 'DELETE',
       });
-      setDeletedSchools((ids) => [...ids, schoolToDelete.id]);
-      if (selectedId === schoolToDelete.id) setSelectedId(null);
-      closeDelete();
-      onSchoolDeleted?.();
+      removeSchoolFromDirectory(schoolToDelete.id);
     } catch (error) {
+      setCanDeactivate(error instanceof ApiError && error.status === 409);
       setDeleteError(error instanceof Error ? error.message : 'Unable to delete school.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function deactivateSchool() {
+    if (!schoolToDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await request(`/api/campuses/${schoolToDelete.id}/`, { method: 'DELETE' });
+      removeSchoolFromDirectory(schoolToDelete.id);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to deactivate school.');
     } finally {
       setDeleting(false);
     }
@@ -293,12 +313,15 @@ export function CampusAndSectionSettings({
           if (!deleting) closeDelete();
         }}
         title={schoolToDelete ? `Delete ${schoolToDelete.name}?` : 'Delete school'}
-        description="This deactivates the school and removes it from active organization lists. Historical records are preserved."
+        description="Permanently delete an unused school. If linked records prevent deletion, deactivate it to remove it from active lists while preserving its history."
         footer={
           <>
             <Button type="button" variant="secondary" disabled={deleting} onClick={closeDelete}>
               Cancel
             </Button>
+            {canDeactivate && <Button type="button" variant="secondary" disabled={deleting} onClick={() => void deactivateSchool()}>
+              Deactivate and keep history
+            </Button>}
             <Button
               type="button"
               variant="danger"
