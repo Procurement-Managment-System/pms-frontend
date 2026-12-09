@@ -1430,3 +1430,4 @@ A services request was taken through the whole workflow in the local app, from r
 - Validation: `npm run test` passed all 295 tests.
 - Updated two Playwright checks to match existing shared UI behavior: compact Budget Holder review views measure their outer page-frame spacing when they omit a page title, and search palette is checked on the token-colored frame behind its transparent input. Application behavior and presentation are unchanged.
 - Validation: all four affected Playwright scenarios passed at 360px, 768px and 1280px, plus General User dark mode; `git diff --check` passed.
+- Increased the Opportunities worth exploring card text by one pixel for its title, View all link, table headings and rows, request references and status badges. No data or navigation behavior changed.
