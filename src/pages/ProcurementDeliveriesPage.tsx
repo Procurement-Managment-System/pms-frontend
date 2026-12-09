@@ -27,7 +27,7 @@ function statusStyle(status: Status) {
   if (status === 'Delivered') return 'bg-emerald-500/15 text-emerald-500';
   if (status === 'Overdue') return 'bg-rose-500/15 text-rose-500';
   if (status === 'Partially Delivered') return 'bg-amber-500/15 text-amber-500';
-  if (status === 'In Transit') return 'bg-violet-500/15 text-violet-500';
+  if (status === 'In Transit') return 'bg-brand-500/15 text-accent-ink';
   return 'bg-sky-500/15 text-sky-500';
 }
 
@@ -113,11 +113,11 @@ export function ProcurementDeliveriesPage() {
   return <DashboardPageLayout eyebrow="Procurement / Deliveries" title="Deliveries" description="Track expected, ongoing and completed deliveries for approved purchase orders."
     controls={<button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3.5 py-2.5 text-xs font-semibold text-content"><LuDownload size={14} />Export</button>}>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-      {[['Expected Deliveries', counts.expected, 'Within next 30 days', 'text-violet-400'], ['In Transit', counts.transit, 'Items on the way', 'text-sky-400'], ['Partially Delivered', counts.partial, 'Pending balance', 'text-amber-400'], ['Delivered', counts.delivered, 'Receipt recorded', 'text-emerald-400'], ['Overdue', counts.overdue, 'Past expected date', 'text-rose-400']].map(([label, value, note, tone]) => <article key={String(label)} className="rounded-xl border border-line bg-panel p-3"><div className={`text-[11px] font-semibold ${tone}`}>{label}</div><div className="mt-1 text-2xl font-bold text-content">{value}</div><div className="mt-1 text-[10px] text-muted">{note}</div></article>)}
+      {[['Expected Deliveries', counts.expected, 'Within next 30 days', 'text-brand-400'], ['In Transit', counts.transit, 'Items on the way', 'text-sky-400'], ['Partially Delivered', counts.partial, 'Pending balance', 'text-amber-400'], ['Delivered', counts.delivered, 'Receipt recorded', 'text-emerald-400'], ['Overdue', counts.overdue, 'Past expected date', 'text-rose-400']].map(([label, value, note, tone]) => <article key={String(label)} className="rounded-xl border border-line bg-panel p-3"><div className={`text-[11px] font-semibold ${tone}`}>{label}</div><div className="mt-1 text-2xl font-bold text-content">{value}</div><div className="mt-1 text-[10px] text-muted">{note}</div></article>)}
     </div>
     {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-rose-500/10 p-3 text-xs text-rose-600"><span>{error}</span><button type="button" className="font-semibold underline" onClick={retry}>Retry</button></div>}
     <div className="flex gap-2 overflow-x-auto border-b border-line" role="tablist" aria-label="Delivery status">
-      {tabs.map((tab) => <button key={tab.label} type="button" role="tab" aria-selected={filter === tab.label} onClick={() => { setFilter(tab.label); setStatusFilter(tab.label); }} className={`flex shrink-0 items-center gap-2 rounded-t-lg px-3 py-2.5 text-[11px] font-semibold ${filter === tab.label ? 'bg-violet-600 text-white' : 'text-muted hover:bg-surface hover:text-content'}`}>{tab.label}{tab.count !== undefined && <span className="rounded-full bg-white/15 px-1.5 py-0.5">{tab.count}</span>}</button>)}
+      {tabs.map((tab) => <button key={tab.label} type="button" role="tab" aria-selected={filter === tab.label} onClick={() => { setFilter(tab.label); setStatusFilter(tab.label); }} className={`flex shrink-0 items-center gap-2 rounded-t-lg px-3 py-2.5 text-[11px] font-semibold ${filter === tab.label ? 'bg-brand-600 text-white' : 'text-muted hover:bg-surface hover:text-content'}`}>{tab.label}{tab.count !== undefined && <span className="rounded-full bg-white/15 px-1.5 py-0.5">{tab.count}</span>}</button>)}
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <label className="relative min-w-[230px] flex-1"><span className="sr-only">Search purchase orders, supplier or items</span><LuSearch size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by PO, supplier, item…" className="w-full" /></label>

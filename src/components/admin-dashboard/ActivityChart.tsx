@@ -149,8 +149,8 @@ export function ActivityChart({
               >
                 <defs>
                   <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a494ff" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#a494ff" stopOpacity="0.03" />
+                    <stop offset="0%" stopColor="var(--chart-purple)" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="var(--chart-purple)" stopOpacity="0.03" />
                   </linearGradient>
                 </defs>
                 <g className="grid-lines">
@@ -191,7 +191,7 @@ export function ActivityChart({
                       r={hovered === index && points[index].value > 0
                         ? referenceStyle ? 2.5 : 5
                         : tickIndices.has(index) ? referenceStyle ? 1.5 : 3 : 8}
-                      fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? '#c4b8ff' : 'transparent'}
+                      fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? 'var(--color-brand-blue-100)' : 'transparent'}
                       tabIndex={0}
                       role="button"
                       aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}

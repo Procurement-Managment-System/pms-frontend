@@ -53,7 +53,7 @@
 .budget-metric-card--blue .budget-metric-card__icon { background: #e0f2fe; color: #0874a8; }
 .budget-metric-card--green .budget-metric-card__icon { background: #dcfce7; color: #14804a; }
 .budget-metric-card--amber .budget-metric-card__icon { background: #fef3c7; color: #a15c00; }
-.budget-metric-card--violet .budget-metric-card__icon { background: #ede9fe; color: #6d3ce8; }
+.budget-metric-card--violet .budget-metric-card__icon { background: var(--color-brand-50); color: var(--accent-ink); }
 
 /* The Budget Holder overview uses the same compact metric-card treatment. */
 .role-spacing-budget-holder .budget-holder-overview .overview-metrics > article {

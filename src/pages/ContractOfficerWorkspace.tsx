@@ -50,7 +50,7 @@ const titleCase = (value: string) =>
     .replaceAll('_', ' ')
     .toLowerCase()
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
-const colours = ['#704cf3', '#d9ad0d', '#2fa77b', '#e56a82', '#7a8ea8', '#53a5ce'];
+const colours = ['var(--color-brand-blue-500)', '#d9ad0d', '#2fa77b', '#e56a82', '#7a8ea8', '#53a5ce'];
 const chartTooltipProps = {
   contentStyle: {
     backgroundColor: 'var(--panel)',
@@ -479,7 +479,7 @@ export function ContractOfficerWorkspace({
         .includes(query.toLowerCase()),
   );
   const statusColours: Record<string, string> = {
-    Active: '#a18aff',
+    Active: 'var(--color-brand-300)',
     'Pending approval': '#ffc64d',
     'Expiring soon': '#e9a447',
     Returned: '#78a9ef',

@@ -90,7 +90,7 @@ export function DeliveryDetailsPage({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-500 hover:text-indigo-400"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-brand-blue-500 hover:text-brand-blue-400"
       >
         <LuArrowLeft size={16} aria-hidden="true" /> Back
       </button>
@@ -103,7 +103,7 @@ export function DeliveryDetailsPage({
           <h1 id="delivery-title" className="mt-1 text-2xl font-bold">
             Delivery details
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-content dark:text-content">
             Review what was recorded and confirm receipt or report a problem.
           </p>
         </div>
@@ -165,7 +165,7 @@ export function DeliveryDetailsPage({
                   {activeDelivery.requisition_title ||
                     `Request REQ-${String(activeDelivery.requisition).padStart(4, '0')}`}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-sm text-content dark:text-content">
                   Delivery #{activeDelivery.id}
                 </p>
                 {activeRequisition?.section_name && (
@@ -174,7 +174,7 @@ export function DeliveryDetailsPage({
               </div>
               <button
                 type="button"
-                className="text-sm font-semibold text-indigo-500 hover:text-indigo-400"
+                className="text-sm font-semibold text-brand-blue-500 hover:text-brand-blue-400"
                 onClick={() => onViewRequest(activeDelivery.requisition)}
               >
                 View requisition
@@ -184,14 +184,14 @@ export function DeliveryDetailsPage({
               <div className="flex items-start gap-3">
                 <LuTruck className="mt-0.5 text-emerald-500" size={18} aria-hidden="true" />
                 <div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Delivered on</p>
+                  <p className="text-xs text-content dark:text-content">Delivered on</p>
                   <p className="mt-1 font-medium">{formatDateTime(activeDelivery.delivered_at, { missing: 'Not recorded' })}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <LuPackageCheck className="mt-0.5 text-emerald-500" size={18} aria-hidden="true" />
                 <div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Received by</p>
+                  <p className="text-xs text-content dark:text-content">Received by</p>
                   <p className="mt-1 font-medium">Staff member #{activeDelivery.recorded_by}</p>
                 </div>
               </div>
@@ -215,19 +215,19 @@ export function DeliveryDetailsPage({
                     <div>
                       <p className="font-medium">{item.catalogue_item_name}</p>
                       {item.notes && (
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-sm text-content dark:text-content">
                           {item.notes}
                         </p>
                       )}
                     </div>
-                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                    <span className="text-sm text-content dark:text-content">
                       Quantity: {item.quantity}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-3 text-sm text-content dark:text-content">
                 No delivery line items were recorded.
               </p>
             )}
@@ -246,9 +246,9 @@ export function DeliveryDetailsPage({
           )}
 
           {canVerify && (
-            <section className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 dark:border-indigo-900 dark:bg-indigo-950/20">
+            <section className="rounded-xl border border-brand-blue-200 bg-brand-blue-50/70 p-5 dark:border-brand-blue-900 dark:bg-brand-blue-950/20">
               <h2 className="font-semibold">Is this delivery correct?</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="mt-1 text-sm text-content dark:text-slate-300">
                 Confirm if the recorded items and quantities are correct, or tell us what needs
                 attention.
               </p>

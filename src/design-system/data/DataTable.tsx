@@ -206,7 +206,7 @@ export function DataTable<Row>({
           className={cx(
             'border-t border-line',
             activate && 'cursor-pointer hover:bg-surface',
-            selected && 'bg-accent-soft/60',
+            selected && 'bg-table',
           )}
         >
           {selecting && (

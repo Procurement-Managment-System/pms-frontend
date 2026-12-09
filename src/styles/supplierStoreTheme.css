@@ -38,7 +38,7 @@
 
 .app[data-role='supplier'].dark .supplier-po-page .supplier-po-table-scroll tbody tr:hover,
 .app[data-role='supplier'].dark .supplier-po-page .supplier-po-table-scroll tbody tr.selected {
-  background: #292743;
+  background: var(--color-brand-900);
 }
 
 /* Supplier pages with legacy fixed light colors. */
@@ -149,7 +149,7 @@
 }
 .app[data-role='supplier'].dark .supplier-invoice-create-summary h3,
 .app[data-role='supplier'].dark .supplier-invoice-create-summary .supplier-invoice-summary-amount {
-  color: #b39aff;
+  color: var(--accent-ink);
 }
 .app[data-role='supplier'].dark .supplier-invoice-create-summary > small,
 .app[data-role='supplier'].dark .supplier-invoice-create-summary dt,
@@ -161,16 +161,16 @@
   border-color: var(--line);
 }
 .app[data-role='supplier'].dark .supplier-invoice-attach-button {
-  border-color: #4b426f;
-  background: #302b49;
-  color: #c1adff !important;
+  border-color: var(--color-brand-700);
+  background: var(--color-brand-900);
+  color: var(--accent-ink) !important;
 }
 
 /* The notification action styling applies only to Supplier sessions. */
 .app[data-role='supplier'] .notification-mark-read {
-  border: 1px solid var(--accent, var(--color-brand-500, #7047eb));
+  border: 1px solid var(--accent, var(--color-brand-500, var(--color-brand-500)));
   border-radius: 6px;
-  background: var(--accent, var(--color-brand-500, #7047eb));
+  background: var(--accent, var(--color-brand-500, var(--color-brand-500)));
   color: #fff;
   padding: 6px 10px;
 }
@@ -723,9 +723,9 @@
 }
 
 .app[data-role='supplier'].dark .supplier-document-category {
-  border: 1px solid #49446f;
-  background: #2e2b4d;
-  color: #b9a8ff;
+  border: 1px solid var(--color-brand-700);
+  background: var(--color-brand-800);
+  color: var(--accent-ink);
 }
 
 .app[data-role='supplier'].dark :is(
@@ -751,20 +751,20 @@
 }
 
 .app[data-role='supplier'].dark .supplier-file-icon-image {
-  border-color: #594789;
-  background: #302743;
-  color: #c09aff;
+  border-color: var(--color-brand-600);
+  background: var(--color-brand-900);
+  color: var(--accent-ink);
 }
 
 .app[data-role='supplier'].dark :is(.supplier-file-icon-archive, .supplier-file-icon-other) {
   border-color: #525a72;
   background: #30364b;
-  color: #b5bfd8;
+  color: var(--content);
 }
 
 .app[data-role='supplier'].dark .supplier-delivery-kpis .all svg {
-  background: #302743;
-  color: #c09aff;
+  background: var(--color-brand-900);
+  color: var(--accent-ink);
 }
 
 .app[data-role='supplier'].dark .supplier-delivery-kpis .done svg {
@@ -808,7 +808,7 @@
 }
 
 .app[data-role='store-manager'].dark .store-ops-kpi-row article {
-  border-left: 3px solid #8e77ff;
+  border-left: 3px solid var(--color-brand-300);
   background: var(--panel);
 }
 
@@ -829,7 +829,7 @@
 }
 
 .app[data-role='store-manager'].dark .store-ops-kpi-row article strong {
-  color: #c1b4ff;
+  color: var(--accent-ink);
 }
 
 .app[data-role='store-manager'].dark .store-ops-kpi-row article:nth-child(2) strong {
@@ -851,7 +851,7 @@
 /* Keep the document list dark while a row is hovered or selected. */
 .app[data-role='supplier'].dark .supplier-documents-table tbody tr:hover,
 .app[data-role='supplier'].dark .supplier-documents-table tbody tr.selected {
-  background: #292743;
+  background: var(--color-brand-900);
 }
 
 /* Paid and success states glow softly against dark surfaces. */

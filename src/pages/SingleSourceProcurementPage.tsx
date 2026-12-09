@@ -879,7 +879,7 @@ export function SingleSourceProcurementPage({
                 role="tab"
                 aria-selected={overviewTab === tab}
                 onClick={() => setOverviewTab(tab)}
-                className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-brand-500 text-brand-500' : 'border-transparent text-muted hover:text-brand-500'}`}
+                className={`shrink-0 border-b-2 px-1 py-3 text-xs font-semibold transition-colors ${overviewTab === tab ? 'border-brand-500 text-accent-ink' : 'border-transparent text-muted hover:text-accent-ink'}`}
               >
                 {tab === 'Sourcing Pipeline' ? 'RFQ preparation' : tab}
                 {tab === 'Sourcing Pipeline' ? '' : tab === 'RFQs / RFPs' ? ` (${rfqRecords.length})` : tab === 'Tenders' ? ` (${tenderRecords.length})` : ` (${directRecords.length})`}
@@ -1030,23 +1030,23 @@ export function SingleSourceProcurementPage({
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="rfq-method-selected-heading">
             <div className="flex flex-wrap items-center gap-3">
               <h2 id="rfq-method-selected-heading" className="m-0 text-base font-bold text-content">Prepare one RFQ</h2>
-              <span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">RFQ selected</span>
+              <span className="rounded-full bg-brand-100 px-3 py-1 text-[10px] font-semibold text-brand-800 dark:bg-brand-950/50 dark:text-brand-200">RFQ selected</span>
             </div>
             <p className="mb-0 mt-2 text-xs leading-5 text-muted">Compile approved requisitions into one RFQ document.</p>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <button type="button" onClick={continueWithRfqCount} className="group rounded-xl border border-line !bg-white p-4 text-left !text-slate-900 transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
-                <strong className="block text-sm font-bold !text-slate-900 dark:!text-slate-100">One RFQ document</strong>
-                <span className="mt-2 block text-xs leading-5 !text-slate-600 dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
+              <button type="button" onClick={continueWithRfqCount} className="group rounded-xl border border-line !bg-white p-4 text-left !text-content transition-colors hover:border-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:!bg-slate-900 dark:!text-slate-100">
+                <strong className="block text-sm font-bold !text-content dark:!text-slate-100">One RFQ document</strong>
+                <span className="mt-2 block text-xs leading-5 !text-content dark:!text-slate-300">Compile one or more approved requisitions into a single RFQ, with a lot for each, and send it to selected suppliers.</span>
                 <span className="mt-3 block text-xs font-bold !text-accent-ink">Continue with one RFQ <LuArrowRight className="ml-1 inline" size={14} /></span>
               </button>
             </div>
-            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-violet-300">Open or restricted tender</button></p>
+            <p className="mb-0 mt-4 text-[10px] leading-5 text-muted">The other routes open their own forms. <button type="button" onClick={() => { setRouteChoice('rfp'); setSourcingRoute('rfp'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-brand-300">Request for proposal</button> · <button type="button" onClick={() => { setRouteChoice('open_tender'); setSourcingRoute('open_tender'); }} className="font-semibold text-accent-ink underline underline-offset-2 dark:text-brand-300">Open or restricted tender</button></p>
           </section>
         )}
 
         {selectedRoute && routeChoice !== 'rfq_rfp' && (
           <div className="flex justify-end">
-            <button type="button" onClick={continueWithRoute} className="rounded-lg bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5d3de0]">
+            <button type="button" onClick={continueWithRoute} className="rounded-lg bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600">
               Continue with {selectedRoute.label} <LuArrowRight className="ml-1 inline" size={14} />
             </button>
           </div>
@@ -1225,7 +1225,7 @@ export function SingleSourceProcurementPage({
 
         {multipleRfqStep === 1 && <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-xs text-muted">Select at least two approved requisitions to continue.</p>
-          <button type="button" disabled={selectedRfqIds.length < 2} onClick={() => setMultipleRfqStep(2)} className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5d3de0] disabled:cursor-not-allowed disabled:opacity-45">Continue to shared settings</button>
+          <button type="button" disabled={selectedRfqIds.length < 2} onClick={() => setMultipleRfqStep(2)} className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-45">Continue to shared settings</button>
         </div>}
 
         {multipleRfqStep === 2 && (() => {
@@ -1287,7 +1287,7 @@ export function SingleSourceProcurementPage({
               {!selectedBatchRequisitions.length && <p className="mb-0 mt-3 rounded-lg bg-surface p-3 text-xs text-muted" role="status">No requisitions are selected yet. You can review these settings now; return to Choose requisitions when eligible requests are available.</p>}
               <div className="mt-4 rounded-lg bg-surface p-3 text-xs text-muted">{batchSupplierMode === 'same' ? 'The selected suppliers will receive a separate invitation for each RFQ.' : 'The selected suppliers will be available for assignment to each RFQ.'}</div>
             </aside>
-            <div className="flex flex-wrap justify-between gap-3 xl:col-span-2"><button type="button" onClick={() => setMultipleRfqStep(1)} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to requisitions</button><button type="button" onClick={() => { setStatus(''); setEditingBatchRfqId(null); setMultipleRfqStep(3); }} className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5d3de0]">Review and send</button></div>
+            <div className="flex flex-wrap justify-between gap-3 xl:col-span-2"><button type="button" onClick={() => setMultipleRfqStep(1)} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to requisitions</button><button type="button" onClick={() => { setStatus(''); setEditingBatchRfqId(null); setMultipleRfqStep(3); }} className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-600">Review and send</button></div>
           </div>;
         })()}
 
@@ -1350,7 +1350,7 @@ export function SingleSourceProcurementPage({
               </table>
             </div>
             {status && <p className="mb-0 mt-3 text-sm text-amber-800" role="status" aria-live="polite">{status}</p>}
-            <div className="mt-4 flex flex-wrap justify-between gap-3"><button type="button" onClick={() => { setStatus(''); setMultipleRfqStep(2); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to shared settings</button><button type="button" onClick={() => setStatus(!reviewedRows.length ? 'Select at least two eligible requisitions in Step 1 before sending.' : !allRowsReady ? 'Resolve the readiness issues shown for each RFQ before sending.' : 'Sending RFQs and supplier invitations is not available here yet. Nothing was sent.')} className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5d3de0]">Send ready RFQs</button></div>
+            <div className="mt-4 flex flex-wrap justify-between gap-3"><button type="button" onClick={() => { setStatus(''); setMultipleRfqStep(2); }} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-semibold text-content hover:bg-surface">Back to shared settings</button><button type="button" onClick={() => setStatus(!reviewedRows.length ? 'Select at least two eligible requisitions in Step 1 before sending.' : !allRowsReady ? 'Resolve the readiness issues shown for each RFQ before sending.' : 'Sending RFQs and supplier invitations is not available here yet. Nothing was sent.')} className="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-600">Send ready RFQs</button></div>
           </section>;
         })()}
       </DashboardPageLayout>
@@ -1541,7 +1541,7 @@ export function SingleSourceProcurementPage({
                   { label: 'Receive and open quotations', state: 'pending' },
                   { label: 'Evaluate and submit to committee', state: 'pending' },
                   { label: 'Award and issue purchase order', state: 'pending' },
-                ].map((step) => <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className={`flex items-start gap-2 ${step.state === 'done' ? 'font-semibold text-brand-500' : step.state === 'current' ? 'font-semibold text-[#1888bd]' : 'text-muted'}`}><span aria-hidden="true" className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] ${step.state === 'done' ? 'text-brand-500' : step.state === 'current' ? 'text-[#1888bd]' : 'text-muted'}`}>{step.state === 'done' ? '✓' : step.state === 'current' ? '•' : '○'}</span><span>{step.label}</span></li>)}
+                ].map((step) => <li key={step.label} aria-current={step.state === 'current' ? 'step' : undefined} className={`flex items-start gap-2 ${step.state === 'done' ? 'font-semibold text-accent-ink' : step.state === 'current' ? 'font-semibold text-[#1888bd]' : 'text-muted'}`}><span aria-hidden="true" className={`mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] ${step.state === 'done' ? 'text-accent-ink' : step.state === 'current' ? 'text-[#1888bd]' : 'text-muted'}`}>{step.state === 'done' ? '✓' : step.state === 'current' ? '•' : '○'}</span><span>{step.label}</span></li>)}
               </ol>
             </section>
           </aside>
@@ -1590,7 +1590,7 @@ export function SingleSourceProcurementPage({
                 <Field id="tender-document" label="Tender document / specification pack (optional)"><input id="tender-document" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="block w-full rounded-lg border border-dashed border-line bg-surface px-3 py-3 text-sm text-content file:mr-3 file:rounded-md file:border-0 file:bg-panel file:px-3 file:py-2 file:text-sm file:font-semibold file:text-content" onChange={(event) => { setTenderDocument(event.target.files?.[0] ?? null); setTenderPreviewReady(false); }} /><p className="mb-0 mt-1 text-xs text-muted">PDF, JPG, or PNG, up to 10 MB.</p>{tenderDocument && <p className="mb-0 mt-1 text-xs text-muted">Selected: {tenderDocument.name}</p>}</Field>
                 {sourcingRoute === 'restricted_tender' &&                 <Field id="tender-suppliers" label="Invite selected suppliers" error={errors.tenderSuppliers}><div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line bg-panel p-2">{suppliers.map((item) => <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-surface"><input type="checkbox" checked={selectedSuppliers.includes(item.id)} onChange={(event) => { setSelectedSuppliers((current) => event.target.checked ? [...new Set([...current, item.id])] : current.filter((id) => id !== item.id)); setTenderPreviewReady(false); }} /><span><span className="block font-semibold text-content">{item.name}</span><span className="block text-xs text-muted">{item.email}</span></span></label>)}</div><p className="mb-0 mt-1 text-xs text-muted">Selected: {selectedSuppliers.length} supplier(s). Invitations are not sent until publishing is connected.</p></Field>
                 }
-                <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" disabled={busy || (sourcingRoute === 'restricted_tender' && (suppliersLoading || Boolean(suppliersError)))} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Validate details & preview'}</button><button type="button" disabled={!tenderPreviewReady || !linkedRequisition || busy} onClick={() => setStatus('Tender publishing and electronic bid submission are unavailable until the tender service is connected.')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45">Publish tender</button></div>
+                <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4"><button type="button" onClick={() => setPageView('overview')} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface">Cancel</button><button type="submit" disabled={busy || (sourcingRoute === 'restricted_tender' && (suppliersLoading || Boolean(suppliersError)))} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Validate details & preview'}</button><button type="button" disabled={!tenderPreviewReady || !linkedRequisition || busy} onClick={() => setStatus('Tender publishing and electronic bid submission are unavailable until the tender service is connected.')} className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-45">Publish tender</button></div>
                 {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
                 {tenderPreviewReady && linkedRequisition && (
                   <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="Tender preview">
@@ -1722,7 +1722,7 @@ export function SingleSourceProcurementPage({
                   >
                     {busy ? 'Checking…' : 'Validate details & preview'}
                   </button>
-                  <button type="button" disabled={!rfqPreviewReady || !linkedRequisition || busy} title={!rfqPreviewReady ? 'Validate the RFQ/RFP details first' : 'Publishing is not available here yet'} onClick={() => setStatus(`Publishing ${solicitationType} and sending supplier invitations are not available here yet.`)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"><LuSend size={14} />Publish {solicitationType} &amp; invite suppliers</button>
+                  <button type="button" disabled={!rfqPreviewReady || !linkedRequisition || busy} title={!rfqPreviewReady ? 'Validate the RFQ/RFP details first' : 'Publishing is not available here yet'} onClick={() => setStatus(`Publishing ${solicitationType} and sending supplier invitations are not available here yet.`)} className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-45"><LuSend size={14} />Publish {solicitationType} &amp; invite suppliers</button>
                 </div>
                 {status && <p className="text-sm text-content" role="status" aria-live="polite">{status}</p>}
                 {rfqPreviewReady && linkedRequisition && <section className="rounded-xl border border-blue-500/60 bg-blue-500/5 p-4" aria-label="RFQ preview"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="m-0 text-sm font-bold text-content">{publishedSolicitationType} preview</h3><p className="mb-0 mt-1 text-xs text-muted">Draft preview · not published or sent</p></div><span className="rounded-full bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">Ready for review</span></div><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-muted">Title</dt><dd className="mb-0 mt-1 font-semibold text-content">{rfqTitle}</dd></div><div><dt className="text-muted">Requisition</dt><dd className="mb-0 mt-1 font-semibold text-content">{requestCode(linkedRequisition.id)}</dd></div><div><dt className="text-muted">Closing date</dt><dd className="mb-0 mt-1 font-semibold text-content">{formatDateTime(closingAt)}</dd></div><div><dt className="text-muted">Selected suppliers</dt><dd className="mb-0 mt-1 font-semibold text-content">{selectedSuppliers.map((id) => suppliers.find((item) => item.id === id)?.name).filter(Boolean).join(', ')}</dd></div></dl><div className="mt-3 border-t border-line pt-3 text-xs"><p className="m-0 font-semibold text-content">Scope</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqDescription}</p>{rfqSpecifications.trim() && <><p className="mb-0 mt-3 font-semibold text-content">Technical specifications</p><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{rfqSpecifications}</p></>}</div></section>}
