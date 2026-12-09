@@ -208,11 +208,16 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
               empty={{ title: 'No requests yet' }}
               columns={[
                 {
+                  key: 'id',
+                  header: 'ID',
+                  className: 'proc-request-id-cell whitespace-nowrap',
+                  cell: (row) => <span className="proc-request-id-code">{String(row.id).slice(-2)}</span>,
+                },
+                {
                   key: 'request',
                   header: 'Request',
                   cell: (row) => (
                     <button type="button" onClick={() => openDepartmentRequest(row.id)} className="text-left hover:underline">
-                      <span className="proc-project-code">{String(row.id).slice(-2)}</span>
                       {row.title}
                     </button>
                   ),

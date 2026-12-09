@@ -50,6 +50,19 @@ describe('Quotation file preparation', () => {
     expect(await screen.findByText('Sourcing GH/RFQ/2026/0002: 2 (DIRECT)')).toBeVisible();
   });
 
+  it.each([
+    [undefined, 'RFQ', 'Request for quotation (RFQ)'],
+    ['RFQ', 'RFQ', 'Request for quotation (RFQ)'],
+    ['RFP', 'RFP', 'Request for proposals (RFP)'],
+  ] as const)('offers the prepared document method when its saved kind is %s', async (kind, method, label) => {
+    vi.mocked(quotationFilesApi.list).mockResolvedValue([{ ...file, content: { ...file.content, kind } }]);
+    render(<QuotationPreparation search="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(label.replace(/[()]/g, '\\$&')) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText(`Sourcing GH/RFQ/2026/0001: 1,2 (${method})`)).toBeVisible();
+  });
+
   it('loads the existing sourcing record for a previously started RFQ', async () => {
     vi.mocked(quotationFilesApi.list).mockResolvedValue([{ ...file, sourcing_id: 42 }]);
     const get = vi.spyOn(solicitationsApi, 'get').mockResolvedValue({ id: 42 } as SolicitationRecord);

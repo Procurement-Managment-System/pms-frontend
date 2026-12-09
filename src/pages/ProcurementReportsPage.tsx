@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuActivity, LuArrowUpRight, LuCheck, LuDownload, LuFileChartColumn, LuRefreshCw, LuShieldCheck } from 'react-icons/lu';
+import { LuActivity, LuArrowUpRight, LuCheck, LuFileChartColumn, LuRefreshCw, LuShieldCheck, LuChevronDown } from 'react-icons/lu';
 import { activityApi, type AuditActivityRecord } from '../api/activity.ts';
 import type { BidEvaluationRecord, ConflictDeclarationRecord } from '../api/procurement/evaluations.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
@@ -8,7 +8,8 @@ import { downloadReportPdf } from '../api/reports/reportPdf.ts';
 import { downloadExcel } from '../api/reports/tabularExport.ts';
 import type { ReportRun } from '../api/reports/reports.ts';
 import { formatDateTime, todayInKampala } from '../lib/format/index.ts';
-import { SearchableSelect } from '../design-system/ui/index.ts';
+import { Input, SearchableSelect, SearchInput } from '../design-system/ui/index.ts';
+import './procurementReports.css';
 
 type View = 'overview' | 'audit';
 type ReportKind = 'requisitions' | 'evaluations' | 'declarations';
@@ -121,34 +122,41 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
   const heading = view === 'audit' ? 'Procurement audit history' : 'Procurement report results';
   const statusOptions = reportKind === 'requisitions' ? ['DRAFT', 'SUBMITTED', 'APPROVED', 'RETURNED', 'REJECTED', 'DELIVERED', 'RECEIVED'] : reportKind === 'evaluations' ? ['award', 'reject', 'rebid'] : ['none', 'declared', 'recused'];
 
-  return <DashboardPageLayout eyebrow="Procurement / Reports" title="Reports" description="Review procurement activity, bid evaluations, conflict declarations, and the audit trail." className="procurement-reports-page" controls={<button type="button" onClick={() => { setSearch(''); setStatus(''); setAction(''); setDateFrom(''); setDateTo(todayInKampala()); setPage(1); setNotice(''); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
+  return <DashboardPageLayout eyebrow="" title="Reports" description="Review procurement activity, bid evaluations, conflict declarations, and the audit trail." className="procurement-reports-page" controls={<button type="button" onClick={() => { setSearch(''); setStatus(''); setAction(''); setDateFrom(''); setDateTo(todayInKampala()); setPage(1); setNotice(''); }} className="procurement-report-reset">Reset filters</button>}>
     {error && <div role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">{error} <button type="button" className="ml-2 font-semibold underline" onClick={() => view === 'audit' ? void loadAudit() : void load()}>Try again</button></div>}
     {notice && <div role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-300">{notice}</div>}
 
-    <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Procurement activity summary">
+    <section className="procurement-report-stats grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Procurement activity summary">
       {[
-        ['Requisitions', counts.requisitions, 'Available records', <LuFileChartColumn key="requisitions" size={18}/>],
-        ['Bid evaluations', counts.evaluations, 'Recorded evaluations', <LuCheck key="evaluations" size={18}/>],
-        ['COI declarations', counts.declarations, 'Completed declarations', <LuShieldCheck key="declarations" size={18}/>],
-        ['COI coverage', counts.requisitions ? `${Math.round(counts.coiComplete / counts.requisitions * 100)}%` : '—', `${counts.coiComplete} declarations on file`, <LuActivity key="coverage" size={18}/>],
-      ].map(([label, value, note, icon]) => <article key={String(label)} className="card flex min-w-0 items-center gap-3 p-3"><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0 flex-1"><p className="m-0 truncate text-xs text-muted" title={String(label)}>{label}</p><strong className="block text-xl font-bold leading-tight text-content">{value}</strong><small className="block truncate text-xs text-muted" title={String(note)}>{note}</small></div></article>)}
+        ['Requisitions', counts.requisitions, 'Available records', <LuFileChartColumn key="requisitions" size={16}/>],
+        ['Bid evaluations', counts.evaluations, 'Recorded evaluations', <LuCheck key="evaluations" size={16}/>],
+        ['COI declarations', counts.declarations, 'Completed declarations', <LuShieldCheck key="declarations" size={16}/>],
+        ['COI coverage', counts.requisitions ? `${Math.round(counts.coiComplete / counts.requisitions * 100)}%` : '—', `${counts.coiComplete} declarations on file`, <LuActivity key="coverage" size={16}/>],
+      ].map(([label, value, note, icon]) => <article key={String(label)} className="procurement-report-stat card flex min-w-0 items-center gap-2.5 p-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0 flex-1"><p className="m-0 truncate text-[10px] text-muted" title={String(label)}>{label}</p><strong className="block text-lg font-bold leading-tight text-content">{value}</strong><small className="block truncate text-[10px] text-muted" title={String(note)}>{note}</small></div></article>)}
       </section>
 
-    <section className="card report-builder">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Report filters</h2><p className="mt-1 text-xs text-muted">Filter live procurement records by date, status, or reference.</p></div><div className="inline-flex rounded-lg border border-line bg-surface p-1"><button type="button" className={`rounded-md px-3 py-2 text-xs font-semibold ${view === 'overview' ? 'bg-accent text-white' : 'text-muted'}`} onClick={() => { setView('overview'); setPage(1); }}>Reports</button><button type="button" className={`rounded-md px-3 py-2 text-xs font-semibold ${view === 'audit' ? 'bg-accent text-white' : 'text-muted'}`} onClick={() => { setView('audit'); setPage(1); }}>Audit history</button></div></div>
-      <div className="mt-4 space-y-3">
-        <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {view === 'overview' && <label className="report-label min-w-0">Report type<SearchableSelect value={reportKind} onChange={(event) => { setReportKind(event.target.value as ReportKind); setStatus(''); setPage(1); }}><option value="requisitions">Requisitions</option><option value="evaluations">Bid evaluations</option><option value="declarations">Conflict declarations</option></SearchableSelect></label>}
-          <label className="report-label min-w-0">Search<input className="report-input min-w-0 w-full" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Reference, supplier, details…" /></label>
-          {view === 'overview' ? <label className="report-label min-w-0">Status<SearchableSelect value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option>{statusOptions.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</SearchableSelect></label> : <label className="report-label min-w-0">Action<SearchableSelect value={action} onChange={(event) => { setAction(event.target.value); setPage(1); }}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'other'].map((item) => <option key={item}>{item}</option>)}</SearchableSelect></label>}
-        </div>
-        <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <label className="report-label min-w-0">From<input className="report-input min-w-0 w-full" type="date" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} /></label>
-          <label className="report-label min-w-0">To<input className="report-input min-w-0 w-full" type="date" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} /></label>
-          <label className="report-label min-w-0">Format<SearchableSelect value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option></SearchableSelect></label>
-        </div>
+    <section className="procurement-report-builder card" aria-label="Reports and filters">
+      <div className="procurement-report-tabs" role="tablist" aria-label="Report views">
+        <button type="button" role="tab" aria-selected={view === 'overview'} className={view === 'overview' ? 'is-active' : ''} onClick={() => { setView('overview'); setPage(1); }}>Reports</button>
+        <button type="button" role="tab" aria-selected={view === 'audit'} className={view === 'audit' ? 'is-active' : ''} onClick={() => { setView('audit'); setPage(1); }}>Audit history</button>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"><p className="text-xs text-muted">{view === 'audit' ? 'Read-only audit events for procurement requisitions and evaluations.' : 'Results reflect the current data returned by the procurement APIs.'} No saved report snapshot is created.</p><button type="button" className="primary-button inline-flex items-center gap-2" disabled={exporting || loading} onClick={() => void exportCurrent()}>{exporting ? <><LuRefreshCw className="animate-spin" size={14}/>Preparing…</> : <><LuDownload size={14}/>Export {format.toUpperCase()}</>}</button></div>
+      <div className="procurement-report-controls">
+        <div className="procurement-report-search-row">
+          <label className="procurement-report-search">Search<SearchInput value={search} onValueChange={(value) => { setSearch(value); setPage(1); }} aria-label="Search reports" placeholder="Reference, supplier, details…" /></label>
+          <button type="button" className="primary-button procurement-report-export" disabled={exporting || loading} onClick={() => void exportCurrent()}>{exporting ? <><LuRefreshCw className="animate-spin" size={14}/>Preparing…</> : `Export ${format.toUpperCase()}`}</button>
+        </div>
+        <details className="procurement-report-filters">
+          <summary><span>Filters</span><LuChevronDown size={14} aria-hidden="true" /></summary>
+          <div className="procurement-report-filter-fields">
+            {view === 'overview' && <label className="report-label min-w-0">Report type<SearchableSelect value={reportKind} onChange={(event) => { setReportKind(event.target.value as ReportKind); setStatus(''); setPage(1); }}><option value="requisitions">Requisitions</option><option value="evaluations">Bid evaluations</option><option value="declarations">Conflict declarations</option></SearchableSelect></label>}
+            {view === 'overview' ? <label className="report-label min-w-0">Status<SearchableSelect value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All statuses</option>{statusOptions.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</SearchableSelect></label> : <label className="report-label min-w-0">Action<SearchableSelect value={action} onChange={(event) => { setAction(event.target.value); setPage(1); }}><option value="">All actions</option>{['create', 'update', 'delete', 'view', 'approve', 'reject', 'return', 'other'].map((item) => <option key={item}>{item}</option>)}</SearchableSelect></label>}
+            <label className="report-label min-w-0">From<Input className="report-input min-w-0 w-full" type="date" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} /></label>
+            <label className="report-label min-w-0">To<Input className="report-input min-w-0 w-full" type="date" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} /></label>
+            <label className="report-label min-w-0">Format<SearchableSelect value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}><option value="pdf">PDF · print-ready</option><option value="excel">Excel workbook</option></SearchableSelect></label>
+          </div>
+        </details>
+        <p className="procurement-report-note">{view === 'audit' ? 'Read-only audit events for procurement requisitions and evaluations.' : 'Results reflect the current data returned by the procurement APIs.'} No saved report snapshot is created.</p>
+      </div>
     </section>
 
     {view === 'overview' && <section className="card"><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">{reportKind === 'requisitions' ? 'Requisition status overview' : reportKind === 'evaluations' ? 'Evaluation recommendations' : 'Conflict declaration overview'}</h2><p className="text-xs text-muted">Status counts across all loaded {reportKind === 'requisitions' ? 'requisitions' : reportKind === 'evaluations' ? 'evaluations' : 'declarations'}; filters below only change the results and export.</p></div><span className="text-xs text-muted">{loading ? 'Refreshing…' : `${summaryRows.length} total records`}</span></div><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{statusOptions.map((item) => { const n = summaryRows.filter((row) => ('status' in row ? row.status : row.recommendation) === item).length; const max = Math.max(1, summaryRows.length); return <div key={item} className="rounded-lg bg-surface p-3"><div className="flex justify-between gap-2 text-xs"><span className="capitalize text-muted">{item.replaceAll('_', ' ')}</span><strong>{n}</strong></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-panel"><div className="h-full rounded-full bg-accent" style={{ width: `${n / max * 100}%` }}/></div></div>; })}</div></section>}
