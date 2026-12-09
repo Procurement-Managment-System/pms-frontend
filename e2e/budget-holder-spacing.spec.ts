@@ -24,7 +24,7 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
   });
   await page.goto(path, { waitUntil: 'commit' });
   await sessionResponse;
-  const heading = page.locator('main.workspace-main h1').first();
+  const heading = page.locator('main.workspace-main :is(h1, h2)').first();
   await expect(heading).toBeVisible({ timeout: 60_000 });
   if (tab) {
     const tabControl = page.getByRole('tab', { name: tab, exact: true });
@@ -50,10 +50,10 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
       const next = nextShown(element);
       return !next || next.getBoundingClientRect().top >= element.getBoundingClientRect().bottom - 1;
     };
-    // The page header is the h1's block (title and description) whose next sibling sits below it.
-    const h1 = [...main.querySelectorAll('h1')].find(shown)!;
-    let header: Element = h1.closest('header') ?? h1;
-    const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1'].includes(element.tagName);
+    // Measure the page title block, including pages that use an h2 instead of an h1.
+    const title = [...main.querySelectorAll('h1, h2')].find(shown)!;
+    let header: Element = title.closest('header') ?? title;
+    const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1', 'H2'].includes(element.tagName);
     // A row of title and actions that wraps on small screens is still one header.
     const row = (element: Element) => {
       const style = getComputedStyle(element);
