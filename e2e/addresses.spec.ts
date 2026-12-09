@@ -94,14 +94,14 @@ test.describe('every page has its own address', () => {
     page,
   }) => {
     const errors = await open(page, '/payments', ['General User']);
-    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/$/);
+    await expect(page).toHaveURL('/');
     await expect(selected(page)).toHaveText(/Dashboard/);
     expect(errors).toEqual([]);
   });
 
   test('an unknown address shows the landing page and explains the fallback', async ({ page }) => {
     await open(page, '/no-such-page', ['Procurement Officer']);
-    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/\?pageUnavailable=1$/);
+    await expect(page).toHaveURL('/?pageUnavailable=1');
     await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' }))
       .toBeVisible({ timeout: 30_000 });
     await expect(selected(page)).toHaveText('Dashboard');
