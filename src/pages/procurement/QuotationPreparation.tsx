@@ -94,6 +94,9 @@ export function QuotationPreparation({ search }: { search: string }) {
     <fieldset className="my-5 grid gap-3">
       <legend className="sr-only">Sourcing method</legend>
       {([
+        sourcing.content.kind === 'RFP'
+          ? ['RFP', 'Request for proposals (RFP)', 'Choose the registered suppliers to invite to submit proposals.']
+          : ['RFQ', 'Request for quotation (RFQ)', 'Choose the registered suppliers to invite to submit quotations.'],
         ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers and the public.'],
         ['RESTRICTED_TENDER', 'Restricted tender', 'Choose the registered suppliers to invite.'],
         ['DIRECT', 'Direct procurement', 'Choose one registered supplier.'],
