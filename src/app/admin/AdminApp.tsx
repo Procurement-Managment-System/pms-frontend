@@ -756,23 +756,14 @@ export function AdminApp({
                       )}
                     </div>
                   )}
-                {(access.id === 'finance' || access.id === 'budget-holder') &&
-                  (page === 'Budget availability' || isDirectBudgetSubmodule ||
-                    (access.id === 'finance' && page === 'Financial coding')) && (
+                {access.id === 'finance' &&
+                  (page === 'Budget availability' || page === 'Financial coding') && (
                     <div className="mb-5 flex flex-wrap items-end gap-2 border-b border-line">
                       <nav className="flex flex-wrap" aria-label="Budget sections" role="tablist">
-                        {[
-                          'Allocated Budget',
-                          ...(access.id === 'finance' ? [] : ['Committed Budget']),
-                          'Available Budget',
-                          ...(access.id === 'budget-holder'
-                            ? ['Exceptional Budget']
-                            : ['Cost Centre']),
-                        ].map((tab) => {
-                          const active =
-                            tab === 'Cost Centre'
-                              ? access.id === 'finance' && page === 'Financial coding'
-                              : (page === 'Budget availability' || isDirectBudgetSubmodule) && budgetTab === tab;
+                        {['Allocated Budget', 'Available Budget', 'Cost Centre'].map((tab) => {
+                          const active = tab === 'Cost Centre'
+                            ? page === 'Financial coding'
+                            : page === 'Budget availability' && budgetTab === tab;
                           return (
                             <button
                               key={tab}
@@ -781,12 +772,9 @@ export function AdminApp({
                               aria-selected={active}
                               className={`border-b-2 px-4 py-3 text-sm font-semibold ${active ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-content'}`}
                               onClick={() => {
-                                if (tab === 'Cost Centre' && access.id === 'finance')
-                                  navigate('Financial coding');
+                                if (tab === 'Cost Centre') navigate('Financial coding');
                                 else {
-                                  if (access.id === 'budget-holder') selectBudgetTab(tab);
-                                  else setBudgetTab(tab);
-                                  if (access.id === 'budget-holder' && isDirectBudgetSubmodule) navigate('Budget availability');
+                                  setBudgetTab(tab);
                                   if (page === 'Financial coding') navigate('Budget availability');
                                 }
                               }}
@@ -796,13 +784,15 @@ export function AdminApp({
                           );
                         })}
                       </nav>
-                      {access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) && budgetToolbarActions?.exportCsv && (
-                        <button type="button" onClick={budgetToolbarActions.exportCsv} disabled={budgetToolbarActions.exportDisabled} className="ml-auto mb-2 inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">
-                          <LuDownload size={15} aria-hidden="true" /> Export
-                        </button>
-                      )}
                     </div>
                   )}
+                {access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) && budgetToolbarActions?.exportCsv && (
+                  <div className="mb-5 flex justify-end">
+                    <button type="button" onClick={budgetToolbarActions.exportCsv} disabled={budgetToolbarActions.exportDisabled} className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">
+                      <LuDownload size={15} aria-hidden="true" /> Export
+                    </button>
+                  </div>
+                )}
                 {access.id === 'internal-auditor' && AUDITOR_PAGES.includes(page) ? (
                   <AuditorWorkspace page={page} navigate={navigate} notify={notify} />
                 ) : page === 'Create Requisition' ? (

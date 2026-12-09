@@ -94,7 +94,7 @@ export function BudgetHolderBudgetAvailabilityPage({ onToolbarActionsChange }: {
     >
       {error && <div role="alert" className="bhav-alert">{error}<button type="button" onClick={retry}>Retry</button></div>}
       {loading && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">Loading department budgets…</p>}
-      {!loading && !error && !budgets.length && <p role="status" className="rounded-lg border border-line bg-panel p-4 text-sm text-muted">No active department budget data is available for your account. Summary figures are shown as unavailable.</p>}
+
       <>
         <section className="bhav-summary" aria-label="Department budget balances">
           <BudgetMetricCard label="Budget allocated" value={formatMoney(totalAllocated)} detail={budget?.department.name ?? departments.find((item) => item.id === departmentId)?.name ?? 'Choose department'} icon={LuWallet} tone="blue" />
