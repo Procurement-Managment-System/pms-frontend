@@ -344,11 +344,6 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.requisition-kind-note {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
 .requisition-kind-option input {
   flex-shrink: 0;
   accent-color: var(--color-brand-500);

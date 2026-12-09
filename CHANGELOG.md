@@ -64,6 +64,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Additional frontend updates
 
+### Board review workspace
+
+- Board-only approval queue, voting and personal history; CFO voting coordination, deadlines, reminders and clarification responses.
+- Use shared table, form controls and date/money formatters for Board screens to satisfy the strict UI metrics and import boundaries checks.
+- Restrict invitation-only navigation. Shared requisition screens and other role workspaces retained.
+- Verification: targeted role, sidebar and Board API tests passed; full integration verification pending.
+
+### Incoming frontend improvements
+
 - Derived catalogue and budget loading states from the active request and prevented cancelled requests from updating the catalogue. Lint reports 142 warnings and zero errors. TypeScript, strict UI metrics and six targeted component tests passed.
 
 - Resolved React lint warnings in budget period selection, supplier dashboard dates, requisition workflow loading and notification navigation. The dashboard regression suite and strict UI metrics passed.
@@ -131,7 +140,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Department Head approval history
 
-- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board keeps its existing history lookup.
+- **Decision table:** replaced the Department Head's request-ID history lookup with a searchable, filterable table of completed decisions, with pagination and per-request access to the existing full workflow history. The Board retains its separate collective decision history.
 
 ### Fix archive retention CI checks
 
@@ -182,6 +191,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Preserved the paginated school directory, campus assignment, section management and delete confirmation while retaining incoming shared form controls. Kept both workspace-switching and Budget Holder configuration approval tests, and both branches' changelog entries.
 - Verification: TypeScript and all 3 school-directory UI tests passed. Node tests: 294/295 passed on the full run; all 9 dashboard tests passed when the failing dashboard file was rerun alone. UI metrics still reports 338 raw controls against a 328 baseline in the combined branches. Conflict marker and whitespace checks passed.
+
+### New request form
+
+- **Goods & services choice:** removed the note that appeared under the request type when Goods & services was chosen. The step where you add items still explains where goods and services go.
 
 ### CI browser tests
 
