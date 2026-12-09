@@ -316,31 +316,6 @@ export function AdminApp({
   const [nonCatalogueRequestOpen, setNonCatalogueRequestOpen] = useState(false);
   const [reportIssueOpen, setReportIssueOpen] = useState(false);
   const [procurementCreateRequest, setProcurementCreateRequest] = useState(0);
-  const [budgetTab, setBudgetTab] = useState(() => {
-    if (access.id !== 'budget-holder') return 'Available Budget';
-    if (budgetHolderBudgetSections.some((item) => item.label === page)) return page;
-    try {
-      const saved = sessionStorage.getItem('greenhill-budget-holder-tab');
-      return budgetHolderBudgetSections.some((item) => item.label === saved) ? saved! : 'Allocated Budget';
-    } catch {
-      return 'Allocated Budget';
-    }
-  });
-  const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(null);
-  const isDirectBudgetSubmodule = access.id === 'budget-holder' && budgetHolderBudgetSections.some((item) => item.label === page);
-  const registerBudgetToolbarActions = useCallback((actions: BudgetToolbarActions | null) => {
-    setBudgetToolbarActions(actions);
-  }, []);
-  const selectBudgetTab = (tab: string) => {
-    if (!budgetHolderBudgetSections.some((item) => item.label === tab)) return;
-    setBudgetTab(tab);
-    try {
-      sessionStorage.setItem('greenhill-budget-holder-tab', tab);
-    } catch {
-      // The current screen still updates if session storage is unavailable.
-    }
-    window.dispatchEvent(new CustomEvent('greenhill:budget-tab', { detail: { tab } }));
-  };
   const [budgetHolderApprovalExport, setBudgetHolderApprovalExport] = useState<(() => void) | null>(null);
   const registerBudgetHolderApprovalExport = useCallback((action: (() => void) | null) => {
     setBudgetHolderApprovalExport(() => action);
@@ -396,6 +371,32 @@ export function AdminApp({
     openDelivery,
     returnToRequests,
   } = navigation;
+
+  const [budgetTab, setBudgetTab] = useState(() => {
+    if (access.id !== 'budget-holder') return 'Available Budget';
+    if (budgetHolderBudgetSections.some((item) => item.label === page)) return page;
+    try {
+      const saved = sessionStorage.getItem('greenhill-budget-holder-tab');
+      return budgetHolderBudgetSections.some((item) => item.label === saved) ? saved! : 'Allocated Budget';
+    } catch {
+      return 'Allocated Budget';
+    }
+  });
+  const [budgetToolbarActions, setBudgetToolbarActions] = useState<BudgetToolbarActions | null>(null);
+  const isDirectBudgetSubmodule = access.id === 'budget-holder' && budgetHolderBudgetSections.some((item) => item.label === page);
+  const registerBudgetToolbarActions = useCallback((actions: BudgetToolbarActions | null) => {
+    setBudgetToolbarActions(actions);
+  }, []);
+  const selectBudgetTab = (tab: string) => {
+    if (!budgetHolderBudgetSections.some((item) => item.label === tab)) return;
+    setBudgetTab(tab);
+    try {
+      sessionStorage.setItem('greenhill-budget-holder-tab', tab);
+    } catch {
+      // The current screen still updates if session storage is unavailable.
+    }
+    window.dispatchEvent(new CustomEvent('greenhill:budget-tab', { detail: { tab } }));
+  };
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });

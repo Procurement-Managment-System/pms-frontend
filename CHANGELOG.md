@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-09
 
+### Budget Holder Playwright fixes
+
+- Initialized Budget Holder tab state after route navigation is available, preventing a startup reference error.
+- Updated Exceptional Budget browser tests to find decision controls in the current “Available Actions” section.
+- Validation: all 93 Budget Holder Playwright tests passed; `git diff --check` passed.
+
 ### Budget submodule routes and test fixes
 
 - Added distinct web addresses for Allocated, Committed, Available and Exceptional Budget tabs, and made direct links open the matching tab.

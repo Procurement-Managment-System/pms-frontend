@@ -29,7 +29,7 @@ for (const width of [360, 768, 1280]) {
 
     await page.goto('/budget-availability');
     await page.getByRole('tab', { name: 'Exceptional Budget' }).click();
-    const decision = page.getByRole('region', { name: 'Review Decision' });
+    const decision = page.getByRole('heading', { name: 'Available Actions' }).locator('..');
     await expect(decision.getByRole('button', { name: 'Approve' })).toHaveCount(0);
     await decision.getByRole('button', { name: 'Request exception' }).click();
     const dialog = page.getByRole('dialog', { name: 'Request exception review', exact: true });
@@ -59,7 +59,7 @@ for (const width of [360, 768, 1280]) {
     });
     await page.goto('/budget-availability');
     await page.getByRole('tab', { name: 'Exceptional Budget' }).click();
-    const decision = page.getByRole('region', { name: 'Review Decision' });
+    const decision = page.getByRole('heading', { name: 'Available Actions' }).locator('..');
     const approve = decision.getByRole('button', { name: 'Approve' });
     await expect(approve).toBeDisabled();
     await expect(approve).toHaveAttribute('title', blocked.approval_blocked_reason);
