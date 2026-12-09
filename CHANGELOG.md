@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-08
 
+### GreenHill staff sign-in
+
+- Added GreenHill sign-in when enabled by the PMS backend and kept the existing supplier credentials form.
+- Recheck staff sessions after refresh and when returning to the app.
+- Verified the login screen with the supplier and staff sign-in component tests.
+
 ### Fix role screen errors
 
 - Applied the shared public light theme to External Approval and enabled scrolling on small screens.

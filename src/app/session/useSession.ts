@@ -3,70 +3,115 @@ import { request, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE } from '../../a
 import type { CurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { REFRESH_SIGN_OUT_MESSAGE, signOutIfRefreshed } from './refreshSignOut.ts';
 
-/**
- * Asks the backend who is signed in. `checked` is false until it answers; `user` is null when
- * nobody is signed in or the check fails. Skipped entirely for public links.
- * A page refresh ends the session first, so the user signs in again on the same page.
- */
+type SessionResponse = {
+  authenticated: boolean;
+  user: CurrentSessionUser | null;
+  ssoEnabled?: boolean;
+  authMethod?: 'greenhill' | null;
+};
+
+const signInMessages = new Map([
+  ['unavailable', 'GreenHill sign-in is unavailable right now. Please try again.'],
+  ['verification_failed', 'GreenHill sign-in could not be verified. Please try again.'],
+  ['access_denied', 'Your GreenHill account does not have access to PMS.'],
+  ['account_not_linked', 'Contact your PMS administrator to link your GreenHill account.'],
+]);
+
+function takeSignInMessage() {
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get('ssoError');
+  if (code === null) return '';
+  url.searchParams.delete('ssoError');
+  window.history.replaceState(window.history.state, '', url);
+  return signInMessages.get(code) ?? '';
+}
+
 export function useSession({ skip }: { skip: boolean }) {
   const [checked, setChecked] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [ssoEnabled, setSsoEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const [user, setUser] = useState<CurrentSessionUser | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (skip) return;
 
-    const controller = new AbortController();
+    let pending: AbortController | undefined;
+    const error = takeSignInMessage();
+    if (error) setMessage(error);
+
+    async function checkSession(initial = false) {
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+
+      try {
+        const session = await request<SessionResponse>('/auth/session/', {
+          signal: controller.signal,
+          cache: 'no-store',
+        });
+        if (controller.signal.aborted) return;
+        setSsoEnabled(Boolean(session.ssoEnabled));
+        if (
+          initial && session.authenticated && session.authMethod !== 'greenhill'
+          && await signOutIfRefreshed()
+        ) {
+          if (controller.signal.aborted) return;
+          setUser(null);
+          setMessage(REFRESH_SIGN_OUT_MESSAGE);
+        } else {
+          setUser(session.authenticated ? session.user : null);
+        }
+        setUnavailable(false);
+      } catch {
+        if (!controller.signal.aborted) setUnavailable(true);
+      } finally {
+        if (!controller.signal.aborted) setChecked(true);
+      }
+    }
+
     function sessionExpired() {
-      controller.abort();
+      pending?.abort();
       setUser(null);
       setMessage(SESSION_EXPIRED_MESSAGE);
+      setUnavailable(false);
       setChecked(true);
     }
 
-    window.addEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
+    function pageShown(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      setChecked(false);
+      void checkSession();
+    }
 
-    void signOutIfRefreshed()
-      .then(async (signedOut) => {
-        if (controller.signal.aborted) return;
-        if (signedOut) {
-          setUser(null);
-          setMessage(REFRESH_SIGN_OUT_MESSAGE);
-          return;
-        }
-        const session = await request<{
-          authenticated: boolean;
-          user: CurrentSessionUser | null;
-        }>('/auth/session/', {
-          signal: controller.signal,
-        });
-        if (!controller.signal.aborted) {
-          setUser(session.authenticated ? session.user : null);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setUser(null);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setChecked(true);
-        }
-      });
+    function visibilityChanged() {
+      if (document.visibilityState === 'visible') void checkSession();
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
+    window.addEventListener('pageshow', pageShown);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    void checkSession(true);
 
     return () => {
-      controller.abort();
+      pending?.abort();
       window.removeEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
+      window.removeEventListener('pageshow', pageShown);
+      document.removeEventListener('visibilitychange', visibilityChanged);
     };
-  }, [skip]);
+  }, [attempt, skip]);
 
-  /** Called by the login page once sign-in succeeds. */
-  const signIn = (signedIn: CurrentSessionUser) => {
+  function signIn(signedIn: CurrentSessionUser) {
     setMessage('');
     setUser(signedIn);
     setChecked(true);
-  };
+  }
 
-  return { checked, user, signIn, message };
+  function retry() {
+    setChecked(false);
+    setAttempt((value) => value + 1);
+  }
+
+  return { checked, user, signIn, message, ssoEnabled, unavailable, retry };
 }
