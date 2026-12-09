@@ -3,6 +3,12 @@
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
 ## 2026-12-09
+
+### Budget filter labels
+
+- Moved Financial Year, Budget Period and Department into their default options on Allocated Budget and Committed Budget; retained accessible names and responsive control widths.
+- Validation: not run.
+
 ### Budget Holder submodule screens
 
 - Removed the duplicate content tab strip from Budget Holder submodule screens and kept the existing sidebar destinations and Export action. Removed the empty-budget notice from Available Budget.
