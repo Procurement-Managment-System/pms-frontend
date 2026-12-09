@@ -132,7 +132,11 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
   }), [rows]);
   const query = search.trim().toLowerCase();
   const visible = rows.filter((row) => (filter === 'all' || row.status === filter)
-    && [row.name, row.registration_number, row.email].some((value) => value?.toLowerCase().includes(query)));
+    && [row.name, row.registration_number, row.email].some((value) => value?.toLowerCase().includes(query)))
+    .sort((left, right) => {
+      const receivedDifference = Date.parse(right.created_at ?? '') - Date.parse(left.created_at ?? '');
+      return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || right.id - left.id;
+    });
   const summary = `Showing ${visible.length} of ${rows.length} suppliers`;
   const emptyMessage = rows.length ? 'No suppliers match these filters.' : 'No suppliers yet. Register a supplier to get started.';
   const sortedDocuments = [...documents].sort((a, b) => documentOrder(a) - documentOrder(b));
