@@ -6,6 +6,7 @@ import { ApprovalConfirmation } from '../Requests/ApprovalConfirmation.tsx';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { PurchaseRequestDecisionDialog } from '../Requests/PurchaseRequestDecisionDialog.tsx';
 import { requestAmount } from '../../utils/approvalQueue.ts';
+import { Badge } from '../../design-system/ui/index.ts';
 
 export function ApprovalReviewDialog({
   record,
@@ -47,7 +48,7 @@ export function ApprovalReviewDialog({
         <header className="flex items-start justify-between gap-3">
           <div>
             <h2 id="approval-review-dialog-title" className="m-0 flex items-center gap-2 text-lg font-bold">
-              Request Details <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-brand-500">{canReview ? 'For Review' : record.status_display}</span>
+              Request Details <Badge>{canReview ? 'For Review' : record.status_display || 'Pending'}</Badge>
             </h2>
             <p className="mb-0 mt-2 text-sm font-bold">REQ-{String(record.id).padStart(4, '0')}</p>
             <p className="mb-0 mt-1 text-sm text-muted">{record.title || 'Purchase request'}</p>

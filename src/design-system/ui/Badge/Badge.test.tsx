@@ -31,6 +31,21 @@ describe('Badge', () => {
     expect(screen.getByText('Approved')).toHaveTextContent(/^Approved$/);
   });
 
+  it.each([
+    ['Approved', 'status-pill-approved', 'text-success-text'],
+    ['Pending approval', 'status-pill-pending', 'text-warning-text'],
+    ['Under review', 'status-pill-review', 'text-brand-700'],
+    ['In review', 'status-pill-review', 'text-brand-700'],
+    ['For Review', 'status-pill-review', 'text-brand-700'],
+    ['Rejected', 'status-pill-rejected-returned', 'text-danger-text'],
+    ['Returned for revision', 'status-pill-rejected-returned', 'text-danger-text'],
+  ])('standardizes the %s status', (label, statusClass, toneClass) => {
+    const { container } = render(<Badge>{label}</Badge>);
+    const badge = container.querySelector('span')!;
+    expect(badge).toHaveClass('status-pill-standardized', statusClass, toneClass);
+    expect(badge.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = render(<Badge tone="danger">Declined</Badge>);
     await expectNoA11yViolations(container);
