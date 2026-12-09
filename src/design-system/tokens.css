@@ -135,12 +135,12 @@
   --requester-ink: #202a45;
   --requester-muted: #76819c;
   --requester-line: #e8eaf2;
-  --requester-background: #f5f6fb;
+  --requester-background: #f4f7f5;
   --requester-active: var(--color-brand-50);
   /* Light palette for the semantic colours (the app shell's light theme). */
-  --gh-light-surface: #f2f4fa;
+  --gh-light-surface: #f4f7f5;
   --gh-light-panel: #fff;
-  --gh-light-shell: #edf2f8;
+  --gh-light-shell: #fff;
   --gh-light-table: #edf0f8;
   --gh-light-content: #222a40;
   --gh-light-muted: #616b82;

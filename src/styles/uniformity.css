@@ -438,7 +438,7 @@
 /* One light palette for the shared non-approver shell. Colour rules are
    shared by capability; layouts, content and dark palettes stay intact. */
 #root .app.app-shell.non-approver-shell.light {
-  --surface: #f2f5fb;
+  --surface: var(--gh-light-surface);
   --shell: #f7f7fd;
   --panel: #ffffff;
   --table: #f0f1fa;

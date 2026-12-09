@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-09
 
+### Match dashboard backgrounds to the Greenhill previews
+
+- Follow-up to committed palette change `1f7e8089` (merged into `dev` as `b7a0ff80`); prepared as a separate commit on `temp/greenhill-brand-colors`.
+- Changed shared light page backgrounds from lavender/blue to the preview's soft green-gray `#F4F7F5`. Updated role-specific surface overrides so operational and non-approver workspaces use the same token.
+- Kept white cards and restored white sidebar/navigation surfaces to match the references. Original logo, dark palette, layout, controls and workflow logic are unchanged.
+- Validation: production build/TypeScript, all 9 design-token/contrast checks, UI metrics and `git diff --check` passed. All 24 focused Chromium checks passed, covering ten role dashboards in light/dark mode, appearance controls and requester/Department Head draft review/submission. Verified the rendered dashboard and requisition backgrounds are `rgb(244, 247, 245)` and reviewed updated screenshots.
+
 ### Greenhill brand colors across the frontend
 
 - Developed on `temp/greenhill-brand-colors` from `dev`; the original logo files and logo component remain unchanged.

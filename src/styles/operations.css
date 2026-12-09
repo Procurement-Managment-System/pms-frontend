@@ -13,7 +13,7 @@
 }
 #root
   :is(.app.operations-shell.light, .department-head-screen:not(.non-catalogue-dialog).theme-light) {
-  --surface: #f6f7f9;
+  --surface: var(--gh-light-surface);
   --shell: #fcfcfb;
   --panel: #ffffff;
   --table: #f3f4f7;
