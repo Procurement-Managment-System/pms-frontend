@@ -18,6 +18,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
 
+- Loaded Department Head completed-decision tabs from the department-scoped requisition list so approved and rejected requests stay visible within the department. Pending actions still use the assigned review queue.
+
 ### Budget Holder approval queue layout
 
 - Matched the Request approvals view to the approved table preview: compact All, In Review, Approved and Returned tabs, equal-width department/status filters, a trailing advanced-filter icon and request-context columns.
@@ -1396,3 +1398,7 @@ A services request was taken through the whole workflow in the local app, from r
 - Added the generated requester dashboard concept to `docs/references/requester-dashboard-concept.svg` as the design reference.
 - Refined the requester page against the reference: removed the duplicate create control, date and status filters, and summary clutter; kept live search, request details, and the last-six-month insight period.
 - Simplified the general-user sidebar links and tightened its utility area to match the reference layout.
+- Updated the shared navigation shell test to require a notification control for roles whose access profile includes the Notifications page. This keeps the test aligned with the shared header while preserving role navigation and notification behavior.
+- Validation: `npm run test` passed all 295 tests.
+- Updated two Playwright checks to match existing shared UI behavior: compact Budget Holder review views measure their outer page-frame spacing when they omit a page title, and search palette is checked on the token-colored frame behind its transparent input. Application behavior and presentation are unchanged.
+- Validation: all four affected Playwright scenarios passed at 360px, 768px and 1280px, plus General User dark mode; `git diff --check` passed.

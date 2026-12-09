@@ -152,9 +152,10 @@ for (const [role, searchLabel] of [
       swatch.remove();
       return colour;
     });
-    await expect(search).toHaveCSS('background-color', searchBackground);
+    const searchFrame = search.locator('xpath=..');
+    await expect(searchFrame).toHaveCSS('background-color', searchBackground);
     await search.fill(role === 'Store Manager' ? 'drafts' : 'supplies');
-    await expect(search).toHaveCSS('background-color', searchBackground);
+    await expect(searchFrame).toHaveCSS('background-color', searchBackground);
     if (role === 'Store Manager') {
       await topbar.getByRole('button', { name: /^(My )?Drafts$/i }).click();
       await expect(page.getByRole('heading', { name: 'My drafts' })).toBeVisible();
