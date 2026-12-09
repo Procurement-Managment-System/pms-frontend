@@ -8,6 +8,9 @@ import {
 } from '../requisitions/requisitions.ts';
 
 /** A procurement request awaiting a Board decision (backend BRD-001, BoardRequisitionSerializer). */
+export interface BoardClarification {
+  id: number; question: string; member: string; response: string; created_at: string; resolved_at: string | null;
+}
 export interface BoardQueueItem {
   id: number;
   title: string;
@@ -20,6 +23,16 @@ export interface BoardQueueItem {
   /** Name of the Board/Committee approval stage the request is waiting at. */
   board_level: string | null;
   requires_board_attention: boolean;
+  reference?: string;
+  exceptional?: boolean;
+  review_reason?: string;
+  decision_due?: string | null;
+  assigned_count?: number;
+  votes_cast?: number;
+  required_majority?: number;
+  closed?: boolean;
+  outcome?: string;
+  clarifications?: BoardClarification[];
 }
 
 /** One page of the Board queue, as the backend paginates it. */
@@ -35,18 +48,46 @@ function pathOfNextPage(next: string) {
   return `${url.pathname}${url.search}`;
 }
 
-export type BoardDecision = 'approved' | 'rejected';
+export type BoardDecision = 'approved' | 'rejected' | 'abstained';
 
 export interface BoardDecisionResult {
   id: number;
   status: string;
   decision: BoardDecision;
+  receipt?: string;
+  closed?: boolean;
+  outcome?: string;
+  votes_cast?: number;
+  assigned_count?: number;
+  required_majority?: number;
 }
 
 /** Approval stages that belong to the Board or a Committee (same rule as the backend). */
-export const BOARD_STAGE_PATTERN = /board|committee/i;
+export const BOARD_STAGE_PATTERN = /\bboard\b/i;
+
+export interface BoardPersonalDecision extends BoardQueueItem {
+  my_vote: BoardDecision;
+  voted_at: string;
+  receipt: string;
+  comment: string;
+  closed_at: string | null;
+}
 
 export const boardApi = {
+  clarify: (id: number, question: string) => request<BoardClarification>(
+    `/api/evaluations/board/requisitions/${id}/clarifications/`,
+    { method: 'POST', body: JSON.stringify({ question }) },
+  ),
+  listHistory: async (signal?: AbortSignal): Promise<BoardPersonalDecision[]> => {
+    const items: BoardPersonalDecision[] = [];
+    let path: string | null = '/api/evaluations/board/my-decisions/?page_size=100';
+    for (let pages = 0; path && pages < 50; pages += 1) {
+      const page: { results?: BoardPersonalDecision[]; next?: string | null } = await request(path, { signal });
+      items.push(...(page.results ?? []));
+      path = page.next ? pathOfNextPage(page.next) : null;
+    }
+    return items;
+  },
   /** Requests whose current approval stage is a Board/Committee stage. Board members only. */
   listQueue: async (signal?: AbortSignal): Promise<BoardQueueItem[]> => {
     // The backend sends the queue in pages ({ count, next, results }); collect every page.

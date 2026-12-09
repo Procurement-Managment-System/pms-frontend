@@ -95,7 +95,7 @@ it('keeps permitted page navigation, profile, cart and mobile menu actions worki
   expect(actions.openSidebar).toHaveBeenCalled();
 });
 
-it('lets system admins open notifications', async () => {
+it('opens notifications for the System Admin', async () => {
   setup(roleProfiles['system-admin']);
   await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
   expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
