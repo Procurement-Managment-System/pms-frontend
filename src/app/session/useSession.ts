@@ -17,20 +17,22 @@ const signInMessages = new Map([
   ['account_not_linked', 'Contact your PMS administrator to link your GreenHill account.'],
 ]);
 
-function takeSignInMessage() {
+function clearSignInError() {
   const url = new URL(window.location.href);
-  const code = url.searchParams.get('ssoError');
-  if (code === null) return '';
+  if (!url.searchParams.has('ssoError')) return;
   url.searchParams.delete('ssoError');
   window.history.replaceState(window.history.state, '', url);
-  return signInMessages.get(code) ?? '';
 }
 
 export function useSession({ skip }: { skip: boolean }) {
   const [checked, setChecked] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [ssoEnabled, setSsoEnabled] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() => {
+    if (skip) return '';
+    const code = new URLSearchParams(window.location.search).get('ssoError');
+    return code ? signInMessages.get(code) ?? '' : '';
+  });
   const [user, setUser] = useState<CurrentSessionUser | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -38,8 +40,7 @@ export function useSession({ skip }: { skip: boolean }) {
     if (skip) return;
 
     let pending: AbortController | undefined;
-    const error = takeSignInMessage();
-    if (error) setMessage(error);
+    clearSignInError();
 
     async function checkSession(initial = false) {
       pending?.abort();
