@@ -4,9 +4,9 @@ import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import {
   UserOrganisationAssignments,
-  organisationLocations,
   type UserOrganisation,
 } from '../components/users/UserOrganisationAssignments.tsx';
+import { organisationLocations } from '../utils/organisationLocations.ts';
 import {
   Badge,
   Button,

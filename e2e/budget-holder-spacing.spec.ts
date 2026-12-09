@@ -50,19 +50,24 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
       const next = nextShown(element);
       return !next || next.getBoundingClientRect().top >= element.getBoundingClientRect().bottom - 1;
     };
-    // Measure the page title block, including pages that use an h2 instead of an h1.
-    const title = [...main.querySelectorAll('h1, h2')].find(shown)!;
-    let header: Element = title.closest('header') ?? title;
-    const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1', 'H2'].includes(element.tagName);
+    // Full pages measure from their title block; compact review pages measure the page frame.
+    const pageTitle = [...main.querySelectorAll('h1')].find(shown);
+    const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1'].includes(element.tagName);
     // A row of title and actions that wraps on small screens is still one header.
     const row = (element: Element) => {
       const style = getComputedStyle(element);
       return style.display.includes('flex') && style.flexDirection.startsWith('row');
     };
-    while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
-      header = header.parentElement;
+    let frame: Element;
+    if (pageTitle) {
+      let header: Element = pageTitle.closest('header') ?? pageTitle;
+      while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
+        header = header.parentElement;
+      }
+      frame = header.parentElement ?? main;
+    } else {
+      frame = main.querySelector(':scope > .workspace-dashboard') ?? main;
     }
-    const frame = header.parentElement!;
     const children = [...frame.children].filter(shown);
     const gaps = children.slice(1).map((child, index) =>
       Math.round(child.getBoundingClientRect().top - children[index].getBoundingClientRect().bottom));
