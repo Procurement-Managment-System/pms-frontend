@@ -20,7 +20,7 @@ function recommendedSupplier(notes: string): string {
   return notes.match(/^#1\s+(.+?)\s+·/m)?.[1]?.trim() ?? '';
 }
 
-export function CfoSupplierAwardsPage({ onOpenPurchaseOrders }: { onOpenPurchaseOrders: () => void }) {
+export function CfoSupplierAwardsPage() {
   const [reviews, setReviews] = useState<AwardReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -105,7 +105,7 @@ export function CfoSupplierAwardsPage({ onOpenPurchaseOrders }: { onOpenPurchase
     }
   }
 
-  return <DashboardPageLayout eyebrow="Delivery & orders" title="Supplier awards" description="Review evaluator recommendations, sign off the selected supplier, then continue to purchase orders." className="cfo-supplier-awards">
+  return <DashboardPageLayout eyebrow="Delivery & orders" title="Supplier awards" description="Approve the recommended supplier award. Procurement will prepare the purchase order for your separate approval." className="cfo-supplier-awards">
     {error && <div role="alert" className="flex items-start gap-2 rounded-card border border-danger-border bg-danger-bg p-3 text-sm text-danger-text"><LuCircleAlert aria-hidden="true" className="mt-0.5 shrink-0" />{error}</div>}
     <section className="overflow-hidden rounded-card border border-line bg-panel" aria-label="Supplier award recommendations">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-4 sm:p-5">
@@ -122,15 +122,14 @@ export function CfoSupplierAwardsPage({ onOpenPurchaseOrders }: { onOpenPurchase
           { key: 'value', header: 'Recommended value', cell: (item) => item.quote ? formatMoney(item.quote.amount, { currency: item.quote.currency }) : '—' },
           { key: 'department', header: 'Evaluator', cell: (item) => item.evaluation.evaluator_name || 'Evaluation team' },
           { key: 'date', header: 'Recommended on', cell: (item) => formatDate(item.evaluation.evaluation_date) },
-          { key: 'status', header: 'Status', cell: (item) => <Badge tone={item.award?.status === 'FINALIZED' ? 'success' : 'warning'} dot>{item.award?.status === 'FINALIZED' ? 'Awarded' : 'Awaiting decision'}</Badge> },
+          { key: 'status', header: 'Status', cell: (item) => <Badge tone={item.award?.status === 'FINALIZED' ? 'success' : 'warning'} dot>{item.award?.status === 'FINALIZED' ? 'CFO approved' : 'Awaiting decision'}</Badge> },
           { key: 'review', header: 'Review', cell: (item) => <IconButton icon={<LuEye />} aria-label={`Review ${item.evaluation.requisition_title}`} title="Review recommendation" size="sm" onClick={() => setSelected(item)} /> },
         ]} />
     </section>
-    {selected && <Dialog open onClose={() => setSelected(null)} title="Review supplier recommendation" description={selected.evaluation.requisition_title} size="lg" footer={<>
-      <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
+    {selected && <Dialog open onClose={() => setSelected(null)} title={selected.award?.status === 'FINALIZED' ? 'Supplier award approved' : 'Review supplier recommendation'} description={selected.evaluation.requisition_title} size="lg" footer={<>
       {selected.award?.status === 'FINALIZED'
-        ? <Button iconStart={<LuFileCheck2 />} onClick={() => { setSelected(null); onOpenPurchaseOrders(); }}>Continue to purchase orders</Button>
-        : <Button iconStart={<LuFileCheck2 />} loading={saving} disabled={!selected.quote} onClick={() => void signOff(selected)}>Sign off and award</Button>}
+        ? <Button iconStart={<LuFileCheck2 />} onClick={() => setSelected(null)}>Done</Button>
+        : <><Button variant="outline" onClick={() => setSelected(null)}>Close</Button><Button iconStart={<LuFileCheck2 />} loading={saving} disabled={!selected.quote} onClick={() => void signOff(selected)}>Approve supplier award</Button></>}
     </>}>
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div><dt className="text-xs text-muted">Request</dt><dd className="mb-0 mt-1 font-semibold">{requestCode(selected.evaluation.requisition)}</dd></div>
@@ -140,7 +139,8 @@ export function CfoSupplierAwardsPage({ onOpenPurchaseOrders }: { onOpenPurchase
         <div><dt className="text-xs text-muted">Evaluation date</dt><dd className="mb-0 mt-1">{formatDate(selected.evaluation.evaluation_date)}</dd></div>
         <div><dt className="text-xs text-muted">Evaluation score</dt><dd className="mb-0 mt-1">{selected.evaluation.score}</dd></div>
         <div className="sm:col-span-2"><dt className="text-xs text-muted">Evaluation notes</dt><dd className="mb-0 mt-1 whitespace-pre-wrap text-sm">{selected.evaluation.notes || 'No notes provided.'}</dd></div>
-        <div className="sm:col-span-2"><dt className="text-xs text-muted">Status</dt><dd className="mb-0 mt-1"><Badge tone={selected.award?.status === 'FINALIZED' ? 'success' : 'warning'} dot>{selected.award?.status === 'FINALIZED' ? 'Awarded' : 'Awaiting decision'}</Badge></dd></div>
+        <div className="sm:col-span-2"><dt className="text-xs text-muted">Status</dt><dd className="mb-0 mt-1"><Badge tone={selected.award?.status === 'FINALIZED' ? 'success' : 'warning'} dot>{selected.award?.status === 'FINALIZED' ? 'CFO approved' : 'Awaiting decision'}</Badge></dd></div>
+        {selected.award?.status === 'FINALIZED' && <div className="sm:col-span-2 rounded-lg border border-line bg-surface p-3"><p className="m-0 text-sm font-semibold">Procurement has been notified to prepare the purchase order.</p><p className="mb-0 mt-1 text-xs text-muted">Approved by {selected.award.finalized_by_name || 'CFO'} on {formatDate(selected.award.finalized_at)}. The purchase order will return here for your signature.</p></div>}
       </dl>
     </Dialog>}
   </DashboardPageLayout>;

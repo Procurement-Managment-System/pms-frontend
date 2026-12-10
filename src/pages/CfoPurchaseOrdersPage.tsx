@@ -4,6 +4,7 @@ import { DataTable } from '../components/data/index.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { formatMoney } from '../lib/format/index.ts';
 import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
+import { Badge } from '../design-system/ui/index.ts';
 
 export function CfoPurchaseOrdersPage() {
   const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
@@ -27,7 +28,7 @@ export function CfoPurchaseOrdersPage() {
         { key: 'requisition', header: 'Request', cell: order => order.requisition_title },
         { key: 'department', header: 'Department', cell: order => order.department_name },
         { key: 'total', header: 'Amount', cell: order => formatMoney(Number(order.total)) },
-        { key: 'status', header: 'Status', cell: order => order.status.replaceAll('_', ' ') },
+        { key: 'status', header: 'Supplier dispatch', cell: order => <Badge tone={order.delivery_status === 'SENT' ? 'success' : order.delivery_status === 'FAILED' ? 'danger' : 'warning'} dot>{order.delivery_status === 'SENT' ? 'Sent to supplier' : order.delivery_status === 'FAILED' ? 'Dispatch failed' : 'Not sent yet'}</Badge> },
         { key: 'signing', header: 'Signature', cell: order => order.signing_state.replaceAll('_', ' ') },
         { key: 'action', header: 'Action', cell: order => <button type="button" onClick={() => setSelected(order)}>Open</button> },
       ]} />
