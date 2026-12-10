@@ -4,6 +4,9 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-10
 
+- Added System Admin catalogue routing fields for Academic, Non-academic, Shop services, use-dependent classification, and assigned reviewer category. Catalogue edits and import rows require routing choices before they can be sent for Finance approval.
+- Showed bidding suppliers before committee conflict declarations and added the requested delivery date alongside quoted timing in scoring and bid details.
+
 - Added campus-first Organisation setup, an Add campus dialog, overlay drawers for sections and shared department staff, and approval assignments in the school and shop tables.
 - Matched Reviewer categories to the approved table and overlay drawer. Staff roles and permissions are managed through Auth.
 
