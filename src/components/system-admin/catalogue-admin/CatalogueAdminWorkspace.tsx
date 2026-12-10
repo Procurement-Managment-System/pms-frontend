@@ -15,6 +15,7 @@ import { CatalogueImportReview } from './CatalogueImportReview.tsx';
 import { CatalogueItemsTab } from './CatalogueItemsTab.tsx';
 import { CatalogueRowsDrawer } from './CatalogueRowsDrawer.tsx';
 import { CatalogueSubmissionsTab } from './CatalogueSubmissionsTab.tsx';
+import { ReviewerCategoriesTab } from './ReviewerCategoriesTab.tsx';
 import {
   checkRow,
   pendingItemIds,
@@ -25,7 +26,7 @@ import {
 } from './types.ts';
 import './catalogueAdmin.css';
 
-type Tab = 'items' | 'categories' | 'submissions';
+type Tab = 'items' | 'categories' | 'reviewer-categories' | 'submissions';
 const ALL = 'all';
 
 export interface CatalogueAdminWorkspaceProps {
@@ -222,6 +223,11 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
                   onDelete={props.canDelete ? props.onDeleteCategory : undefined}
                 />
               ),
+            },
+            {
+              value: 'reviewer-categories',
+              label: 'Reviewer categories',
+              content: tab === 'reviewer-categories' ? <ReviewerCategoriesTab /> : null,
             },
             {
               value: 'submissions',

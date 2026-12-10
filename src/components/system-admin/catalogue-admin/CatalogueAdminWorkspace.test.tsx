@@ -114,6 +114,7 @@ describe('CatalogueAdminWorkspace', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       expect.stringContaining('Approved catalogue'),
       expect.stringContaining('Approved categories'),
+      'Reviewer categories',
       expect.stringContaining('Submissions'),
     ]);
     expect(screen.getByText('Change pending')).toBeVisible();

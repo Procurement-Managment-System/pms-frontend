@@ -2,6 +2,10 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-10
+
+- Added a Reviewer categories tab to System Admin Catalogue with an overlay editor. The personnel picker uses verified PMS Reviewer grants and department membership. Category assignments cover all schools and shops.
+
 ## 2026-12-09
 
 ### Budget Holder Playwright fixes
