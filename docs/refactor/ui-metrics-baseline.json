@@ -1,12 +1,12 @@
 {
   "enforceFrom": "2026-11-25",
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "enforced": {
     "hexColorsDistinctInCss": 993,
     "hexColorOccurrences": 1782,
     "spacingPxValuesDistinct": 40,
     "tailwindArbitraryValues": 707,
-    "inlineStyleBlocks": 102,
+    "inlineStyleBlocks": 101,
     "localFormatters": 44,
     "filesWithTables": 48,
     "rawFormControls": 323,
@@ -16,6 +16,6 @@
     "filesWithDialogs": 82,
     "filesWithPagination": 29,
     "cssFiles": 81,
-    "cssLines": 26920
+    "cssLines": 26918
   }
 }
