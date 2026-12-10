@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-10
 
+- Added an Approvers drawer to Schools and Shops in Organisations. The picker lists staff with a verified GreenHill Auth PMS Approver grant.
+
 - Added a Reviewer categories tab to System Admin Catalogue with an overlay editor. The personnel picker uses verified PMS Reviewer grants and department membership. Category assignments cover all schools and shops.
 
 ## 2026-12-09

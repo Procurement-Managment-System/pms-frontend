@@ -14,6 +14,7 @@ import {
 } from '../../design-system/index.ts';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
+import { OrganisationApproversDrawer } from './OrganisationApproversDrawer.tsx';
 
 export const campusDirectoryEndpoint = '/api/organisation-structure/physical-campuses/';
 export type CampusOption = { id: number; name: string };
@@ -55,6 +56,7 @@ export function CampusAndSectionSettings({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [addingSection, setAddingSection] = useState(false);
   const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
+  const [approvalSchool, setApprovalSchool] = useState<School | null>(null);
   const [deletedSchools, setDeletedSchools] = useState<number[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [canDeactivate, setCanDeactivate] = useState(false);
@@ -224,6 +226,12 @@ export function CampusAndSectionSettings({
             header: 'Actions',
             cell: (school) => (
               <div role="group" aria-label={`Actions for ${school.name}`} className="flex gap-1">
+                {school.status === 'Active' && (
+                  <Button size="sm" variant="outline" onClick={(event) => {
+                    event.stopPropagation();
+                    setApprovalSchool(school);
+                  }} aria-label={`Manage approvers for ${school.name}`}>Approvers</Button>
+                )}
                 {onEditSchool && (
                   <IconButton
                     title="Edit school"
@@ -252,6 +260,12 @@ export function CampusAndSectionSettings({
         ]}
         empty={{ title: 'No schools configured' }}
       />
+      {approvalSchool && (
+        <OrganisationApproversDrawer
+          target={{ id: approvalSchool.id, name: approvalSchool.name, kind: 'schools' }}
+          onClose={() => setApprovalSchool(null)}
+        />
+      )}
       {selected && (
         <section
           ref={sectionPanel}

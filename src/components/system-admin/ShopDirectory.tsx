@@ -13,6 +13,7 @@ import {
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
+import { OrganisationApproversDrawer } from './OrganisationApproversDrawer.tsx';
 
 type Shop = { id: number; name: string; physical_campus: number | null; reviewers?: number[] };
 type Staff = { id: number; full_name: string; is_active: boolean; roles: string[] };
@@ -28,6 +29,7 @@ export function ShopDirectory() {
   const page = useOrganisationPagination(shops.records);
   const formId = useId();
   const [editing, setEditing] = useState<Partial<Shop> | null>(null);
+  const [approvalShop, setApprovalShop] = useState<Shop | null>(null);
 
   function openShop(shop: Partial<Shop>) {
     shops.setError('');
@@ -95,18 +97,34 @@ export function ShopDirectory() {
             key: 'actions',
             header: 'Actions',
             cell: (shop) => (
-              <IconButton
-                title="Edit shop"
-                aria-label={`Edit shop ${shop.name}`}
-                icon={<LuPencil />}
-                size="sm"
-                onClick={() => openShop(shop)}
-              />
+              <div className="flex gap-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setApprovalShop(shop)}
+                  aria-label={`Manage approvers for ${shop.name}`}
+                >
+                  Approvers
+                </Button>
+                <IconButton
+                  title="Edit shop"
+                  aria-label={`Edit shop ${shop.name}`}
+                  icon={<LuPencil />}
+                  size="sm"
+                  onClick={() => openShop(shop)}
+                />
+              </div>
             ),
           },
         ]}
         empty={{ title: 'No shops registered' }}
       />
+      {approvalShop && (
+        <OrganisationApproversDrawer
+          target={{ id: approvalShop.id, name: approvalShop.name, kind: 'shops' }}
+          onClose={() => setApprovalShop(null)}
+        />
+      )}
       <Dialog
         open={editing !== null}
         onClose={() => {
@@ -133,12 +151,7 @@ export function ShopDirectory() {
           <form id={formId} onSubmit={saveShop} className="grid gap-4">
             <label className="grid gap-1">
               Shop name
-              <Input
-                name="name"
-                required
-                maxLength={120}
-                defaultValue={editing.name}
-              />
+              <Input name="name" required maxLength={120} defaultValue={editing.name} />
             </label>
             <label className="grid gap-1">
               Campus
