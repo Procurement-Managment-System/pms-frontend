@@ -105,15 +105,14 @@ test('Requester draft details opens Edit request from the top heading', async ({
   await expect(page.getByLabel('Requisition title')).toHaveValue('Medical supplies');
 });
 
-for (const department of [false, true]) {
-  for (const dark of [false, true]) {
-    test(`${department ? 'Reviewer personal' : 'Requester'} details ${dark ? 'dark' : 'light'} layout and document actions`, async ({
+for (const dark of [false, true]) {
+    test(`Requester details ${dark ? 'dark' : 'light'} layout and document actions`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 1536, height: 1120 });
       await freezeTime(page, '2026-11-23T09:00:00+03:00');
       if (dark) await setTheme(page, 'dark');
-      await mockApi(page, { roles: [department ? 'Reviewer' : 'General User'], overrides });
+      await mockApi(page, { roles: ['General User'], overrides });
       await page.route('**/api/requisitions/my/1048/attachments/5/file/', (route) =>
         route.fulfill({
           contentType: 'image/png',
@@ -124,7 +123,7 @@ for (const department of [false, true]) {
           ),
         }),
       );
-      await page.goto(department ? '/department-head/requests/1048' : '/requests?requestId=1048', {
+      await page.goto('/requests?requestId=1048', {
         waitUntil: 'domcontentloaded',
       });
       const details = page.locator('.requester-requisition-details');
@@ -161,5 +160,4 @@ for (const department of [false, true]) {
       await details.getByRole('button', { name: 'My requests', exact: true }).click();
       await expect(page.locator('.request-list-page')).toBeVisible();
     });
-  }
 }

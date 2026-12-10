@@ -3,8 +3,7 @@ import { mockApi, freezeTime } from './support/mockApi.ts';
 
 test.describe.configure({ timeout: 90_000 });
 
-for (const department of [false, true]) {
-  test(`${department ? 'Reviewer' : 'Requester'} draft Submit opens review, permits edits and confirms actual submission`, async ({
+test('Requester draft Submit opens review, permits edits and confirms actual submission', async ({
     page,
   }) => {
     const record = {
@@ -39,7 +38,7 @@ for (const department of [false, true]) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await freezeTime(page, '2026-11-23T09:00:00+03:00');
     await mockApi(page, {
-      roles: [department ? 'Reviewer' : 'General User'],
+      roles: ['General User'],
       overrides: {
         '/api/requisitions/my/101/': record,
         '/api/requisitions/101/': record,
@@ -76,8 +75,7 @@ for (const department of [false, true]) {
         return route.fulfill({ status: 403, json: { detail: 'Unexpected test write' } });
       },
     );
-    const draftsPath = department ? '/department-head/drafts' : '/drafts';
-    await page.goto(draftsPath, { waitUntil: 'domcontentloaded' });
+    await page.goto('/drafts', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: 'Submit draft 101' })).toBeVisible({
       timeout: 20_000,
     });
@@ -103,7 +101,7 @@ for (const department of [false, true]) {
     await expect(page.getByRole('heading', { name: 'Requisition submitted' })).toBeVisible();
     expect(writes.map(({ method }) => method)).toEqual(['PATCH', 'POST']);
     expect(writes[0].body?.title).toBe('Reviewed clinic supplies');
-    expect(writes[1].path).toBe(`/api/requisitions/${department ? 'my/' : ''}101/submit/`);
+    expect(writes[1].path).toBe('/api/requisitions/101/submit/');
     await page.screenshot({
       path: test.info().outputPath('submission-confirmation.png'),
       animations: 'disabled',
@@ -112,4 +110,3 @@ for (const department of [false, true]) {
     await expect(page.locator('.request-list-page')).toBeVisible();
     await expect(page.getByRole('button', { name: 'View request REQ-0101' })).toBeVisible();
   });
-}

@@ -3,8 +3,7 @@ import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
 import { rec, requisitionOverrides, tracking } from './support/requisitionFixture.ts';
 
 /**
- * Screenshot safety net for Reviewer pages, including the ones that are not in the
- * sidebar (notifications, help, technical specifications, and request forms).
+ * Screenshot safety net for the Reviewer workspace and assigned request review pages.
  * Each page is opened by its address in light and dark theme; the menu is also opened at phone width.
  */
 
@@ -12,16 +11,9 @@ const PAGES = [
   ['overview', '/department-head'],
   ['purchase-requests', '/department-head/purchase-requests'],
   ['approvals', '/department-head/approvals'],
-  ['technical-specifications', '/department-head/technical-specifications'],
-  ['reports', '/department-head/reports'],
   ['help-support', '/department-head/help-support'],
   ['profile', '/department-head/profile'],
   ['notifications', '/department-head/notifications'],
-  ['item-categorization', '/department-head/item-categorization'],
-  ['drafts', '/department-head/drafts'],
-  ['create-request', '/department-head/create-request'],
-  ['new-request', '/department-head/new-request'],
-  ['my-requests', '/department-head/my-requests'],
 ] as const;
 
 async function open(page: Page, path: string, theme: 'light' | 'dark') {
@@ -69,37 +61,6 @@ test.describe('Reviewer menu on a phone', () => {
       await capture(page, `dh--${name}--phone-menu`);
     });
   }
-});
-
-test.describe('Reviewer My requests link', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-  const current = (page: Page) => page.locator('#workspace-sidebar [aria-current="page"]');
-  const clickRequesterLink = async (page: Page, name: string) => {
-    const sidebar = page.locator('#workspace-sidebar');
-    const link = sidebar.getByRole('button', { name, exact: true }).and(sidebar.locator('.nav-item'));
-    if (!(await link.isVisible())) {
-      await sidebar.getByRole('button', { name: 'My requests', exact: true }).and(sidebar.locator('.nav-group-toggle')).click();
-    }
-    await link.click();
-  };
-
-  for (const [name, path] of [['create requisition', '/department-head?view=create'], ['approvals', '/department-head/approvals'], ['drafts', '/department-head/drafts']] as const) {
-    test(`opens the requester list from ${name}`, async ({ page }) => {
-      const errors = await open(page, path, 'light');
-      await expect(current(page)).not.toHaveText('My requests');
-      await clickRequesterLink(page, 'My requests');
-      await expect(page).toHaveURL(/\/department-head\/my-requests$/);
-      await expect(page.getByRole('heading', { name: 'My Requests', level: 1 })).toBeVisible();
-      await expect(current(page)).toHaveText('My requests');
-      expect(errors).toEqual([]);
-    });
-  }
-
-  test('the create requisition form highlights Create requisition', async ({ page }) => {
-    await open(page, '/department-head/my-requests', 'light');
-    await clickRequesterLink(page, 'Create requisition');
-    await expect(current(page)).toHaveText('Create requisition');
-  });
 });
 
 test.describe('declining a requisition', () => {

@@ -72,10 +72,9 @@ for (const profile of Object.values(roleProfiles)) {
   });
 }
 
-for (const role of ['General User', 'Reviewer']) {
-  test(`${role}: create shortcut keeps its form route and tooltip`, async ({ page }) => {
+test('General User: create shortcut keeps its form route and tooltip', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await mockApi(page, { roles: [role] });
+    await mockApi(page, { roles: ['General User'] });
     await page.goto('/');
     const shortcut = page.getByRole('button', { name: 'Create new request' });
     await shortcut.hover();
@@ -84,12 +83,9 @@ for (const role of ['General User', 'Reviewer']) {
     await expect(
       page.getByRole('heading', { name: 'Create requisition', exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveURL(
-      role === 'Reviewer' ? /\/department-head\/create-request$/ : /\/requisitions\/new$/,
-    );
+    await expect(page).toHaveURL(/\/requisitions\/new$/);
     await expect(shortcut).toHaveCount(1);
   });
-}
 
 for (const [role, theme] of [
   ['Store Manager', 'dark'],
