@@ -6,14 +6,16 @@ import { StatusBadge } from '../components/status/StatusBadge.tsx';
 import { Button, SearchInput } from '../design-system/ui/index.ts';
 import { quotationStatus } from '../lib/status/index.ts';
 import { supplierPortalApi, type SupplierQuotation } from '../api/supplierPortal.ts';
+import { SupplierQuoteNegotiationPanel } from '../components/procurement/SupplierQuoteNegotiationPanel.tsx';
+import type { SupplierQuoteNegotiation } from '../api/procurement/evaluations.ts';
 
 type QuoteStatus = 'Under Review' | 'Received' | 'Evaluation' | 'Awarded' | 'Not Awarded' | 'Withdrawn' | 'Draft' | 'Submitted';
-type QuoteRow = { id: number; quotation: string; rfq: string; title: string; submitted: string; amount: string; closing: string; status: QuoteStatus; description?: string; department?: string; published?: string; validity?: string; delivery?: string; payment?: string; statusHistory?: SupplierQuotation['status_history'] };
+type QuoteRow = { id: number; quotation: string; rfq: string; title: string; submitted: string; amount: string; originalAmount?: string | null; closing: string; status: QuoteStatus; rawStatus: string; currency: string; lines: SupplierQuotation['lines']; negotiations: SupplierQuoteNegotiation[]; description?: string; department?: string; published?: string; validity?: string; delivery?: string; payment?: string; statusHistory?: SupplierQuotation['status_history'] };
 
 const tabs = ['All', 'Draft', 'Submitted', 'Received', 'Under Review', 'Evaluation', 'Awarded', 'Not Awarded', 'Withdrawn'] as const;
 
 function QuotationDetailsDialog({ quote, onClose }: { quote: QuoteRow; onClose: () => void }) {
-  const [section, setSection] = useState<'Overview' | 'Submitted Offer' | 'Documents' | 'Evaluation & Award'>('Overview');
+  const [section, setSection] = useState<'Overview' | 'Submitted Offer' | 'Documents' | 'Negotiation' | 'Evaluation & Award'>('Overview');
   const isAwarded = quote.status === 'Awarded';
   const isEvaluated = isAwarded || quote.status === 'Not Awarded';
   const steps = [
@@ -22,7 +24,7 @@ function QuotationDetailsDialog({ quote, onClose }: { quote: QuoteRow; onClose: 
     { label: 'Evaluated', complete: isEvaluated, current: quote.status === 'Evaluation' },
     { label: quote.status === 'Not Awarded' ? 'Not selected' : 'Awarded', complete: isEvaluated, current: false },
   ];
-  const tabs = ['Overview', 'Submitted Offer', 'Documents', 'Evaluation & Award'] as const;
+  const tabs = ['Overview', 'Submitted Offer', 'Documents', 'Negotiation', 'Evaluation & Award'] as const;
 
   return <div className="supplier-quote-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="supplier-quote-dialog supplier-quote-detail" role="dialog" aria-modal="true" aria-labelledby="supplier-quote-dialog-title">
@@ -33,14 +35,15 @@ function QuotationDetailsDialog({ quote, onClose }: { quote: QuoteRow; onClose: 
       <nav className="supplier-quote-detail-tabs" role="tablist" aria-label="Quotation detail sections">{tabs.map((name) => <button key={name} type="button" role="tab" aria-selected={section === name} onClick={() => setSection(name)}>{name}</button>)}</nav>
 
       {section === 'Overview' && <div className="supplier-quote-detail-content">
-        <section className="supplier-quote-amount"><small>Quoted amount</small><strong>{quote.amount}</strong><span>Valid for {quote.validity || 'Not specified'}</span></section>
+        <section className="supplier-quote-amount"><small>{quote.originalAmount ? 'Current negotiated amount' : 'Quoted amount'}</small><strong>{quote.amount}</strong><span>Valid for {quote.validity || 'Not specified'}</span></section>
         <div className="supplier-quote-detail-grid">
           <section><h3>Opportunity</h3><dl><div><dt>Title</dt><dd>{quote.title}</dd></div><div><dt>Description</dt><dd>{quote.description || 'No quotation note was provided.'}</dd></div><div><dt>RFQ reference</dt><dd>{quote.rfq}</dd></div><div><dt>Department</dt><dd>{quote.department || 'Not recorded'}</dd></div><div><dt>Closing</dt><dd>{quote.closing}</dd></div></dl></section>
           <section><h3>Terms</h3><dl><div><dt>Submitted</dt><dd>{quote.submitted}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section>
         </div>
       </div>}
-      {section === 'Submitted Offer' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted offer</h3><dl><div><dt>Quotation reference</dt><dd>{quote.quotation}</dd></div><div><dt>Quoted amount</dt><dd>{quote.amount}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery terms</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment terms</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section></div>}
+      {section === 'Submitted Offer' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted offer</h3><dl><div><dt>Quotation reference</dt><dd>{quote.quotation}</dd></div><div><dt>Original quoted amount</dt><dd>{quote.originalAmount ?? quote.amount}</dd></div><div><dt>Validity period</dt><dd>{quote.validity || 'Not specified'}</dd></div><div><dt>Delivery terms</dt><dd>{quote.delivery || 'As per RFQ requirements'}</dd></div><div><dt>Payment terms</dt><dd>{quote.payment || 'As agreed in the RFQ'}</dd></div></dl></section></div>}
       {section === 'Documents' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Submitted documents</h3><p>Quotation attachments cannot be viewed here yet.</p></section></div>}
+      {section === 'Negotiation' && <div className="supplier-quote-detail-content"><SupplierQuoteNegotiationPanel quoteId={quote.id} amount={quote.amount} originalAmount={quote.originalAmount} lines={quote.lines} initialHistory={quote.negotiations} side="SUPPLIER" canNegotiate={quote.rawStatus === 'SUBMITTED' && !quote.negotiations.some((item) => item.action === 'ACCEPTED')} /></div>}
       {section === 'Evaluation & Award' && <div className="supplier-quote-detail-content"><section className="supplier-quote-offer"><h3>Evaluation &amp; award</h3><p>Current status: <strong>{quote.status}</strong></p>{quote.statusHistory?.length ? <ol>{quote.statusHistory.map((change) => <li key={change.id}><strong>{change.from_status} → {change.to_status}</strong><time>{new Date(change.changed_at).toLocaleString()}</time>{change.note && <p>{change.note}</p>}</li>)}</ol> : <p>No status history is available for this quotation.</p>}</section></div>}
 
       <footer className="supplier-quote-detail-footer"><span><button type="button" disabled title="Submission download is not available in this preview">Download submission</button><button type="button" disabled title="RFQ download is not available in this preview">Download RFQ</button></span><span><button type="button" onClick={() => window.print()}>Print</button><button type="button" className="primary" onClick={() => setSection('Submitted Offer')}>View full submission</button></span></footer>
@@ -125,5 +128,6 @@ function mapQuotation(record: SupplierQuotation): QuoteRow {
     amount: `${record.amount} UGX`, closing: 'Not available', status,
     validity: record.valid_until ?? 'Not provided', delivery: record.delivery_terms || (record.delivery_days == null ? 'Not provided' : `${record.delivery_days} days`),
     payment: record.payment_terms || 'Not provided', description: record.notes || 'Not provided', statusHistory: record.status_history,
+    rawStatus: record.status, originalAmount: record.original_amount, currency: 'UGX', lines: record.lines ?? [], negotiations: record.negotiations ?? [],
   };
 }
