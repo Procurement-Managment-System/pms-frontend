@@ -22,7 +22,7 @@ const reviewerAddresses = new Set([
 
 export function canOpenWorkspaceAddress(access: AccessProfile, pathname: string): boolean {
   if (pathname === '/') return true;
-  if (access.id === 'department-head') {
+  if (access.id === 'reviewer') {
     if (access.label === 'Reviewer') return reviewerAddresses.has(pathname);
     return departmentHeadAddresses.has(pathname) ||
       /^\/(?:department-head\/requests\/\d+|budgets\/[^/]+)$/.test(pathname);

@@ -14,7 +14,7 @@ const ROLES = [
   ['system-admin', 'System Administrator'],
   ['general-user', 'General User'],
   ['supplier', 'Supplier'],
-  ['department-head', 'Reviewer'],
+  ['reviewer', 'Reviewer'],
   ['budget-holder', 'Budget Holder'],
   ['finance', 'Finance Officer'],
   ['procurement-officer', 'Procurement Officer'],

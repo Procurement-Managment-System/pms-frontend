@@ -22,7 +22,7 @@ test('Reviewer sidebar uses the authenticated account without a saved profile', 
     const markup = renderToStaticMarkup(createElement(CurrentSessionContext.Provider, {
       value: { id: '3', name: 'anitah', email: '', roles: ['Reviewer'] },
     }, createElement(Sidebar, {
-      look: 'operations', role: 'department-head', page: 'Overview', dark: false, sidebar: false, setSidebar: () => {},
+      look: 'operations', role: 'reviewer', page: 'Overview', dark: false, sidebar: false, setSidebar: () => {},
       toggleTheme: () => {}, navigate: () => {}, items: [],
       profileName: 'User', profileRole: 'Reviewer',
       showCreateRequisition: false, onCreateRequisition: () => {}, onNeedHelp: () => {},

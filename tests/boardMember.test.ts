@@ -47,7 +47,7 @@ test('Board group names open the Board Member workspace', () => {
 test('an account with another role as well keeps that role', () => {
   assert.equal(accessProfileForRoles(['Board', 'Budget Holder'])?.id, 'budget-holder');
   assert.equal(accessProfileForRoles(['CFO', 'Board Member'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['Reviewer', 'Board'])?.id, 'department-head');
+  assert.equal(accessProfileForRoles(['Reviewer', 'Board'])?.id, 'reviewer');
 });
 
 test('Board members see Board pages only and cannot create requisitions', () => {

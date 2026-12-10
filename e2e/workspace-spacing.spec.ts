@@ -36,7 +36,7 @@ const overrides = {
 };
 
 for (const profile of Object.values(roleProfiles)) {
-  const secondaryPath = profile.id === 'department-head'
+  const secondaryPath = profile.id === 'reviewer'
     ? '/department-head/notifications'
     : profile.id === 'store-manager' ? '/inventory-and-stock' : '/notifications';
   test(`${profile.label} uses the dashboard gutter on its landing page and ${secondaryPath}`, async ({

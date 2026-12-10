@@ -57,7 +57,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
   }
   return (
     <Sidebar
-      role="department-head"
+      role="reviewer"
       look="operations"
       page={
         props.activePage === 'requests' ? props.activeRequestItem || 'requests' : props.activePage

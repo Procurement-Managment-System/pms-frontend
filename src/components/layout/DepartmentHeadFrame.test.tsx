@@ -39,7 +39,7 @@ function renderFrame(props: Partial<Parameters<typeof DepartmentHeadFrame>[0]> =
   };
   render(
     <AccessProvider
-      value={{ profile: roleProfiles['department-head'], isDevelopmentPreview: false }}
+      value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}
     >
       <DepartmentHeadTopBarContext.Provider value={topBar}>
         <DepartmentHeadNavigationContext.Provider value={navigate}>
@@ -66,38 +66,36 @@ describe('DepartmentHeadFrame', () => {
     );
   });
 
-  it('opens other sidebar items through the workspace and ignores the current one', async () => {
+  it('routes visible Reviewer sidebar items through the workspace', async () => {
     const navigate = renderFrame();
-    await userEvent.click(sidebarItem('Reports & activity'));
-    await userEvent.click(sidebarItem('Reports'));
-    expect(navigate).toHaveBeenCalledWith('reports');
+    await userEvent.click(sidebarItem('Approvals'));
+    expect(navigate).toHaveBeenCalledWith('approvals');
     navigate.mockClear();
-    await userEvent.click(sidebarItem('Finance'));
-    await userEvent.click(sidebarItem('Budgets'));
-    expect(navigate).not.toHaveBeenCalled();
+    await userEvent.click(sidebarItem('Overview'));
+    expect(navigate).toHaveBeenCalledWith('overview');
   });
 
   it('calls onReselect when the current item is clicked on a detail page', async () => {
     const onReselect = vi.fn();
-    const navigate = renderFrame({ onReselect });
-    await userEvent.click(sidebarItem('Budgets'));
+    const navigate = renderFrame({ activePage: 'approvals', onReselect });
+    await userEvent.click(sidebarItem('Approvals'));
     expect(onReselect).toHaveBeenCalledOnce();
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('lets a page replace the sidebar navigation', async () => {
     const onNavigate = vi.fn();
-    const navigate = renderFrame({ onNavigate });
-    await userEvent.click(sidebarItem('Budgets'));
-    expect(onNavigate).toHaveBeenCalledWith('budgets');
+    const navigate = renderFrame({ activePage: 'approvals', onNavigate });
+    await userEvent.click(sidebarItem('Approvals'));
+    expect(onNavigate).toHaveBeenCalledWith('approvals');
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('uses the shared page finder and profile controls', async () => {
     const { topBar } = renderFrame();
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a page' }), 'drafts');
-    await userEvent.click(screen.getByRole('button', { name: 'My Drafts' }));
-    expect(topBar.openPage).toHaveBeenCalledWith('My Drafts');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a page' }), 'purchase');
+    await userEvent.click(screen.getByRole('button', { name: 'Purchase Requests' }));
+    expect(topBar.openPage).toHaveBeenCalledWith('Purchase Requests');
     await userEvent.click(screen.getByRole('button', { name: 'Open user profile' }));
     await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
     expect(topBar.openPage).toHaveBeenCalledWith('Personal settings');

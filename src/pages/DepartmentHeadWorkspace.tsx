@@ -85,7 +85,7 @@ const reviewerSafeViews = new Set<WorkspaceView>([
 
 function readWorkspaceViewFromUrl(): WorkspaceView {
   const view = readViewFromUrl();
-  return roleProfiles['department-head'].label === 'Reviewer' && !reviewerSafeViews.has(view)
+  return !reviewerSafeViews.has(view)
     ? 'dashboard'
     : view;
 }
@@ -216,7 +216,7 @@ function DepartmentHeadWorkspaceContent() {
   }, []);
 
   function navigateTo(nextView: WorkspaceView) {
-    if (roleProfiles['department-head'].label === 'Reviewer' && !reviewerSafeViews.has(nextView)) return;
+    if (!reviewerSafeViews.has(nextView)) return;
     const path = viewPath[nextView];
     window.history.pushState({ departmentHeadView: nextView }, '', workspaceUrl(path));
     setView(nextView);
@@ -314,7 +314,7 @@ function DepartmentHeadWorkspaceContent() {
   };
 
   return (
-    <AccessProvider value={{ profile: roleProfiles['department-head'], isDevelopmentPreview: false }}>
+    <AccessProvider value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}>
     <DepartmentHeadTopBarContext.Provider value={topBarActions}>
     <DepartmentHeadNavigationContext.Provider value={navigateFromSidebar}>
     <CreateRequestContext.Provider value={() => openCreateRequest()}>

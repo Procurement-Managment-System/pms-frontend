@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { request } from '../../api/client.ts';
 import { DepartmentHeadProfilePage } from './DepartmentHeadProfilePage.tsx';
+import { AccessProvider } from '../../access/AccessContext.tsx';
+import { roleProfiles } from '../../access/roleProfiles.ts';
 
 vi.mock('../../api/client.ts', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../api/client.ts')>(),
@@ -13,18 +15,22 @@ vi.mock('../../components/layout/DepartmentHeadFrame.tsx', () => ({
   DepartmentHeadFrame: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-it('loads and saves the signed-in Department Head profile without caching contact details', async () => {
+it('loads and saves the signed-in Reviewer profile without caching contact details', async () => {
   const backend = vi.mocked(request);
   const user = {
-    username: 'head',
-    full_name: 'Department Head',
-    first_name: 'Department',
-    last_name: 'Head',
+    username: 'reviewer',
+    full_name: 'Anitah Nabbale',
+    first_name: 'Anitah',
+    last_name: 'Nabbale',
     email: 'head@example.test',
     phone: '+256700000000',
   };
   backend.mockResolvedValueOnce(user).mockResolvedValueOnce({ ...user, phone: '+256700000001' });
-  render(<DepartmentHeadProfilePage dark={false} toggleTheme={vi.fn()} />);
+  render(
+    <AccessProvider value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}>
+      <DepartmentHeadProfilePage dark={false} toggleTheme={vi.fn()} />
+    </AccessProvider>,
+  );
 
   const phone = await screen.findByDisplayValue(user.phone);
   await userEvent.click(screen.getByRole('button', { name: 'Edit Profile' }));
@@ -37,11 +43,11 @@ it('loads and saves the signed-in Department Head profile without caching contac
   expect(backend.mock.calls[1]?.[1]).toMatchObject({
     method: 'PATCH',
     body: JSON.stringify({
-      username: 'head',
+      username: 'reviewer',
       email: 'head@example.test',
       phone: '+256700000001',
-      first_name: 'Department',
-      last_name: 'Head',
+      first_name: 'Anitah',
+      last_name: 'Nabbale',
     }),
   });
   expect(window.localStorage.getItem('gh-profile')).toBeNull();

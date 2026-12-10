@@ -46,7 +46,7 @@ for (const profile of Object.values(roleProfiles)) {
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
     await expect(sidebar).toHaveCSS('width', '72px');
-    if (['general-user', 'system-admin', 'department-head'].includes(profile.id)) {
+    if (['general-user', 'system-admin', 'reviewer'].includes(profile.id)) {
       await page.screenshot({
         path: test.info().outputPath('collapsed.png'),
         animations: 'disabled',
@@ -60,7 +60,7 @@ for (const profile of Object.values(roleProfiles)) {
     await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
     await page.getByRole('button', { name: 'Expand sidebar' }).click();
     await expect(sidebar).toHaveCSS('width', '248px');
-    if (['general-user', 'system-admin', 'department-head'].includes(profile.id)) {
+    if (['general-user', 'system-admin', 'reviewer'].includes(profile.id)) {
       await page.screenshot({
         path: test.info().outputPath('expanded.png'),
         animations: 'disabled',
