@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '../../design-system/index.ts';
+import { Button, Input } from '../../design-system/index.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../../api/procurement/purchaseOrders.ts';
 
 export function PurchaseOrderSigningPanel({ order, role, onChange }: { order: PurchaseOrderRecord; role: 'procurement' | 'cfo'; onChange: (order: PurchaseOrderRecord) => void }) {
@@ -28,8 +28,8 @@ export function PurchaseOrderSigningPanel({ order, role, onChange }: { order: Pu
     <h3 className="m-0 text-sm font-bold">Purchase order document and signature</h3>
     <p className="m-0 text-xs text-muted">{signingMessage}</p>
     <Button variant="outline" disabled={busy} onClick={() => void act(async () => { await purchaseOrdersApi.downloadDocument(order); })}>Download order</Button>
-    {role === 'procurement' && order.signing_state === 'UNSIGNED' && <div className="grid gap-2"><label className="text-xs font-semibold">Upload completed order template<input type="file" accept=".xlsx" onChange={(event) => setDocument(event.target.files?.[0] ?? null)} /></label><Button variant="outline" disabled={!document || busy} onClick={() => void act(async () => { if (!document) return; onChange(await purchaseOrdersApi.uploadDocument(order.id, document)); setNotice('Completed order uploaded.'); })}>Upload completed order</Button><small>Use the downloaded XLSX template. Approved supplier, products and prices must remain unchanged.</small></div>}
-    {maySign && <div className="grid gap-2"><label className="text-xs font-semibold">{configured ? 'Replace your saved signature' : 'Set up your signature'}<input type="file" accept="image/png,image/jpeg" onChange={(event) => setSignature(event.target.files?.[0] ?? null)} /></label><Button variant="outline" disabled={!signature || busy} onClick={() => void act(async () => { if (!signature) return; await purchaseOrdersApi.saveSignature(signature); setConfigured(true); setNotice('Signature saved.'); })}>Save signature</Button><Button disabled={!configured || busy} onClick={() => void act(async () => {
+    {role === 'procurement' && order.signing_state === 'UNSIGNED' && <div className="grid gap-2"><label className="text-xs font-semibold">Upload completed order template<Input type="file" accept=".xlsx" onChange={(event) => setDocument(event.target.files?.[0] ?? null)} /></label><Button variant="outline" disabled={!document || busy} onClick={() => void act(async () => { if (!document) return; onChange(await purchaseOrdersApi.uploadDocument(order.id, document)); setNotice('Completed order uploaded.'); })}>Upload completed order</Button><small>Use the downloaded XLSX template. Approved supplier, products and prices must remain unchanged.</small></div>}
+    {maySign && <div className="grid gap-2"><label className="text-xs font-semibold">{configured ? 'Replace your saved signature' : 'Set up your signature'}<Input type="file" accept="image/png,image/jpeg" onChange={(event) => setSignature(event.target.files?.[0] ?? null)} /></label><Button variant="outline" disabled={!signature || busy} onClick={() => void act(async () => { if (!signature) return; await purchaseOrdersApi.saveSignature(signature); setConfigured(true); setNotice('Signature saved.'); })}>Save signature</Button><Button disabled={!configured || busy} onClick={() => void act(async () => {
       const signed = await purchaseOrdersApi.signing(order.id, 'sign');
       onChange(signed);
       if (role === 'cfo') {
