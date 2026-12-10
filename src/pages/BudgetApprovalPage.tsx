@@ -135,7 +135,10 @@ export function BudgetApprovalPage({
   const focusedRequestId = !autoOpenDismissed ? focusRequestId : null;
   const filter = focusedRequestId != null ? 'All' : requestedFilter;
   const expandedRequestId = focusedRequestId ?? requestedExpandedRequestId;
-  const reviewPageId = focusedRequestId ?? requestedReviewPageId ?? (openFirstPending && !autoOpenDismissed && !loading ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)?.id ?? null : null);
+  const firstPendingReviewId = openFirstPending && !autoOpenDismissed && !loading
+    ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)?.id ?? null
+    : null;
+  const reviewPageId = focusedRequestId ?? requestedReviewPageId ?? firstPendingReviewId;
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});

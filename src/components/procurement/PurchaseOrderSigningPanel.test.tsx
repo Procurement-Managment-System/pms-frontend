@@ -17,6 +17,18 @@ describe('purchase order signing', () => {
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ signing_state: 'PENDING_CFO' }));
   });
 
+  it('refreshes supplier dispatch status after CFO signing', async () => {
+    vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: true });
+    vi.spyOn(purchaseOrdersApi, 'signing').mockResolvedValue({ ...order, signing_state: 'SIGNED' });
+    vi.spyOn(purchaseOrdersApi, 'detail').mockResolvedValue({ ...order, signing_state: 'SIGNED', delivery_status: 'SENT' });
+    const changed = vi.fn();
+    render(<PurchaseOrderSigningPanel order={{ ...order, signing_state: 'PENDING_CFO' }} role="cfo" onChange={changed} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign purchase order' }));
+    expect(await screen.findByText('Purchase order signed and sent to the supplier.')).toBeVisible();
+    expect(purchaseOrdersApi.detail).toHaveBeenCalledWith(order.id);
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ delivery_status: 'SENT' }));
+  });
+
   it('requires a selected store manager and finance recipient before sending', async () => {
     vi.spyOn(purchaseOrdersApi, 'recipients').mockResolvedValue([
       { id: 3, name: 'Store manager', email: 'store@example.test', roles: ['store'] },

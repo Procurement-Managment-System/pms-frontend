@@ -8,7 +8,7 @@ import { evaluationsApi, type SupplierQuoteRecord } from '../api/procurement/eva
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
-import { formatMoney } from '../lib/format/index.ts';
+import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { Badge, Button, Input, Select, Textarea } from '../design-system/ui/index.ts';
 import { DataTable } from '../components/data/index.ts';
 import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
@@ -316,6 +316,7 @@ export function PurchaseOrdersPage({
           columns={[
             { key: 'requisition', header: 'Requisition', cell: (record) => <><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></> },
             { key: 'supplier', header: 'Supplier', cell: (record) => record.single_source_purchase?.supplier_name || record.purchase_order_award?.supplier_name || record.proposed_supplier || <span className="text-muted">Supplier not recorded</span> },
+            { key: 'approval', header: 'Award approval', cell: (record) => record.purchase_order_award ? <><Badge tone="success" dot>CFO approved</Badge><span className="mt-1 block text-xs text-muted">{record.purchase_order_award.award_reference}</span><span className="block text-xs text-muted">{record.purchase_order_award.approved_by_name} · {formatDate(record.purchase_order_award.approved_at)}</span></> : <span className="text-muted">Single-source approval</span> },
             { key: 'method', header: 'Method', className: 'text-muted', cell: (record) => record.procurement_method_display || (record.single_source_purchase ? 'Single source' : record.purchase_order_award ? 'Awarded sourcing' : 'Sourcing complete') },
             { key: 'value', header: 'Value (UGX)', align: 'end', className: 'whitespace-nowrap font-semibold', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? 'Not provided' : formatMoney(amount); } },
             { key: 'status', header: 'Status', cell: () => <Badge tone="info">Awaiting PO</Badge> },

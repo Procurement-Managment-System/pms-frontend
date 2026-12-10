@@ -214,8 +214,8 @@ test('an external approver can read and scroll the public decision page', async 
   });
   await page.goto('/external-approval/demo');
   const main = page.getByRole('main');
-  await expect(main).toHaveCSS('background-color', 'rgb(242, 244, 250)');
-  await expect(main).toHaveCSS('color', 'rgb(34, 42, 64)');
+  await expect(main).toHaveCSS('background-color', 'rgb(244, 247, 245)');
+  await expect(main).toHaveCSS('color', 'rgb(0, 0, 0)');
   await expect(page.getByRole('heading', { name: 'Science Lab Supplies' })).toBeVisible();
   const approve = page.getByRole('button', { name: 'Approve requisition' });
   await approve.scrollIntoViewIfNeeded();

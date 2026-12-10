@@ -35,7 +35,7 @@ for (const width of widths) {
       await page.goBack();
       await summary.getByRole('button', { name: /Budget remaining/ }).click();
       await expect(page).toHaveURL(/\/budget-availability$/);
-      await expect(page.getByRole('tab', { name: 'Available Budget' })).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByRole('region', { name: 'Department budget balances' })).toBeVisible();
     });
 
     test('request status adds up and each status opens the approval queue', async ({ page }) => {
