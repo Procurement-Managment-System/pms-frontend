@@ -27,9 +27,8 @@ for (const width of [360, 768, 1280]) {
       await route.fulfill({ json: { ...record, budget_exception_requested_at: '2026-11-24T09:00:00Z' } });
     });
 
-    await page.goto('/budget-availability');
-    await page.getByRole('tab', { name: 'Exceptional Budget' }).click();
-    const decision = page.getByRole('region', { name: 'Review Decision' });
+    await page.goto('/exceptional-budget');
+    const decision = page.getByRole('heading', { name: 'Available Actions' }).locator('..');
     await expect(decision.getByRole('button', { name: 'Approve' })).toHaveCount(0);
     await decision.getByRole('button', { name: 'Request exception' }).click();
     const dialog = page.getByRole('dialog', { name: 'Request exception review', exact: true });
@@ -57,9 +56,8 @@ for (const width of [360, 768, 1280]) {
         '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [blocked] },
       },
     });
-    await page.goto('/budget-availability');
-    await page.getByRole('tab', { name: 'Exceptional Budget' }).click();
-    const decision = page.getByRole('region', { name: 'Review Decision' });
+    await page.goto('/exceptional-budget');
+    const decision = page.getByRole('heading', { name: 'Available Actions' }).locator('..');
     const approve = decision.getByRole('button', { name: 'Approve' });
     await expect(approve).toBeDisabled();
     await expect(approve).toHaveAttribute('title', blocked.approval_blocked_reason);

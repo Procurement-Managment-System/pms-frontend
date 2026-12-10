@@ -3,7 +3,7 @@ import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmpt
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { DashboardData, Navigate } from '../types';
-import { DashboardPanel, PanelLink } from '../design-system/index.ts';
+import { Badge, DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { DashboardUserActivity } from '../components/admin-dashboard/DashboardUserActivity.tsx';
 import { AccountOverview } from '../components/admin-dashboard/AccountOverview.tsx';
@@ -233,9 +233,7 @@ export function DashboardPage({
                           <strong className="block text-[10px] font-semibold">{item.title}</strong>
                           <span className="text-[9px] text-muted">{requestCode(item.id)}</span>
                         </div>
-                        <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[8px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          {item.status_display || 'Approved'}
-                        </span>
+                        <Badge>{item.status_display || 'Approved'}</Badge>
                       </div>
                     ))
                   ) : (

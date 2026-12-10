@@ -15,7 +15,7 @@ interface Spacing {
   cardGaps: number[];
 }
 
-async function measure(page: Page, path: string, tab?: string): Promise<Spacing> {
+async function measure(page: Page, path: string): Promise<Spacing> {
   // This suite visits many fully client-rendered routes; wait for the document response, then
   // synchronize on the page content instead of waiting on unrelated load-time resources.
   const sessionResponse = page.waitForResponse((response) => {
@@ -24,15 +24,8 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
   });
   await page.goto(path, { waitUntil: 'commit' });
   await sessionResponse;
-  const heading = page.locator('main.workspace-main h1').first();
+  const heading = page.locator('main.workspace-main :is(h1, h2)').first();
   await expect(heading).toBeVisible({ timeout: 60_000 });
-  if (tab) {
-    const tabControl = page.getByRole('tab', { name: tab, exact: true });
-    await expect(tabControl).toBeVisible();
-    await tabControl.click();
-    await expect(tabControl).toHaveAttribute('aria-selected', 'true');
-  }
-  if (tab) await expect(heading).not.toHaveText('Allocated Budget');
   await expect(page.locator('main.workspace-main [aria-busy="true"], main.workspace-main .animate-pulse')).toHaveCount(0, { timeout: 60_000 });
   return page.evaluate(() => {
     const main = document.querySelector('main.workspace-main') as HTMLElement;
@@ -50,19 +43,24 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
       const next = nextShown(element);
       return !next || next.getBoundingClientRect().top >= element.getBoundingClientRect().bottom - 1;
     };
-    // The page header is the h1's block (title and description) whose next sibling sits below it.
-    const h1 = [...main.querySelectorAll('h1')].find(shown)!;
-    let header: Element = h1.closest('header') ?? h1;
+    // Full pages measure from their title block; compact review pages measure the page frame.
+    const pageTitle = [...main.querySelectorAll('h1')].find(shown);
     const textual = (element: Element | null) => !!element && ['P', 'SPAN', 'SMALL', 'H1'].includes(element.tagName);
     // A row of title and actions that wraps on small screens is still one header.
     const row = (element: Element) => {
       const style = getComputedStyle(element);
       return style.display.includes('flex') && style.flexDirection.startsWith('row');
     };
-    while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
-      header = header.parentElement;
+    let frame: Element;
+    if (pageTitle) {
+      let header: Element = pageTitle.closest('header') ?? pageTitle;
+      while (header.parentElement && header.parentElement !== main && (!nextShown(header) || !stacked(header) || textual(nextShown(header)) || row(header.parentElement))) {
+        header = header.parentElement;
+      }
+      frame = header.parentElement ?? main;
+    } else {
+      frame = main.querySelector(':scope > .workspace-dashboard') ?? main;
     }
-    const frame = header.parentElement!;
     const children = [...frame.children].filter(shown);
     const gaps = children.slice(1).map((child, index) =>
       Math.round(child.getBoundingClientRect().top - children[index].getBoundingClientRect().bottom));
@@ -79,14 +77,14 @@ async function measure(page: Page, path: string, tab?: string): Promise<Spacing>
   });
 }
 
-const budgetHolderPages: { path: string; tab?: string }[] = [
+const budgetHolderPages: { path: string }[] = [
   { path: '/approval-queue' },
   { path: '/incoming-requests' },
   { path: '/purchase-orders' },
-  { path: '/budget-availability' },
-  { path: '/budget-availability', tab: 'Committed Budget' },
-  { path: '/budget-availability', tab: 'Available Budget' },
-  { path: '/budget-availability', tab: 'Exceptional Budget' },
+  { path: '/allocated-budget' },
+  { path: '/committed-budget' },
+  { path: '/available-budget' },
+  { path: '/exceptional-budget' },
   { path: '/reports' },
   { path: '/notifications' },
   { path: '/requests' },
@@ -133,9 +131,9 @@ for (const width of [360, 768, 1280]) {
     expect(landing.cardGaps.length).toBeGreaterThan(0);
     expect(landing.cardGaps, 'Overview card gaps').toEqual(landing.cardGaps.map(() => generalPage.frameGap));
 
-    for (const { path, tab } of budgetHolderPages) {
-      const name = tab ? `${path} (${tab})` : path;
-      const spacing = await measure(page, path, tab);
+    for (const { path } of budgetHolderPages) {
+      const name = path;
+      const spacing = await measure(page, path);
       expect(spacing.padding, `${name} padding`).toBe(generalPage.padding);
       expect(spacing.gaps.length, `${name} has a header and content`).toBeGreaterThan(0);
       expect(spacing.gaps, `${name} header and section gaps ${JSON.stringify(spacing)}`).toEqual(spacing.gaps.map(() => generalPage.frameGap));

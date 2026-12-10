@@ -2,9 +2,11 @@
 
 ## Direction and adoption
 
-The approved requester dashboard is the visual reference: `docs/references/requester-dashboard-concept.svg`. Use the same purple actions, restrained surfaces, readable hierarchy, consistent cards, real Lucide icons, and short labels across roles. Business content and the arrangement of panels may differ by role.
+The approved requester dashboard is the visual reference: `docs/references/requester-dashboard-concept.svg`. Use the same green actions, restrained surfaces, readable hierarchy, consistent cards, real Lucide icons, and short labels across roles. Business content and the arrangement of panels may differ by role.
 
 The **admin dashboard is the first migration pilot** using `DashboardFrame`. The requester reference implementation is already live. Other dashboards retain their current implementation until migrated and reviewed individually. A shared design system does not mean showing the same metrics or removing useful controls from every role.
+
+The current palette is recorded in [Greenhill brand colors](decisions/0005-greenhill-brand-colors.md): green primary controls, GH indigo accents, and the original logo.
 
 ## Sources of truth
 
@@ -46,11 +48,11 @@ The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do n
 
 ## Colors, actions and status
 
-- Primary actions, links, focus indicators and selected navigation use brand purple.
-- Summary tiles use the approved purple, apple-green, gold and red palette. These are overview colors; each tile must have a text label and an icon so its meaning does not depend on color.
+- Primary actions, links, focus indicators and selected navigation use brand green.
+- Summary tiles use the approved indigo, apple-green, gold and red palette. These are overview colors; each tile must have a text label and an icon so its meaning does not depend on color.
 - Actual status badges use semantic tokens: approved/completed is success, pending is warning, returned/rejected is danger. Do not reuse the positional tile palette for status meanings.
 - Use theme-aware `panel`, `surface`, `content`, `muted` and `line` tokens. Do not add raw hex colors outside `tokens.css`.
-- Use `bg-accent-soft` and `text-accent-ink` for selected rows, filter chips and purple icon tiles. Use `bg-accent-soft-hover` for hover and `border-accent-soft-border` for a quiet outline. In CSS, use the corresponding `--accent-soft-bg`, `--accent-ink`, `--accent-soft-hover` and `--accent-soft-border` variables. `--accent-indicator` gives a stronger selection outline or rail.
+- Use `bg-accent-soft` and `text-accent-ink` for selected rows, filter chips and green icon tiles. Use `bg-accent-soft-hover` for hover and `border-accent-soft-border` for a quiet outline. In CSS, use the corresponding `--accent-soft-bg`, `--accent-ink`, `--accent-soft-hover` and `--accent-soft-border` variables. `--accent-indicator` gives a stronger selection outline or rail.
 - Hover should be a subtle tint or border, with readable text. Do not use the `subtle` text-color token as a hover background.
 - Use `Button` for the main action, outline/secondary for supporting actions, and `PanelLink` for “View all”. Use native links for real URLs and buttons for state changes or the existing app navigator.
 - Give icon-only buttons an accessible name. Use `react-icons/lu`; do not use emoji or Unicode symbols as interface icons.

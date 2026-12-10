@@ -1,7 +1,7 @@
 .supplier-invoices-page { display: grid; min-width: 0; gap: 10px; color: #15213a; font-size: 11px; }
 .supplier-invoices-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; }
 .supplier-invoices-heading h1 { margin: 0; color: #101a32; font-size: 19px; font-weight: 750; line-height: 1.2; letter-spacing: -.3px; }
-.supplier-invoices-heading p { margin: 4px 0 0; color: #47556d; font-size: 10px; }
+.supplier-invoices-heading p { margin: 4px 0 0; color: var(--content); font-size: 10px; }
 .supplier-invoices-heading > div:last-child { display: flex; flex: 0 0 auto; gap: 8px; }
 .supplier-invoices-heading button { display: inline-flex; height: 30px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #21a751; border-radius: 6px; background: white; color: #167c3a; font-size: 10px; font-weight: 700; cursor: pointer; }
 .supplier-invoices-heading button svg { width: 13px; height: 13px; }
@@ -11,66 +11,66 @@
 .supplier-invoice-stats article > i { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #eaf5ff; color: #1281ec; }
 .supplier-invoice-stats article > i svg { width: 21px; height: 21px; }
 .supplier-invoice-stats article > div { display: grid; min-width: 0; gap: 2px; }
-.supplier-invoice-stats small { color: #33425b; font-size: 9px; font-weight: 650; }
+.supplier-invoice-stats small { color: var(--content); font-size: 9px; font-weight: 650; }
 .supplier-invoice-stats strong { overflow: hidden; color: #111a30; font-size: 16px; font-weight: 750; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-.supplier-invoice-stats span { overflow: hidden; color: #59667b; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.supplier-invoice-stats span { overflow: hidden; color: var(--content); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 .supplier-invoice-stats .amber { border-left-color: #f8ad13; }.supplier-invoice-stats .amber > i { background: #fff5da; color: #ef9e00; }
 .supplier-invoice-stats .green { border-left-color: #13a856; }.supplier-invoice-stats .green > i,.supplier-invoice-stats .value > i { background: #e5f8eb; color: #0a9b43; }
 .supplier-invoice-stats .value { border-left-color: #55b900; }.supplier-invoice-stats .value strong { font-size: 14px; }
 .supplier-invoice-table-card { display: grid; min-width: 0; overflow: visible; border: 1px solid #e1e6ee; border-radius: 9px; background: white; box-shadow: 0 2px 7px rgb(25 43 70 / 4%); }
 .supplier-invoice-filters { display: grid; grid-template-columns: minmax(170px,1.7fr) repeat(4,minmax(100px,1fr)) auto; gap: 8px; padding: 9px; border-bottom: 1px solid #e8ecf1; }
-.supplier-invoice-filters label { display: flex; min-width: 0; height: 26px; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid #dce2eb; border-radius: 6px; background: #fff; color: #17243d; }
+.supplier-invoice-filters label { display: flex; min-width: 0; height: 26px; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid #dce2eb; border-radius: 6px; background: #fff; color: var(--content); }
 .supplier-invoice-filters label > svg { width: 12px; height: 12px; flex: 0 0 auto; }
-.supplier-invoice-filters input,.supplier-invoice-filters select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #202c43; font: inherit; font-size: 8px; }
+.supplier-invoice-filters input,.supplier-invoice-filters select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--content); font: inherit; font-size: 8px; }
 .supplier-invoice-filters label > svg:last-child { width: 10px; height: 10px; flex: 0 0 auto; }
-.supplier-invoice-reset { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 1px solid #dce2eb; border-radius: 6px; background: white; color: #26354c; font-size: 8px; cursor: pointer; }.supplier-invoice-reset svg { width: 11px; height: 11px; }
+.supplier-invoice-reset { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 1px solid #dce2eb; border-radius: 6px; background: white; color: var(--content); font-size: 8px; cursor: pointer; }.supplier-invoice-reset svg { width: 11px; height: 11px; }
 .supplier-invoice-scroll { min-width: 0; overflow-x: auto; }
-.supplier-invoice-table { width: 100%; min-width: 690px; border-collapse: collapse; color: #172238; font-size: 8px; text-align: left; }
-.supplier-invoice-table th { height: 24px; padding: 4px 6px; background: #f3f5f8; color: #27344b; font-size: 7px; font-weight: 700; white-space: nowrap; }
+.supplier-invoice-table { width: 100%; min-width: 690px; border-collapse: collapse; color: var(--content); font-size: 8px; text-align: left; }
+.supplier-invoice-table th { height: 24px; padding: 4px 6px; background: #f3f5f8; color: var(--content); font-size: 7px; font-weight: 700; white-space: nowrap; }
 .supplier-invoice-table td { height: 27px; padding: 3px 6px; border-bottom: 1px solid #ebeff4; white-space: nowrap; }
 .supplier-invoice-table th:first-child,.supplier-invoice-table td:first-child { width: 25px; padding-left: 9px; }
 .supplier-invoice-table input { width: 11px; height: 11px; accent-color: #0787eb; }
 .supplier-invoice-id { font-weight: 650; }.supplier-invoice-amount { text-align: right; font-variant-numeric: tabular-nums; }
 .supplier-invoice-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: #fff0ce; color: #ad6a00; font-size: 7px; line-height: 1; }
 .supplier-invoice-status::before { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; content: ''; }
-.supplier-invoice-status.sent { background: #e6f2ff; color: #0874d1; }.supplier-invoice-status.processing { background: #f0e7ff; color: #6336c2; }.supplier-invoice-status.paid { background: #def6e6; color: #187c3b; }
+.supplier-invoice-status.sent { background: #e6f2ff; color: #0874d1; }.supplier-invoice-status.processing { background: var(--color-brand-50); color: var(--accent-ink); }.supplier-invoice-status.paid { background: #def6e6; color: #187c3b; }
 .supplier-invoice-actions { position: relative; display: flex; align-items: center; gap: 4px; }
-.supplier-invoice-actions > button { display: grid; width: 22px; height: 20px; place-items: center; border: 1px solid #d8e0e9; border-radius: 5px; background: white; color: #27364c; cursor: pointer; }
+.supplier-invoice-actions > button { display: grid; width: 22px; height: 20px; place-items: center; border: 1px solid #d8e0e9; border-radius: 5px; background: white; color: var(--content); cursor: pointer; }
 .supplier-invoice-actions > button svg { width: 11px; height: 11px; }
 .supplier-invoice-row-menu { position: absolute; z-index: 5; top: 24px; right: 4px; display: grid; min-width: 94px; padding: 4px; border: 1px solid #d9e1eb; border-radius: 7px; background: white; box-shadow: 0 8px 22px rgb(24 39 62 / 18%); }
-.supplier-invoice-row-menu button { padding: 7px 9px; border: 0; border-radius: 4px; background: transparent; color: #1c2c43; font-size: 10px; text-align: left; cursor: pointer; }.supplier-invoice-row-menu button:hover { background: #f1f5f9; }
-.supplier-invoice-empty { padding: 20px; color: #68758b; text-align: center; }
-.supplier-invoice-pagination { display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; color: #55637a; font-size: 8px; }
-.supplier-invoice-pagination > div { display: flex; align-items: center; gap: 5px; }.supplier-invoice-pagination label { display: flex; height: 24px; align-items: center; gap: 6px; padding: 0 7px; border: 1px solid #dce2eb; border-radius: 5px; }.supplier-invoice-pagination select { border: 0; background: transparent; color: #25334a; font-size: 8px; }.supplier-invoice-pagination label svg { width: 10px; height: 10px; }
-.supplier-invoice-pagination button { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid #dce2eb; border-radius: 5px; background: white; color: #29384f; font-size: 11px; cursor: pointer; }.supplier-invoice-pagination button.active { border-color: #128327; background: #128327; color: white; }.supplier-invoice-pagination button:disabled { opacity: .45; cursor: default; }
+.supplier-invoice-row-menu button { padding: 7px 9px; border: 0; border-radius: 4px; background: transparent; color: var(--content); font-size: 10px; text-align: left; cursor: pointer; }.supplier-invoice-row-menu button:hover { background: #f1f5f9; }
+.supplier-invoice-empty { padding: 20px; color: var(--content); text-align: center; }
+.supplier-invoice-pagination { display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; color: var(--content); font-size: 8px; }
+.supplier-invoice-pagination > div { display: flex; align-items: center; gap: 5px; }.supplier-invoice-pagination label { display: flex; height: 24px; align-items: center; gap: 6px; padding: 0 7px; border: 1px solid #dce2eb; border-radius: 5px; }.supplier-invoice-pagination select { border: 0; background: transparent; color: var(--content); font-size: 8px; }.supplier-invoice-pagination label svg { width: 10px; height: 10px; }
+.supplier-invoice-pagination button { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid #dce2eb; border-radius: 5px; background: white; color: var(--content); font-size: 11px; cursor: pointer; }.supplier-invoice-pagination button.active { border-color: #128327; background: #128327; color: white; }.supplier-invoice-pagination button:disabled { opacity: .45; cursor: default; }
 .supplier-invoice-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid #b6e7c4; border-radius: 6px; background: #effbf2; color: #23673a; font-size: 10px; }.supplier-invoice-notice button { display: grid; width: 20px; height: 20px; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .supplier-invoice-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(17 27 44 / 42%); backdrop-filter: blur(2px); }
-.supplier-invoice-dialog { width: min(430px,100%); max-height: 90vh; overflow: auto; border: 1px solid #dce3ed; border-radius: 10px; background: white; box-shadow: 0 20px 60px rgb(13 27 48 / 28%); color: #18243a; }
-.supplier-invoice-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 15px; border-bottom: 1px solid #e8edf3; }.supplier-invoice-dialog h2 { margin: 0; font-size: 14px; font-weight: 700; }.supplier-invoice-dialog > header button { display: grid; width: 26px; height: 26px; place-items: center; border: 0; border-radius: 5px; background: transparent; color: #617087; cursor: pointer; }
-.supplier-invoice-form,.supplier-invoice-detail { display: grid; gap: 10px; padding: 14px; }.supplier-invoice-form label { display: grid; gap: 5px; color: #3d4b60; font-size: 10px; font-weight: 600; }.supplier-invoice-form input,.supplier-invoice-form select { height: 34px; padding: 0 9px; border: 1px solid #dbe2eb; border-radius: 5px; background: white; color: #1c2a40; font-size: 11px; }.supplier-invoice-form p { margin: 0; color: #66748a; font-size: 9px; line-height: 1.5; }.supplier-invoice-form footer,.supplier-invoice-detail footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }.supplier-invoice-form footer button,.supplier-invoice-detail footer button { min-height: 30px; padding: 0 12px; border: 1px solid #dce3ec; border-radius: 5px; background: white; color: #26364c; font-size: 10px; font-weight: 600; cursor: pointer; }.supplier-invoice-form footer button.primary,.supplier-invoice-detail footer button.primary { border-color: #168239; background: #12822f; color: white; }
-.supplier-invoice-detail > p { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 0; border-bottom: 1px solid #edf0f4; font-size: 10px; }.supplier-invoice-detail > p span { color: #65738a; }.supplier-invoice-detail > p strong { color: #1c2a40; text-align: right; }
+.supplier-invoice-dialog { width: min(430px,100%); max-height: 90vh; overflow: auto; border: 1px solid #dce3ed; border-radius: 10px; background: white; box-shadow: 0 20px 60px rgb(13 27 48 / 28%); color: var(--content); }
+.supplier-invoice-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 15px; border-bottom: 1px solid #e8edf3; }.supplier-invoice-dialog h2 { margin: 0; font-size: 14px; font-weight: 700; }.supplier-invoice-dialog > header button { display: grid; width: 26px; height: 26px; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--content); cursor: pointer; }
+.supplier-invoice-form,.supplier-invoice-detail { display: grid; gap: 10px; padding: 14px; }.supplier-invoice-form label { display: grid; gap: 5px; color: var(--content); font-size: 10px; font-weight: 600; }.supplier-invoice-form input,.supplier-invoice-form select { height: 34px; padding: 0 9px; border: 1px solid #dbe2eb; border-radius: 5px; background: white; color: var(--content); font-size: 11px; }.supplier-invoice-form p { margin: 0; color: var(--content); font-size: 9px; line-height: 1.5; }.supplier-invoice-form footer,.supplier-invoice-detail footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }.supplier-invoice-form footer button,.supplier-invoice-detail footer button { min-height: 30px; padding: 0 12px; border: 1px solid #dce3ec; border-radius: 5px; background: white; color: var(--content); font-size: 10px; font-weight: 600; cursor: pointer; }.supplier-invoice-form footer button.primary,.supplier-invoice-detail footer button.primary { border-color: #168239; background: #12822f; color: white; }
+.supplier-invoice-detail > p { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 8px 0; border-bottom: 1px solid #edf0f4; font-size: 10px; }.supplier-invoice-detail > p span { color: var(--content); }.supplier-invoice-detail > p strong { color: var(--content); text-align: right; }
 @media (max-width: 800px) { .supplier-invoice-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }.supplier-invoice-search { grid-column: span 2; }.supplier-invoice-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 520px) { .supplier-invoices-heading { align-items: flex-start; flex-direction: column; }.supplier-invoices-heading > div:last-child { width: 100%; }.supplier-invoices-heading button { flex: 1; }.supplier-invoice-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }.supplier-invoice-search { grid-column: 1 / -1; }.supplier-invoice-reset { min-height: 26px; } }
 .supplier-invoice-dialog > header > div { display:grid; gap:3px; }
-.supplier-invoice-dialog > header p { margin:0; color:#68758a; font-size:8px; }
+.supplier-invoice-dialog > header p { margin:0; color: var(--content); font-size:8px; }
 .supplier-create-invoice-form { gap:8px; padding:12px 14px; }
 .supplier-create-invoice-form label { gap:4px; font-size:9px; }
 .supplier-create-invoice-form input,.supplier-create-invoice-form select { height:29px; border-radius:6px; font-size:9px; }
-.supplier-create-invoice-form input[readonly] { background:#f1f5f3; color:#718076; }
-.supplier-create-invoice-form label > small { color:#6c798c; font-size:7px; font-weight:400; }
+.supplier-create-invoice-form input[readonly] { background:#f1f5f3; color: var(--content); }
+.supplier-create-invoice-form label > small { color: var(--content); font-size:7px; font-weight:400; }
 .supplier-invoice-date-attachment { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
-.supplier-invoice-date-attachment > label:first-child { display:grid; gap:4px; color:#3d4b60; font-size:9px; font-weight:600; }
-.supplier-invoice-date-attachment input[type="date"] { width:100%; height:29px; padding:0 8px; border:1px solid #dbe2eb; border-radius:6px; background:#fff; color:#1c2a40; font-size:9px; }
+.supplier-invoice-date-attachment > label:first-child { display:grid; gap:4px; color: var(--content); font-size:9px; font-weight:600; }
+.supplier-invoice-date-attachment input[type="date"] { width:100%; height:29px; padding:0 8px; border:1px solid #dbe2eb; border-radius:6px; background:#fff; color: var(--content); font-size:9px; }
 .supplier-invoice-attach-button { position:relative; display:flex; height:29px; max-width:150px; align-items:center; justify-content:center; overflow:hidden; padding:0 9px; border:1px solid #cfe4d5; border-radius:6px; color:#24713e !important; font-size:8px !important; white-space:nowrap; }
 .supplier-invoice-attach-button span { overflow:hidden; text-overflow:ellipsis; }
 .supplier-invoice-attach-button input { position:absolute; inset:0; width:100%; height:100%; cursor:pointer; opacity:0; }
 .supplier-invoice-create-summary { padding:9px 10px; border:1px solid #d4eadb; border-radius:8px; background:#eaf6ed; color:#203d2c; }
 .supplier-invoice-create-summary h3 { margin:0 0 5px; color:#287543; font-size:9px; }
-.supplier-invoice-create-summary > small { display:block; color:#627669; font-size:7px; }
+.supplier-invoice-create-summary > small { display:block; color: var(--content); font-size:7px; }
 .supplier-invoice-create-summary .supplier-invoice-summary-amount { display:block; margin:1px 0 5px; color:#17733d; font-size:17px; line-height:1.25; }
 .supplier-invoice-create-summary dl { display:grid; gap:0; margin:0; }
 .supplier-invoice-create-summary dl > div { display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-top:1px solid #d8eadd; font-size:7px; }
-.supplier-invoice-create-summary dt { color:#65756a; }
+.supplier-invoice-create-summary dt { color: var(--content); }
 .supplier-invoice-create-summary dd { max-width:65%; margin:0; color:#24382c; text-align:right; overflow-wrap:anywhere; }
 .supplier-invoice-demo-note { padding-top:2px; font-size:7px !important; }
 .supplier-create-invoice-form footer { align-items:center; justify-content:flex-start; gap:6px; margin:0 -14px -12px; padding:8px 14px; border-top:1px solid #e8edf3; }
@@ -86,8 +86,8 @@
 .supplier-invoice-form footer button.primary,
 .supplier-invoice-detail footer button.primary,
 .supplier-create-invoice-form footer button.primary {
-  border-color: var(--accent, var(--color-brand-500, #7047eb));
-  background: var(--accent, var(--color-brand-500, #7047eb));
+  border-color: var(--accent, var(--color-brand-500, var(--color-brand-500)));
+  background: var(--accent, var(--color-brand-500, var(--color-brand-500)));
   color: #fff;
 }
 .supplier-invoices-heading button:hover,

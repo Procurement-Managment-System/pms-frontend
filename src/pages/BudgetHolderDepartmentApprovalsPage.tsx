@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuBuilding2, LuCheck, LuEye, LuRefreshCw, LuX } from 'react-icons/lu';
+import { LuBuilding2, LuCheck, LuEye, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
@@ -37,6 +37,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
   );
   const selected = departmentChanges.find((change) => change.id === selectedId);
   const approvable = visible.filter((change) => change.status === 'Pending review' && change.can_review);
+  const figuresReady = !api.loading && !api.error;
   function openDetails(change: AdminConfigurationChange) {
     setSelectedId(change.id);
     setNote('');
@@ -51,7 +52,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
   }
 
   async function approveVisible() {
-    if (!approvable.length || bulkBusy) return;
+    if (!figuresReady || !approvable.length || bulkBusy) return;
     setBulkBusy(true);
     setNotice('');
     let approved = 0;
@@ -161,13 +162,14 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
       showHeader={!hideTitle}
       className="cfo-approvals-page"
     >
+
       {notice && <p role="status" className="rounded-xl border border-line bg-panel p-4 text-sm">{notice}</p>}
       {api.error && departmentChanges.length > 0 && <p role="alert" className="rounded-xl border border-red-300 bg-panel p-4 text-sm text-red-600 dark:text-red-300">{api.error}</p>}
       <ListTable
         label="Department proposals"
         title="Department proposals"
-        countLabel={api.loading ? '— proposals' : `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}`}
-        loadingCountLabel="— proposals"
+        countLabel={figuresReady ? `${visible.length} ${visible.length === 1 ? 'proposal' : 'proposals'}` : api.loading ? 'Loading proposals…' : 'Proposals unavailable'}
+        loadingCountLabel="Loading proposals…"
         rows={visible}
         rowKey={(change) => change.id}
         columns={columns}
@@ -197,10 +199,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
                   <option value="Approved">Approved ({counts.Approved})</option>
                   <option value="Rejected">Rejected ({counts.Rejected})</option>
                 </Select>
-                <button type="button" onClick={api.reload} disabled={api.busy || api.loading} className="secondary-button inline-flex items-center gap-2 disabled:opacity-50">
-                  <LuRefreshCw aria-hidden="true" /> Refresh
-                </button>
-                <button type="button" className="primary-button" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
+                <button type="button" className="primary-button disabled:cursor-not-allowed disabled:opacity-40" disabled={bulkBusy || api.busy || !approvable.length} onClick={() => void approveVisible()}>
                   {bulkBusy ? 'Recording approvals…' : `Approve all shown (${approvable.length})`}
                 </button>
               </div>
@@ -258,6 +257,8 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
             )}
           </div>
         )}
-      </Drawer>    </DashboardPageLayout>
+      </Drawer>
+
+    </DashboardPageLayout>
   );
 }

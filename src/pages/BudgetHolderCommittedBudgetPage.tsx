@@ -11,6 +11,7 @@ import '../styles/budget-holder/allocated-budget.css';
 import '../styles/budget-holder/committed-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { DataTable } from '../components/data/index.ts';
+import { TableToolbar } from '../design-system/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 
 type CommitmentRow = {
@@ -133,11 +134,7 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
 
   const displayedDepartment = departments.find((item) => String(item.id) === departmentId)?.name;
 
-  return <DashboardPageLayout eyebrow="Budget / Committed Budget" title="Committed Budget" description="Only confirmed purchase orders count as committed; approved requisitions remain uncommitted." controls={<div className="bha-controls">
-    <label>Financial Year<SearchableSelect value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect></label>
-    <label>Budget Period<SearchableSelect value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</SearchableSelect></label>
-    <label>Department<SearchableSelect value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</SearchableSelect></label>
-  </div>}>
+  return <DashboardPageLayout eyebrow="Budget / Committed Budget" title="Committed Budget" description="Only confirmed purchase orders count as committed; approved requisitions remain uncommitted." hideTitle>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary bhc-summary" aria-label="Committed budget summary">
       <BudgetMetricCard label="Committed budget" value={loading ? 'Loading…' : formatMoney(committed)} detail="Confirmed purchase orders only" icon={LuWallet} tone="green" />
@@ -148,7 +145,14 @@ export function BudgetHolderCommittedBudgetPage({ onToolbarActionsChange }: {
       label="Committed budget by cost centre"
       minWidthClass="min-w-220"
       loading={loading}
-      toolbar={<div className="max-w-sm"><SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" /></div>}
+      toolbar={<TableToolbar
+        search={<SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" />}
+        filters={<div className="bha-controls">
+          <SearchableSelect aria-label="Financial Year" value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Financial Year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect>
+          <SearchableSelect aria-label="Budget Period" value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">Budget Period</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</SearchableSelect>
+          <SearchableSelect aria-label="Department" value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">Department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</SearchableSelect>
+        </div>}
+      />}
       rows={rows}
       rowKey={(row) => row.id}
       empty={{ title: error || 'No cost centre commitments are available.' }}

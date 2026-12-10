@@ -19,7 +19,7 @@
   cursor: pointer;
 }
 #root :is(.app.dark, .department-head-screen.theme-dark) button.catalogue-delete-button {
-  --delete-background: #392b38;
+  --delete-background: var(--color-brand-900);
   --delete-hover: #4a2f3d;
   --delete-border: #805064;
   --delete-text: #ffb5c3;

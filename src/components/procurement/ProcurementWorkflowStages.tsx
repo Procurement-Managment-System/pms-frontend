@@ -40,7 +40,7 @@ export function ProcurementWorkflowStages({
               active
                 ? 'bg-[#2fa8d8] text-[#102a43] hover:bg-[#2497c5]'
                 : complete
-                  ? 'bg-brand-500 text-white hover:bg-[#5d3de0]'
+                  ? 'bg-brand-500 text-white hover:bg-brand-600'
                   : 'bg-table text-muted hover:bg-surface hover:text-content'
             }`}
           >

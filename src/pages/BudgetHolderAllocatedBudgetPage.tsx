@@ -12,6 +12,7 @@ import '../styles/budget-holder/allocated-budget.css';
 import { formatMoney } from '../lib/format/index.ts';
 import { DataTable, ProgressCell } from '../components/data/index.ts';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { TableToolbar } from '../design-system/index.ts';
 
 type AllocationRow = {
   id: string;
@@ -133,11 +134,7 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
     return () => onToolbarActionsChange?.(null);
   }, [exportCsv, loading, onToolbarActionsChange, retry, rows.length]);
 
-  return <DashboardPageLayout className="bha-allocated-page" eyebrow="Budget / Allocated Budget" title="Allocated Budget" description="View approved allocations for your assigned departments." controls={<div className="bha-controls">
-      <label>Financial Year<SearchableSelect value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Current financial year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect></label>
-      <label>Budget Period<SearchableSelect value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">All periods</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</SearchableSelect></label>
-      <label>Department<SearchableSelect value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">All departments</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</SearchableSelect></label>
-    </div>}>
+  return <DashboardPageLayout className="bha-allocated-page" eyebrow="Budget / Allocated Budget" title="Allocated Budget" description="View approved allocations for your assigned departments." hideTitle>
     {(error || periodError) && <p role="alert" className="bha-empty">{error || periodError}</p>}
     <section className="bha-summary" aria-label="Allocation summary">
       <BudgetMetricCard label="Allocated budget" value={loading ? 'Loading…' : formatMoney(allocated)} detail="Across selected departments" icon={LuWallet} tone="blue" />
@@ -147,7 +144,14 @@ export function BudgetHolderAllocatedBudgetPage({ onToolbarActionsChange }: {
       label="Cost centre allocations"
       minWidthClass="min-w-200"
       loading={loading}
-      toolbar={<div className="max-w-sm"><SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" /></div>}
+      toolbar={<TableToolbar
+        search={<SearchInput value={search} onValueChange={setSearch} placeholder="Search cost centre or budget line…" aria-label="Search cost centre or budget line" />}
+        filters={<div className="bha-controls">
+          <SearchableSelect aria-label="Financial Year" value={yearId ?? ''} onChange={(event) => { setYearId(event.target.value ? Number(event.target.value) : undefined); setPeriodInitializedFor(undefined); }}><option value="">Financial Year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</SearchableSelect>
+          <SearchableSelect aria-label="Budget Period" value={periodId} onChange={(event) => setPeriodId(event.target.value)} disabled={periodsLoading}><option value="">Budget Period</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>{period.name}</option>)}</SearchableSelect>
+          <SearchableSelect aria-label="Department" value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); }}><option value="">Department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</SearchableSelect>
+        </div>}
+      />}
       rows={rows}
       rowKey={(row) => row.id}
       empty={{ title: error || 'No cost centre allocations are available.' }}

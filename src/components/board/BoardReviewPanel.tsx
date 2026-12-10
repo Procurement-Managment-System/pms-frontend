@@ -25,6 +25,7 @@ import {
   FormField,
   IconButton,
   Input,
+  DatePicker,
   Select,
   Textarea,
   type BadgeTone,
@@ -75,6 +76,27 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [due, setDue] = useState('');
+  async function saveDeadline() {
+    setBoardActionBusy(true); setError('');
+    try { setOverview(await boardInvitationsApi.deadline(requestId, due)); setNotice('Board deadline saved.'); setDue(''); }
+    catch (error) { setError(errorText(error, 'Could not set deadline.')); }
+    finally { setBoardActionBusy(false); }
+  }
+  const [answers, setAnswers] = useState<Record<number,string>>({});
+  const [boardActionBusy, setBoardActionBusy] = useState(false);
+  async function remind(memberId: number) {
+    setBoardActionBusy(true); setError('');
+    try { setOverview(await boardInvitationsApi.remind(requestId, memberId)); setNotice('Reminder recorded.'); }
+    catch (error) { setError(errorText(error, 'Could not send reminder.')); }
+    finally { setBoardActionBusy(false); }
+  }
+  async function respond(questionId: number) {
+    setBoardActionBusy(true); setError('');
+    try { setOverview(await boardInvitationsApi.respond(requestId, questionId, answers[questionId] ?? '')); }
+    catch (error) { setError(errorText(error, 'Could not record response.')); }
+    finally { setBoardActionBusy(false); }
+  }
 
   const load = useCallback(
     (signal?: AbortSignal) =>
@@ -124,7 +146,7 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
 
   // Nothing to show until the backend provides Board invitations, or for requests that are not
   // escalated. A failed first load is not shown either, so request screens stay unchanged.
-  if (!overview || !overview.eligible) return null;
+  if (!overview || (!overview.eligible && !overview.ballot?.closed)) return null;
 
   const accepted = overview.invitations.filter((item) => item.status === 'ACCEPTED').length;
   const pending = overview.invitations.filter((item) => item.status === 'PENDING').length;
@@ -145,6 +167,18 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
         )}
       </div>
 
+      {overview.ballot && overview.ballot.assigned_count > 0 && (
+        <div className="mb-3 rounded-control border border-line p-3 text-sm">
+          <div className="flex justify-between"><strong>Voting progress</strong><span>{overview.ballot.votes_cast} / {overview.ballot.assigned_count}</span></div>
+          <progress className="w-full" max={overview.ballot.assigned_count} value={overview.ballot.votes_cast}/>
+          <p className="text-muted">Required majority: {overview.ballot.required_majority} affirmative votes</p>
+          <p>{overview.ballot.closed ? `Board outcome: ${overview.ballot.outcome}` : 'Awaiting Board outcome'}</p>
+        </div>
+      )}
+      {overview.eligible && <div className="mb-3 rounded-control border border-line p-3 text-sm">
+        <strong>Voting deadline</strong><p className="text-muted">{overview.decision_due ?? 'Not set'}</p>
+        <div className="flex gap-2"><DatePicker aria-label="Board voting deadline" value={due} onChange={e=>setDue(e.target.value)}/><Button size="sm" disabled={!due || boardActionBusy} onClick={()=>void saveDeadline()}>Save deadline</Button></div>
+      </div>}
       {overview.reasons.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-1.5">
           {overview.reasons.map((reason) => (
@@ -183,8 +217,9 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
               <span className="block truncate text-xs text-muted">{member.email}</span>
             </div>
             <Badge tone="success" icon={<LuCheck />}>
-              Board {member.role.toLowerCase()}
+              {member.vote_recorded ? "Vote recorded" : "Board member"}
             </Badge>
+            {overview.at_board_stage && member.assigned && !member.vote_recorded && !overview.ballot?.closed && <Button size="sm" variant="outline" disabled={boardActionBusy} onClick={()=>void remind(member.id)}>Remind</Button>}
           </li>
         ))}
         {overview.invitations.map((invitation) => {
@@ -200,7 +235,7 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
                   <span className="block truncate text-xs text-muted">{invitation.email}</span>
                 </div>
                 <Badge tone={badge.tone} icon={badge.tone === 'warning' ? <LuMail /> : undefined}>
-                  {badge.label}
+                  {invitation.vote_recorded ? "Vote recorded" : badge.label}
                 </Badge>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-2 pl-12">
@@ -260,6 +295,10 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
         })}
       </ul>
 
+      {!!overview.clarifications?.length && <div className="mt-3 grid gap-3"><h3 className="font-semibold">Board clarification requests</h3>
+        {overview.clarifications.map(q=><div key={q.id} className="rounded-control border border-line p-3"><strong>{q.member}</strong><p>{q.question}</p>
+          {q.resolved_at ? <p className="text-muted">{q.response}</p> : <><Textarea value={answers[q.id] ?? ''} onChange={e=>setAnswers(old=>({...old,[q.id]:e.target.value}))} placeholder="Response to Board member"/><Button size="sm" disabled={boardActionBusy || !answers[q.id]?.trim()} onClick={()=>void respond(q.id)}>Send response</Button></>}
+        </div>)}</div>}
       {latestDecision && (
         <div className="mt-3 rounded-control bg-table p-3 text-xs">
           <strong className="block text-sm">
@@ -272,7 +311,7 @@ export function BoardReviewPanel({ requestId }: { requestId: number }) {
         </div>
       )}
 
-      <Button className="mt-3" fullWidth iconStart={<LuUserPlus />} onClick={() => setInviteOpen(true)}>
+      <Button className="mt-3" fullWidth iconStart={<LuUserPlus />} disabled={!overview.eligible || !!overview.ballot?.votes_cast} onClick={() => setInviteOpen(true)}>
         Invite board members
       </Button>
       <p className="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted">

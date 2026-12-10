@@ -52,7 +52,7 @@
   cursor: pointer;
 }
 .sourcing-workspace button.primary-button {
-  background: var(--accent, #7047eb);
+  background: var(--accent, var(--color-brand-500));
   color: white;
   border-color: transparent;
 }
@@ -76,7 +76,7 @@
   background: var(--surface, var(--panel));
 }
 .sourcing-workspace :is(button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--accent, #7047eb);
+  outline: 2px solid var(--accent, var(--color-brand-500));
   outline-offset: 2px;
 }
 .sourcing-workspace label {
@@ -123,7 +123,7 @@
   min-width: 100px;
 }
 .sourcing-workspace input[type='checkbox'] {
-  accent-color: var(--accent, #7047eb);
+  accent-color: var(--accent, var(--color-brand-500));
   width: 17px;
   height: 17px;
   flex: none;
@@ -141,8 +141,8 @@
   background: var(--panel);
 }
 .sourcing-steps button[aria-current] {
-  border-color: var(--accent, #7047eb);
-  color: var(--accent, #7047eb);
+  border-color: var(--accent, var(--color-brand-500));
+  color: var(--accent, var(--color-brand-500));
 }
 .sourcing-steps span {
   display: grid;
@@ -221,8 +221,8 @@
   --surface: #f5f6fa;
   --line: #dfe4ee;
   --content: #172b46;
-  --muted: #65738b;
-  --accent: #7047eb;
+  --muted: var(--gh-light-muted);
+  --accent: var(--color-brand-500);
   min-height: 100dvh;
   background: var(--surface);
   padding: 24px;

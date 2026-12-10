@@ -132,7 +132,7 @@ export function DepartmentHeadApprovalsPage({
   );
   const rejected = useMemo(() => allRecords.filter((record) => record.status === 'REJECTED'), [allRecords]);
   const returned = useMemo(() => allRecords.filter((record) => record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED'), [allRecords]);
-  const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : tab === 'returned' ? returned : records;
+  const displayedBase = tab === 'all' ? allRecords : tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : returned;
   const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -158,7 +158,7 @@ export function DepartmentHeadApprovalsPage({
       return sort === 'newest' ? -dateOrder : dateOrder;
     });
   }, [displayedBase, filterNow, filters, search, sort]);
-  const allCount = records.length;
+  const allCount = allRecords.length;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
 
   const decisionHistoryRows = useMemo(() => records.flatMap((record) => {

@@ -1,6 +1,6 @@
 /*
  * GreenHill PMS design tokens — the single source for colour, type, radius, shadow,
- * spacing and control sizes. See docs/decisions/0001-purple-primary.md.
+ * spacing and control sizes. See docs/decisions/0005-greenhill-brand-colors.md.
  *
  * - Use the Tailwind utilities these generate (bg-brand-500, text-success-text,
  *   rounded-card, shadow-card) or the CSS variables (var(--color-brand-500)).
@@ -12,17 +12,36 @@
 
 /* ---------------------------------------------------------------- Static tokens */
 @theme static {
-  /* Brand purple. 500 is the primary colour; 600 hover; 700 pressed / strong text. */
-  --color-brand-50: #efeaff;
-  --color-brand-100: #e2dbff;
-  --color-brand-200: #cbc2ff;
-  --color-brand-300: #afa9ff;
-  --color-brand-400: #8980ff;
-  --color-brand-500: #704cf3;
-  --color-brand-600: #603de6;
-  --color-brand-700: #4b2ac7;
-  --color-brand-800: #3a1fa0;
-  --color-brand-900: #26156b;
+  /* Greenhill green. White on 500/600/700 meets WCAG AA for normal text. */
+  --color-brand-50: #eaf5ee;
+  --color-brand-100: #d4ecde;
+  --color-brand-200: #a8d9bc;
+  --color-brand-300: #7ec799;
+  --color-brand-400: #53b77b;
+  --color-brand-500: #26834b;
+  --color-brand-600: #206f40;
+  --color-brand-700: #1b5d36;
+  --color-brand-800: #164b2c;
+  --color-brand-900: #103a22;
+  --color-brand-950: #0a2918;
+
+  /* Indigo blue from the GH logo: secondary accents, charts and overview tiles. */
+  --color-brand-blue-50: #eef0f8;
+  --color-brand-blue-100: #dfe3f3;
+  --color-brand-blue-200: #c2c9e7;
+  --color-brand-blue-300: #a2addb;
+  --color-brand-blue-400: #7d8ac3;
+  --color-brand-blue-500: #333d8b;
+  --color-brand-blue-600: #2b3477;
+  --color-brand-blue-700: #242c65;
+  --color-brand-blue-800: #1e2554;
+  --color-brand-blue-900: #191f46;
+  --color-brand-blue-950: #131834;
+
+  /* Sign-in palette for the public authentication screen. */
+  --color-sign-in-ink: var(--color-brand-blue-500);
+  --color-sign-in-alert: var(--color-danger-text);
+  --color-sign-in-alert-bg: var(--color-danger-bg);
 
   /* Status colours: `-text` on `-bg`, outlined with `-border`; the bare name is the solid fill.
      Never use status colours as brand colours. Dark values are set further down. */
@@ -113,30 +132,31 @@
   --requester-green: #45bf76;
   --requester-gold: #e5ae08;
   --requester-red: #e75d78;
-  --requester-ink: #202a45;
-  --requester-muted: #76819c;
+  --requester-ink: #000;
+  --requester-muted: #000;
   --requester-line: #e8eaf2;
-  --requester-background: #f5f6fb;
-  --requester-active: #f1edff;
+  --requester-background: #f4f7f5;
+  --requester-active: var(--color-brand-50);
   /* Light palette for the semantic colours (the app shell's light theme). */
-  --gh-light-surface: #f2f4fa;
+  --gh-light-surface: #f4f7f5;
   --gh-light-panel: #fff;
-  --gh-light-shell: #edf2f8;
+  --gh-light-shell: #fff;
   --gh-light-table: #edf0f8;
-  --gh-light-content: #222a40;
-  --gh-light-muted: #616b82;
-  --gh-light-subtle: #667085;
+  --gh-light-content: #000;
+  --gh-light-muted: #000;
+  --gh-light-subtle: #000;
   --gh-light-border: #dce1ec;
   --gh-light-control: #f4f5fc;
 
   /* Chart series colours, shared by every dashboard chart (Phase 5). Pass them to recharts as
      var(--chart-…) so they stay in one place. */
-  --chart-purple: #8d75ed;
+  /* Legacy series names remain aliases so existing chart callers keep working. */
+  --chart-purple: var(--color-brand-blue-500);
   --chart-amber: #f5bd4f;
   --chart-coral: #f58c70;
   --chart-green: #4caf73;
-  --chart-blue: #56a3d9;
-  --chart-lilac: #c4b8ff;
+  --chart-blue: var(--color-brand-blue-400);
+  --chart-lilac: var(--color-brand-blue-200);
 
   /* Dark palette (moved unchanged from styles.css). */
   --gh-dark-topbar: #1d2132;
@@ -187,6 +207,9 @@
 
 /* Dark values for accents and status colours. */
 :where(.dark, .theme-dark) {
+  --chart-purple: var(--color-brand-blue-300);
+  --chart-blue: var(--color-brand-blue-400);
+  --chart-lilac: var(--color-brand-blue-200);
   --accent-soft-bg: color-mix(in srgb, var(--color-brand-400) 14%, var(--gh-dark-card));
   --accent-soft-hover: color-mix(in srgb, var(--color-brand-400) 22%, var(--gh-dark-card));
   --accent-soft-border: color-mix(in srgb, var(--color-brand-300) 50%, var(--gh-dark-border));

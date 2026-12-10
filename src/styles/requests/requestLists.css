@@ -11,7 +11,7 @@
   min-width: 0;
 }
 .request-list-page .dashboard-metric-card--brand {
-  --request-list-metric-fill: var(--color-brand-500);
+  --request-list-metric-fill: var(--color-brand-blue-500);
 }
 .request-list-page .dashboard-metric-card--success {
   --request-list-metric-fill: var(--requester-green);

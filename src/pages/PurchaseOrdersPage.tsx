@@ -240,10 +240,14 @@ export function PurchaseOrdersPage({
   };
 
   return (
-    <DashboardPageLayout eyebrow="Procurement / Purchase Orders" title="Purchase Orders"
-      description="Prepare purchase orders from completed quotations or approved requisitions, then save, download, send and update them before delivery."
+    <DashboardPageLayout
+      eyebrow={createMode ? 'Home / Purchase Orders / Create Purchase Order' : 'Home / Purchase Orders / Purchase Order Management'}
+      title={createMode ? 'Create Purchase Order' : 'Purchase Orders'}
+      description={createMode ? 'Choose an approved requisition to prepare its purchase order.' : 'Prepare purchase orders from completed quotations or approved requisitions, then save, download, send and update them before delivery.'}
       className="procurement-purchase-orders"
-      controls={<Button variant="outline" onClick={() => navigate('Purchase Order Tracking')}>Track delivery</Button>}>
+      controls={createMode
+        ? <Button variant="outline" onClick={() => navigate('Purchase Orders')}>Back to Purchase Orders</Button>
+        : <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => navigate('Purchase Order Tracking')}>Track POs</Button><Button onClick={() => navigate('Create Purchase Order')}>+ Create PO</Button></div>}>
       <>
         {!createMode && <section className="grid gap-3 sm:grid-cols-3" aria-label="Purchase order summary">
           <SummaryCard icon={<LuClipboardList size={18} />} label="Awaiting PO" value={ready.length} detail="Approved and ready" />

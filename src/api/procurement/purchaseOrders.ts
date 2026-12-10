@@ -39,6 +39,7 @@ export interface PurchaseOrderRecord {
   delivery_status: PurchaseOrderDeliveryStatus;
   delivery_attempts: number;
   signing_state: 'UNSIGNED' | 'PENDING_CFO' | 'SIGNED';
+  requires_cfo_signature?: boolean;
   signed_by: number | null;
   signed_at: string | null;
   distribution_recipient_ids: number[];
@@ -75,6 +76,7 @@ export const purchaseOrdersApi = {
     request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/dispatch/`, { method: 'POST', body: JSON.stringify({ recipients }) }),
   update: (id: number, payload: Partial<PurchaseOrderCreatePayload>) =>
     request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  detail: (id: number, signal?: AbortSignal) => request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/`, { signal }),
   deliveryUpdates: (id: number, signal?: AbortSignal) =>
     listRecords<PurchaseOrderDeliveryUpdate>(`/api/purchase-orders/${id}/delivery-updates/`, signal),
 };

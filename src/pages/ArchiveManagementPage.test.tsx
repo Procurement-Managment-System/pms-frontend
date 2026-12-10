@@ -29,10 +29,11 @@ describe('Archive management', () => {
     vi.mocked(archiveApi.policies).mockResolvedValue([]);
     const configureRules = vi.fn();
     render(<ArchiveManagementPage onConfigureRules={configureRules} />);
-    expect(await screen.findByText(/Add rules in System Settings/)).toBeVisible();
+    expect(await screen.findByText('Add rules in System Settings.')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Manage rules in System Settings' }));
-    expect(configureRules).toHaveBeenCalledOnce();  });
-
+    expect(configureRules).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Set requisition period' })).not.toBeInTheDocument();
+  });
   it('offers real request statuses and sends the selected filter', async () => {
     render(<ArchiveManagementPage />);
     await screen.findByText('Cleaning supplies');
