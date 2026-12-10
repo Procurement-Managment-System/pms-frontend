@@ -21,6 +21,8 @@ export interface SupplierQuotation {
   reference: string;
   solicitation_title: string;
   amount: string;
+  original_amount: string | null;
+  original_lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string }> | null;
   submitted_at: string;
   status: string;
   status_history: Array<{ id: number; from_status: string; to_status: string; changed_at: string; note: string }>;
@@ -30,6 +32,8 @@ export interface SupplierQuotation {
   delivery_terms: string;
   payment_terms: string;
   notes: string;
+  lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string }>;
+  negotiations: Array<{ id: number; actor: 'PROCUREMENT' | 'SUPPLIER'; action: 'OFFER' | 'ACCEPTED' | 'DECLINED'; amount: string | null; lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string }> | null; message: string; actor_name: string; created_at: string }>;
 }
 
 export interface SupplierProfile {
@@ -74,6 +78,7 @@ export const supplierPortalApi = {
   uploadQuoteAttachment: (id: number, file: File) => { const form = new FormData(); form.append('file', file); return request<Record<string, unknown>>(`/api/suppliers/me/rfqs/${id}/quote/attachments/`, { method: 'POST', body: form }); },
   quotations: (signal?: AbortSignal) => listRecords<SupplierQuotation>('/api/suppliers/me/quotations/', signal),
   quotation: (id: number, signal?: AbortSignal) => request<SupplierQuotation>(`/api/suppliers/me/quotations/${id}/`, { signal }),
+  negotiateQuotation: (id: number, payload: { action: 'OFFER' | 'ACCEPTED' | 'DECLINED'; amount?: string; lines?: Array<{ line_key: string; quantity: number; unit_price: string }>; message?: string }) => request<SupplierQuotation['negotiations'][number]>(`/api/suppliers/me/quotations/${id}/negotiations/`, { method: 'POST', body: JSON.stringify(payload) }),
   profile: (signal?: AbortSignal) => request<SupplierProfile>('/api/suppliers/me/', { signal }),
   updateProfile: (payload: Partial<SupplierProfile>) => request<SupplierProfile>('/api/suppliers/me/', { method: 'PATCH', body: JSON.stringify(payload) }),
   documents: (signal?: AbortSignal) => listRecords<SupplierDocument>('/api/suppliers/me/documents/', signal),
