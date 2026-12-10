@@ -72,7 +72,7 @@ for (const profile of Object.values(roleProfiles)) {
   });
 }
 
-for (const role of ['General User', 'Department Head']) {
+for (const role of ['General User', 'Reviewer']) {
   test(`${role}: create shortcut keeps its form route and tooltip`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockApi(page, { roles: [role] });
@@ -85,7 +85,7 @@ for (const role of ['General User', 'Department Head']) {
       page.getByRole('heading', { name: 'Create requisition', exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(
-      role === 'Department Head' ? /\/department-head\/create-request$/ : /\/requisitions\/new$/,
+      role === 'Reviewer' ? /\/department-head\/create-request$/ : /\/requisitions\/new$/,
     );
     await expect(shortcut).toHaveCount(1);
   });
@@ -94,7 +94,7 @@ for (const role of ['General User', 'Department Head']) {
 for (const [role, theme] of [
   ['Store Manager', 'dark'],
   ['General User', 'light'],
-  ['Department Head', 'light'],
+  ['Reviewer', 'light'],
 ] as const) {
   test(`${role}: sidebar links and account actions share the same size`, async ({ page }) => {
     await setTheme(page, theme);

@@ -61,8 +61,8 @@ const record = {
 const stages = [
   {
     id: 1,
-    name: 'Department Head',
-    role: 'Department Head',
+    name: 'Reviewer',
+    role: 'Reviewer',
     order: 1,
     state: 'completed',
     acted_at: '2026-11-23T08:30:00Z',
@@ -107,13 +107,13 @@ test('Requester draft details opens Edit request from the top heading', async ({
 
 for (const department of [false, true]) {
   for (const dark of [false, true]) {
-    test(`${department ? 'Department Head personal' : 'Requester'} details ${dark ? 'dark' : 'light'} layout and document actions`, async ({
+    test(`${department ? 'Reviewer personal' : 'Requester'} details ${dark ? 'dark' : 'light'} layout and document actions`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 1536, height: 1120 });
       await freezeTime(page, '2026-11-23T09:00:00+03:00');
       if (dark) await setTheme(page, 'dark');
-      await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
+      await mockApi(page, { roles: [department ? 'Reviewer' : 'General User'], overrides });
       await page.route('**/api/requisitions/my/1048/attachments/5/file/', (route) =>
         route.fulfill({
           contentType: 'image/png',

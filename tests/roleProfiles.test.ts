@@ -52,7 +52,7 @@ test('Finance and CFO have the audit destination, and Budget Holder has no audit
 test('internal requester roles can open the shared create-request flow', () => {
   // Board members only review Board items, Internal Auditors are read-only, and suppliers use
   // supplier-specific workflows. Store Managers use the same owner-only request flow as staff.
-  const excluded = ['supplier', 'board-member', 'internal-auditor'];
+  const excluded = ['supplier', 'board-member', 'internal-auditor', 'department-head'];
   for (const profile of Object.values(roleProfiles)) {
     assert.equal(
       profile.capabilities.includes('createRequisition'),
@@ -62,13 +62,15 @@ test('internal requester roles can open the shared create-request flow', () => {
   }
 });
 
-test('department head is available as a ready preview role', () => {
+test('Reviewer is available as a ready preview role', () => {
   const profile = roleProfiles['department-head'];
 
-  assert.equal(profile.label, 'Department Head');
+  assert.equal(profile.label, 'Reviewer');
   assert.equal(profile.screenStatus, 'ready');
-  assert.equal(profile.landingPage, 'Department Head Workspace');
-  assert.ok(profile.capabilities.includes('createRequisition'));
+  assert.equal(profile.landingPage, 'Reviewer Workspace');
+  assert.ok(profile.capabilities.includes('reviewRequests'));
+  assert.ok(profile.capabilities.includes('approveRequests'));
+  assert.ok(!profile.capabilities.includes('createRequisition'));
 });
 
 test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {

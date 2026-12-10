@@ -3,7 +3,7 @@ import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
 import { rec, requisitionOverrides, tracking } from './support/requisitionFixture.ts';
 
 /**
- * Screenshot safety net for every Department Head page, including the ones that are not in the
+ * Screenshot safety net for every Reviewer page, including the ones that are not in the
  * sidebar (notifications, help, technical specifications, budget details, request forms).
  * Each page is opened by its address in light and dark theme; the menu is also opened at phone width.
  */
@@ -31,7 +31,7 @@ async function open(page: Page, path: string, theme: 'light' | 'dark') {
   page.on('pageerror', (error) => errors.push(error.message));
   await freezeTime(page);
   await setTheme(page, theme);
-  await mockApi(page, { roles: ['Department Head'] });
+  await mockApi(page, { roles: ['Reviewer'] });
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   // Shared workspace chunks can mount slowly while the E2E suite starts routes in parallel.
   await expect(page.locator('#workspace-sidebar')).toBeAttached({ timeout: 45_000 });
@@ -47,7 +47,7 @@ async function capture(page: Page, name: string) {
   await test.info().attach(name, { path: file, contentType: 'image/png' });
 }
 
-test.describe('department head pages', () => {
+test.describe('Reviewer pages', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   for (const [name, path] of PAGES) {
     for (const theme of ['light', 'dark'] as const) {
@@ -60,7 +60,7 @@ test.describe('department head pages', () => {
   }
 });
 
-test.describe('department head menu on a phone', () => {
+test.describe('Reviewer menu on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const [name, path] of PAGES.slice(0, 7)) {
     test(`${name}, menu open`, async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('department head menu on a phone', () => {
   }
 });
 
-test.describe('department head My requests link', () => {
+test.describe('Reviewer My requests link', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   const current = (page: Page) => page.locator('#workspace-sidebar [aria-current="page"]');
   const clickRequesterLink = async (page: Page, name: string) => {
@@ -112,7 +112,7 @@ test.describe('declining a requisition', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await freezeTime(page);
     await setTheme(page, 'light');
-    await mockApi(page, { roles: ['Department Head'], overrides: requisitionOverrides });
+    await mockApi(page, { roles: ['Reviewer'], overrides: requisitionOverrides });
     const sent: unknown[] = [];
     let declined: Record<string, unknown> | null = null;
     // Answers registered later win: after the decline, the request and its tracking read as rejected.

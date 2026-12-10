@@ -62,12 +62,12 @@ for (const profile of Object.values(roleProfiles)) {
 }
 
 for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} catalogue cleanup and wider form alignment`, async ({
+  test(`${department ? 'Reviewer' : 'Requester'} catalogue cleanup and wider form alignment`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1918, height: 1000 });
     await freezeTime(page, '2026-11-23T09:00:00+03:00');
-    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
+    await mockApi(page, { roles: [department ? 'Reviewer' : 'General User'], overrides });
     await page.goto(department ? '/department-head/item-categorization' : '/item-categorization', {
       waitUntil: 'domcontentloaded',
     });

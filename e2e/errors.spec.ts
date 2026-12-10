@@ -58,10 +58,10 @@ test('Finance: a broken budget dashboard answer shows a message instead of a whi
   ).toBeVisible();
 });
 
-test('Department Head: a broken dashboard answer shows a message instead of a white screen', async ({
+test('Reviewer: a broken dashboard answer shows a message instead of a white screen', async ({
   page,
 }) => {
-  await open(page, ['Department Head'], { '/api/department/dashboard': [] });
+  await open(page, ['Reviewer'], { '/api/department/dashboard': [] });
   await expect(
     page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
   ).toBeVisible();

@@ -43,12 +43,12 @@ const drafts = titles.slice(0, 6).map((title, index) => ({
 const overrides = { '/api/requisitions/my/': [...requests, ...drafts] };
 
 for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} shared list design and narrow layouts`, async ({
+  test(`${department ? 'Reviewer' : 'Requester'} shared list design and narrow layouts`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await freezeTime(page, '2026-11-23T09:00:00+03:00');
-    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
+    await mockApi(page, { roles: [department ? 'Reviewer' : 'General User'], overrides });
     await page.goto(department ? '/department-head/my-requests' : '/requests', {
       waitUntil: 'domcontentloaded',
     });
@@ -111,12 +111,12 @@ for (const department of [false, true]) {
 }
 
 for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} list panels support dark mode and border-only editable filters`, async ({
+  test(`${department ? 'Reviewer' : 'Requester'} list panels support dark mode and border-only editable filters`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await setTheme(page, 'dark');
-    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
+    await mockApi(page, { roles: [department ? 'Reviewer' : 'General User'], overrides });
     for (const path of department
       ? ['/department-head/my-requests', '/department-head/drafts']
       : ['/requests', '/drafts']) {

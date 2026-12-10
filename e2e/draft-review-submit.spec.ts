@@ -4,7 +4,7 @@ import { mockApi, freezeTime } from './support/mockApi.ts';
 test.describe.configure({ timeout: 90_000 });
 
 for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} draft Submit opens review, permits edits and confirms actual submission`, async ({
+  test(`${department ? 'Reviewer' : 'Requester'} draft Submit opens review, permits edits and confirms actual submission`, async ({
     page,
   }) => {
     const record = {
@@ -39,7 +39,7 @@ for (const department of [false, true]) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await freezeTime(page, '2026-11-23T09:00:00+03:00');
     await mockApi(page, {
-      roles: [department ? 'Department Head' : 'General User'],
+      roles: [department ? 'Reviewer' : 'General User'],
       overrides: {
         '/api/requisitions/my/101/': record,
         '/api/requisitions/101/': record,
