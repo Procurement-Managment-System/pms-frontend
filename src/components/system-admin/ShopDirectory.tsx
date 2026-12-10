@@ -11,22 +11,35 @@ import {
   SearchableSelect,
 } from '../../design-system/index.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
-import { campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
+import {
+  campusDirectoryEndpoint,
+  type CampusFilter,
+  type CampusOption,
+} from './CampusAndSectionSettings.tsx';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { OrganisationApproversDrawer } from './OrganisationApproversDrawer.tsx';
 
-type Shop = { id: number; name: string; physical_campus: number | null; reviewers?: number[] };
+type Shop = {
+  id: number;
+  name: string;
+  physical_campus: number | null;
+  reviewers?: number[];
+  services_approver_name?: string | null;
+};
 type Staff = { id: number; full_name: string; is_active: boolean; roles: string[] };
 
-export function ShopDirectory() {
+export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFilter }) {
   const shops = useApiCollection<Shop>('/api/organisation-structure/shops/');
   const campuses = useApiCollection<CampusOption>(campusDirectoryEndpoint);
   const staff = useApiCollection<Staff>('/api/users/');
   const staffById = new Map(staff.records.map((user) => [user.id, user.full_name]));
-  const heads = staff.records.filter(
-    (user) => user.is_active && user.roles?.includes('Head of Shops'),
+  const page = useOrganisationPagination(
+    shops.records.filter(
+      (shop) =>
+        campusFilter === null ||
+        shop.physical_campus === (campusFilter === 'unassigned' ? null : campusFilter),
+    ),
   );
-  const page = useOrganisationPagination(shops.records);
   const formId = useId();
   const [editing, setEditing] = useState<Partial<Shop> | null>(null);
   const [approvalShop, setApprovalShop] = useState<Shop | null>(null);
@@ -51,11 +64,6 @@ export function ShopDirectory() {
 
   return (
     <>
-      <p className="mb-3 text-sm text-muted">
-        Heads of Shops{' '}
-        {heads.length ? heads.map((user) => user.full_name).join(', ') : 'Unassigned'}. Assign the
-        Head of Shops role in Users &amp; Permissions for all-shop Budget Holder access.
-      </p>
       <DataTable
         label="Shops"
         framed={false}
@@ -70,13 +78,20 @@ export function ShopDirectory() {
             type="button"
             variant="outline"
             iconStart={<LuPlus />}
-            onClick={() => openShop({})}
+            onClick={() =>
+              openShop({ physical_campus: typeof campusFilter === 'number' ? campusFilter : null })
+            }
           >
-            Register shop
+            Add shop
           </Button>
         }
         columns={[
-          { key: 'name', header: 'Shop', cell: (shop) => <strong>{shop.name}</strong> },
+          {
+            key: 'name',
+            header: 'Shop',
+            align: 'start',
+            cell: (shop) => <strong>{shop.name}</strong>,
+          },
           {
             key: 'campus',
             header: 'Campus',
@@ -92,6 +107,12 @@ export function ShopDirectory() {
                 ?.map((id) => staffById.get(id))
                 .filter(Boolean)
                 .join(', ') || 'Unassigned',
+          },
+          {
+            key: 'approver',
+            header: 'Shop services approver',
+            align: 'start',
+            cell: (shop) => shop.services_approver_name || 'Unassigned',
           },
           {
             key: 'actions',
@@ -123,6 +144,7 @@ export function ShopDirectory() {
         <OrganisationApproversDrawer
           target={{ id: approvalShop.id, name: approvalShop.name, kind: 'shops' }}
           onClose={() => setApprovalShop(null)}
+          onSaved={shops.reload}
         />
       )}
       <Dialog

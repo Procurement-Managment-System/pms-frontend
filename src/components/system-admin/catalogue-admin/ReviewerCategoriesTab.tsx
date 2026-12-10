@@ -1,17 +1,24 @@
 import { useState } from 'react';
+import { LuPencil, LuPlus, LuX } from 'react-icons/lu';
 import {
   Button,
   Drawer,
+  IconButton,
   Input,
   ListTable,
   SearchInput,
   Select,
+  TableToolbar,
 } from '../../../design-system/index.ts';
 import { useApiCollection } from '../../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../../ui/ApiFeedback.tsx';
 
 type Choice = { id: number; name: string };
-type Category = Choice & { department: number; reviewers: number[] };
+type Category = Choice & {
+  department: number;
+  reviewers: number[];
+  reviewer_names?: Record<number, string>;
+};
 const structure = '/api/organisation-structure/';
 
 export function ReviewerCategoriesTab() {
@@ -32,8 +39,7 @@ export function ReviewerCategoriesTab() {
   );
 
   return (
-    <>
-      <ApiFeedback {...categories} />
+    <div className="reviewer-categories-list">
       <ListTable
         label="Reviewer categories"
         title="Reviewer categories"
@@ -41,42 +47,76 @@ export function ReviewerCategoriesTab() {
         rows={rows}
         rowKey={(row) => row.id}
         loading={categories.loading}
+        error={draft ? undefined : categories.error || departments.error}
+        onRetry={() => {
+          categories.reload();
+          departments.reload();
+        }}
+        pageResetKey={query}
+        hideSinglePageFooter
+        empty={{
+          title: query.trim() ? 'No matching reviewer categories' : 'No reviewer categories yet',
+        }}
         toolbar={
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <SearchInput
-              value={query}
-              onValueChange={setQuery}
-              aria-label="Find a reviewer category"
-              placeholder="Find a reviewer category"
-            />
-            <Button onClick={() => setDraft({ id: 0, name: '', department: 0, reviewers: [] })}>
-              Add reviewer category
-            </Button>
-          </div>
+          <TableToolbar
+            search={
+              <SearchInput
+                value={query}
+                onValueChange={setQuery}
+                aria-label="Find a reviewer category"
+                placeholder="Find a reviewer category"
+              />
+            }
+            filters={
+              <Button
+                iconStart={<LuPlus />}
+                onClick={() => {
+                  categories.setError('');
+                  setDraft({ id: 0, name: '', department: 0, reviewers: [] });
+                }}
+              >
+                Add reviewer category
+              </Button>
+            }
+          />
         }
         columns={[
-          { key: 'name', header: 'Category', cell: (row) => row.name },
+          {
+            key: 'name',
+            header: 'Category',
+            align: 'start',
+            cell: (row) => <strong>{row.name}</strong>,
+          },
           {
             key: 'department',
             header: 'Shared department',
+            align: 'start',
             cell: (row) =>
               departments.records.find((department) => department.id === row.department)?.name ??
               '—',
           },
-          { key: 'reviewers', header: 'Reviewers', cell: (row) => row.reviewers.length },
+          {
+            key: 'reviewers',
+            header: 'Reviewers',
+            align: 'start',
+            cell: (row) =>
+              row.reviewers.map((id) => row.reviewer_names?.[id] ?? `Staff #${id}`).join(', ') ||
+              'Unassigned',
+          },
           {
             key: 'actions',
             header: 'Actions',
             align: 'end',
             cell: (row) => (
-              <Button
+              <IconButton
                 size="sm"
-                variant="outline"
-                onClick={() => setDraft(row)}
+                icon={<LuPencil />}
+                onClick={() => {
+                  categories.setError('');
+                  setDraft(row);
+                }}
                 aria-label={`Edit ${row.name}`}
-              >
-                Edit
-              </Button>
+              />
             ),
           },
         ]}
@@ -139,31 +179,31 @@ export function ReviewerCategoriesTab() {
               </Select>
             </label>
             <section className="grid gap-2">
-              <h3 className="font-semibold">Reviewers</h3>
+              <h3 className="reviewer-category-reviewer-heading font-semibold">Reviewers</h3>
               <p className="text-sm text-muted">Reviewers cover all schools and shops.</p>
               {draft.department > 0 && <ApiFeedback {...candidates} />}
               {draft.reviewers.map((id) => {
-                const name = available.find((person) => person.id === id)?.name;
+                const name =
+                  available.find((person) => person.id === id)?.name ?? draft.reviewer_names?.[id];
                 return (
-                  <div key={id} className="flex items-center justify-between gap-2">
+                  <div key={id} className="reviewer-category-person">
                     <span>
                       {name ??
                         (candidates.loading
                           ? `Staff #${id}`
                           : `Staff #${id} · Eligibility unavailable`)}
                     </span>
-                    <Button
+                    <IconButton
                       size="sm"
-                      variant="outline"
+                      icon={<LuX />}
+                      aria-label={`Remove ${name ?? `staff #${id}`}`}
                       onClick={() =>
                         setDraft({
                           ...draft,
                           reviewers: draft.reviewers.filter((reviewer) => reviewer !== id),
                         })
                       }
-                    >
-                      Remove
-                    </Button>
+                    />
                   </div>
                 );
               })}
@@ -193,6 +233,6 @@ export function ReviewerCategoriesTab() {
           </form>
         </Drawer>
       )}
-    </>
+    </div>
   );
 }

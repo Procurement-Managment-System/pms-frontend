@@ -59,7 +59,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'system-admin',
     label: 'System Administrator',
     screenStatus: 'ready',
-    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages, 'Users & Permissions'],
+    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages],
     landingPage: 'Dashboard',
     capabilities: [
       'manageUsers',

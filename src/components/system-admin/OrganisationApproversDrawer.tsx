@@ -17,9 +17,11 @@ const shopFields = [['services_approver', 'Shop services approver']] as const;
 export function OrganisationApproversDrawer({
   target,
   onClose,
+  onSaved,
 }: {
   target: Target;
   onClose: () => void;
+  onSaved?: () => void;
 }) {
   const formId = useId();
   const endpoint = `${structure}${target.kind}/${target.id}/approvers/`;
@@ -52,6 +54,7 @@ export function OrganisationApproversDrawer({
     try {
       const body = Object.fromEntries(fields.map(([field]) => [field, assignments[field] ?? null]));
       await request(endpoint, { method: 'PATCH', body: JSON.stringify(body) });
+      onSaved?.();
       onClose();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to save approvers.');
