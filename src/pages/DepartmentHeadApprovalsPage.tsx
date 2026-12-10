@@ -47,11 +47,15 @@ interface DepartmentHeadApprovalsPageProps {
   returnUnavailableHint?: string;
   /** Use the Department Head's decision table in history; other roles retain the request lookup. */
   showDecisionHistoryTable?: boolean;
+  /** Hide the approval history control and dialog for roles that do not use them. */
+  showApprovalHistory?: boolean;
+  /** Hide the breadcrumb when the surrounding workspace already establishes the role. */
+  showBreadcrumb?: boolean;
 }
 
 export function DepartmentHeadApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = departmentHeadApprovalSource,
-  labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
+  labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true, showApprovalHistory = true, showBreadcrumb = true,
 }: DepartmentHeadApprovalsPageProps) {
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
@@ -278,8 +282,8 @@ export function DepartmentHeadApprovalsPage({
   const content = (
     <>
           <header className="approval-page-heading">
-            <div><p className="department-head-breadcrumb">{labels.breadcrumb}</p><h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
-            <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>
+            <div>{showBreadcrumb && <p className="department-head-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
 
           <nav className="approval-tabs" aria-label="Approval status">
@@ -332,7 +336,7 @@ export function DepartmentHeadApprovalsPage({
           onClose={() => setRejectTarget(null)}
           onConfirm={(reason) => submitReason(rejectTarget, 'reject', reason)} />}
 
-          {historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
+          {showApprovalHistory && historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
               <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>{showDecisionHistoryTable ? 'A record of requests you have reviewed and actioned.' : ''}</span></div><button type="button" onClick={() => { setHistoryOpen(false); setApprovalHistory(null); }} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">
