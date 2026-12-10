@@ -24,11 +24,12 @@ export interface PurchaseOrderRecord {
   receiving_status?: PurchaseOrderReceivingStatus;
   requisition: number;
   supplier: number;
+  quote?: number | null;
   supplier_name: string;
   supplier_email: string;
   requisition_title: string;
   department_name: string;
-  lines: Array<{ requisition_item: number; name: string; details: string; quantity: number; unit: string; unit_price: string; total: string }>;
+  lines: Array<{ requisition_item: number; name: string; item_code?: string; details: string; quantity: number; unit: string; unit_price: string; total: string }>;
   total: string;
   currency: string;
   delivery_address: string;
@@ -51,9 +52,9 @@ export interface PurchaseOrderCreatePayload {
   supplier: number;
   quote?: number;
   line_prices?: Array<{ requisition_item: number; unit_price: string }>;
-  delivery_address: string;
+  delivery_address?: string;
   expected_delivery_date?: string | null;
-  terms: string;
+  terms?: string;
 }
 
 export const purchaseOrdersApi = {
@@ -62,8 +63,8 @@ export const purchaseOrdersApi = {
   saveSignature: (file: File) => { const body = new FormData(); body.append('signature', file); return request<{ configured: boolean }>('/api/purchase-orders/signature/', { method: 'PUT', body }); },
   uploadDocument: (id: number, file: File) => { const body = new FormData(); body.append('document', file); return request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/document/`, { method: 'PUT', body }); },
   signing: (id: number, action: 'sign' | 'request_cfo') => request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/signing/`, { method: 'POST', body: JSON.stringify({ action }) }),
-  downloadDocument: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/document/`, `${order.reference}.xlsx`),
-  downloadTemplate: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/template/`, `${order.reference}.xlsx`),
+  downloadDocument: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/document/`, `${order.reference}.pdf`),
+  downloadTemplate: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/template/`, `${order.reference}.pdf`),
   list: (signal?: AbortSignal) => listRecords<PurchaseOrderRecord>('/api/purchase-orders/', signal),
   generate: (requisitionId: number, payload: PurchaseOrderCreatePayload) =>
     request<PurchaseOrderRecord>(`/api/requisitions/${requisitionId}/purchase-order/generate/`, {
@@ -72,6 +73,8 @@ export const purchaseOrdersApi = {
     }),
   dispatch: (id: number, recipients: number[] = []) =>
     request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/dispatch/`, { method: 'POST', body: JSON.stringify({ recipients }) }),
+  update: (id: number, payload: Partial<PurchaseOrderCreatePayload>) =>
+    request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deliveryUpdates: (id: number, signal?: AbortSignal) =>
     listRecords<PurchaseOrderDeliveryUpdate>(`/api/purchase-orders/${id}/delivery-updates/`, signal),
 };

@@ -3,7 +3,6 @@ import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.ts
 import { DataTable } from '../components/data/index.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { formatMoney } from '../lib/format/index.ts';
-import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
 
 export function CfoPurchaseOrdersPage() {
   const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
@@ -28,9 +27,8 @@ export function CfoPurchaseOrdersPage() {
         { key: 'department', header: 'Department', cell: order => order.department_name },
         { key: 'total', header: 'Amount', cell: order => formatMoney(Number(order.total)) },
         { key: 'status', header: 'Status', cell: order => order.status.replaceAll('_', ' ') },
-        { key: 'signing', header: 'Signature', cell: order => order.signing_state.replaceAll('_', ' ') },
         { key: 'action', header: 'Action', cell: order => <button type="button" onClick={() => setSelected(order)}>Open</button> },
       ]} />
-    {selected && <PurchaseOrderSigningPanel order={selected} role="cfo" onChange={(order) => { setSelected(order); setOrders((current) => current.map((item) => item.id === order.id ? order : item)); }} />}
+    {selected && <section className="rounded-xl border border-line bg-panel p-4"><h2 className="m-0 text-base font-bold">{selected.reference}</h2><p className="text-sm">{selected.supplier_name} · {formatMoney(selected.total, { currency: selected.currency })}</p><button type="button" onClick={() => void purchaseOrdersApi.downloadDocument(selected)}>Download purchase order PDF</button></section>}
   </DashboardPageLayout>;
 }

@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-10
+
+### Purchase order preparation and delivery
+
+- Grouped eligible approved requests into completed quotation and manual pricing queues. Completed quotations supply the vendor, line prices, delivery date and terms automatically; unquoted requests allow procurement to choose a supplier and enter prices.
+- Added branded Holdings PDF generation and direct supplier email delivery. Saved POs can be edited before delivery; edits to sent orders require sending the updated PDF, and the server locks edits after a delivery confirmation or store receipt.
+- Verification: TypeScript typecheck, frontend lint, backend `py_compile`, PDF extraction and embedded logo smoke check, and diff checks passed. Automated tests were not run.
+
 ## 2026-12-08
 
 <<<<<<< HEAD
