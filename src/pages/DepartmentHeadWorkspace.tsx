@@ -79,6 +79,17 @@ function readViewFromUrl(): WorkspaceView {
   return 'dashboard';
 }
 
+const reviewerSafeViews = new Set<WorkspaceView>([
+  'dashboard', 'approvals', 'approval-detail', 'profile', 'notifications', 'help-support',
+]);
+
+function readWorkspaceViewFromUrl(): WorkspaceView {
+  const view = readViewFromUrl();
+  return roleProfiles['department-head'].label === 'Reviewer' && !reviewerSafeViews.has(view)
+    ? 'dashboard'
+    : view;
+}
+
 function readRequestId() {
   if (new URLSearchParams(window.location.search).get('demo') === '1') return null;
   const pathMatch = window.location.pathname.match(/^\/department-head\/requests\/(\d+)$/);
@@ -175,9 +186,9 @@ function DepartmentHeadWorkspaceTool({
 }
 
 function DepartmentHeadWorkspaceContent() {
-  const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
+  const [view, setView] = useState<WorkspaceView>(readWorkspaceViewFromUrl);
   const { dark, toggleTheme } = useThemePreference();
-  const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
+  const [createRequestOpen, setCreateRequestOpen] = useState(() => readWorkspaceViewFromUrl() === 'create');
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
     return value > 0 ? value : undefined;
@@ -193,7 +204,7 @@ function DepartmentHeadWorkspaceContent() {
   useEffect(() => {
     const handleHistoryNavigation = () => {
       clearLegacyDemoRequestUrl();
-      const nextView = readViewFromUrl();
+      const nextView = readWorkspaceViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
       setCreateRequestOpen(nextView === 'create');
@@ -205,6 +216,7 @@ function DepartmentHeadWorkspaceContent() {
   }, []);
 
   function navigateTo(nextView: WorkspaceView) {
+    if (roleProfiles['department-head'].label === 'Reviewer' && !reviewerSafeViews.has(nextView)) return;
     const path = viewPath[nextView];
     window.history.pushState({ departmentHeadView: nextView }, '', workspaceUrl(path));
     setView(nextView);

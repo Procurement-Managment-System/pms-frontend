@@ -82,22 +82,16 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   },
   'department-head': {
     id: 'department-head',
-    label: 'Department Head',
+    label: 'Reviewer',
     screenStatus: 'ready',
     pages: [
       'Dashboard',
-      'Item Categorization',
       'Purchase Requests',
-      'Requests',
-      'Create Purchase Request',
-      'Technical specifications',
-      'Reports',
-      'Contracts',
+      'Help & Support',
       ...personalPages,
-      'My Drafts',
     ],
-    landingPage: 'Department Head Workspace',
-    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
+    landingPage: 'Reviewer Workspace',
+    capabilities: ['reviewRequests', 'approveRequests'],
   },
   'budget-holder': {
     id: 'budget-holder',
@@ -269,12 +263,6 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return { ...roleProfiles['department-head'], label: 'Reviewer', landingPage: 'Reviewer Workspace' };
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
-  if (
-    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some(
-      (name) => names.has(name),
-    )
-  )
-    return roleProfiles['department-head'];
   if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
   if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))

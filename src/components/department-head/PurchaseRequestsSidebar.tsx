@@ -48,7 +48,7 @@ export function PurchaseRequestsSidebar({
         onNavigate('Help & Support');
         onCloseMobile();
       }}
-      profileRole="Department Head"
+      profileRole="Reviewer"
       badges={{ Approvals: approvalCount }}
       requestItems={[]}
       items={[

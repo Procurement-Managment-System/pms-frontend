@@ -11,10 +11,19 @@ const departmentHeadAddresses = new Set([
   '/department-head/item-categorization', '/department-head/drafts', '/department-head/my-requests',
   '/department-head/create-request', '/department-head/new-request', '/budgets',
 ]);
+const reviewerAddresses = new Set([
+  '/department-head',
+  '/department-head/approvals',
+  '/department-head/purchase-requests',
+  '/department-head/help-support',
+  '/department-head/profile',
+  '/department-head/notifications',
+]);
 
 export function canOpenWorkspaceAddress(access: AccessProfile, pathname: string): boolean {
   if (pathname === '/') return true;
   if (access.id === 'department-head') {
+    if (access.label === 'Reviewer') return reviewerAddresses.has(pathname);
     return departmentHeadAddresses.has(pathname) ||
       /^\/(?:department-head\/requests\/\d+|budgets\/[^/]+)$/.test(pathname);
   }

@@ -2,6 +2,18 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-10
+
+### Reviewer role and scoped request reviews
+
+- Replaced the Department Head application role label with Reviewer and migrated existing Department Head role-group memberships and department assignments to Reviewer scopes.
+- Added reviewer assignment management for school, section, department and request type. Requisition submissions now carry school and section scope so reviewers only receive requests assigned to their scope.
+- Added a Reviewer queue landing page and restricted Reviewer navigation and direct routes to review, support and account settings.
+- Updated remaining Reviewer-facing profile, sidebar, dashboard, review and audit wording to use Reviewer.
+- Added the local-time-of-day greeting to the Reviewer dashboard, personalized with the signed-in Reviewer’s first name.
+- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
+- Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
+
 ## 2026-12-09
 
 ### Budget filter labels

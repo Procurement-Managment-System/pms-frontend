@@ -155,7 +155,7 @@ export function CreateRequisitionForm({
   const [changedAssignment, setChangedAssignment] = useState(false);
   const useDraftAssignment = Boolean(draftId && !changedAssignment && assignments.length > 1 && form.campus && form.department);
   const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
-    entry.campus === form.campus && entry.department === form.department && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
+    entry.campus === form.campus && entry.department === form.department && (entry.school ?? null) === (form.school ?? null) && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
   ) : null;
   const sectionName = useDraftAssignment
     ? draftAssignment?.section_name ?? (form.section ? String(form.section) : '')
@@ -166,13 +166,15 @@ export function CreateRequisitionForm({
     if (form.shop !== shop) setField('shop', shop);
     const section = organisation.section ?? (assignments.length ? null : undefined);
     if (form.section !== section) setField('section', section);
+    const school = organisation.school ?? (assignments.length ? null : undefined);
+    if (form.school !== school) setField('school', school);
     if (form.campus !== organisation.campus) setField('campus', organisation.campus);
     if (form.department !== organisation.department) {
       setField('department', organisation.department);
       setField('costCentre', '');
     }
   }, [organisation, assignments.length, useDraftAssignment, formLoading, draftLoadError,
-    form.campus, form.department, form.section, form.shop, setField]);
+    form.campus, form.department, form.school, form.section, form.shop, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   // On a Goods & services request the picker opens for whichever button was used.
@@ -947,7 +949,7 @@ export function CreateRequisitionForm({
           onSubmitted={onSubmitted}
           ownerScoped={ownerScoped}
           userName={sessionUser?.name}
-          userRole={ownerScoped ? 'Department Head' : undefined}
+          userRole={ownerScoped ? 'Reviewer' : undefined}
           requestItems={form.items.map((item) => ({
             source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
             description: item.name,

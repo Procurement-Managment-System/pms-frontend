@@ -32,6 +32,7 @@ const items = [
   { label: 'reports', displayLabel: 'Reports', icon: LuChartColumn },
 ];
 export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
+  const reviewer = props.profileRole === 'Reviewer';
   const savedCount =
     Number(window.sessionStorage.getItem('greenhill.department-head.pending-approvals')) || 0;
   useEffect(() => {
@@ -68,8 +69,8 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
       setSidebar={(value) => {
         if (!value) props.onCloseMobile?.();
       }}
-      items={items}
-      requestItems={[
+      items={reviewer ? items.filter((item) => item.label === 'overview' || item.label === 'approvals') : items}
+      requestItems={reviewer ? [] : [
         { label: 'my-requests', displayLabel: 'My requests', icon: LuListChecks },
         { label: 'create', displayLabel: 'Create requisition', icon: LuFilePlus },
         { label: 'categorization', displayLabel: 'Item categorization', icon: LuClipboardList },
@@ -87,7 +88,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
               : destination) as DepartmentHeadNavPage,
           );
       }}
-      profileRole={props.profileRole || 'Department Head'}
+      profileRole={props.profileRole || 'Reviewer'}
       preview={<DepartmentHeadRolePreview />}
       showCreateRequisition={false}
       onCreateRequisition={() => open('/department-head', 'create')}

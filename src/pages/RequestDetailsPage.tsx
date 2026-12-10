@@ -49,6 +49,8 @@ interface Props {
   approvalReviewDesign?: boolean;
   /** Owner-facing details, without approval controls, budgets or notes/activity. */
   requesterView?: boolean;
+  /** Reviewer view may show request prices, but never budget or cost-centre information. */
+  hideBudgetInformation?: boolean;
   /**
    * Sends approve/reject decisions to another endpoint (e.g. the Board's) instead of the
    * requisition approval endpoints. `reviewable` replaces the request's own can_review flag.
@@ -125,6 +127,7 @@ export default function RequestDetailsPage({
   onDecisionSaved,
   approvalReviewDesign = false,
   requesterView = false,
+  hideBudgetInformation = false,
   decisionOverride,
 }: Props) {
   const [request, setRequest] = useState<RequisitionRecord | null>(null);
@@ -466,14 +469,14 @@ export default function RequestDetailsPage({
           </div>}
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
-        {canAct && !decisionOverride && request.can_approve === false && request.approval_blocked_reason && <p role="status" className="finance-review-alert is-error">{request.approval_blocked_reason}</p>}
+        {!hideBudgetInformation && canAct && !decisionOverride && request.can_approve === false && request.approval_blocked_reason && <p role="status" className="finance-review-alert is-error">{request.approval_blocked_reason}</p>}
 
-        <ExceptionAuthorizationNotice {...request} />
+        {!hideBudgetInformation && <ExceptionAuthorizationNotice {...request} />}
 
         <RequisitionSummaryCard request={request} status={status} total={total} />
         <RequisitionItemsCard request={request} total={total} />
 
-        <section className="finance-review-card">
+        {!hideBudgetInformation && <section className="finance-review-card">
           <h2>Item budget details</h2>
           {items.map((item) => <article key={item.id} className="finance-review-comment">
             <strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>
@@ -488,7 +491,7 @@ export default function RequestDetailsPage({
               <div><dt>Projected remaining after this request</dt><dd>{displayAmount(item.budget_details.projected_remaining)}</dd></div>
             </dl> : <p role="status" className="finance-review-alert is-error">No matching approved item budget for this school, department, unit and period.</p>}
           </article>)}
-        </section>
+        </section>}
 
         <div className="finance-review-lower finance-review-bottom">
             <section className="finance-review-card finance-review-comments">
@@ -498,11 +501,11 @@ export default function RequestDetailsPage({
               {!request.comments && !history.some((event) => event.comment) && <p className="finance-review-empty">{trackingLoaded ? 'No comments have been added.' : 'Loading review comments…'}</p>}
               <RequestMessages key={request.id} requestId={request.id} />
             </section>
-          <section className="finance-review-card">
+          {!hideBudgetInformation && <section className="finance-review-card">
             <h2>Budget Information</h2>
             {budget ? <dl className="finance-review-budget"><div><dt>Cost Centre</dt><dd>{request.cost_centre || '—'}</dd></div><div><dt>Allocated Budget</dt><dd>{formatMoney(budget.allocated)}</dd></div><div><dt>Committed</dt><dd>{formatMoney(budget.committed)}</dd></div><div><dt>Available Balance</dt><dd>{formatMoney(budget.available)}</dd></div><div><dt>After This Request</dt><dd>{formatMoney(budget.available_after_request)}</dd></div></dl> : <p className="finance-review-empty">Budget figures are not available on this page.</p>}
             {budget?.item_budget_issue && <p className="finance-review-empty">{budget.item_budget_issue}</p>}
-          </section>
+          </section>}
         </div>
 
         <section className="finance-review-card finance-review-documents">
@@ -693,7 +696,7 @@ export default function RequestDetailsPage({
             <p className="request-detail-muted">No items have been added.</p>
           )}
           {items.some((item) => item.unit_price == null && item.line_total == null) && (
-            <p className="request-detail-muted">Some item prices are unavailable. Check the approved budget for this request’s school, department, unit and date.</p>
+            <p className="request-detail-muted">Some item prices are unavailable.</p>
           )}
           {isRejected && <p className="request-detail-muted">Requisition closed following rejection.</p>}
         </section>

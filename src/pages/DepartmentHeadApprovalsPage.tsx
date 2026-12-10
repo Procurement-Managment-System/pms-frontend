@@ -28,6 +28,7 @@ import '../styles/department-head/departmentApprovals.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { useAccess } from '../access/useAccess.ts';
 
 type Tab = ApprovalTab;
 type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
@@ -53,6 +54,8 @@ export function DepartmentHeadApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = departmentHeadApprovalSource,
   labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
 }: DepartmentHeadApprovalsPageProps) {
+  const { profile } = useAccess();
+  const showReviewerSafeHistory = showDecisionHistoryTable && profile.label !== 'Reviewer';
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [historyRecords, setHistoryRecords] = useState<RequisitionRecord[]>([]);
@@ -334,9 +337,9 @@ export function DepartmentHeadApprovalsPage({
 
           {historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
-              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>{showDecisionHistoryTable ? 'A record of requests you have reviewed and actioned.' : ''}</span></div><button type="button" onClick={() => { setHistoryOpen(false); setApprovalHistory(null); }} aria-label="Close history"><LuX size={18} /></button></header>
+              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>{showReviewerSafeHistory ? 'A record of requests you have reviewed and actioned.' : ''}</span></div><button type="button" onClick={() => { setHistoryOpen(false); setApprovalHistory(null); }} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">
-                {showDecisionHistoryTable ? <>
+                {showReviewerSafeHistory ? <>
                   {approvalHistory ? <div className="approval-history-detail">
                     <button type="button" className="approval-history-back" onClick={() => { setApprovalHistory(null); setHistoryError(''); }}>← Back to history</button>
                     <h3>{requestCode(approvalHistory.requisition)} · {approvalHistory.title}</h3>
@@ -379,7 +382,7 @@ export function DepartmentHeadApprovalsPage({
                 {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
                 </>}
               </div>
-              {!showDecisionHistoryTable && <p className="approval-history-note"></p>}
+              {!showReviewerSafeHistory && <p className="approval-history-note"></p>}
             </section>
           </div>, document.body)}
     </>

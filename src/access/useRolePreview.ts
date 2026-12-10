@@ -17,7 +17,7 @@ function applyIdentity(roleId: PreviewRoleId) {
     return;
   }
 
-  // Keep a department head selected from the preview menu across page reloads.
+  // Keep the Reviewer selected from the preview menu across page reloads.
   // Use the configured default only when no preview identity has been chosen.
   if (!import.meta.env.DEV) {
     setPreviewUserId('');

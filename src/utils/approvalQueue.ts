@@ -63,7 +63,7 @@ export interface ApprovalQueueSource {
   returnForRevision: (id: number, reason: string) => Promise<RequisitionRecord>;
 }
 
-/** The Department Head review queue: the endpoints the approvals screen has always used. */
+/** The Reviewer review queue: the endpoints used by the approvals screen. */
 export const departmentHeadApprovalSource: ApprovalQueueSource = {
   list: (search, signal) => requisitionsApi.listReview(search, 100, signal),
   history: (signal) => requisitionsApi.listDepartmentRequests(signal),
@@ -83,9 +83,9 @@ export interface ApprovalQueueLabels {
 }
 
 export const departmentHeadApprovalLabels: ApprovalQueueLabels = {
-  breadcrumb: 'Department Head / Approvals',
+  breadcrumb: 'Reviewer / Approvals',
   title: 'Approvals',
-  description: 'Review and approve department requests.',
-  footerTitle: 'GreenHill PMS · Department Head Approvals',
+  description: 'Review and approve requests assigned to your scope.',
+  footerTitle: 'GreenHill PMS · Reviewer Approvals',
   footerNote: 'Only requests assigned to your approval authority can be reviewed.',
 };

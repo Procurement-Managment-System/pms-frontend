@@ -178,6 +178,7 @@ export interface RequisitionRecord {
   comments?: string;
   department?: number | null;
   department_name?: string | null;
+  school?: number | null;
   shop?: number | null;
   shop_name?: string | null;
   section?: number | null;

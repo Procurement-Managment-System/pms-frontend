@@ -37,6 +37,7 @@ export const createItem = (): RequisitionItem => ({
 });
 
 export const createEmptyForm = (): RequisitionPayload => ({
+  school: null,
   title: '',
   campus: '',
   department: '',

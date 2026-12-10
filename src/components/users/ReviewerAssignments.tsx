@@ -12,6 +12,7 @@ type Reviewer = {
   school: number | null;
   section: number | null;
   department: number | null;
+  request_type: 'any' | 'goods' | 'services';
 };
 
 const endpoint = '/api/organisation-structure/reviewers/';
@@ -42,6 +43,7 @@ export function ReviewerAssignments({
           school: Number(data.get('school')) || null,
           section: Number(data.get('section')) || null,
           department: Number(data.get('department')) || null,
+          request_type: String(data.get('request_type') || 'any'),
         }),
       }),
     );
@@ -66,7 +68,7 @@ export function ReviewerAssignments({
         .map((row) => (
           <div key={row.id} className="flex flex-wrap items-center gap-3 py-2">
             <span>
-              {row.title} ·{' '}
+              {row.title} · {row.request_type === 'any' ? 'Any request type' : row.request_type} ·{' '}
               {scopes
                 .map(({ name, options }) => options.find((item) => item.id === row[name])?.name)
                 .filter(Boolean)
@@ -105,6 +107,14 @@ export function ReviewerAssignments({
             </Select>
           </label>
         ))}
+        <label>
+          Request type{' '}
+          <Select name="request_type" defaultValue="any">
+            <option value="any">Any request type</option>
+            <option value="goods">Goods</option>
+            <option value="services">Services</option>
+          </Select>
+        </label>
         <Button type="submit" disabled={reviewers.busy}>
           Add reviewer assignment
         </Button>
