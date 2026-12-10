@@ -282,7 +282,8 @@ export function DepartmentHeadApprovalsPage({
   const content = (
     <>
           <header className="approval-page-heading">
-            <div>{showBreadcrumb && <p className="department-head-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            <div>{showBreadcrumb && <p className="department-head-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p></div>
+            {departments.length > 0 && <p className="approval-department-context">{departments.join(', ')}</p>}
             {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
 
