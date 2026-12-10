@@ -178,6 +178,7 @@ export interface RequisitionRecord {
   comments?: string;
   department?: number | null;
   department_name?: string | null;
+  school?: number | null;
   shop?: number | null;
   shop_name?: string | null;
   section?: number | null;
@@ -257,11 +258,16 @@ export interface RequisitionRecord {
   procurement_method_display?: string;
   sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
   purchase_order_award?: {
+    award_id: number;
+    award_reference: string;
+    approved_by: number | null;
+    approved_by_name: string;
+    approved_at: string | null;
     solicitation_id: number;
     winning_quote_id: number;
+    supplier_name: string;
     requisition_quote_amount?: string;
     supplier_id?: number;
-    supplier_name?: string;
     line_prices?: Record<number, string>;
   } | null;
   proposed_supplier?: string;

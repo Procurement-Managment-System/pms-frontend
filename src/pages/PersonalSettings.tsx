@@ -316,16 +316,16 @@ export function PersonalSettingsPage({
 
   const pageBg = dark
     ? 'bg-[#171B2B] text-white'
-    : 'bg-white text-slate-800';
+    : 'bg-white text-content';
 
   const cardBg = 'border-line bg-panel';
 
-  const muted = dark ? 'text-slate-400' : 'text-slate-500';
-  const heading = dark ? 'text-white' : 'text-slate-800';
+  const muted = dark ? 'text-content' : 'text-content';
+  const heading = dark ? 'text-white' : 'text-content';
 
   const fieldBg = dark
     ? 'border-[#394158] bg-[#252C40] text-white'
-    : 'border-slate-300 bg-white text-slate-800';
+    : 'border-slate-300 bg-white text-content';
 
   const card = `min-w-0 rounded-xl border p-4 ${cardBg} transition-colors duration-200`;
 
@@ -540,7 +540,7 @@ export function PersonalSettingsPage({
                       className={`inline-flex items-center gap-2 rounded-md border px-4 py-2 text-xs font-semibold ${
                         dark
                           ? 'border-[#454D63] text-white hover:bg-[#282E43]'
-                          : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                          : 'border-slate-300 text-content hover:bg-slate-50'
                       }`}
                     >
                       <LuX size={14} />
@@ -572,7 +572,7 @@ export function PersonalSettingsPage({
                         className={`flex h-20 w-20 items-center justify-center rounded-full border ${
                           dark
                             ? 'border-[#454D63] bg-[#282E43] text-slate-300'
-                            : 'border-slate-200 bg-white text-slate-500'
+                            : 'border-slate-200 bg-white text-content'
                         }`}
                       >
                         {getProfileInitials({ ...profile, fullName: profile.fullName || profile.username || 'User' })}
@@ -750,8 +750,8 @@ export function PersonalSettingsPage({
                   }}
                   className={`flex items-center justify-center gap-2 rounded-md px-3 py-3 text-xs font-semibold ${
                     !dark
-                      ? 'bg-white text-slate-800 ring-1 ring-slate-300'
-                      : 'text-slate-400 hover:bg-[#282E43]'
+                      ? 'bg-white text-content ring-1 ring-slate-300'
+                      : 'text-content hover:bg-[#282E43]'
                   }`}
                 >
                   <LuSun size={15} />
@@ -766,7 +766,7 @@ export function PersonalSettingsPage({
                   className={`flex items-center justify-center gap-2 rounded-md px-3 py-3 text-xs font-semibold ${
                     dark
                       ? 'bg-[#30374D] text-white ring-1 ring-[#515D7C]'
-                      : 'bg-white text-slate-600 hover:bg-slate-50'
+                      : 'bg-white text-content hover:bg-slate-50'
                   }`}
                 >
                   <LuMoon size={15} />
@@ -806,7 +806,7 @@ export function PersonalSettingsPage({
   className={`w-full min-w-0 rounded-md border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-400 ${
     dark
       ? 'border-[#394158] bg-[#252C40] text-white'
-      : 'border-slate-300 bg-white text-slate-800'
+      : 'border-slate-300 bg-white text-content'
   }`}
 >
   <option value="en">{t.english}</option>
@@ -839,7 +839,7 @@ export function PersonalSettingsPage({
                 className={`mt-4 inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold ${
                   dark
                     ? 'border-[#454D63] text-slate-200 hover:bg-[#282E43]'
-                    : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                    : 'border-slate-300 text-content hover:bg-slate-50'
                 }`}
               >
                 <LuTrash2 size={14} />
@@ -860,7 +860,7 @@ export function PersonalSettingsPage({
           <p
             aria-live="polite"
             className={`flex items-center gap-2 pb-3 text-xs ${
-              dark ? 'text-slate-300' : 'text-slate-600'
+              dark ? 'text-slate-300' : 'text-content'
             }`}
           >
             <LuCheck size={15} />

@@ -35,6 +35,7 @@ test('saving creates a backend draft and never submits it', async () => {
     emergency_justification: '',
     title: '',
     campus: '',
+    school: null,
     cost_centre: '',
     category: '',
     justification: '',

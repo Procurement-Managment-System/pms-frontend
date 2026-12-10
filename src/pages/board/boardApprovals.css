@@ -29,7 +29,7 @@
   border-color: transparent;
   border-bottom-color: var(--color-brand-500);
   background: transparent;
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 
 .board-approvals .approval-tabs button.is-active::after {

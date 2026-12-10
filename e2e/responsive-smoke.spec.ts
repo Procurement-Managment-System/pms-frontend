@@ -142,7 +142,7 @@ test.describe('role route sweep', () => {
   for (const profile of Object.values(roleProfiles)) {
     const role = profile.id;
     const paths =
-      role === 'department-head'
+      role === 'reviewer'
         ? departmentHeadPaths
         : [
             ...new Set([

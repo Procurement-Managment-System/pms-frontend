@@ -135,7 +135,10 @@ export function BudgetApprovalPage({
   const focusedRequestId = !autoOpenDismissed ? focusRequestId : null;
   const filter = focusedRequestId != null ? 'All' : requestedFilter;
   const expandedRequestId = focusedRequestId ?? requestedExpandedRequestId;
-  const reviewPageId = focusedRequestId ?? requestedReviewPageId ?? (openFirstPending && !autoOpenDismissed && !loading ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)?.id ?? null : null);
+  const firstPendingReviewId = openFirstPending && !autoOpenDismissed && !loading
+    ? records.find((record) => record.status === 'SUBMITTED' && record.can_review)?.id ?? null
+    : null;
+  const reviewPageId = focusedRequestId ?? requestedReviewPageId ?? firstPendingReviewId;
   const [actionPage, setActionPage] = useState<{ type: 'approve' | 'return'; record: RequisitionRecord } | null>(null);
   const [initialActionOpened, setInitialActionOpened] = useState(false);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
@@ -230,7 +233,7 @@ export function BudgetApprovalPage({
       amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
     });
     const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
-    const colors = ['#e6d9a9', '#485c50', '#a77aaa', '#6b9e92'];
+    const colors = ['#e6d9a9', '#485c50', 'var(--color-brand-blue-500)', '#6b9e92'];
     return [...amounts.entries()].map(([name, amount], index) => ({
       name,
       amount,
@@ -245,7 +248,7 @@ export function BudgetApprovalPage({
       amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
     });
     const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
-    const colors = ['#6848f5', '#927cfb', '#c4b8ff', '#ddd6fe'];
+    const colors = ['var(--color-brand-blue-500)', 'var(--color-brand-blue-300)', 'var(--color-brand-blue-100)', 'var(--color-brand-blue-50)'];
     return [...amounts.entries()].map(([name, amount], index) => ({
       name,
       amount,
@@ -260,7 +263,7 @@ export function BudgetApprovalPage({
       amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
     });
     const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
-    const colors = ['#6848f5', '#927cfb', '#c4b8ff', '#ddd6fe'];
+    const colors = ['var(--color-brand-blue-500)', 'var(--color-brand-blue-300)', 'var(--color-brand-blue-100)', 'var(--color-brand-blue-50)'];
     return [...amounts.entries()].map(([name, amount], index) => ({
       name,
       amount,
@@ -275,7 +278,7 @@ export function BudgetApprovalPage({
       amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
     });
     const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
-    const colors = ['#6848f5', '#927cfb', '#c4b8ff', '#ddd6fe'];
+    const colors = ['var(--color-brand-blue-500)', 'var(--color-brand-blue-300)', 'var(--color-brand-blue-100)', 'var(--color-brand-blue-50)'];
     return [...amounts.entries()].map(([name, amount], index) => ({
       name,
       amount,
@@ -290,7 +293,7 @@ export function BudgetApprovalPage({
       amounts.set(department, (amounts.get(department) ?? 0) + requestAmount(record));
     });
     const total = [...amounts.values()].reduce((sum, value) => sum + value, 0);
-    const colors = ['#6848f5', '#927cfb', '#c4b8ff', '#ddd6fe'];
+    const colors = ['var(--color-brand-blue-500)', 'var(--color-brand-blue-300)', 'var(--color-brand-blue-100)', 'var(--color-brand-blue-50)'];
     return [...amounts.entries()].map(([name, amount], index) => ({
       name,
       amount,
@@ -889,7 +892,7 @@ export function BudgetApprovalPage({
             <div
               className="budget-approval-donut grid size-24 shrink-0 place-items-center rounded-full"
               style={{
-                background: `conic-gradient(#9a72dd 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + inProgressShare}%, #b8becb ${pendingShare + inProgressShare}% 100%)`,
+                background: `conic-gradient(var(--color-brand-400) 0 ${pendingShare}%, #eb8e6b ${pendingShare}% ${pendingShare + inProgressShare}%, #b8becb ${pendingShare + inProgressShare}% 100%)`,
               }}
               role="img"
               aria-label={`${Math.round(completionShare)}% complete`}
@@ -899,7 +902,7 @@ export function BudgetApprovalPage({
               </span>
             </div>
             <ul className="m-0 grid list-none gap-2 p-0 text-xs">
-              <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-violet-400" />Pending</span><strong>{counts.pending}</strong></li>
+              <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-brand-500" />Pending</span><strong>{counts.pending}</strong></li>
               <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-orange-400" />In progress</span><strong>{inProgressCount}</strong></li>
               <li className="flex items-center justify-between gap-4"><span><i className="mr-2 inline-block size-2 rounded-full bg-slate-400" />Complete</span><strong>{completeCount}</strong></li>
             </ul>

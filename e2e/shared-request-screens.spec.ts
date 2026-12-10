@@ -9,14 +9,14 @@ for (const profile of Object.values(roleProfiles).filter((profile) =>
   test(`${profile.label} uses the shared requisition screens at its permitted entry points`, async ({
     page,
   }) => {
-    const department = profile.id === 'department-head';
+    const reviewer = profile.id === 'reviewer';
     await mockApi(page, { roles: [profile.id === 'finance' ? 'Finance Officer' : profile.label] });
     await page.setViewportSize({ width: 1440, height: 900 });
     const sessionResponse = page.waitForResponse((response) => {
       const pathname = new URL(response.url()).pathname.replace(/^\/backend/, '');
       return pathname.startsWith('/api/auth/session');
     });
-    await page.goto(department ? '/department-head/create-request' : '/requisitions/new', {
+    await page.goto(reviewer ? '/department-head/create-request' : '/requisitions/new', {
       waitUntil: 'domcontentloaded',
     });
     await sessionResponse;
@@ -25,14 +25,14 @@ for (const profile of Object.values(roleProfiles).filter((profile) =>
     await expect(page.getByLabel('When do you need this?')).toBeVisible({ timeout: 20_000 });
     if (profile.pages.includes('Item Categorization')) {
       await page.goto(
-        department ? '/department-head/item-categorization' : '/item-categorization',
+        reviewer ? '/department-head/item-categorization' : '/item-categorization',
         { waitUntil: 'domcontentloaded' },
       );
       await expect(page.locator('.catalogue-selection-page')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Current requisition' })).toHaveCount(0);
     }
     if (profile.pages.includes('Requests')) {
-      await page.goto(department ? '/department-head/my-requests' : '/requests', {
+      await page.goto(reviewer ? '/department-head/my-requests' : '/requests', {
         waitUntil: 'domcontentloaded',
       });
       const panel = page.locator('.list-table-panel');
@@ -44,7 +44,7 @@ for (const profile of Object.values(roleProfiles).filter((profile) =>
     }
     // Procurement's My Drafts is a separate sourcing/RFQ workflow, not requisition drafts.
     if (profile.pages.includes('My Drafts') && profile.id !== 'procurement-officer') {
-      await page.goto(department ? '/department-head/drafts' : '/drafts', {
+      await page.goto(reviewer ? '/department-head/drafts' : '/drafts', {
         waitUntil: 'domcontentloaded',
       });
       await expect(page.locator('.drafts-list-page .list-table-panel')).toBeVisible();

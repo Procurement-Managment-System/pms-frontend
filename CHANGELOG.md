@@ -14,7 +14,53 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added a Reviewer categories tab to System Admin Catalogue with an overlay editor. The personnel picker uses verified PMS Reviewer grants and department membership. Category assignments cover all schools and shops.
 
+### Reviewer role and scoped request reviews
+
+- Replaced the Department Head application role label with Reviewer and migrated existing Department Head role-group memberships and department assignments to Reviewer scopes.
+- Added reviewer assignment management for school, section, department and request type. Requisition submissions now carry school and section scope so reviewers only receive requests assigned to their scope.
+- Added a Reviewer queue landing page and restricted Reviewer navigation and direct routes to review, support and account settings.
+- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
+- Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
+
 ## 2026-12-09
+
+### Budget filter labels
+
+- Moved Financial Year, Budget Period and Department into their default options on Allocated Budget and Committed Budget; retained accessible names and responsive control widths.
+- Validation: not run.
+
+### Budget Holder submodule screens
+
+- Removed the duplicate content tab strip from Budget Holder submodule screens and kept the existing sidebar destinations and Export action. Removed the empty-budget notice from Available Budget.
+- Validation: not run.
+
+### Neutral tables and black body text
+
+- Removed the green table-hover wash and switched selected shared table rows to the existing neutral table surface. Empty table rows stay white when hovered; table headings retain their previous fill.
+- Set light-theme primary, secondary and hint prose to black, including requester and role-specific text aliases. Replaced legacy neutral gray/slate text utilities and CSS text colors with theme-aware body text. Status colors, green controls and white action labels retain their own colors.
+- Kept dark themes readable through their existing semantic text palette. White document-preview sheets explicitly use black text even inside dark workspaces.
+- Updated the existing token test to reflect the requested black secondary/hint text instead of requiring a lighter gray. Validation: production build/TypeScript, lint (one existing warning), UI metrics, import boundaries, 9 token/contrast checks, 41 table/button/badge component checks, and 24 focused Chromium checks passed. Browser inspection confirmed the Budget lines empty row is white under hover with black text, and Add user retains its green fill, white label and working dialog.
+
+### Match dashboard backgrounds to the Greenhill previews
+
+- Follow-up to committed palette change `1f7e8089` (merged into `dev` as `b7a0ff80`); prepared as a separate commit on `temp/greenhill-brand-colors`.
+- Changed shared light page backgrounds from lavender/blue to the preview's soft green-gray `#F4F7F5`. Updated role-specific surface overrides so operational and non-approver workspaces use the same token.
+- Kept white cards and restored white sidebar/navigation surfaces to match the references. Original logo, dark palette, layout, controls and workflow logic are unchanged.
+- Validation: production build/TypeScript, all 9 design-token/contrast checks, UI metrics and `git diff --check` passed. All 24 focused Chromium checks passed, covering ten role dashboards in light/dark mode, appearance controls and requester/Department Head draft review/submission. Verified the rendered dashboard and requisition backgrounds are `rgb(244, 247, 245)` and reviewed updated screenshots.
+
+### Greenhill brand colors across the frontend
+
+- Developed on `temp/greenhill-brand-colors` from `dev`; the original logo files and logo component remain unchanged.
+- Replaced the shared purple action ramp with Greenhill green, including darker hover/pressed states, focus rings, selected navigation and theme-aware interaction tints.
+- Added the GH indigo ramp for secondary accents, chart series and overview tiles. Kept status labels, warning/danger colors and neutral light/dark surfaces.
+- Replaced legacy hard-coded purple, violet and indigo utilities, hexadecimal colors and translucent RGB values across admin, requester, department head, budget holder, finance, procurement, supplier, contract and store workspaces. Converted remaining blue primary controls to green.
+- Kept routes, authentication, API calls, event handlers, permissions, forms, layout and workflow logic unchanged. The standalone central-auth image remains a preview; PMS sign-in retains its existing authentication flow.
+- Added decision 0005, updated design guidance and tightened the existing UI metrics baseline after reducing raw color values.
+- Validation: production build/TypeScript, lint, UI metrics, import boundaries and `git diff --check` passed. Lint retains the pre-existing `DepartmentHeadApprovalsPage.tsx:103` set-state-in-effect warning.
+- All 297 logic tests passed. The component run passed 598/600 cases initially; the two missing-element failures in OrganisationUpload and BudgetReviewStatus both passed on isolated reruns (three tests across those files), without changing production logic or test timeouts.
+- The full Chromium run passed 300 cases and skipped 60; two appearance-control assertions still expected the former purple color. Updated those palette expectations; all 26 final navigation, login and draft review/submission checks passed against the final build, covering both formerly failing cases (302 distinct active browser cases passed across the runs).
+- Visually reviewed the original-logo dashboard in light/dark mode, Users, Organisations, Create requisition and Reports with browser-local sample responses. Verified Add user normal/hover colors and dialog open/close. Green button contrast with white text: 4.74:1 normal, 6.16:1 hover, 7.88:1 pressed; GH blue: 9.63:1.
+
 
 ### Budget Holder Playwright fixes
 

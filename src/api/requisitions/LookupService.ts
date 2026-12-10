@@ -27,6 +27,7 @@ export interface LookupCategory {
 type Listing<T> = T[] | { results: T[]; next: string | null };
 
 export interface RequesterAssignment {
+  school?: number;
   campus: string;
   department: string;
   department_name: string;

@@ -58,12 +58,12 @@ export function subscribeToUserProfile(onChange: () => void) {
 }
 
 export function getProfileDisplayName(profile: UserProfile) {
-  return profile.fullName.trim() || profile.username.trim() || profile.email.trim() || 'Department Head';
+  return profile.fullName.trim() || profile.username.trim() || profile.email.trim() || 'Reviewer';
 }
 
 export function getProfileInitials(profile: UserProfile) {
   const name = getProfileDisplayName(profile);
-  if (name === 'Department Head') return 'DH';
+  if (name === 'Reviewer') return 'RV';
   const words = name.trim().split(/\s+/).filter(Boolean);
   return words.length > 1
     ? `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase()

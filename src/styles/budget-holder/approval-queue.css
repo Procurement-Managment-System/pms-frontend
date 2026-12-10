@@ -130,7 +130,7 @@
 .review-summary-pending .review-summary-icon { background: #fff1d9; color: #a9600a; }
 .review-summary-returned .review-summary-icon { background: #e2f1ff; color: #1265b2; }
 .review-summary-rejected .review-summary-icon { background: #fde5eb; color: #bd2348; }
-.review-summary-value .review-summary-icon { background: #eee9ff; color: var(--color-brand-500); }
+.review-summary-value .review-summary-icon { background: var(--color-brand-50); color: var(--accent-ink); }
 
 .review-status-tabs {
   display: flex;
@@ -200,7 +200,7 @@
 
 .review-filter-toggle.is-active {
   border-color: var(--color-brand-500);
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 
 .review-extra-filters {
@@ -287,7 +287,7 @@
   cursor: pointer;
 }
 
-.review-request-link:hover { color: var(--color-brand-500); }
+.review-request-link:hover { color: var(--accent-ink); }
 .review-description { display: block; max-width: 220px; }
 .review-due-date { display: block; margin-top: 2px; color: #a9600a; font-size: 10px; }
 .review-value-cell { font-weight: 700; white-space: nowrap; }
@@ -349,7 +349,7 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
   cursor: pointer;
   font: inherit;
 }
@@ -379,7 +379,7 @@
 :where(.dark) .budget-approval-page button:hover:not(:disabled):not([aria-selected="true"]),
 :where(.dark) .review-requests-page summary:hover {
   background: color-mix(in srgb, var(--color-brand-500) 22%, transparent);
-  color: var(--color-brand-200);
+  color: var(--accent-ink);
 }
 :where(.dark) .review-summary-approved .review-summary-icon,
 :where(.dark) .review-status-badge:is(.is-within-budget, .is-approved) { background: var(--color-success-bg); color: var(--color-success-text); }
@@ -388,7 +388,7 @@
 :where(.dark) .review-summary-rejected .review-summary-icon,
 :where(.dark) .review-status-badge:is(.is-over-budget, .is-rejected) { background: var(--color-danger-bg); color: var(--color-danger-text); }
 :where(.dark) .review-summary-returned .review-summary-icon,
-:where(.dark) .review-status-badge.is-returned { background: color-mix(in srgb, var(--color-brand-500) 22%, transparent); color: var(--color-brand-200); }
-:where(.dark) .review-summary-value .review-summary-icon { background: color-mix(in srgb, var(--color-brand-500) 22%, transparent); color: var(--color-brand-200); }
+:where(.dark) .review-status-badge.is-returned { background: color-mix(in srgb, var(--color-brand-500) 22%, transparent); color: var(--accent-ink); }
+:where(.dark) .review-summary-value .review-summary-icon { background: color-mix(in srgb, var(--color-brand-500) 22%, transparent); color: var(--accent-ink); }
 :where(.dark) .review-due-date { color: var(--color-warning-text); }
 

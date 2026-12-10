@@ -119,12 +119,11 @@ it('offers one create shortcut with hover and keyboard help and keeps the existi
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 
-it('preserves the Department Head create callback instead of replacing its route', async () => {
+it('does not expose request creation to a Reviewer', () => {
   const create = vi.fn();
-  const actions = setup(roleProfiles['department-head'], false, create);
-  await userEvent.click(screen.getByRole('button', { name: 'Create new request' }));
-  expect(create).toHaveBeenCalledOnce();
-  expect(actions.navigate).not.toHaveBeenCalled();
+  setup(roleProfiles.reviewer, false, create);
+  expect(screen.queryByRole('button', { name: 'Create new request' })).not.toBeInTheDocument();
+  expect(create).not.toHaveBeenCalled();
 });
 
 it('retains live requester search in the dashboard header host', () => {

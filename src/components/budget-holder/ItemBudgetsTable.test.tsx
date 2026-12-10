@@ -19,7 +19,7 @@ describe('Item budgets', () => {
     render(<ItemBudgetsTable financialYear={2} department="3" school="4" />);
     expect(await screen.findByText('Rice')).toBeVisible();
     expect(screen.getByText('4,000')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '3 months' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Spending period' }), { target: { value: '3' } });
     expect(screen.getByText('1,500')).toBeVisible();
     expect(screen.getAllByText('3,000')).toHaveLength(2);
     const url = String(vi.mocked(request).mock.calls[0][0]);
@@ -32,7 +32,7 @@ describe('Item budgets', () => {
     vi.mocked(request).mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
     render(<ItemBudgetsTable />);
     await screen.findByText('No item budgets.');
-    fireEvent.click(screen.getByRole('button', { name: 'Out of budget' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Budget status' }), { target: { value: 'out_of_budget' } });
     await waitFor(() => expect(String(vi.mocked(request).mock.lastCall?.[0])).toContain('status=out_of_budget'));
   });
 
@@ -42,7 +42,7 @@ describe('Item budgets', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load item budgets.');
     expect(screen.queryByText('Internal server details')).not.toBeInTheDocument();
     vi.mocked(request).mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No item budgets.')).toBeVisible();
   });
 

@@ -339,7 +339,7 @@ export function CfoVerificationReviewsPage() {
                     ? 'bg-amber-100 text-amber-800'
                     : row.budgetLabel === 'Within budget'
                       ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-slate-100 text-slate-700'
+                      : 'bg-slate-100 text-content'
                 }`}
               >
                 {row.budgetLabel}

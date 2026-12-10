@@ -5,7 +5,6 @@ import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx'
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
 import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
-import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudgetsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
@@ -31,7 +30,6 @@ type WorkspaceView =
   | 'approval-detail'
   | 'create'
   | 'delegated'
-  | 'budgets'
   | 'contracts'
   | 'reports'
   | 'purchase-orders'
@@ -44,8 +42,6 @@ type WorkspaceView =
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
   const params = new URLSearchParams(search);
-  if (pathname === '/budgets') return 'budgets';
-  if (pathname.startsWith('/budgets/')) return 'budgets';
   if (pathname === '/department-head/contracts') return 'contracts';
   if (pathname === '/department-head/approvals')
     return params.get('view') === 'approval-detail' ? 'approval-detail' : 'approvals';
@@ -70,13 +66,23 @@ function readViewFromUrl(): WorkspaceView {
     view === 'delegated' ||
     view === 'requests' ||
     view === 'dashboard' ||
-    view === 'budgets' ||
     view === 'reports' ||
     view === 'profile' ||
     view === 'help-support'
   )
     return view;
   return 'dashboard';
+}
+
+const reviewerSafeViews = new Set<WorkspaceView>([
+  'dashboard', 'approvals', 'approval-detail', 'profile', 'notifications', 'help-support',
+]);
+
+function readWorkspaceViewFromUrl(): WorkspaceView {
+  const view = readViewFromUrl();
+  return !reviewerSafeViews.has(view)
+    ? 'dashboard'
+    : view;
 }
 
 function readRequestId() {
@@ -110,7 +116,6 @@ function workspaceUrl(pathname: string) {
   url.searchParams.delete('view');
   url.searchParams.delete('request');
   url.searchParams.delete('demo');
-  url.searchParams.delete('budgetMetric');
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -129,7 +134,6 @@ const viewPath: Record<WorkspaceView, string> = {
   'item-categorization': '/department-head/item-categorization',
   drafts: '/department-head/drafts',
   'my-requests': '/department-head/my-requests',
-  budgets: '/budgets',
   contracts: '/department-head/contracts',
 };
 
@@ -175,9 +179,9 @@ function DepartmentHeadWorkspaceTool({
 }
 
 function DepartmentHeadWorkspaceContent() {
-  const [view, setView] = useState<WorkspaceView>(readViewFromUrl);
+  const [view, setView] = useState<WorkspaceView>(readWorkspaceViewFromUrl);
   const { dark, toggleTheme } = useThemePreference();
-  const [createRequestOpen, setCreateRequestOpen] = useState(() => readViewFromUrl() === 'create');
+  const [createRequestOpen, setCreateRequestOpen] = useState(() => readWorkspaceViewFromUrl() === 'create');
   const [draftToEditId, setDraftToEditId] = useState<number | undefined>(() => {
     const value = Number(new URLSearchParams(window.location.search).get('draft'));
     return value > 0 ? value : undefined;
@@ -193,7 +197,7 @@ function DepartmentHeadWorkspaceContent() {
   useEffect(() => {
     const handleHistoryNavigation = () => {
       clearLegacyDemoRequestUrl();
-      const nextView = readViewFromUrl();
+      const nextView = readWorkspaceViewFromUrl();
       setView(nextView);
       setDetailId(readRequestId());
       setCreateRequestOpen(nextView === 'create');
@@ -205,6 +209,7 @@ function DepartmentHeadWorkspaceContent() {
   }, []);
 
   function navigateTo(nextView: WorkspaceView) {
+    if (!reviewerSafeViews.has(nextView)) return;
     const path = viewPath[nextView];
     window.history.pushState({ departmentHeadView: nextView }, '', workspaceUrl(path));
     setView(nextView);
@@ -221,7 +226,6 @@ function DepartmentHeadWorkspaceContent() {
     if (id) url.searchParams.set('request', id);
     else url.searchParams.delete('request');
     url.searchParams.delete('demo');
-    url.searchParams.delete('budgetMetric');
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
       '',
@@ -235,7 +239,6 @@ function DepartmentHeadWorkspaceContent() {
   function openApprovalDetail(requestId: number) {
     const url = new URL(window.location.href);
     url.pathname = viewPath.dashboard;
-    url.searchParams.delete('budgetMetric');
     url.searchParams.set('view', 'approval-detail');
     url.searchParams.set('request', String(requestId));
     window.history.pushState(
@@ -275,7 +278,6 @@ function DepartmentHeadWorkspaceContent() {
     if (page === 'overview') navigateTo('dashboard');
     else if (page === 'requests') navigateTo('dashboard');
     else if (page === 'approvals') navigateTo('approvals');
-    else if (page === 'budgets') navigateTo('budgets');
     else if (page === 'contracts') navigateTo('contracts');
     else if (page === 'reports') navigateTo('reports');
     else if (page === 'profile') navigateTo('profile');
@@ -302,7 +304,7 @@ function DepartmentHeadWorkspaceContent() {
   };
 
   return (
-    <AccessProvider value={{ profile: roleProfiles['department-head'], isDevelopmentPreview: false }}>
+    <AccessProvider value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}>
     <DepartmentHeadTopBarContext.Provider value={topBarActions}>
     <DepartmentHeadNavigationContext.Provider value={navigateFromSidebar}>
     <CreateRequestContext.Provider value={() => openCreateRequest()}>
@@ -362,7 +364,6 @@ function DepartmentHeadWorkspaceContent() {
             else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
             else if (page === 'Purchase Orders') navigateTo('purchase-orders');
-            else if (page === 'Budgets') navigateTo('budgets');
             else if (page === 'Dashboard') navigateTo('dashboard');
             else navigateTo('dashboard');
           }}
@@ -421,12 +422,6 @@ function DepartmentHeadWorkspaceContent() {
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenRequest={(id) => openRequest(String(id))}
           onReviewRequest={openApprovalDetail}
-        />
-      ) : view === 'budgets' ? (
-        <DepartmentHeadBudgetsPage
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onBack={() => navigateTo('dashboard')}
         />
       ) : detailId ? (
         <DepartmentHeadRequestDetailsPage

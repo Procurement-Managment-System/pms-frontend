@@ -3,10 +3,10 @@ import type { PreviewRoleId } from '../../access/roleProfiles.ts';
 import { notificationIsDelivery, notificationRelatedRequisitionId, type NotificationRecord } from '../../api/activity/notifications.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
 
-type EventAlertRole = Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
+type EventAlertRole = Extract<PreviewRoleId, 'reviewer' | 'finance' | 'procurement-officer' | 'budget-holder'>;
 
 const roleEvents: Record<EventAlertRole, Record<string, string>> = {
-  'department-head': {
+  reviewer: {
     approval_request: 'Approval required',
     specification_assigned: 'Specifications assigned',
     specification_returned: 'Specifications returned',
