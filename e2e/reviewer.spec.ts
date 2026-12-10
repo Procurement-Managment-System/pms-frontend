@@ -3,8 +3,8 @@ import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
 import { rec, requisitionOverrides, tracking } from './support/requisitionFixture.ts';
 
 /**
- * Screenshot safety net for every Reviewer page, including the ones that are not in the
- * sidebar (notifications, help, technical specifications, budget details, request forms).
+ * Screenshot safety net for Reviewer pages, including the ones that are not in the
+ * sidebar (notifications, help, technical specifications, and request forms).
  * Each page is opened by its address in light and dark theme; the menu is also opened at phone width.
  */
 
@@ -22,8 +22,6 @@ const PAGES = [
   ['create-request', '/department-head/create-request'],
   ['new-request', '/department-head/new-request'],
   ['my-requests', '/department-head/my-requests'],
-  ['budgets', '/budgets'],
-  ['budget-details', '/budgets/allocation?budgetMetric=allocation'],
 ] as const;
 
 async function open(page: Page, path: string, theme: 'light' | 'dark') {
@@ -132,7 +130,7 @@ test.describe('declining a requisition', () => {
     await expect(page.getByRole('heading', { name: 'Requisition – REQ-1042' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Approval Workflow' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Notes & Activity' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Budget Information' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Budget Information' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     const dialog = page.getByRole('alertdialog');

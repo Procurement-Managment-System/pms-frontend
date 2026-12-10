@@ -5,7 +5,6 @@ import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx'
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { DepartmentDashboardPage } from './DepartmentDashboardPage.tsx';
 import { DepartmentHeadApprovalsPage } from './DepartmentHeadApprovalsPage.tsx';
-import { DepartmentHeadBudgetsPage } from './department-head/DepartmentHeadBudgetsPage.tsx';
 import { DepartmentHeadReportsPage } from './department-head/DepartmentHeadReportsPage.tsx';
 import { DepartmentHeadRequestDetailsPage } from './department-head/DepartmentHeadRequestDetailsPage.tsx';
 import { DepartmentHeadHelpSupportPage } from './department-head/DepartmentHeadHelpSupportPage.tsx';
@@ -31,7 +30,6 @@ type WorkspaceView =
   | 'approval-detail'
   | 'create'
   | 'delegated'
-  | 'budgets'
   | 'contracts'
   | 'reports'
   | 'purchase-orders'
@@ -44,8 +42,6 @@ type WorkspaceView =
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
   const params = new URLSearchParams(search);
-  if (pathname === '/budgets') return 'budgets';
-  if (pathname.startsWith('/budgets/')) return 'budgets';
   if (pathname === '/department-head/contracts') return 'contracts';
   if (pathname === '/department-head/approvals')
     return params.get('view') === 'approval-detail' ? 'approval-detail' : 'approvals';
@@ -70,7 +66,6 @@ function readViewFromUrl(): WorkspaceView {
     view === 'delegated' ||
     view === 'requests' ||
     view === 'dashboard' ||
-    view === 'budgets' ||
     view === 'reports' ||
     view === 'profile' ||
     view === 'help-support'
@@ -121,7 +116,6 @@ function workspaceUrl(pathname: string) {
   url.searchParams.delete('view');
   url.searchParams.delete('request');
   url.searchParams.delete('demo');
-  url.searchParams.delete('budgetMetric');
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -140,7 +134,6 @@ const viewPath: Record<WorkspaceView, string> = {
   'item-categorization': '/department-head/item-categorization',
   drafts: '/department-head/drafts',
   'my-requests': '/department-head/my-requests',
-  budgets: '/budgets',
   contracts: '/department-head/contracts',
 };
 
@@ -233,7 +226,6 @@ function DepartmentHeadWorkspaceContent() {
     if (id) url.searchParams.set('request', id);
     else url.searchParams.delete('request');
     url.searchParams.delete('demo');
-    url.searchParams.delete('budgetMetric');
     window.history.pushState(
       { departmentHeadView: 'requests', departmentHeadRequest: Boolean(id) },
       '',
@@ -247,7 +239,6 @@ function DepartmentHeadWorkspaceContent() {
   function openApprovalDetail(requestId: number) {
     const url = new URL(window.location.href);
     url.pathname = viewPath.dashboard;
-    url.searchParams.delete('budgetMetric');
     url.searchParams.set('view', 'approval-detail');
     url.searchParams.set('request', String(requestId));
     window.history.pushState(
@@ -287,7 +278,6 @@ function DepartmentHeadWorkspaceContent() {
     if (page === 'overview') navigateTo('dashboard');
     else if (page === 'requests') navigateTo('dashboard');
     else if (page === 'approvals') navigateTo('approvals');
-    else if (page === 'budgets') navigateTo('budgets');
     else if (page === 'contracts') navigateTo('contracts');
     else if (page === 'reports') navigateTo('reports');
     else if (page === 'profile') navigateTo('profile');
@@ -374,7 +364,6 @@ function DepartmentHeadWorkspaceContent() {
             else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
             else if (page === 'Purchase Orders') navigateTo('purchase-orders');
-            else if (page === 'Budgets') navigateTo('budgets');
             else if (page === 'Dashboard') navigateTo('dashboard');
             else navigateTo('dashboard');
           }}
@@ -433,12 +422,6 @@ function DepartmentHeadWorkspaceContent() {
           onOpenApprovals={() => navigateTo('approvals')}
           onOpenRequest={(id) => openRequest(String(id))}
           onReviewRequest={openApprovalDetail}
-        />
-      ) : view === 'budgets' ? (
-        <DepartmentHeadBudgetsPage
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onBack={() => navigateTo('dashboard')}
         />
       ) : detailId ? (
         <DepartmentHeadRequestDetailsPage
