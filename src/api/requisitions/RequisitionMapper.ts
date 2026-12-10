@@ -76,7 +76,6 @@ export class RequisitionMapper {
     const isEmergency = urgencyForDate(form.requiredDate) === 'emergency';
     const kind = form.requestKind || 'goods';
     const amountKey = (item: RequisitionItem) => amountKeyFor(lineKind(item, kind));
-    const items = RequisitionMapper.itemsForRequest(form, kind);
     return {
       title: form.title,
       campus: form.campus,
@@ -92,17 +91,29 @@ export class RequisitionMapper {
       is_emergency: isEmergency,
       is_non_catalogue: form.category === 'Other' || form.items.some((item) => item.isCustom),
       emergency_justification: form.emergencyJustification,
-      items: items.map((item) => ({
-        ...(kind === 'mixed' ? { item_type: lineKind(item, kind) } : {}),
-        catalogue_item: item.isCustom ? null : item.catalogueItemId,
-        custom_name: item.isCustom ? item.name.trim() : '',
-        custom_details: item.isCustom ? item.specification : '',
-        quantity: item[amountKey(item)],
-        unit: item.unit,
-        estimated_unit_cost:
-          Number.isFinite(item.unitPrice) && item.unitPrice > 0 ? item.unitPrice.toFixed(2) : null,
-        notes: item.specification,
-      })),
+      items: form.items
+        .filter(
+          (item) =>
+            item.catalogueItemId !== null ||
+            item.name.trim() !== '' ||
+            item.specification.trim() !== '' ||
+            item.unit.trim() !== '' ||
+            item.unitPrice !== 0 ||
+            item[amountKey(item)] !== 1,
+        )
+        .map((item) => ({
+          ...(kind === 'mixed' ? { item_type: lineKind(item, kind) } : {}),
+          catalogue_item: item.isCustom ? null : item.catalogueItemId,
+          custom_name: item.isCustom ? item.name.trim() : '',
+          custom_details: item.isCustom ? item.specification : '',
+          quantity: item[amountKey(item)],
+          unit: item.unit,
+          estimated_unit_cost:
+            Number.isFinite(item.unitPrice) && item.unitPrice > 0
+              ? item.unitPrice.toFixed(2)
+              : null,
+          notes: item.specification,
+        })),
     };
   }
 
@@ -195,18 +206,16 @@ export class RequisitionMapper {
       return messages.map((message) => ({ field: 'items', message }));
     }
 
-    const kind = form.requestKind || 'goods';
-    const submittedItems = RequisitionMapper.itemsForRequest(form, kind);
-    return value.flatMap((entry, index): RequisitionValidationIssue[] => {
+    return value.flatMap((entry): RequisitionValidationIssue[] => {
       if (typeof entry === 'string') return [{ field: 'items', message: entry }];
-      const item: RequisitionItem | undefined = submittedItems[index];
+      const item: RequisitionItem | undefined = form.items[value.indexOf(entry)];
       if (!item || !isRecord(entry)) return [];
 
       const fieldFor: Record<string, string> = {
         catalogue_item: 'name',
         custom_name: 'name',
         custom_details: 'specification',
-        quantity: amountKeyFor(lineKind(item, kind)),
+        quantity: amountKeyFor(lineKind(item, form.requestKind || 'goods')),
         estimated_unit_cost: 'unitPrice',
         notes: 'specification',
         item_type: 'name',
@@ -216,20 +225,6 @@ export class RequisitionMapper {
           field: `items.${item.id}.${fieldFor[key] ?? 'name'}`,
           message,
         })),
-      );
-    });
-  }
-
-  private static itemsForRequest(form: RequisitionPayload, kind: RequestKind): RequisitionItem[] {
-    return form.items.filter((item) => {
-      const amountKey = amountKeyFor(lineKind(item, kind));
-      return (
-        item.catalogueItemId !== null ||
-        item.name.trim() !== '' ||
-        item.specification.trim() !== '' ||
-        item.unit.trim() !== '' ||
-        item.unitPrice !== 0 ||
-        item[amountKey] !== 1
       );
     });
   }
