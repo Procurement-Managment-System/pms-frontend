@@ -44,10 +44,10 @@
 .non-catalogue-request-items ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .non-catalogue-request-items li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--purchase-line); padding-top: 6px; }
 .non-catalogue-request-items li > span:last-child { color: var(--purchase-muted); white-space: nowrap; }
-.non-catalogue-request-items small { margin-left: 5px; border-radius: 999px; background: #eeebff; padding: 2px 6px; color: #5142ed; font-size: 12px; }
+.non-catalogue-request-items small { margin-left: 5px; border-radius: 999px; background: var(--color-brand-50); padding: 2px 6px; color: var(--accent-ink); font-size: 12px; }
 .non-catalogue-spec-help { display: grid; gap: 12px; margin-top: 15px; border: 1px solid #c8d7ff; border-radius: 9px; background: #f7f9ff; padding: 14px; }
 .non-catalogue-delegation-toggle { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; border: 1px solid var(--purchase-line); border-radius: 8px; background: var(--purchase-canvas); padding: 12px; cursor: pointer; }
-.non-catalogue-delegation-toggle input { margin-top: 2px; accent-color: #5142ed; }
+.non-catalogue-delegation-toggle input { margin-top: 2px; accent-color: var(--color-brand-500); }
 .non-catalogue-delegation-toggle span { display: grid; gap: 3px; }
 .non-catalogue-delegation-toggle strong { color: var(--purchase-ink); font-size: 14px; }
 .non-catalogue-delegation-toggle small { color: var(--purchase-muted); font-size: 12px; }
@@ -71,8 +71,8 @@
 .non-catalogue-character-count { justify-self: end; }
 .non-catalogue-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; border-top: 1px solid var(--purchase-line); background: var(--purchase-canvas); padding: 13px 22px; }
 .non-catalogue-dialog-actions .purchase-button { min-height: 38px; }
-.non-catalogue-dialog-actions .purchase-button-primary { width: auto; min-width: 164px; background: #5142ed; }
-.non-catalogue-dialog-actions .purchase-button-primary:hover { background: #4334d5; }
+.non-catalogue-dialog-actions .purchase-button-primary { width: auto; min-width: 164px; background: var(--color-brand-500); }
+.non-catalogue-dialog-actions .purchase-button-primary:hover { background: var(--color-brand-500); }
 .non-catalogue-dialog-actions .purchase-button-outline { background: transparent; color: var(--purchase-ink); }
 .non-catalogue-dialog .non-catalogue-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .non-catalogue-dialog .non-catalogue-fields .non-catalogue-field-wide { grid-column: 1 / -1; }
@@ -82,12 +82,12 @@
 .non-catalogue-emergency strong { font-size: 13px; }
 .non-catalogue-emergency small { color: #98764b; font-size: 12px; }
 .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions .purchase-button-outline { border-color: var(--line); background: var(--table); color: var(--content); }
-.non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions .purchase-button-primary { background: #5948f5; }
+.non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions .purchase-button-primary { background: var(--color-brand-500); }
 .non-catalogue-dialog.theme-dark .non-catalogue-emergency { border-color: #77582f; background: #342d24; color: #f2d7a7; }
 .non-catalogue-notice { margin: 10px 0 0; border-radius: 7px; padding: 10px 12px; font-size: 14px; }
 .non-catalogue-notice.success { background: #e7f6ee; color: #246542; }
 .non-catalogue-notice.error { background: #fff0f0; color: #a33a42; }
-.non-catalogue-notice.info { background: #edf2ff; color: #3d5594; }
+.non-catalogue-notice.info { background: #edf2ff; color: var(--content); }
 .non-catalogue-dialog.theme-dark .non-catalogue-dialog-header, .non-catalogue-dialog.theme-dark .non-catalogue-dialog-actions { background: var(--shell); }
 .non-catalogue-dialog.theme-dark .non-catalogue-step-card { background: var(--panel); }
 .non-catalogue-dialog.theme-dark .non-catalogue-form-hint, .non-catalogue-dialog.theme-dark .non-catalogue-spec-help { border-color: var(--line); background: var(--table); color: var(--content); }

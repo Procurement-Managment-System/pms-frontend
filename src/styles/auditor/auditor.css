@@ -10,7 +10,7 @@
   margin-bottom: 0;
 }
 
-/* Summary tiles: the approved solid purple, green, gold and red reference palette. */
+/* Summary tiles: the approved solid indigo, green, gold and red reference palette. */
 .auditor-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -20,7 +20,7 @@
   min-width: 0;
 }
 .auditor-metrics .dashboard-metric-card--brand {
-  --auditor-metric-fill: var(--color-brand-500);
+  --auditor-metric-fill: var(--color-brand-blue-500);
 }
 .auditor-metrics .dashboard-metric-card--success {
   --auditor-metric-fill: var(--requester-green);

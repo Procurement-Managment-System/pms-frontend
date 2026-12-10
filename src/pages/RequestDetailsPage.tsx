@@ -68,7 +68,7 @@ function actionBadge(action: string): string {
   if (normalized === 'REJECTED') return 'bg-rose-100 text-rose-700 border-rose-200';
   if (normalized === 'RETURNED') return 'bg-amber-100 text-amber-700 border-amber-200';
   if (normalized === 'SUBMITTED') return 'bg-blue-100 text-blue-700 border-blue-200';
-  return 'bg-slate-100 text-slate-700 border-slate-200';
+  return 'bg-slate-100 text-content border-slate-200';
 }
 
 function reviewEvents(

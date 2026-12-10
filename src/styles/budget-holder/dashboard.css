@@ -51,35 +51,35 @@
   line-height:1.35;
 }
 .bho-refresh:hover:not(:disabled) { border-color:var(--accent-indicator); background:var(--accent-soft-hover); color:var(--accent-ink); }
-.bho-new-request { display:inline-flex; min-height:34px; align-items:center; justify-content:center; gap:7px; border:0; border-radius:8px; background:#704cff; padding:0 14px; color:#fff; font:600 11px Inter,Arial,sans-serif; cursor:pointer; }
+.bho-new-request { display:inline-flex; min-height:34px; align-items:center; justify-content:center; gap:7px; border:0; border-radius:8px; background:var(--color-brand-400); padding:0 14px; color:#fff; font:600 11px Inter,Arial,sans-serif; cursor:pointer; }
 .bho-new-request:hover { background:var(--color-brand-600); }
 .bho-error { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #f4d5a1; border-radius:9px; background:#fff8e9; padding:9px 12px; color:#895d17; font-size:11px; }
-.bho-error button { border:0; background:none; color:var(--color-brand-500); font:700 11px Montserrat,Arial,sans-serif; }
+.bho-error button { border:0; background:none; color: var(--accent-ink); font:700 11px Montserrat,Arial,sans-serif; }
 .bho-charts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.12fr); gap:12px; }
-.budget-holder-overview .overview-metric-content:is(button):hover { color:var(--color-brand-500); }
+.budget-holder-overview .overview-metric-content:is(button):hover { color: var(--accent-ink); }
 .bho-column-chart { display:grid; height:154px; grid-template-columns:34px minmax(0,1fr); gap:4px; }
 .bho-axis { display:flex; flex-direction:column; justify-content:space-between; padding:3px 3px 18px 0; color:var(--subtle); font-size:8px; text-align:right; }
 .bho-chart-plot { display:flex; min-width:0; align-items:flex-end; justify-content:space-around; gap:12px; border-bottom:1px solid var(--line); background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,var(--line) 38px); }
 .bho-bar-column { display:flex; height:100%; min-width:0; flex:1; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; }
 .bho-stack { display:flex; width:min(46px,70%); min-height:3px; flex-direction:column; justify-content:flex-end; overflow:hidden; border-radius:5px 5px 0 0; }
-.bho-stack i { display:block; min-height:0; }.bho-stack .bho-spent { background:#704cff; }.bho-stack .bho-committed { background:#e9a522; }.bho-stack .bho-remaining { background:#49bf78; }
+.bho-stack i { display:block; min-height:0; }.bho-stack .bho-spent { background:var(--color-brand-400); }.bho-stack .bho-committed { background:#e9a522; }.bho-stack .bho-remaining { background:#49bf78; }
 .bho-bar-column small { max-width:100%; overflow:hidden; color:var(--subtle); font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
 .bho-chart-legend { display:flex; justify-content:center; gap:15px; padding-top:9px; color:var(--subtle); font-size:8px; }.bho-empty-chart { display:grid; height:154px; place-items:center; margin:0; color:var(--subtle); font-size:10px; text-align:center; }
 .bho-lower-grid { display:grid; grid-template-columns:minmax(0,1.42fr) minmax(280px,1fr); gap:12px; }.bho-requests-panel,.bho-tasks-panel { min-height:185px; }.bho-table-scroll { width:100%; overflow:auto; }.bho-table { width:100%; border-collapse:collapse; text-align:left; font-size:9px; }.bho-table th { background:var(--table); padding:8px 7px; color:var(--muted); font-size:8px; font-weight:700; }.bho-table th:first-child { border-radius:6px 0 0 6px; }.bho-table th:last-child { border-radius:0 6px 6px 0; }.bho-table td { border-bottom:1px solid var(--line); padding:9px 7px; color:var(--muted); white-space:nowrap; }.bho-table tr:last-child td { border-bottom:0; }.bho-table td strong { color:var(--content); font-weight:600; }.bho-table td small { display:block; margin-top:2px; color:var(--subtle); font-size:8px; }.bho-empty-row { padding:24px 8px !important; text-align:center; }
-.bho-request-link { display:grid; border:0; background:transparent; padding:0; color:inherit; text-align:left; cursor:pointer; }.bho-request-link:hover strong { color:var(--color-brand-500); }
+.bho-request-link { display:grid; border:0; background:transparent; padding:0; color:inherit; text-align:left; cursor:pointer; }.bho-request-link:hover strong { color: var(--accent-ink); }
 .bho-task-summary:hover,.bho-task-row:hover { border-color:var(--accent-indicator); background:var(--accent-soft-hover); color:var(--accent-ink); }
 @media(max-width:1050px) { .bho-charts { grid-template-columns:repeat(2,minmax(0,1fr)); }.bho-utilization-panel { grid-column:1/-1; }.bho-lower-grid { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:650px) { .budget-holder-overview .workspace-dashboard-header { flex-direction:column; }.budget-holder-overview .workspace-dashboard-header > div:last-child { width:100%; justify-content:flex-start; }.bho-charts { grid-template-columns:minmax(0,1fr); }.bho-utilization-panel { grid-column:auto; }.bho-table { min-width:580px; } }
 
 /* Spend by department stacked budget chart */
-.bho-department-panel .bho-stack .bho-spent { background: #5b3df5; }
-.bho-department-panel .bho-stack .bho-committed { background: #b3a2f4; }
-.bho-department-panel .bho-stack .bho-remaining { background: #e5dffc; }
+.bho-department-panel .bho-stack .bho-spent { background: var(--color-brand-blue-500); }
+.bho-department-panel .bho-stack .bho-committed { background: var(--color-brand-blue-300); }
+.bho-department-panel .bho-stack .bho-remaining { background: var(--color-brand-blue-50); }
 .bho-department-panel .bho-chart-legend { gap: 10px; flex-wrap: wrap; }
 .bho-department-panel .bho-chart-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .bho-department-panel .bho-chart-legend i { width: 7px; height: 7px; flex: none; border-radius: 50%; }
-.bho-department-panel .bho-chart-legend .bho-spent { background: #5b3df5; }
-.bho-department-panel .bho-chart-legend .bho-committed { background: #b3a2f4; }
-.bho-department-panel .bho-chart-legend .bho-remaining { background: #e5dffc; }
+.bho-department-panel .bho-chart-legend .bho-spent { background: var(--color-brand-blue-500); }
+.bho-department-panel .bho-chart-legend .bho-committed { background: var(--color-brand-blue-300); }
+.bho-department-panel .bho-chart-legend .bho-remaining { background: var(--color-brand-blue-50); }
 .bho-department-panel .bho-bar-column { gap: 2px; }
 .bho-department-panel .bho-used-percent { color: var(--content); font-size: 8px; font-weight: 600; white-space: nowrap; }

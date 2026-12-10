@@ -62,16 +62,11 @@ export function ItemBudgetsTable({ financialYear, department, school, budgetPeri
     { key: 'usage', header: 'Usage', cell: (row) => <><Badge tone={row.status === 'normal' ? 'success' : row.status === 'high_usage' ? 'warning' : 'danger'}>{labels[row.status]}</Badge><small>{money(row.usage_percent)}%</small></> },
   ];
   const pageCount = Math.max(page, data?.next ? page + 1 : page);
-  const summary = `${data?.count ?? 0} items · UGX`;
-
   return <section className="item-budgets list-table-panel" aria-label="Item budgets" aria-busy={loading}>
-    <div className="list-table-heading"><h2>Item budgets</h2><span>{loading ? '— items' : `${data?.count ?? 0} items`}</span><button type="button" onClick={() => setRevision((value) => value + 1)} disabled={loading}>Refresh</button></div>
-    <div className="item-budget-tabs item-budget-status-tabs" aria-label="Budget status">
-      {(['', 'high_usage', 'out_of_budget'] as const).map((value) => <button type="button" key={value} aria-pressed={status === value} onClick={() => setStatus(value)}>{value ? labels[value] : 'All'}</button>)}
-    </div>
+    <div className="list-table-heading item-budget-heading"><h2>Item budgets</h2><label className="item-budget-status-select-label"><span className="sr-only">Budget status</span><select className="item-budget-period-select" aria-label="Budget status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">All</option><option value="high_usage">High usage</option><option value="out_of_budget">Out of budget</option></select></label></div>
     <div className="list-table-toolbar item-budget-tools">
       <div className="list-table-search"><div className="item-budget-search"><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search budgets" aria-label="Search item budgets" /></div></div>
-      <div className="list-table-filters"><div className="item-budget-tabs item-budget-periods" aria-label="Spending period">{([0, 3, 6, 12] as const).map((value) => <button type="button" key={value} aria-pressed={months === value} onClick={() => setMonths(value)}>{value ? `${value} months` : 'Total'}</button>)}</div></div>
+      <div className="list-table-filters"><label className="item-budget-period-select-label"><span className="sr-only">Spending period</span><select className="item-budget-period-select" aria-label="Spending period" value={months} onChange={(event) => setMonths(Number(event.target.value) as 0 | 3 | 6 | 12)}><option value={0}>Total</option><option value={3}>3 months</option><option value={6}>6 months</option><option value={12}>12 months</option></select></label></div>
     </div>
     <DataTable
       label="Item budgets"
@@ -82,7 +77,6 @@ export function ItemBudgetsTable({ financialYear, department, school, budgetPeri
       error={error || null}
       onRetry={() => setRevision((value) => value + 1)}
       empty={{ title: 'No item budgets.' }}
-      summary={summary}
       pagination={{ page, pageCount, onPageChange: (next) => setPagination({ key: filterKey, page: next }) }}
       minWidthClass="min-w-[1000px]"
       framed={false}

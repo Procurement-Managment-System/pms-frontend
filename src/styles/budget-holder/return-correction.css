@@ -1,5 +1,5 @@
 .return-correction-page {
-  --return-status-pending: #b982df;
+  --return-status-pending: var(--color-brand-400);
   --return-status-progress: #e986a0;
   --return-status-complete: #d7e4f1;
 }
@@ -100,7 +100,7 @@
 }
 
 .return-correction-workflow-details dt {
-  color: #718096;
+  color: var(--content);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
@@ -110,7 +110,7 @@
 .return-correction-workflow-details dd {
   min-width: 0;
   margin: 0;
-  color: #53677e;
+  color: var(--content);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.35;
@@ -139,7 +139,7 @@
 
 .return-correction-audit-trail h3 {
   margin: 0 0 8px;
-  color: #718096;
+  color: var(--content);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
@@ -151,7 +151,7 @@
   gap: 5px;
   margin: 0;
   padding: 0;
-  color: #53677e;
+  color: var(--content);
   font-size: 12px;
   line-height: 1.35;
   list-style: none;
@@ -196,7 +196,7 @@
   min-width: 0;
   align-content: start;
   gap: 5px;
-  color: #64748b;
+  color: var(--content);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
@@ -230,7 +230,7 @@
 
 .return-correction-field :is(input, select, textarea)::placeholder,
 .return-correction-record-link::placeholder {
-  color: #64748b;
+  color: var(--content);
   opacity: 1;
 }
 
@@ -253,7 +253,7 @@
 .return-correction-supporting-title {
   display: block;
   margin-bottom: 5px;
-  color: #64748b;
+  color: var(--content);
   font-size: 13px;
   font-weight: 600;
 }
@@ -272,7 +272,7 @@
 .return-correction-attachment-trigger {
   position: relative;
   flex: 0 0 auto;
-  color: #527ba5;
+  color: var(--content);
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
@@ -362,7 +362,7 @@
 .return-correction-record-description {
   overflow: hidden;
   max-width: 100%;
-  color: #718096;
+  color: var(--content);
   font-size: 12px;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -414,7 +414,7 @@
 .return-correction-save-button {
   border-color: var(--color-brand-500);
   background: var(--panel);
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 
 .return-correction-continue-button {
@@ -422,7 +422,7 @@
   background: var(--color-brand-500);
   color: #fff;
 }
-.return-correction-save-button:hover:not(:disabled) { background: #f2edff; }
+.return-correction-save-button:hover:not(:disabled) { background: var(--color-brand-50); }
 .return-correction-continue-button:hover:not(:disabled) { border-color: var(--color-brand-600) !important; background: var(--color-brand-600); }
 
 .return-correction-actions button:focus-visible {
