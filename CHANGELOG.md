@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-10
+
+### Requisition item validation mapping
+
+- Map API item validation errors against the same filtered item rows sent in the requisition payload, so omitted blank rows do not shift errors onto the wrong form item.
+- Added a regression test with blank rows around a submitted item.
+- Validation: focused Vitest, TypeScript/build, strict import boundaries and lint passed. The UI metrics check still reports one TS/TSX file over its baseline.
+
 ## 2026-12-09
 
 ### Budget filter labels
