@@ -11,6 +11,8 @@ export interface ListTableProps<Row> extends Omit<
   countLabel: string;
   toolbar?: ReactNode;
   pageSize?: number;
+  /** Optional count label shown beside the title while rows load. */
+  loadingCountLabel?: string;
   /** Search/filter values joined into a key; changing it returns to page one. */
   pageResetKey?: string;
 }
@@ -22,6 +24,7 @@ export function ListTable<Row>({
   toolbar,
   rows,
   pageSize = 5,
+  loadingCountLabel,
   pageResetKey = '',
   loading,
   error,
@@ -42,7 +45,7 @@ export function ListTable<Row>({
     <section className="list-table-panel" aria-labelledby={headingId}>
       <div className="list-table-heading">
         <h2 id={headingId}>{title}</h2>
-        <span className="text-xs text-muted">{loading ? 'Loading…' : countLabel}</span>
+        <span className="text-xs text-muted">{loading ? loadingCountLabel ?? 'Loading…' : countLabel}</span>
       </div>
       {toolbar}
       <DataTable

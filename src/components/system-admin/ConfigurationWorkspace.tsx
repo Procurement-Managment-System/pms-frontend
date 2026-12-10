@@ -1455,8 +1455,14 @@ function WorkspaceFields({
               value={String(details.record_type || 'requisitions.requisition')}
               onChange={(event) => setDetail('record_type', event.target.value)}
             >
-              <option value="requisitions.requisition">Requisitions</option>
-              <option value="*">All record types</option>
+              <option value="requisitions.requisition">Requisitions and linked procurement documents</option>
+              <option value="suppliers.supplier">Supplier records</option>
+              <option value="contracts.contract">Contracts</option>
+              <option value="catalogue.cataloguesubmission">Catalogue submissions</option>
+              <option value="configuration.budgetsubmission">Budget submissions</option>
+              <option value="configuration.documenttemplatefile">Document templates</option>
+              <option value="audit.auditfinding">Closed audit records</option>
+              <option value="stores.deliverydiscrepancy">Resolved delivery records</option>
             </SearchableSelect>
           </label>
           <label>
@@ -1469,11 +1475,10 @@ function WorkspaceFields({
               value={String(details.retention_years ?? (retentionYearsFromRecord(record) || ''))}
               onChange={(event) => {
                 const years = event.target.value ? Number(event.target.value) : '';
-                const days = years === '' ? '' : Math.round(years * 365);
                 onChange({
                   ...record,
                   value: years === '' ? '' : `Retain records for ${years} ${years === 1 ? 'year' : 'years'} after last activity.`,
-                  details: { ...details, retention_years: years, retention_days: days },
+                  details: { ...details, retention_years: years },
                 });
               }}
             />

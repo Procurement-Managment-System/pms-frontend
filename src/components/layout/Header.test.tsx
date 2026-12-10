@@ -66,7 +66,11 @@ it.each(Object.values(roleProfiles))(
     expect(screen.getByRole('searchbox', { name: 'Find a page' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open user profile' })).toHaveTextContent('JK');
-    expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+    if (profile.pages.includes('Notifications')) {
+      expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+    } else {
+      expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
+    }
     expect(Boolean(screen.queryByRole('button', { name: 'Cart' }))).toBe(
       profile.capabilities.includes('createRequisition'),
     );
@@ -91,6 +95,12 @@ it('keeps permitted page navigation, profile, notifications, cart and mobile men
   expect(actions.checkout).toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
   expect(actions.openSidebar).toHaveBeenCalled();
+});
+
+it('lets System Admin open notifications', async () => {
+  setup(roleProfiles['system-admin']);
+  await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
 });
 
 it('offers one create shortcut with hover and keyboard help and keeps the existing destination', async () => {

@@ -22,8 +22,9 @@ export function BoardInvitationBanner({ onReviewRequest }: { onReviewRequest: (i
     return () => controller.abort();
   }, []);
 
-  const latest = data?.invitations[0];
-  if (!data?.invited_only || !latest) return null;
+  if (!data?.invited_only || !Array.isArray(data.invitations)) return null;
+  const latest = data.invitations[0];
+  if (!latest) return null;
   const others = data.invitations.length - 1;
 
   return (

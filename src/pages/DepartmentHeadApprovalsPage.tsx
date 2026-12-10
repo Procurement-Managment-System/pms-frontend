@@ -55,6 +55,7 @@ export function DepartmentHeadApprovalsPage({
 }: DepartmentHeadApprovalsPageProps) {
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [historyRecords, setHistoryRecords] = useState<RequisitionRecord[]>([]);
   const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
   const [tab, setTab] = useState<Tab>('pending');
   const [search, setSearch] = useState('');
@@ -97,17 +98,41 @@ export function DepartmentHeadApprovalsPage({
     return () => controller.abort();
   }, [source, serverSearch]);
 
+  useEffect(() => {
+    if (!source.history) {
+      setHistoryRecords([]);
+      return;
+    }
+    const controller = new AbortController();
+    void source.history(controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setHistoryRecords(items); })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setHistoryRecords([]);
+          emitToast(reason instanceof Error ? reason.message : 'Completed approvals could not be loaded.', 'error');
+        }
+      });
+    return () => controller.abort();
+  }, [source]);
+
+  const allRecords = useMemo(() => {
+    const byId = new Map(historyRecords.map((record) => [record.id, record]));
+
+    for (const record of records) byId.set(record.id, record);
+    return [...byId.values()];
+  }, [historyRecords, records]);
+
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
     [records, sessionDecidedIds],
   );
   const approved = useMemo(
-    () => records.filter((record) => record.status === 'APPROVED'),
-    [records],
+    () => allRecords.filter((record) => record.status === 'APPROVED'),
+    [allRecords],
   );
-  const rejected = useMemo(() => records.filter((record) => record.status === 'REJECTED'), [records]);
-  const returned = useMemo(() => records.filter((record) => record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED'), [records]);
-  const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : tab === 'returned' ? returned : records;
+  const rejected = useMemo(() => allRecords.filter((record) => record.status === 'REJECTED'), [allRecords]);
+  const returned = useMemo(() => allRecords.filter((record) => record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED'), [allRecords]);
+  const displayedBase = tab === 'all' ? allRecords : tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : returned;
   const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -133,7 +158,7 @@ export function DepartmentHeadApprovalsPage({
       return sort === 'newest' ? -dateOrder : dateOrder;
     });
   }, [displayedBase, filterNow, filters, search, sort]);
-  const allCount = records.length;
+  const allCount = allRecords.length;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
 
   const decisionHistoryRows = useMemo(() => records.flatMap((record) => {
@@ -275,7 +300,7 @@ export function DepartmentHeadApprovalsPage({
               {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
                 <label>Department<SearchableSelect value={draftFilters.department} onChange={(event) => setDraftFilters({ ...draftFilters, department: event.target.value })}><option value="">All departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect></label>
                 <label>Priority<SearchableSelect value={draftFilters.priority} onChange={(event) => setDraftFilters({ ...draftFilters, priority: event.target.value })}><option value="">All priorities</option>{['Urgent', 'High', 'Medium', 'Normal'].map((value) => <option key={value}>{value}</option>)}</SearchableSelect></label>
-                <label>Status<SearchableSelect value={draftFilters.status} onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}><option value="">All statuses</option>{[...new Set(records.map((record) => record.status))].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</SearchableSelect></label>
+                <label>Status<SearchableSelect value={draftFilters.status} onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}><option value="">All statuses</option>{[...new Set(allRecords.map((record) => record.status))].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</SearchableSelect></label>
                 <label>Supplier / requester<input value={draftFilters.supplier} onChange={(event) => setDraftFilters({ ...draftFilters, supplier: event.target.value })} placeholder="Search name" /></label>
                 <label>Request type<SearchableSelect value={draftFilters.requestType} onChange={(event) => setDraftFilters({ ...draftFilters, requestType: event.target.value })}><option value="">All request types</option>{[...new Set(records.map((record) => record.request_type_display).filter(Boolean))].map((type) => <option key={type}>{type}</option>)}</SearchableSelect></label>
                 <label>Submitted within<SearchableSelect value={draftFilters.submitted} onChange={(event) => setDraftFilters({ ...draftFilters, submitted: event.target.value })}><option value="">Any time</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></SearchableSelect></label>

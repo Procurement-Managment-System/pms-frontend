@@ -313,7 +313,7 @@ export function CreateRequisitionForm({
             {formLoading && (
               <p
                 role="status"
-                className="rounded-lg bg-indigo-50 px-4 py-3 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200"
+                className="rounded-lg bg-brand-blue-50 px-4 py-3 text-brand-blue-800 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
               >
                 Loading saved draft…
               </p>
@@ -473,7 +473,7 @@ export function CreateRequisitionForm({
                               onChange={(e) => setField('emergencyJustification', e.target.value)}
                               placeholder="Explain why this cannot wait for the normal approval path"
                             />
-                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            <p className="mt-1 text-xs text-content dark:text-content">
                               Enter at least 20 characters.{' '}
                               {form.emergencyJustification.trim().length}/20 minimum.
                             </p>
@@ -530,7 +530,7 @@ export function CreateRequisitionForm({
                     </p>
                   )}
                   {!kind && (
-                    <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-[#454D68] dark:text-slate-400">
+                    <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-content dark:border-[#454D68] dark:text-content">
                       Choose a request type above to add the appropriate details.
                     </p>
                   )}
@@ -695,7 +695,7 @@ export function CreateRequisitionForm({
                             onChange={(e) => setField('comments', e.target.value)}
                             placeholder="Additional notes, preferred delivery location, or special instructions..."
                           />
-                          <span className="mt-1 block text-right text-xs text-slate-400">
+                          <span className="mt-1 block text-right text-xs text-content">
                             {form.comments.length}/1000
                           </span>
                         </>
@@ -875,7 +875,7 @@ export function CreateRequisitionForm({
               {(lookupError || notice) && (
                 <p
                   role="status"
-                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
+                  className="rounded-lg border border-brand-blue-200 bg-brand-blue-50 px-4 py-3 text-sm text-brand-blue-800 dark:border-brand-blue-900 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
                 >
                   {lookupError || notice}
                 </p>

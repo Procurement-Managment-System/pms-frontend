@@ -10,7 +10,7 @@ describe('purchase order readiness', () => {
   it('lists a finalized award, excludes a closed unawarded request and loads the winning quote', async () => {
     const base = { status: 'APPROVED', request_type: 'goods', items: [{ id: 19, quantity: 2, item_name: 'Chair', estimated_unit_cost: '60.00' }], sourcing_status: 'CLOSED' };
     vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([
-      { ...base, id: 1, title: 'Awarded goods', purchase_order_award: { solicitation_id: 7, winning_quote_id: 11, supplier_id: 4, line_prices: { 19: '50.00' } } },
+      { ...base, id: 1, title: 'Awarded goods', purchase_order_award: { solicitation_id: 7, winning_quote_id: 11, supplier_id: 4, supplier_name: 'Current supplier name', line_prices: { 19: '50.00' } } },
       { ...base, id: 2, title: 'Unawarded goods', purchase_order_award: null },
     ] as RequisitionRecord[]);
     vi.spyOn(purchaseOrdersApi, 'list').mockResolvedValue([]);

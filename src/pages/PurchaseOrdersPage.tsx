@@ -104,10 +104,15 @@ export function PurchaseOrdersPage({
 
   const approved = useMemo(() => records.filter((record) => record.status === 'APPROVED'), [records]);
   const ready = useMemo(
-    () => approved.filter((record) => (['goods', 'services', 'mixed'].includes(record.request_type) && (record.procurement_method === 'single_source'
-      ? Boolean(record.single_source_purchase)
-      : Boolean(record.purchase_order_award)))),
-    [approved],
+    () => approved.filter((record) => (
+      ['goods', 'services', 'mixed'].includes(record.request_type)
+      && !record.purchase_order
+      && !orders.some((order) => order.requisition === record.id)
+      && (record.procurement_method === 'single_source'
+        ? Boolean(record.single_source_purchase)
+        : Boolean(record.purchase_order_award))
+    )),
+    [approved, orders],
   );
   const selectedRecord = ready.find((record) => record.id === selectedId);
   const selected = selectedRecord && selectedRecord.request_type === 'mixed'
@@ -242,7 +247,7 @@ export function PurchaseOrdersPage({
       description={createMode ? 'Choose an approved requisition to prepare its purchase order.' : 'Prepare purchase orders from approved requisitions and review their progress.'}
       controls={createMode
         ? <button type="button" onClick={() => navigate('Purchase Orders')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Back to Purchase Orders</button>
-        : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700">+ Create PO</button></div>}
+        : <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate('Purchase Order Tracking')} className="rounded-lg border border-line bg-panel px-4 py-2.5 text-xs font-semibold text-content hover:bg-surface">Track POs</button><button type="button" onClick={() => navigate('Create Purchase Order')} className="rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-600">+ Create PO</button></div>}
       className="procurement-purchase-orders"
     >
       {createMode && !selected && (
@@ -310,8 +315,8 @@ export function PurchaseOrdersPage({
             : { title: 'No matching requisitions', description: 'Try another reference, supplier, or sourcing method.' }}
           columns={[
             { key: 'requisition', header: 'Requisition', cell: (record) => <><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></> },
-            { key: 'supplier', header: 'Supplier', cell: (record) => record.proposed_supplier || <span className="text-muted">Select supplier</span> },
-            { key: 'method', header: 'Method', className: 'text-muted', cell: (record) => record.procurement_method_display || 'Approved sourcing method' },
+            { key: 'supplier', header: 'Supplier', cell: (record) => record.single_source_purchase?.supplier_name || record.purchase_order_award?.supplier_name || record.proposed_supplier || <span className="text-muted">Supplier not recorded</span> },
+            { key: 'method', header: 'Method', className: 'text-muted', cell: (record) => record.procurement_method_display || (record.single_source_purchase ? 'Single source' : record.purchase_order_award ? 'Awarded sourcing' : 'Sourcing complete') },
             { key: 'value', header: 'Value (UGX)', align: 'end', className: 'whitespace-nowrap font-semibold', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? 'Not provided' : formatMoney(amount); } },
             { key: 'status', header: 'Status', cell: () => <Badge tone="info">Awaiting PO</Badge> },
             { key: 'action', header: 'Action', cell: (record) => <Button size="sm" iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => chooseRequisition(record)}>Prepare</Button> },
@@ -326,12 +331,12 @@ export function PurchaseOrdersPage({
         <div className="border-b border-line p-4"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Order preparation</p><h2 id="prepare-po-heading" className="m-0 text-base font-bold text-content">Prepare PO · {requestCode(selected.id)}</h2></div>
         {createdOrder ? <div className="space-y-4 p-4">
           <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100" role="status"><strong>{createdOrder.reference} saved</strong><p className="mb-0 mt-1 text-sm">{createdOrder.supplier_name} · {formatMoney(createdOrder.total, { currency: createdOrder.currency })} · {createdOrder.status.replaceAll('_', ' ')}</p></div>
-          <article className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-6 text-slate-900" aria-label="Purchase order preview">
-            <header className="border-b border-slate-200 pb-4"><strong className="text-lg tracking-wide text-slate-900">GREENHILL</strong><p className="m-0 text-xs text-slate-600">PROCUREMENT</p></header>
+          <article className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-6 text-content" aria-label="Purchase order preview">
+            <header className="border-b border-slate-200 pb-4"><strong className="text-lg tracking-wide text-content">GREENHILL</strong><p className="m-0 text-xs text-content">PROCUREMENT</p></header>
             <div className="my-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-amber-500 bg-slate-900 p-4 text-white"><h3 className="m-0 text-lg font-bold">PURCHASE ORDER</h3><strong>{createdOrder.reference}</strong></div>
-            <dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="font-bold text-slate-500">SUPPLIER</dt><dd className="m-0 mt-1">{createdOrder.supplier_name}</dd></div><div><dt className="font-bold text-slate-500">DEPARTMENT</dt><dd className="m-0 mt-1">{createdOrder.department_name || '—'}</dd></div><div><dt className="font-bold text-slate-500">DELIVERY ADDRESS</dt><dd className="m-0 mt-1">{createdOrder.delivery_address}</dd></div><div><dt className="font-bold text-slate-500">EXPECTED DELIVERY</dt><dd className="m-0 mt-1">{createdOrder.expected_delivery_date || 'As agreed'}</dd></div></dl>
+            <dl className="grid gap-3 text-xs sm:grid-cols-2"><div><dt className="font-bold text-content">SUPPLIER</dt><dd className="m-0 mt-1">{createdOrder.supplier_name}</dd></div><div><dt className="font-bold text-content">DEPARTMENT</dt><dd className="m-0 mt-1">{createdOrder.department_name || '—'}</dd></div><div><dt className="font-bold text-content">DELIVERY ADDRESS</dt><dd className="m-0 mt-1">{createdOrder.delivery_address}</dd></div><div><dt className="font-bold text-content">EXPECTED DELIVERY</dt><dd className="m-0 mt-1">{createdOrder.expected_delivery_date || 'As agreed'}</dd></div></dl>
             <table className="mt-4 w-full min-w-[650px] border-collapse text-left text-xs"><thead className="bg-slate-900 text-white"><tr>{['Product', 'Specification', 'Quantity', 'Unit price', 'Total'].map((heading) => <th key={heading} className="p-2">{heading}</th>)}</tr></thead><tbody>{createdOrder.lines.map((line) => <tr key={line.requisition_item} className="border-b border-slate-200"><td className="p-2 font-semibold">{line.name}</td><td className="whitespace-pre-wrap p-2">{line.details || '—'}</td><td className="p-2">{line.quantity} {line.unit}</td><td className="p-2">{formatMoney(line.unit_price)}</td><td className="p-2">{formatMoney(line.total)}</td></tr>)}</tbody></table>
-            <p className="text-right text-sm font-bold">TOTAL ORDER: {formatMoney(createdOrder.total)}</p><p className="whitespace-pre-wrap text-xs"><strong>Terms: </strong>{createdOrder.terms}</p><p className="m-0 text-xs text-slate-600">Signature status: {createdOrder.signing_state.replaceAll('_', ' ')}</p>
+            <p className="text-right text-sm font-bold">TOTAL ORDER: {formatMoney(createdOrder.total)}</p><p className="whitespace-pre-wrap text-xs"><strong>Terms: </strong>{createdOrder.terms}</p><p className="m-0 text-xs text-content">Signature status: {createdOrder.signing_state.replaceAll('_', ' ')}</p>
           </article>
           <Button variant="outline" onClick={() => { void purchaseOrdersApi.downloadTemplate(createdOrder).catch((reason: unknown) => setFormError(apiErrorMessage(reason, 'The template could not be downloaded.'))); }}>Download editable template</Button>
           <PurchaseOrderSigningPanel order={createdOrder} role="procurement" onChange={setCreatedOrder} />
@@ -355,7 +360,7 @@ export function PurchaseOrdersPage({
           {formError && <p className="m-0 text-xs text-red-700 dark:text-red-300" role="alert">{formError}</p>}
           {actionNotice && <p className="m-0 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-content" role="status">{actionNotice}</p>}
           {previewReady && selectedSupplier && <section className="rounded-lg border border-accent/40 bg-accent/5 p-4" aria-live="polite"><div className="flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-bold text-content">Purchase order review</h3><span className="rounded-full border border-blue-200 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">Ready to save</span></div><dl className="mt-3 grid gap-2 text-xs text-content sm:grid-cols-2"><div><dt className="text-muted">Official PO reference</dt><dd className="mb-0 mt-1 font-semibold">Assigned on save</dd></div><div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold">{selectedSupplier.name}</dd></div><div><dt className="text-muted">Expected delivery</dt><dd className="mb-0 mt-1 font-semibold">{deliveryDate || 'As agreed'}</dd></div><div><dt className="text-muted">Total from item prices</dt><dd className="mb-0 mt-1 font-semibold">{formatMoney(computedTotal)}</dd></div></dl><p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">{paymentTerms}</p></section>}
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-8px_20px_rgb(15_23_42/0.08)] backdrop-blur"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="submit" className="min-h-10 rounded-lg border border-blue-700 bg-white px-4 py-2 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-400 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700">Review order</button>{previewReady && <Button type="button" disabled={savingOrder || !selectedSupplier || quotesLoading} iconStart={<LuFileText aria-hidden="true" />} onClick={() => void generateOrder()}>{savingOrder ? 'Saving…' : 'Generate purchase order'}</Button>}</div>
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 border-t border-line bg-panel/95 px-4 py-3 shadow-[0_-8px_20px_rgb(15_23_42/0.08)] backdrop-blur"><button type="button" onClick={() => navigate('Purchase Orders')} className="min-h-10 rounded-lg border border-slate-400 bg-white px-4 py-2 text-xs font-bold text-content transition-colors hover:bg-slate-100 dark:border-slate-500 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700">Cancel</button><button type="submit" className="min-h-10 rounded-lg border border-blue-700 bg-white px-4 py-2 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-50 dark:border-blue-400 dark:bg-slate-800 dark:text-blue-200 dark:hover:bg-slate-700">Review order</button>{previewReady && <Button type="button" disabled={savingOrder || !selectedSupplier || quotesLoading} iconStart={<LuFileText aria-hidden="true" />} onClick={() => void generateOrder()}>{savingOrder ? 'Saving…' : 'Generate purchase order'}</Button>}</div>
         </form>
         }
       </section>}

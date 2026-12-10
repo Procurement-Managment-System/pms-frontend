@@ -1,6 +1,7 @@
 import { createElement, useId, useRef, useState } from 'react';
 import { LuCalendarDays, LuChevronDown } from 'react-icons/lu';
 import { DashboardPanel } from '../dashboard/index.ts';
+import { DatePicker } from '../../design-system/ui/index.ts';
 import type { DashboardData } from '../../types';
 import { buildActivityTimeline } from '../../utils/activityTimeline.ts';
 
@@ -16,6 +17,9 @@ interface ActivityChartProps {
   summaryUnavailable?: boolean;
   /** Optional display-only date range label; the underlying chart range remains unchanged. */
   periodLabel?: string;
+  editableRange?: { from: string; to: string; onChange: (range: { from?: string; to?: string }) => void };
+  loading?: boolean;
+  errorMessage?: string;
   /** Supplier dashboard trend treatment matching its visual reference. */
   referenceStyle?: boolean;
 }
@@ -28,6 +32,9 @@ export function ActivityChart({
   valueLabel = 'Recorded actions',
   summaryUnavailable = false,
   periodLabel,
+  editableRange,
+  loading = false,
+  errorMessage,
   referenceStyle = false,
   days = 30,
   onPeriodChange,
@@ -69,7 +76,19 @@ export function ActivityChart({
     <DashboardPanel
       title={title}
       className="activity-card"
-      action={
+      action={editableRange ? <details className="dashboard-chart-period-control dashboard-chart-date-range">
+        <summary className="dashboard-chart-period" aria-label={`Edit activity date range, ${editableRange.from} to ${editableRange.to}`}>
+          <LuCalendarDays aria-hidden="true" />
+          <span>{editableRange.from} – {editableRange.to}</span>
+          <LuChevronDown aria-hidden="true" />
+        </summary>
+        <div className="dashboard-chart-date-range__inputs">
+          <label htmlFor="system-activity-from">From</label>
+          <DatePicker id="system-activity-from" aria-label="Activity start date" value={editableRange.from} max={editableRange.to || undefined} onChange={(event) => editableRange.onChange({ from: event.target.value })} />
+          <label htmlFor="system-activity-to">To</label>
+          <DatePicker id="system-activity-to" aria-label="Activity end date" value={editableRange.to} min={editableRange.from || undefined} onChange={(event) => editableRange.onChange({ to: event.target.value })} />
+        </div>
+      </details> :
         onPeriodChange ? <details className="dashboard-chart-period-control" ref={periodPicker}>
           <summary className="dashboard-chart-period">
             <LuCalendarDays aria-hidden="true" />
@@ -105,7 +124,7 @@ export function ActivityChart({
           )}
         </div>
         <div className="chart min-w-0 flex-1 pt-0.5" onPointerLeave={() => setHovered(null)}>
-          {points.length ? (
+          {loading ? <p role="status" className="dashboard-chart-empty">Loading activity for selected dates…</p> : errorMessage ? <p role="alert" className="dashboard-chart-empty">{errorMessage}</p> : points.length ? (
             <>
               <svg
                 viewBox="0 0 600 240"
@@ -130,8 +149,8 @@ export function ActivityChart({
               >
                 <defs>
                   <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a494ff" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#a494ff" stopOpacity="0.03" />
+                    <stop offset="0%" stopColor="var(--chart-purple)" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="var(--chart-purple)" stopOpacity="0.03" />
                   </linearGradient>
                 </defs>
                 <g className="grid-lines">
@@ -172,7 +191,7 @@ export function ActivityChart({
                       r={hovered === index && points[index].value > 0
                         ? referenceStyle ? 2.5 : 5
                         : tickIndices.has(index) ? referenceStyle ? 1.5 : 3 : 8}
-                      fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? '#c4b8ff' : 'transparent'}
+                      fill={tickIndices.has(index) || (hovered === index && points[index].value > 0) ? 'var(--color-brand-blue-100)' : 'transparent'}
                       tabIndex={0}
                       role="button"
                       aria-label={`${points[index].tooltipLabel}: ${points[index].value} ${label.toLowerCase()}`}

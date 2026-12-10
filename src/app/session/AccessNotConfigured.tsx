@@ -7,8 +7,8 @@ export function AccessNotConfigured() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
       <section className="max-w-lg rounded-xl border bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-bold text-slate-900">Account access not configured</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
+        <h1 className="text-xl font-bold text-content">Account access not configured</h1>
+        <p className="mt-3 text-sm leading-6 text-content">
           Your account is authenticated, but no recognized PMS role has been assigned. Please
           contact your system administrator to have your access configured.
         </p>

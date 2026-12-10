@@ -14,7 +14,7 @@ export function logout(): Promise<void> {
       '/auth/session/',
       { cache: 'no-store' },
     );
-    await request('/auth/logout/', { method: 'POST' });
+    const result = await request<{ redirectTo?: string }>('/auth/logout/', { method: 'POST' });
     clearSessionCsrfToken();
     clearAccountDrafts(session.user?.id);
     try {
@@ -37,8 +37,7 @@ export function logout(): Promise<void> {
     } catch {
       // Restricted browser storage must not prevent leaving an ended session.
     }
-    // The application renders sign-in at its root; Render has no /login document.
-    window.location.replace('/');
+    window.location.replace(result.redirectTo ?? '/');
   })().finally(() => {
     pendingLogout = undefined;
   });

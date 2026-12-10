@@ -170,7 +170,7 @@
 .dashboard-page .text-button {
   font-size: 12px;
   font-weight: 400;
-  color: #a494ff;
+  color: var(--accent-ink);
   white-space: nowrap;
 }
 .dashboard-page .activity-card {
@@ -226,7 +226,7 @@
 }
 .dashboard-page .chart-line {
   fill: none;
-  stroke: #a494ff;
+  stroke: var(--chart-purple);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
@@ -538,7 +538,7 @@
   }
 
   .dashboard-page .avatar {
-    @apply flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-[#172334];
+    @apply flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-content;
   }
 
   .dashboard-page .avatar.green {
@@ -550,7 +550,7 @@
   }
 
   .dashboard-page .avatar.purple {
-    @apply bg-accent;
+    @apply bg-brand-blue-500;
   }
 
   .dashboard-page .user-info {
@@ -579,7 +579,7 @@
   }
 
   .dashboard-page .badge.inactive {
-    @apply text-[#bba3e6];
+    @apply text-muted;
   }
 
   .dashboard-page .time {
@@ -672,7 +672,7 @@
 .dashboard-module-summary i {
   display: block;
   height: 5px;
-  background: #a494ff;
+  background: var(--color-brand-300);
   border-radius: 3px;
 }
 .dashboard-page .user-info strong {
@@ -687,6 +687,43 @@
   font-size: 12px;
   color: var(--subtle);
   margin-left: auto;
+}
+.dashboard-chart-date-range {
+  position: relative;
+  z-index: 3;
+}
+.dashboard-chart-date-range > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+}
+.dashboard-chart-date-range > summary::-webkit-details-marker {
+  display: none;
+}
+.dashboard-chart-date-range__inputs {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 18rem;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+.dashboard-chart-date-range__inputs label {
+  color: var(--content);
+  font-size: var(--text-xs);
+}
+.dashboard-chart-date-range__inputs input {
+  min-width: 0;
+  width: 100%;
 }
 .dashboard-chart-tooltip {
   position: absolute;

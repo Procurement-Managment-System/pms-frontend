@@ -144,17 +144,18 @@ for (const [role, searchLabel] of [
 
     const topbar = page.locator('.topbar');
     const search = topbar.getByRole('searchbox', { name: searchLabel });
-    const searchBackground = await search.evaluate((input) => {
+    const searchSurface = search.locator('xpath=..');
+    const searchBackground = await searchSurface.evaluate((surface) => {
       const swatch = document.createElement('span');
       swatch.style.backgroundColor = 'var(--table)';
-      input.parentElement!.append(swatch);
+      surface.append(swatch);
       const colour = getComputedStyle(swatch).backgroundColor;
       swatch.remove();
       return colour;
     });
-    await expect(search).toHaveCSS('background-color', searchBackground);
+    await expect(searchSurface).toHaveCSS('background-color', searchBackground);
     await search.fill(role === 'Store Manager' ? 'drafts' : 'supplies');
-    await expect(search).toHaveCSS('background-color', searchBackground);
+    await expect(searchSurface).toHaveCSS('background-color', searchBackground);
     if (role === 'Store Manager') {
       await topbar.getByRole('button', { name: /^(My )?Drafts$/i }).click();
       await expect(page.getByRole('heading', { name: 'My drafts' })).toBeVisible();
@@ -166,7 +167,7 @@ for (const [role, searchLabel] of [
     await page.locator('.requester-sidebar-account > summary').click();
     const toggle = page.getByRole('button', { name: 'Light mode', exact: true });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveCSS('color', 'rgb(203, 194, 255)');
+    await expect(toggle).toHaveCSS('color', 'rgb(168, 217, 188)');
     await toggle.click();
     await expect(page.getByRole('button', { name: 'Dark mode', exact: true })).toHaveAttribute(
       'aria-pressed',

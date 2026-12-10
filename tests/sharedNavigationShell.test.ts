@@ -82,7 +82,9 @@ test('every permitted page of all eleven roles uses the shared sidebar and top b
         const header = html.match(/<header[\s\S]*?<\/header>/)?.[0];
         assert.ok(header, label);
         assert.match(header, /topbar reference-topbar/, label);
-        assert.match(header, /aria-label="Notifications"/, label);
+        if (profile.pages.includes('Notifications'))
+          assert.match(header, /aria-label="Notifications"/, label);
+        else assert.doesNotMatch(header, /aria-label="Notifications"/, label);
         const profileButton = header.match(/<button[^>]*class="profile"[^>]*>/)?.[0];
         assert.ok(profileButton, label);
         assert.doesNotMatch(profileButton, /\bhidden/, label);

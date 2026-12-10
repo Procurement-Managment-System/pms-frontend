@@ -36,7 +36,7 @@
 }
 .faq-export {
   border-color: var(--accent-soft-border);
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 .faq-export:hover,
 .faq-sort:hover,

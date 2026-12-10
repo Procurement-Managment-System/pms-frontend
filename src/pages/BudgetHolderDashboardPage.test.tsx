@@ -37,7 +37,7 @@ const alert = (id: number, read: boolean, relatedType = 'configuration.BudgetIte
   related_id: '7', is_read: read, created_at: '2026-11-23T09:00:00Z',
 });
 
-const props = () => ({ onOpenBudgets: vi.fn(), onOpenRequests: vi.fn(), onOpenRequest: vi.fn(), onViewRequest: vi.fn(), onOpenNotifications: vi.fn() });
+const props = () => ({ onOpenBudgets: vi.fn(), onOpenApprovalQueue: vi.fn(), onOpenRequest: vi.fn(), onViewRequest: vi.fn(), onOpenNotifications: vi.fn() });
 
 beforeEach(() => {
   overviewMock.get.mockResolvedValue(overview);
@@ -46,12 +46,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('counts only requests waiting for this Budget Holder and opens Request Review filtered to them', async () => {
+it('counts only requests waiting for this Budget Holder and opens the approval queue', async () => {
   const handlers = props();
   render(<BudgetHolderDashboardPage {...handlers} />);
   const card = await screen.findByRole('button', { name: /Pending approvals\s*2/ });
   await userEvent.click(card);
-  expect(handlers.onOpenRequests).toHaveBeenCalledWith('awaiting');
+  expect(handlers.onOpenApprovalQueue).toHaveBeenCalledOnce();
 });
 
 it('shows the scoped budget totals and opens the matching Budget availability tab', async () => {
@@ -113,12 +113,12 @@ it('gives every summary card its helper line', async () => {
   }
 });
 
-it('opens Request Review filtered to the status that is clicked', async () => {
+it('opens the approval queue from request status groups', async () => {
   const handlers = props();
   render(<BudgetHolderDashboardPage {...handlers} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Rejected: 1. Open these requests' }));
   await userEvent.click(screen.getByRole('button', { name: 'With other approvers: 1. Open these requests' }));
-  expect(handlers.onOpenRequests.mock.calls).toEqual([['rejected'], ['other-approvers']]);
+  expect(handlers.onOpenApprovalQueue).toHaveBeenCalledTimes(2);
 });
 
 it('says there are no requests yet instead of drawing an empty ring', async () => {
@@ -219,7 +219,7 @@ it('turns the pending queue into a task that opens your pending requests', async
   render(<BudgetHolderDashboardPage {...handlers} />);
   const tasks = await screen.findByRole('list', { name: 'My tasks' });
   await userEvent.click(within(tasks).getByRole('button', { name: /Review 2 pending requests/ }));
-  expect(handlers.onOpenRequests).toHaveBeenCalledWith('awaiting');
+  expect(handlers.onOpenApprovalQueue).toHaveBeenCalledOnce();
   expect(within(tasks).getByText('Alert 1')).toBeVisible();
 });
 

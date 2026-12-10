@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { archiveApi, type ArchivedRequisition, type RetentionPolicy } from '../api/configuration/archive.ts';
 import { ArchiveManagementPage } from './ArchiveManagementPage.tsx';
 
-const policy = { id: 1, retention_days: 30, is_active: true, record_type: 'requisitions.requisition', record_type_display: 'Requisitions', description: '' } satisfies RetentionPolicy;
-const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_display: 'Verified', eligible: true, retention_days: 30 } as ArchivedRequisition;
+const policy = { id: 1, retention_years: 1, is_active: true, record_type: 'requisitions.requisition', record_type_display: 'Requisitions', description: '' } satisfies RetentionPolicy;
+const record = { id: 8, title: 'Cleaning supplies', status: 'VERIFIED', status_display: 'Verified', eligible: true, retention_years: 1 } as ArchivedRequisition;
 
 describe('Archive management', () => {
   beforeEach(() => {
+    vi.spyOn(archiveApi, 'documents').mockResolvedValue([]);
     vi.spyOn(archiveApi, 'eligible').mockResolvedValue([record]);
     vi.spyOn(archiveApi, 'archived').mockResolvedValue([]);
     vi.spyOn(archiveApi, 'policies').mockResolvedValue([policy]);
@@ -28,11 +29,11 @@ describe('Archive management', () => {
     vi.mocked(archiveApi.policies).mockResolvedValue([]);
     const configureRules = vi.fn();
     render(<ArchiveManagementPage onConfigureRules={configureRules} />);
-    expect(await screen.findByText(/Add rules in System Settings/)).toBeVisible();
+    expect(await screen.findByText('Add rules in System Settings.')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Manage rules in System Settings' }));
     expect(configureRules).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Set requisition period' })).not.toBeInTheDocument();
   });
-
   it('offers real request statuses and sends the selected filter', async () => {
     render(<ArchiveManagementPage />);
     await screen.findByText('Cleaning supplies');

@@ -31,15 +31,14 @@ for (const width of widths) {
       await expectNoSidewaysScroll(page, width);
 
       await summary.getByRole('button', { name: /Pending approvals/ }).click();
-      await expect(page).toHaveURL(/\/review-requests\?status=awaiting$/);
-      await expect(page.getByText('Filtered to: Awaiting you.')).toBeVisible();
+      await expect(page).toHaveURL(/\/approval-queue$/);
       await page.goBack();
       await summary.getByRole('button', { name: /Budget remaining/ }).click();
       await expect(page).toHaveURL(/\/budget-availability$/);
       await expect(page.getByRole('tab', { name: 'Available Budget' })).toHaveAttribute('aria-selected', 'true');
     });
 
-    test('request status adds up and each status opens its own requests', async ({ page }) => {
+    test('request status adds up and each status opens the approval queue', async ({ page }) => {
       await openOverview(page, width);
       // The overview heading renders before its async totals. Wait for the fixture-backed total
       // instead of sampling the status legend while it is still in its loading state.
@@ -51,12 +50,9 @@ for (const width of widths) {
       await expectNoSidewaysScroll(page, width);
 
       await legend.getByRole('button', { name: /^Rejected: 1/ }).click();
-      await expect(page).toHaveURL(/\/review-requests\?status=rejected$/);
+      await expect(page).toHaveURL(/\/approval-queue$/);
       const table = page.getByRole('region', { name: 'Budget Holder requests' });
       await expect(table.getByText('Projector bulbs')).toBeVisible();
-      await expect(table.getByText('Microscope servicing')).toHaveCount(0);
-      await page.getByRole('button', { name: 'Show all requests' }).click();
-      await expect(page).toHaveURL(/\/review-requests$/);
       await expect(table.getByText('Microscope servicing')).toBeVisible();
     });
 
@@ -144,7 +140,7 @@ for (const width of widths) {
       await expect(tasks.getByText('Out of budget')).toHaveCount(0);
       await expectNoSidewaysScroll(page, width);
       await tasks.getByRole('button', { name: /Review 1 pending request/ }).click();
-      await expect(page).toHaveURL(/\/review-requests\?status=awaiting$/);
+      await expect(page).toHaveURL(/\/approval-queue$/);
       await page.goBack();
       await page.getByRole('region', { name: 'My Tasks' }).getByRole('button', { name: /View all/ }).click();
       await expect(page).toHaveURL(/\/notifications$/);

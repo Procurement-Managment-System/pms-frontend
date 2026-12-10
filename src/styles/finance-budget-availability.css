@@ -4,7 +4,7 @@
 }
 
 .app.app-shell .finance-budget-availability .finance-budget-availability__approve-button:hover:not(:disabled) {
-  background-color: #5e3ed8 !important;
+  background-color: var(--color-brand-500) !important;
 }
 
 .app.app-shell .finance-budget-availability .finance-budget-availability__summary {

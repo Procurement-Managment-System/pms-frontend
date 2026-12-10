@@ -12,7 +12,7 @@ import { RowActionsMenu } from '../components/dashboard/RowActionsMenu.tsx';
 import { Avatar, DashboardPanel, PanelLink } from '../design-system/index.ts';
 import { CHART_COLOURS } from '../lib/chart/colours.ts';
 import { formatDate, formatMoney, formatMoneyCompact } from '../lib/format/index.ts';
-import { isAwaitingHolder, isBudgetAlert, parseRequestStatusGroup, requestStatusCounts, usedPercent, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
+import { isAwaitingHolder, isBudgetAlert, requestStatusCounts, usedPercent } from '../lib/budgetHolder/overview.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import '../components/layout/procurementDashboardDesign.css';
 import '../styles/budget-holder/overview.css';
@@ -21,8 +21,8 @@ export type BudgetHolderBudgetTab = 'Allocated Budget' | 'Committed Budget' | 'A
 
 type DashboardProps = {
   onOpenBudgets: (tab: BudgetHolderBudgetTab) => void;
-  /** Request Review, optionally filtered to one status group. */
-  onOpenRequests: (status?: RequestStatusGroup) => void;
+  /** Opens the Budget Holder's active approval queue. */
+  onOpenApprovalQueue: () => void;
   /** Opens the request in the review dialog, where the decisions are. */
   onOpenRequest: (id: number) => void;
   /** Opens the read-only request details; the title opens the review instead while the request awaits this holder. */
@@ -123,7 +123,7 @@ function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
   return <div className="p-5 text-center text-xs text-muted" role="alert">{what} could not be loaded. <button type="button" className="font-semibold text-accent underline" onClick={onRetry}>Retry</button></div>;
 }
 
-export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpenRequest, onViewRequest, onOpenNotifications }: DashboardProps) {
+export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenApprovalQueue, onOpenRequest, onViewRequest, onOpenNotifications }: DashboardProps) {
   const overview = useSource<BudgetHolderOverview>(loadOverview, budgetChanged);
   const requests = useSource<RequisitionRecord[]>(loadRequests, requestsChanged);
   const alerts = useSource<NotificationRecord[]>(loadAlerts, alertsChanged);
@@ -156,7 +156,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
       description="Review budgets and purchase requests for your assigned departments."
       className="procurement-role-dashboard budget-holder-overview"
       metrics={[
-        { label: 'Pending approvals', value: requests.loading ? '…' : requests.error ? '—' : pending.length, detail: 'Awaiting your review', icon: LuClock3, tone: 'amber', onClick: () => onOpenRequests('awaiting') },
+        { label: 'Pending approvals', value: requests.loading ? '…' : requests.error ? '—' : pending.length, detail: 'Awaiting your review', icon: LuClock3, tone: 'amber', onClick: onOpenApprovalQueue },
         { label: 'Budget allocated', value: money(budget?.allocated), detail: 'This financial year', icon: LuWallet, tone: 'blue', onClick: () => onOpenBudgets('Allocated Budget') },
         { label: 'Committed budget', value: money(budget?.committed), detail: 'Approved, not yet spent', icon: LuCoins, tone: 'violet', onClick: () => onOpenBudgets('Committed Budget') },
         { label: 'Budget remaining', value: money(budget?.available), detail: 'Available to commit', icon: LuWallet, tone: 'green', onClick: () => onOpenBudgets('Available Budget') },
@@ -169,7 +169,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
               requests.error ? <Unavailable what="Request status" onRetry={requests.retry} /> :
               <OverviewStatusChart label="Request status distribution" value={records.length} caption="requests" emptyText="No requests yet"
                 items={requestStatusCounts(records).map(({ key, label, colour, value }) => ({ id: key, name: label, colour, value }))}
-                onSelect={(item) => onOpenRequests(parseRequestStatusGroup(item.id) ?? undefined)} />}
+                onSelect={onOpenApprovalQueue} />}
           </DashboardPanel>
           <DashboardPanel title="Spend by Department" className="min-h-[250px]">
             {overview.loading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> :
@@ -193,7 +193,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
           </DashboardPanel>
         </div>
         <div className="overview-bottom grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-          <DashboardPanel title="Recent Requests" action={<PanelLink onClick={() => onOpenRequests()} />}>
+          <DashboardPanel title="Recent Requests" action={<PanelLink onClick={onOpenApprovalQueue} />}>
             {requests.error ? <Unavailable what="Recent requests" onRetry={requests.retry} /> :
               <DataTable label="Recent requests" framed={false} minWidthClass="min-w-0" rows={recent} rowKey={(record) => record.id} loading={requests.loading}
                 empty={{ title: 'No recent requests.' }}
@@ -228,7 +228,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenRequests, onOpe
                 ]} />}
           </DashboardPanel>
           <DashboardPanel title="My Tasks" action={<PanelLink onClick={onOpenNotifications} />}>
-            <MyTasks requests={requests} pending={pending.length} alerts={alerts} onReview={() => onOpenRequests('awaiting')} />
+            <MyTasks requests={requests} pending={pending.length} alerts={alerts} onReview={onOpenApprovalQueue} />
           </DashboardPanel>
         </div>
       </div>

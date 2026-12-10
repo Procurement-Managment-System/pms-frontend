@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LuUpload, LuFileText, LuPlus, LuX, LuCheck, LuRefreshCw } from 'react-icons/lu';
+import { LuUpload, LuFileText, LuPlus, LuX, LuCheck } from 'react-icons/lu';
 import {
   budgetSubmissionsApi,
   type BudgetSubmission,
@@ -174,14 +174,16 @@ export function BudgetSubmissions({
           </p>
         </div>
         <div className="budget-submissions-actions">
-          <button
-            type="button"
-            disabled={loading || busy}
-            onClick={() => setRevision((v) => v + 1)}
-            aria-label="Refresh budget submissions"
-          >
-            <LuRefreshCw /> Refresh
-          </button>
+          {!author && (
+            <button
+              type="button"
+              disabled={loading || busy}
+              onClick={() => setRevision((v) => v + 1)}
+              aria-label="Refresh budget submissions"
+            >
+              Refresh
+            </button>
+          )}
           {author && (
             <button
               type="button"
