@@ -5,6 +5,7 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 import { useAccess } from '../access/useAccess.ts';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { useCurrentTime } from '../hooks/useCurrentTime.ts';
+import { formatGreeting } from '../lib/format/index.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 
 export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onNewRequest, onOpenApprovals, onOpenRequest, onReviewRequest }: {
@@ -16,14 +17,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onN
   const now = useCurrentTime();
   const reviewer = profile.label === 'Reviewer';
   const firstName = (sessionUser?.name.trim() || 'Reviewer').split(/\s+/)[0];
-  const hour = Number(
-    new Intl.DateTimeFormat('en', {
-      timeZone: 'Africa/Kampala',
-      hour: 'numeric',
-      hourCycle: 'h23',
-    }).format(new Date(now)),
-  );
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = formatGreeting(now);
   const [approvalCount, setApprovalCount] = useState(0);
   const [reviewQueue, setReviewQueue] = useState<RequisitionRecord[]>([]);
   const [queueLoading, setQueueLoading] = useState(false);

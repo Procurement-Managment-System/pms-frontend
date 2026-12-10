@@ -3,6 +3,7 @@ export {
   TIME_ZONE,
   formatDate,
   formatDateTime,
+  formatGreeting,
   formatRelative,
   formatTime,
   toDate,

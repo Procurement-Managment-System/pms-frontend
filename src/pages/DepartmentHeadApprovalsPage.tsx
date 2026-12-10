@@ -18,7 +18,8 @@ import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.ts
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
-  departmentHeadApprovalLabels, departmentHeadApprovalSource, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
+  departmentHeadApprovalLabels, departmentHeadApprovalSource, emptyApprovalFilters, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
+  type ApprovalFilters,
   type ApprovalQueueLabels, type ApprovalQueueSource, type ApprovalTab,
 } from '../utils/approvalQueue.ts';
 import { emitToast } from '../hooks/useToast.ts';
@@ -31,10 +32,6 @@ import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { useAccess } from '../access/useAccess.ts';
 
 type Tab = ApprovalTab;
-type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
-type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
-const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-
 interface DepartmentHeadApprovalsPageProps {
   dark?: boolean;
   toggleTheme?: () => void;
@@ -60,12 +57,12 @@ export function DepartmentHeadApprovalsPage({
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [historyRecords, setHistoryRecords] = useState<RequisitionRecord[]>([]);
   const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
-  const [tab, setTab] = useState<Tab>('pending');
+  const [tab, setTab] = useState<ApprovalTab>('pending');
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<Sort>('oldest');
+  const [sort, setSort] = useState<'oldest' | 'newest' | 'highest' | 'lowest' | 'priority'>('oldest');
   const [filterNow] = useState(() => Date.now());
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
+  const [filters, setFilters] = useState<ApprovalFilters>(emptyApprovalFilters);
+  const [draftFilters, setDraftFilters] = useState<ApprovalFilters>(emptyApprovalFilters);
   const [filterOpen, setFilterOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequestId, setHistoryRequestId] = useState('');
@@ -298,7 +295,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-toolbar" aria-label="Search, sort, and filter requests">
             <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by request ID, title, supplier..." /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
-            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect value={sort} onChange={(event) => setSort(event.target.value as Sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
+            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
             <div className="approval-filter-wrap"><button className={`approval-filter-button ${Object.values(filters).some(Boolean) ? 'has-filter' : ''}`} type="button" aria-expanded={filterOpen} onClick={() => { setDraftFilters(filters); setFilterOpen((open) => !open); }}><LuFilter size={16} />Filter{Object.values(filters).filter(Boolean).length > 0 && <span>{Object.values(filters).filter(Boolean).length}</span>}</button>
               {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
                 <label>Department<SearchableSelect value={draftFilters.department} onChange={(event) => setDraftFilters({ ...draftFilters, department: event.target.value })}><option value="">All departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect></label>
@@ -307,7 +304,7 @@ export function DepartmentHeadApprovalsPage({
                 <label>Supplier / requester<input value={draftFilters.supplier} onChange={(event) => setDraftFilters({ ...draftFilters, supplier: event.target.value })} placeholder="Search name" /></label>
                 <label>Request type<SearchableSelect value={draftFilters.requestType} onChange={(event) => setDraftFilters({ ...draftFilters, requestType: event.target.value })}><option value="">All request types</option>{[...new Set(records.map((record) => record.request_type_display).filter(Boolean))].map((type) => <option key={type}>{type}</option>)}</SearchableSelect></label>
                 <label>Submitted within<SearchableSelect value={draftFilters.submitted} onChange={(event) => setDraftFilters({ ...draftFilters, submitted: event.target.value })}><option value="">Any time</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></SearchableSelect></label>
-                <div className="approval-popover-actions"><button type="button" onClick={() => { setDraftFilters(emptyFilters); setFilters(emptyFilters); }}>Clear filters</button><button type="button" onClick={() => { setFilters(draftFilters); setFilterOpen(false); }}>Apply filters</button></div>
+                <div className="approval-popover-actions"><button type="button" onClick={() => { setDraftFilters(emptyApprovalFilters); setFilters(emptyApprovalFilters); }}>Clear filters</button><button type="button" onClick={() => { setFilters(draftFilters); setFilterOpen(false); }}>Apply filters</button></div>
               </div>}
             </div>
           </section>

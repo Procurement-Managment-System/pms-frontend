@@ -6,6 +6,8 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
  */
 
 export type ApprovalTab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
+export type ApprovalFilters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
+export const emptyApprovalFilters: ApprovalFilters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
 
 export const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
 

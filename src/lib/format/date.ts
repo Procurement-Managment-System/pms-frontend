@@ -22,6 +22,11 @@ const time = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
   timeZone: TIME_ZONE,
 });
+const greetingHour = new Intl.DateTimeFormat('en', {
+  hour: 'numeric',
+  hourCycle: 'h23',
+  timeZone: TIME_ZONE,
+});
 
 /** Reads an API date. A bare `YYYY-MM-DD` is a calendar day, not midnight UTC. */
 export function toDate(value: DateValue): Date | null {
@@ -69,6 +74,14 @@ export function formatDateTime(value: DateValue, { missing = MISSING }: DateOpti
 export function formatTime(value: DateValue, { missing = MISSING }: DateOptions = {}): string {
   const date = toDate(value);
   return date ? time.format(date) : missing;
+}
+
+/** A time-of-day greeting based on Kampala local time. */
+export function formatGreeting(value: DateValue): string {
+  const date = toDate(value);
+  if (!date) return 'Good morning';
+  const hour = Number(greetingHour.format(date));
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
