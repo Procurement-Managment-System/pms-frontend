@@ -201,7 +201,7 @@ export function BidEvaluationPage({ initialTab = 'matrix', initialRequisitionId 
     return <DashboardPageLayout className="bid-evaluation-page" eyebrow="Procurement · Evaluation" title="Bid Evaluation" description="Pick an approved requisition, then follow the steps."
       controls={<Button variant="outline" iconStart={<LuRefreshCw />} onClick={data.reload} loading={data.loading}>Refresh</Button>}>
       {banners}
-      {workspaceOpen && !data.loading && !selected ? <EmptyState title="No approved requisitions" description="Approved requests appear here when they are ready for evaluation." />
+      {workspaceOpen && !data.loading && !selected && requisitions.length === 0 ? <EmptyState title="No approved requisitions" description="Approved requests appear here when they are ready for evaluation." />
         : <StartList requisitions={requisitions} loading={data.loading} bidCount={(id) => quotesByRequisition[id]?.length ?? null} nextStep={nextStep} onOpen={(item, next) => open(item.id, next)} />}
     </DashboardPageLayout>;
   }

@@ -1056,7 +1056,7 @@ export function AdminApp({
                 ) : access.id === 'cfo' && page === 'Purchase orders' ? (
                   <CfoPurchaseOrdersPage />
                 ) : access.id === 'cfo' && page === 'Supplier awards' ? (
-                  <CfoSupplierAwardsPage onOpenPurchaseOrders={() => navigate('Purchase orders')} />
+                  <CfoSupplierAwardsPage />
                 ) : access.id === 'cfo' && page === 'Budget utilization' ? (
                   <CfoBudgetOversightPage />
                 ) : page === 'Executive Dashboard' ? (
