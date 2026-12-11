@@ -176,7 +176,7 @@ export function BudgetHolderDepartmentApprovalsPage({ hideTitle = false, onExpor
         loading={api.loading && !departmentChanges.length}
         error={departmentChanges.length === 0 ? api.error || null : null}
         onRetry={api.reload}
-        pageSize={10}
+        pageSize={20}
         pageResetKey={JSON.stringify([search, status])}
         minWidthClass="min-w-[720px]"
         empty={{ title: departmentChanges.length ? 'No proposals match these filters.' : 'No proposals assigned to you.' }}

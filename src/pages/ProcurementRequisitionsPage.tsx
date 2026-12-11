@@ -20,7 +20,7 @@ import { DataTable } from '../components/data/index.ts';
 import { Button, IconButton, SearchInput, Select } from '../design-system/ui/index.ts';
 import { requisitionAmount } from '../lib/requisitions/index.ts';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 20;
 
 function sourcingStage(status: string) {
   const text = status.replaceAll('_', ' ').toLowerCase();
@@ -143,6 +143,11 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       const requestId = requestCode(record.id);
       const searchMatches = !query || [requestId, String(record.id), record.title, record.department_name || '', itemText].join(' ').toLocaleLowerCase().includes(query);
       return valueMatches && departmentMatches && searchMatches;
+    }).sort((left, right) => {
+      const leftReceived = left.submitted_at || left.created_at;
+      const rightReceived = right.submitted_at || right.created_at;
+      const receivedDifference = Date.parse(rightReceived ?? '') - Date.parse(leftReceived ?? '');
+      return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || right.id - left.id;
     });
   }, [departmentFilter, records, rules, search, valueFilter]);
 

@@ -10,7 +10,22 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Consolidated System Admin budget navigation into one Budget setup destination with Financial years & school budgets and Budget policy tabs. Removed the separate Cost centres and Budget lines entries from that menu; their old links open the consolidated workspace. Existing budget APIs and request enforcement are unchanged.
 - Right-aligned the Add shop action to match the organisation add actions.
 
+### Playwright browser cache
+
+- Use Playwright's standard browser cache for E2E runs and browser installation, so tests reuse browsers already installed for the current Windows user instead of expecting a second copy under `node_modules`.
+- Updated requester list E2E expectations for the shared 20-row pagination and newest-first ordering.
+- Updated draft and school directory pagination tests to exercise second pages with more than 20 rows.
+- Validation: full E2E suite before the latest `dev` merge passed (302 passed, 60 skipped). After the merge, focused Budget Holder checks passed (89 passed, 5 skipped), and updated requester list checks passed (2 passed) for the 20-row pagination and newest-first order.
+
 ## 2026-12-10
+
+### Purchase order preparation and delivery
+
+- Grouped eligible approved requests into completed quotation and manual pricing queues. Completed quotations supply the vendor, line prices, delivery date and terms automatically; unquoted requests allow procurement to choose a supplier and enter prices.
+- Added branded Holdings PDF generation and direct supplier email delivery. Saved POs can be edited before delivery; edits to sent orders require sending the updated PDF, and the server locks edits after a delivery confirmation or store receipt.
+- Verification: TypeScript typecheck, frontend lint, backend `py_compile`, PDF extraction and embedded logo smoke check, and diff checks passed. Automated tests were not run.
+
+### Procurement, catalogue and organisation updates
 
 - Added System Admin catalogue routing fields for Academic, Non-academic, Shop services, use-dependent classification, and assigned reviewer category. Catalogue edits and import rows require routing choices before they can be sent for Finance approval.
 - Showed bidding suppliers before committee conflict declarations and added the requested delivery date alongside quoted timing in scoring and bid details.

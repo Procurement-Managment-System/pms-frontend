@@ -7,7 +7,7 @@ import { DepartmentHeadBudgetsPage } from './DepartmentHeadBudgetsPage.tsx';
 
 const budget: DepartmentBudgetSnapshot = {
   department: { id: 7, name: 'Teaching and Learning', code: 'TAL' },
-  commitments: Array.from({ length: 12 }, (_, index) => ({
+  commitments: Array.from({ length: 22 }, (_, index) => ({
     id: index + 1,
     reference: `PR-${String(index + 1).padStart(4, '0')}`,
     title: `Request ${index + 1}`,
@@ -39,38 +39,34 @@ function setup() {
   return screen.getByRole('table');
 }
 
-it('paginates commitments in five-row pages and supports direct, previous, and next navigation', async () => {
+it('paginates commitments after twenty rows and supports previous and next navigation', async () => {
   const user = userEvent.setup();
   const table = setup();
-  expect(within(table).getAllByRole('row')).toHaveLength(6);
-  expect(screen.getByText('Showing 1–5 of 12 commitments')).toBeVisible();
+  expect(within(table).getAllByRole('row')).toHaveLength(21);
+  expect(screen.getByText('Showing 1–20 of 22 commitments')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-
-  await user.click(screen.getByRole('button', { name: '2' }));
-  expect(within(table).getAllByRole('row')).toHaveLength(6);
-  expect(within(table).getByText('PR-0006')).toBeVisible();
-  expect(within(table).queryByText('PR-0005')).not.toBeInTheDocument();
-  expect(screen.getByText('Showing 6–10 of 12 commitments')).toBeVisible();
 
   await user.click(screen.getByRole('button', { name: 'Next page' }));
   expect(within(table).getAllByRole('row')).toHaveLength(3);
-  expect(within(table).getByText('PR-0011')).toBeVisible();
-  expect(screen.getByText('Showing 11–12 of 12 commitments')).toBeVisible();
+  expect(within(table).getByText('PR-0021')).toBeVisible();
+  expect(within(table).queryByText('PR-0020')).not.toBeInTheDocument();
+  expect(screen.getByText('Showing 21–22 of 22 commitments')).toBeVisible();
+
   expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
 
   await user.click(screen.getByRole('button', { name: 'Previous page' }));
-  expect(within(table).getByText('PR-0006')).toBeVisible();
+  expect(within(table).getByText('PR-0001')).toBeVisible();
 });
 
 it('filters before pagination and resets to the first page when search changes', async () => {
   const user = userEvent.setup();
   const table = setup();
-  await user.click(screen.getByRole('button', { name: '3' }));
-  expect(within(table).getByText('PR-0011')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Next page' }));
+  expect(within(table).getByText('PR-0021')).toBeVisible();
 
-  await user.type(screen.getByRole('searchbox', { name: 'Search commitments' }), 'Requester 2');
+  await user.type(screen.getByRole('searchbox', { name: 'Search commitments' }), 'Requester 22');
   expect(within(table).getAllByRole('row')).toHaveLength(2);
-  expect(within(table).getByText('PR-0002')).toBeVisible();
+  expect(within(table).getByText('PR-0022')).toBeVisible();
   expect(screen.getByText('Showing 1–1 of 1 commitments')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
 });

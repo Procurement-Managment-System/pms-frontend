@@ -25,7 +25,7 @@ export function ListTable<Row>({
   countLabel,
   toolbar,
   rows,
-  pageSize = 5,
+  pageSize = 20,
   loadingCountLabel,
   pageResetKey = '',
   hideSinglePageFooter = false,

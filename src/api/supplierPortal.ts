@@ -20,6 +20,11 @@ export interface SupplierQuotation {
   id: number;
   reference: string;
   solicitation_title: string;
+  solicitation_reference: string;
+  solicitation_closing_at: string;
+  solicitation_opening_at: string | null;
+  solicitation_effective_status: string;
+  solicitation_responses_open: boolean;
   amount: string;
   original_amount: string | null;
   original_lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string }> | null;

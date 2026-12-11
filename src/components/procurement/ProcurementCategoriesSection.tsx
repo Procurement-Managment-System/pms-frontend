@@ -78,7 +78,7 @@ export function ProcurementCategoriesSection({
   const [deleting, setDeleting] = useState<ProcurementCategory | null>(null);
   const [viewingItems, setViewingItems] = useState(false);
   const [draft, setDraft] = useState(emptyCategory);
-  const pageSize = 5;
+  const pageSize = 20;
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();

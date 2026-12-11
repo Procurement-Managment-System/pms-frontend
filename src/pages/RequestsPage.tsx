@@ -96,6 +96,11 @@ export function RequestsPage({
         (status === 'Rejected' && item.status === 'REJECTED') ||
         (status === 'Delivered' && ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status));
       return matchesSearch && matchesStatus;
+    }).sort((left, right) => {
+      const leftReceived = left.submitted_at || left.created_at;
+      const rightReceived = right.submitted_at || right.created_at;
+      const receivedDifference = Date.parse(rightReceived ?? '') - Date.parse(leftReceived ?? '');
+      return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || right.id - left.id;
     });
   }, [requests, search, status]);
   const inProgress = requests.filter(

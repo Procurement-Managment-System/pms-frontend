@@ -16,7 +16,7 @@ import { formatCount, useAuditResource } from './auditorHelpers.ts';
 import { IssueFlag, SeverityDot } from './issueParts.tsx';
 import { STATUS_TEXT, initials, severityText } from './issueFormatting.ts';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 const dueText = (issue: AuditIssue) => {
   if (issue.status === 'closed') return 'Closed';
