@@ -38,25 +38,21 @@ async function clickSidebar(page: Page, name: string) {
 test.describe('every page has its own address', () => {
   test.describe.configure({ timeout: 60_000 });
 
-  test('the sidebar changes the address, and refresh asks to sign in again on the same address', async ({ page }) => {
+  test('refresh keeps an active session on the selected page', async ({ page }) => {
     test.setTimeout(120_000);
-    // Opened without the frozen clock: the fake clock also hides how the browser loaded the page,
-    // so the app could not tell that this was a refresh.
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await setTheme(page, 'light');
-    await mockApi(page, { roles: ['General User'] });
-    await page.goto('/');
-    await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
+    const errors = await open(page, '/', ['General User']);
+    const logoutRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.endsWith('/auth/logout/')) logoutRequests.push(request.url());
+    });
     await clickSidebar(page, 'Item Categorization');
     await expect(page).toHaveURL(/\/item-categorization$/);
-    await expect(selected(page)).toHaveText(/Item Categorization/);
 
     await page.reload();
     await expect(page).toHaveURL(/\/item-categorization$/);
-    await expect(page.getByRole('alert')).toHaveText('For your security, please sign in again after refreshing the page.');
-    await expect(page.getByLabel('Email address or username')).toBeVisible();
+    await expect(selected(page)).toHaveText(/Item Categorization/);
+    await expect(page.getByLabel('Email address or username')).toHaveCount(0);
+    expect(logoutRequests).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -94,14 +90,14 @@ test.describe('every page has its own address', () => {
     page,
   }) => {
     const errors = await open(page, '/payments', ['General User']);
-    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/$/);
+    await expect(page).toHaveURL('/');
     await expect(selected(page)).toHaveText(/Dashboard/);
     expect(errors).toEqual([]);
   });
 
   test('an unknown address shows the landing page and explains the fallback', async ({ page }) => {
     await open(page, '/no-such-page', ['Procurement Officer']);
-    await expect(page).toHaveURL(/127\.0\.0\.1:5173\/\?pageUnavailable=1$/);
+    await expect(page).toHaveURL('/?pageUnavailable=1');
     await expect(page.getByRole('status').filter({ hasText: 'This page is not available for your role.' }))
       .toBeVisible({ timeout: 30_000 });
     await expect(selected(page)).toHaveText('Dashboard');
@@ -165,11 +161,9 @@ test.describe('addresses from before Phase 3 keep working', () => {
   for (const path of [
     '/department-head/approvals',
     '/department-head/purchase-requests',
-    '/department-head/drafts',
-    '/budgets',
   ]) {
-    test(`Department Head address ${path} keeps working`, async ({ page }) => {
-      const errors = await open(page, path, ['Department Head']);
+    test(`Reviewer address ${path} keeps working`, async ({ page }) => {
+      const errors = await open(page, path, ['Reviewer']);
       await expect(page.getByRole('heading').first()).toBeVisible();
       expect(pathOf(page)).toBe(path);
       expect(errors).toEqual([]);
@@ -178,7 +172,11 @@ test.describe('addresses from before Phase 3 keep working', () => {
 });
 
 for (const [role, denied] of [
-  ['Department Head', '/payments'],
+  ['Reviewer', '/payments'],
+  ['Reviewer', '/department-head/drafts'],
+  ['Reviewer', '/budgets'],
+  ['Reviewer', '/budgets/allocation'],
+  ['Reviewer', '/budget-availability'],
   ['Budget Holder', '/audit-trail'],
   ['Finance', '/receive-goods'],
   ['CFO', '/supplier-management'],
@@ -214,8 +212,8 @@ test('an external approver can read and scroll the public decision page', async 
   });
   await page.goto('/external-approval/demo');
   const main = page.getByRole('main');
-  await expect(main).toHaveCSS('background-color', 'rgb(242, 244, 250)');
-  await expect(main).toHaveCSS('color', 'rgb(34, 42, 64)');
+  await expect(main).toHaveCSS('background-color', 'rgb(244, 247, 245)');
+  await expect(main).toHaveCSS('color', 'rgb(0, 0, 0)');
   await expect(page.getByRole('heading', { name: 'Science Lab Supplies' })).toBeVisible();
   const approve = page.getByRole('button', { name: 'Approve requisition' });
   await approve.scrollIntoViewIfNeeded();

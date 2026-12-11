@@ -54,7 +54,7 @@ function BidSummary({ quote, onViewBid }: { quote: CommitteeQuote; onViewBid: Sc
       <strong className="block text-sm text-content">{quote.supplier_name}</strong>
       <strong className="block text-lg tabular-nums text-accent-ink">{formatMoney(quote.amount, { currency: quote.currency })}</strong>
       <span className="flex flex-wrap gap-1.5 font-normal">
-        <Badge tone="neutral" icon={<LuTruck />}>{deliveryLabel(quote)}</Badge>
+        <Badge tone="neutral" icon={<LuTruck />}>Supplier delivery: {deliveryLabel(quote)}</Badge>
         <Badge tone="neutral" icon={<LuWallet />}>{quote.payment_terms || 'Payment not stated'}</Badge>
       </span>
     </div>

@@ -10,7 +10,7 @@ import { SearchInput } from '../../design-system/ui/index.ts';
 import { Pagination } from '../../design-system/data/Pagination.tsx';
 import { WorkflowStatusBadge } from '../../components/status/WorkflowStatusBadge.tsx';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 20;
 type BudgetTab = 'cost-centres' | 'commitments';
 type CommitmentFilter = 'All' | 'Approved' | 'Submitted';
 

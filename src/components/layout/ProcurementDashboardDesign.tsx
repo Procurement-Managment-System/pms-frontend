@@ -140,9 +140,9 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
   }));
   const retryDepartmentDashboard = () => setDepartmentRevision((value) => value + 1);
   return <RoleDashboardLayout
-    eyebrow={finance ? 'Finance workspace' : 'Department Head workspace'}
+    eyebrow={finance ? 'Finance workspace' : 'Reviewer workspace'}
     title="Overview"
-    description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at your procurements, approvals and spend.'}
+    description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at assigned requests and approvals.'}
     className={`procurement-role-dashboard${finance ? ' finance-overview' : ''}`}
     actions={finance ? <></> : undefined}
       metrics={[
@@ -208,11 +208,16 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
               empty={{ title: 'No requests yet' }}
               columns={[
                 {
+                  key: 'id',
+                  header: 'ID',
+                  className: 'proc-request-id-cell whitespace-nowrap',
+                  cell: (row) => <span className="proc-request-id-code">{String(row.id).slice(-2)}</span>,
+                },
+                {
                   key: 'request',
                   header: 'Request',
                   cell: (row) => (
                     <button type="button" onClick={() => openDepartmentRequest(row.id)} className="text-left hover:underline">
-                      <span className="proc-project-code">{String(row.id).slice(-2)}</span>
                       {row.title}
                     </button>
                   ),

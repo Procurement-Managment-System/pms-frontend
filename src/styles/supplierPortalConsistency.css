@@ -185,7 +185,7 @@
   font-size: 11px;
 }
 
-#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .total { color: var(--color-brand-500); }
+#root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .total { color: var(--accent-ink); }
 #root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .awards { color: var(--color-success-strong); }
 #root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .contracts { color: var(--color-info); }
 #root .app.app-shell[data-role='supplier'] .supplier-contracts-stats .soon { color: var(--color-warning-strong); }

@@ -48,7 +48,7 @@ export function CostCenterManagement({
   const [error, setError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(20);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const activeUsers = users.filter((user) => user.status === 'Active');
   const campusOptions = [
@@ -322,7 +322,7 @@ export function CostCenterManagement({
             <div
               className="cost-centre-pie"
               style={{
-                background: `conic-gradient(#8980ff 0 ${activeShare}%, #54b7e6 ${activeShare}% 100%)`,
+                background: `conic-gradient(var(--color-brand-300) 0 ${activeShare}%, #54b7e6 ${activeShare}% 100%)`,
               }}
               aria-label={`${activeCount} active and ${inactiveCount} inactive cost centres`}
             />

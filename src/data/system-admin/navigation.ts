@@ -1,12 +1,14 @@
 export const configurationPageAreas: Record<
   string,
-  'organisation' | 'policies' | 'services' | 'changes' | 'access'
+  'organisation' | 'budgets' | 'policies' | 'services' | 'changes' | 'access'
 > = {
-  'Cost centres': 'organisation',
-  'Budget lines': 'organisation',
+  'Budget setup': 'budgets',
+  // Keep old bookmarks opening the consolidated budget setup workspace.
+  'Cost centres': 'budgets',
+  'Budget lines': 'budgets',
   Organisations: 'organisation',
-  'Financial years': 'organisation',
-  'Budget controls': 'organisation',
+  'Financial years': 'budgets',
+  'Budget controls': 'budgets',
   'Procurement configuration': 'policies',
   'System settings': 'services',
   'Support & activity': 'changes',

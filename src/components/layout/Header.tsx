@@ -224,25 +224,27 @@ export function Header({
             <LuMessageSquare size={21} />
           </button>
         )}
-        <button
-          type="button"
-          className="icon-button notification-button"
-          aria-label="Notifications"
-          aria-expanded={notificationsOpen}
-          onClick={() => {
-            if (!notificationsOpen) notifications.reload();
-            setNotificationsOpen((open) => !open);
-            setProfileOpen(false);
-          }}
-        >
-          <LuBell size={22} />
+        {accessProfile.pages.includes('Notifications') && (
+          <button
+            type="button"
+            className="icon-button notification-button"
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+            onClick={() => {
+              if (!notificationsOpen) notifications.reload();
+              setNotificationsOpen((open) => !open);
+              setProfileOpen(false);
+            }}
+          >
+            <LuBell size={22} />
 
-          {unreadCount > 0 && (
-            <span className="header-notification-count">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-        </button>
+            {unreadCount > 0 && (
+              <span className="header-notification-count">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Profile trigger */}
         <button
@@ -291,7 +293,7 @@ export function Header({
                 className={`flex h-12 w-12 shrink-0 items-center
           justify-center rounded-full text-sm font-bold
           text-white transition-colors duration-300
-          bg-brand-400 dark:bg-[#625A83]`}
+          bg-brand-500 dark:bg-brand-600`}
               >
                 {showPersonalSettings &&
                 savedProfile.photoUrl &&
@@ -310,7 +312,7 @@ export function Header({
               <div className="min-w-0 flex-1">
                 <p
                   className={`truncate text-sm font-bold transition-colors duration-300
-            text-gray-900 dark:text-white`}
+            text-content dark:text-white`}
                 >
                   {profileName}
                 </p>
@@ -374,10 +376,10 @@ export function Header({
                     navigate('Personal settings');
                   }}
                   className="flex w-full items-center justify-center gap-2
-        rounded-lg bg-brand-400 px-4 py-2.5
+        rounded-lg bg-brand-500 px-4 py-2.5
         text-sm font-semibold text-white
-        transition-colors duration-300 hover:bg-[#766BEF]
-        focus:outline-none focus:ring-2 focus:ring-[#B3ADFF]"
+        transition-colors duration-300 hover:bg-brand-600
+        focus:outline-none focus:ring-2 focus:ring-brand-200"
                 >
                   View profile
                   <LuArrowRight size={16} />
@@ -493,7 +495,7 @@ export function Header({
                       </span>
                       {!item.is_read && (
                         <span
-                          className="mt-2 size-2 shrink-0 rounded-full bg-indigo-500"
+                          className="mt-2 size-2 shrink-0 rounded-full bg-brand-blue-500"
                           aria-label="Unread"
                         />
                       )}

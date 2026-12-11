@@ -206,12 +206,12 @@ it('opens a full mobile drawer without overwriting the desktop collapse preferen
   expect(close).toHaveBeenCalledTimes(2);
 });
 
-it('preserves department-head routes, badges and role preview through the shared sidebar', async () => {
+it('preserves Reviewer routes, badges and role preview through the shared sidebar', async () => {
   const navigate = vi.fn();
   render(
     <Sidebar
       look="operations"
-      role="department-head"
+      role="reviewer"
       page="approvals"
       dark={false}
       sidebar={false}

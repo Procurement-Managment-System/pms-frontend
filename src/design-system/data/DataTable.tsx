@@ -1,4 +1,4 @@
-import { isValidElement, type Key, type ReactNode } from 'react';
+import { isValidElement, useState, type Key, type ReactNode } from 'react';
 import { Button, Checkbox, EmptyState, Skeleton } from '../ui/index.ts';
 import { cx } from '../../lib/cx.ts';
 import { Pagination } from './Pagination.tsx';
@@ -77,6 +77,7 @@ export interface DataTableProps<Row> {
 }
 
 const cellPadding = 'px-3 py-2.5';
+const DEFAULT_PAGE_SIZE = 20;
 
 function cellText(value: ReactNode): string {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint')
@@ -112,10 +113,28 @@ export function DataTable<Row>({
   framed = true,
   className,
 }: DataTableProps<Row>) {
+  const [uncontrolledNavigation, setUncontrolledNavigation] = useState<{ rows: Row[]; page: number }>(
+    () => ({ rows, page: 1 }),
+  );
+  const uncontrolledPageCount = Math.max(1, Math.ceil(rows.length / DEFAULT_PAGE_SIZE));
+  const useDefaultPagination = !pagination && !loading && !error && rows.length > DEFAULT_PAGE_SIZE;
+  const page = Math.min(uncontrolledNavigation.rows === rows ? uncontrolledNavigation.page : 1, uncontrolledPageCount);
+  const visibleRows = useDefaultPagination
+    ? rows.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE)
+    : rows;
+  const activePagination = pagination ?? (useDefaultPagination ? {
+    page,
+    pageCount: uncontrolledPageCount,
+    onPageChange: (nextPage: number) => setUncontrolledNavigation({ rows, page: nextPage }),
+  } : undefined);
+  const activeSummary = useDefaultPagination
+    ? `Showing ${(page - 1) * DEFAULT_PAGE_SIZE + 1}–${Math.min(page * DEFAULT_PAGE_SIZE, rows.length)} of ${rows.length}`
+    : summary;
+
   // The checkbox column only appears when there are rows to select.
-  const selecting = selection && !loading && !error && rows.length > 0 ? selection : undefined;
+  const selecting = selection && !loading && !error && visibleRows.length > 0 ? selection : undefined;
   const span = columns.length + (selecting ? 1 : 0);
-  const keys = rows.map(rowKey);
+  const keys = visibleRows.map(rowKey);
   const selectedHere = selection ? keys.filter((key) => selection.selected.includes(key)) : [];
   const allSelected = keys.length > 0 && selectedHere.length === keys.length;
   const toggleAll = () =>
@@ -161,7 +180,7 @@ export function DataTable<Row>({
         </td>
       </tr>
     );
-  } else if (!rows.length) {
+  } else if (!visibleRows.length) {
     body = (
       <tr>
         <td colSpan={span}>
@@ -181,7 +200,7 @@ export function DataTable<Row>({
       </tr>
     );
   } else {
-    body = rows.map((row) => {
+    body = visibleRows.map((row) => {
       const key = rowKey(row);
       const active = activeRow ? activeRow.activeKey === key : false;
       const selected = (selection?.selected.includes(key) ?? false) || active;
@@ -206,7 +225,7 @@ export function DataTable<Row>({
           className={cx(
             'border-t border-line',
             activate && 'cursor-pointer hover:bg-surface',
-            selected && 'bg-accent-soft/60',
+            selected && 'bg-table',
           )}
         >
           {selecting && (
@@ -291,7 +310,7 @@ export function DataTable<Row>({
             </tr>
           </thead>
           <tbody>{body}</tbody>
-          {totals && totals.length > 0 && !loading && !error && rows.length > 0 && (
+          {totals && totals.length > 0 && !loading && !error && visibleRows.length > 0 && (
             <tfoot className="bg-surface font-semibold">
               {totals.map((total) => {
                 const first = columns.findIndex((column) => total.values[column.key] !== undefined);
@@ -324,10 +343,10 @@ export function DataTable<Row>({
           )}
         </table>
       </div>
-      {(summary || footerNote || pagination) && (
+      {(activeSummary || footerNote || activePagination) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-muted">
-          <span>{summary}</span>
-          {pagination ? <Pagination {...pagination} label={`${label} pages`} /> : footerNote}
+          <span>{activeSummary}</span>
+          {activePagination ? <Pagination {...activePagination} label={`${label} pages`} /> : footerNote}
         </div>
       )}
     </section>

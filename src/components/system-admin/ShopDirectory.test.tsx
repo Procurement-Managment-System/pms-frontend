@@ -16,7 +16,7 @@ test('registers a shop from the directory with an optional campus', async () => 
 
   render(<ShopDirectory />);
   await screen.findByText('No shops registered');
-  fireEvent.click(screen.getByRole('button', { name: 'Register shop' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add shop' }));
   const dialog = screen.getByRole('dialog', { name: 'Register shop' });
   fireEvent.change(within(dialog).getByLabelText('Shop name'), { target: { value: 'Shop A' } });
   fireEvent.change(within(dialog).getByLabelText('Campus'), { target: { value: '3' } });

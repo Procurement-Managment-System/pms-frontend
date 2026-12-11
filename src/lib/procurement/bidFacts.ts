@@ -18,8 +18,11 @@ export interface BidLike {
   lines?: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string; description?: string }>;
 }
 
-export const deliveryLabel = (bid: BidLike) =>
-  bid.delivery_date ? `By ${formatDate(bid.delivery_date)}` : bid.delivery_days ? `${bid.delivery_days} days` : 'Not stated';
+export function deliveryLabel(bid: BidLike) {
+  const date = bid.delivery_date ? `By ${formatDate(bid.delivery_date)}` : '';
+  const days = bid.delivery_days == null ? '' : `${bid.delivery_days} ${bid.delivery_days === 1 ? 'day' : 'days'}`;
+  return [date, days].filter(Boolean).join(' · ') || 'Not stated';
+}
 
 /** Short facts for a card: delivery, payment and validity. */
 export function bidFacts(bid: BidLike) {

@@ -32,6 +32,26 @@ test('service checkout carries cart quantity into duration', () => {
   assert.equal(form.requestKind, 'services');
   assert.equal(form.items[0].duration, 2);
 });
+
+test('mixed-category checkout keeps each line type and catalogue routing facts', () => {
+  const form = cartToRequisition([
+    { ...pens, item: { ...pens.item, procurement_class: 'academic' } },
+    { quantity: 3, item: {
+      ...pens.item, id: 8, name: 'Computer installation', category: 'IT services',
+      categories: ['IT services'], type: 'Service', unit: 'Day',
+      classification_depends_on_use: true, reviewer_category: 4,
+      reviewer_category_name: 'IT and software',
+    } },
+  ]);
+  assert.equal(form.requestKind, 'mixed');
+  assert.equal(form.category, '');
+  assert.deepEqual(form.items.map((item) => item.itemKind), ['goods', 'services']);
+  assert.equal(form.items[0].catalogue?.procurement_class, 'academic');
+  assert.equal(form.items[1].duration, 3);
+  assert.equal(form.items[1].catalogue?.category, 'IT services');
+  assert.equal(form.items[1].catalogue?.classification_depends_on_use, true);
+  assert.equal(form.items[1].catalogue?.reviewer_category, 4);
+});
 test('saving consumes only the original cart selection and preserves later additions', () => {
   const paper = { ...pens, item: { ...pens.item, id: 8, name: 'Paper' }, quantity: 1 };
   const result = consumeCartSelection([{ ...pens, quantity: 3 }, paper], [pens]);

@@ -1,11 +1,13 @@
 import { LuArrowLeft, LuSend } from 'react-icons/lu';
-import type { SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
+import { evaluationsApi, type SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { comparePrices, deliveryLabel, quoteStatusLabel, type QuotationRow } from '../../lib/procurement/quotes.ts';
 import { formatAmount, formatDate, formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DetailItem, DetailList } from '../../components/detail/index.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
+import { SupplierQuoteNegotiationPanel } from '../../components/procurement/SupplierQuoteNegotiationPanel.tsx';
+import { useState } from 'react';
 
 const toneText = (label: string) => label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300';
 
@@ -27,6 +29,7 @@ export function SupplierQuotationDetailsPage({
   const lineTotal = lines.reduce((sum, line) => sum + Number(line.line_total), 0);
   const ranked = [...peers].sort((a, b) => Number(a.amount) - Number(b.amount));
   const code = requestCode(solicitation.requisition);
+  const [negotiationPending, setNegotiationPending] = useState(() => quote.negotiations?.[quote.negotiations.length - 1]?.action === 'OFFER');
 
   return (
     <DashboardPageLayout
@@ -37,7 +40,7 @@ export function SupplierQuotationDetailsPage({
       controls={(
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface"><LuArrowLeft size={13}/>Back to list</button>
-          <button type="button" onClick={() => onNavigateStage('Evaluation')} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-95">Proceed to evaluation<LuSend size={13}/></button>
+          <button type="button" disabled={negotiationPending} title={negotiationPending ? 'Resolve the open price offer before evaluation.' : undefined} onClick={() => onNavigateStage('Evaluation')} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50">Proceed to evaluation<LuSend size={13}/></button>
         </div>
       )}
     >
@@ -87,6 +90,7 @@ export function SupplierQuotationDetailsPage({
         </DetailList></section>
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="Supplier response"><h2 className="mb-3 mt-0 text-sm font-bold text-content">Supplier response</h2><p className="m-0 whitespace-pre-wrap text-xs text-content">{quote.response}</p>{quote.notes && <><h3 className="mb-1 mt-4 text-xs font-bold text-content">Notes</h3><p className="m-0 whitespace-pre-wrap text-xs text-muted">{quote.notes}</p></>}</section>
       </div>
+      <SupplierQuoteNegotiationPanel quoteId={quote.id} amount={quote.amount} originalAmount={quote.original_amount} lines={lines} initialHistory={quote.negotiations} side="PROCUREMENT" canNegotiate={quote.status === 'SUBMITTED' && !quote.negotiations?.some((item) => item.action === 'ACCEPTED')} onPendingChange={setNegotiationPending} onRefreshHistory={() => evaluationsApi.quoteNegotiations(quote.id)} />
     </DashboardPageLayout>
   );
 }

@@ -94,6 +94,7 @@ export function DepartmentHeadFrame({
         activePage={activePage}
         activeRequestItem={activeRequestItem}
         approvalCount={approvalCount}
+        profileRole={profile.label}
         dark={dark}
         toggleTheme={toggleTheme}
         mobileOpen={menuOpen}

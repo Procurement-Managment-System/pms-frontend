@@ -19,6 +19,9 @@ vi.mock('../hooks/useApiCollection.ts', () => ({
             type: 'goods',
             unit: 'Roll',
             is_active: true,
+            procurement_class: 'academic',
+            reviewer_category: 3,
+            reviewer_category_name: 'Health and first aid',
           },
           {
             id: 2,
@@ -97,10 +100,8 @@ it('keeps cart quantities, checkout and the Other flow usable after removing the
   expect(screen.getByRole('button', { name: 'Requisition (1)' })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: 'Add another Adhesive tape' }));
   await userEvent.click(screen.getByRole('button', { name: 'Request Cleaning service' }));
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Goods and services need separate requisitions.',
-  );
-  await userEvent.click(screen.getByRole('button', { name: 'Requisition (2)' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Requisition (3)' }));
   expect(screen.getByRole('dialog', { name: 'Requisition cart' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Continue to purchase request' }));
   expect(actions.checkout).toHaveBeenCalledOnce();
@@ -108,13 +109,16 @@ it('keeps cart quantities, checkout and the Other flow usable after removing the
   expect(actions.other).toHaveBeenCalledOnce();
 });
 
-it('shows the separate-requisition error as a toast that stays until the user closes it', async () => {
+it('keeps goods and services from different categories together with their catalogue details', async () => {
   setup();
   await userEvent.click(screen.getByRole('button', { name: 'Request Adhesive tape' }));
   expect(screen.getByRole('status')).toHaveTextContent('Adhesive tape added to the requisition.');
   await userEvent.click(screen.getByRole('button', { name: 'Request Cleaning service' }));
-  const alert = screen.getByRole('alert');
-  expect(alert).toHaveTextContent('Goods and services need separate requisitions.');
-  await userEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Requisition (2)' }));
+  const cart = screen.getByRole('dialog', { name: 'Requisition cart' });
+  expect(within(cart).getByText('Adhesive tape')).toBeVisible();
+  expect(within(cart).getByText('Cleaning service')).toBeVisible();
+  expect(within(cart).getByText('Academic')).toBeVisible();
+  expect(within(cart).getByText('Health and first aid')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

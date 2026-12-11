@@ -58,7 +58,7 @@
 }
 #root .app[data-role='general-user'] .requester-eyebrow {
   margin: 0;
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
   font-size: 12px !important;
   font-weight: 700;
   letter-spacing: 1px;
@@ -125,7 +125,7 @@
   color: white;
 }
 .dashboard-metric-card--brand {
-  background: var(--color-brand-500);
+  background: var(--color-brand-blue-500);
 }
 .dashboard-metric-card--success {
   background: var(--requester-green);
@@ -332,7 +332,7 @@
 .requester-attention-list button > svg {
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--color-brand-500);
+  color: var(--accent-ink);
 }
 .requester-attention-icon {
   display: grid;

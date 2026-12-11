@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { LuShoppingCart, LuTrash2 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
+import type { CatalogueRoutingFields } from '../../utils/catalogueRouting.ts';
 import { CatalogueItemActions, DemandMeter, TypeLabel } from './CatalogueItemParts.tsx';
 import './catalogueBrowser.css';
 import {
@@ -13,7 +14,7 @@ import {
   type DataTableColumn,
 } from '../../design-system/index.ts';
 
-export interface CatalogueBrowserItem {
+export interface CatalogueBrowserItem extends CatalogueRoutingFields {
   id: number;
   name: string;
   description: string;
@@ -31,7 +32,7 @@ export const ALL_CATEGORIES = 'All categories';
 export const ANY_USAGE = 'Any usage';
 /** Type pill that narrows the catalogue to items already in the requisition. */
 export const IN_REQUISITION = 'In requisition';
-const LIST_PAGE_SIZE = 10;
+const LIST_PAGE_SIZE = 20;
 
 interface CatalogueBrowserProps {
   allItems: CatalogueBrowserItem[];

@@ -33,23 +33,24 @@ const requests = titles.map((title, index) => ({
   updated_at: '2026-11-23T08:00:00Z',
   items: [{ id: 1, catalogue_item_name: 'Supplies', quantity: index + 1 }],
 }));
-const drafts = titles.slice(0, 6).map((title, index) => ({
-  ...requests[index],
+const drafts = Array.from({ length: 21 }, (_, index) => ({
+  ...requests[index % requests.length],
   id: index + 101,
-  title: `${title} draft`,
+  title: `${index === 20 ? 'Lab maintenance' : index === 0 ? 'Medical supplies' : index === 1 ? 'Staff transport' : `Procurement draft ${index + 1}`} draft`,
   status: 'DRAFT',
   is_emergency: index % 2 === 0,
+  created_at: '2026-11-19T08:00:00Z',
+  updated_at: '2026-11-19T08:00:00Z',
 }));
 const overrides = { '/api/requisitions/my/': [...requests, ...drafts] };
 
-for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} shared list design and narrow layouts`, async ({
+test('Requester shared list design and narrow layouts', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await freezeTime(page, '2026-11-23T09:00:00+03:00');
-    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
-    await page.goto(department ? '/department-head/my-requests' : '/requests', {
+    await mockApi(page, { roles: ['General User'], overrides });
+    await page.goto('/requests', {
       waitUntil: 'domcontentloaded',
     });
     const panel = page.locator('.list-table-panel');
@@ -78,7 +79,7 @@ for (const department of [false, true]) {
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(department ? '/department-head/drafts' : '/drafts', {
+    await page.goto('/drafts', {
       waitUntil: 'domcontentloaded',
     });
     await expect(panel).toBeVisible();
@@ -88,7 +89,7 @@ for (const department of [false, true]) {
       0,
     );
     await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('emergency');
-    await expect(page.getByText('Showing 1–3 of 3')).toBeVisible();
+    await expect(page.getByText('Showing 1–11 of 11')).toBeVisible();
     await expect(page.getByText('Staff transport draft', { exact: true })).toHaveCount(0);
     await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('all');
     await page.getByRole('button', { name: 'Next page' }).click();
@@ -108,22 +109,19 @@ for (const department of [false, true]) {
       animations: 'disabled',
     });
   });
-}
 
-for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} list panels support dark mode and border-only editable filters`, async ({
+test('Requester list panels support dark mode and border-only editable filters', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await setTheme(page, 'dark');
-    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
-    for (const path of department
-      ? ['/department-head/my-requests', '/department-head/drafts']
-      : ['/requests', '/drafts']) {
+    await mockApi(page, { roles: ['General User'], overrides });
+    for (const path of ['/requests', '/drafts']) {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const panel = page.locator('.list-table-panel');
       await expect(panel).toBeVisible({ timeout: 20_000 });
-      await expect(panel.locator('tbody tr').first()).toContainText('Medical supplies');
+      const expectedTitle = path === '/drafts' ? 'Medical supplies draft' : 'Medical supplies';
+      await expect(panel.getByText(expectedTitle, { exact: true })).toBeVisible();
       await expect(panel.getByRole('searchbox')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(panel.getByRole('combobox').first()).toHaveCSS(
         'background-color',
@@ -142,4 +140,3 @@ for (const department of [false, true]) {
       });
     }
   });
-}

@@ -223,7 +223,7 @@ export function CfoConfigurationApprovalsPage({
         loading={api.loading && api.records.length === 0}
         error={api.records.length === 0 ? api.error || null : null}
         onRetry={api.reload}
-        pageSize={10}
+        pageSize={20}
         pageResetKey={JSON.stringify([search, status])}
         minWidthClass="min-w-[720px]"
         empty={{

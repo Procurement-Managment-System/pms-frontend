@@ -29,7 +29,7 @@ export function PurchaseRequestsSidebar({
 }) {
   return (
     <Sidebar
-      role="department-head"
+      role="reviewer"
       page={currentPage}
       dark={dark}
       sidebar={mobileOpen}
@@ -48,7 +48,7 @@ export function PurchaseRequestsSidebar({
         onNavigate('Help & Support');
         onCloseMobile();
       }}
-      profileRole="Department Head"
+      profileRole="Reviewer"
       badges={{ Approvals: approvalCount }}
       requestItems={[]}
       items={[
@@ -57,7 +57,7 @@ export function PurchaseRequestsSidebar({
         { label: 'Purchase Requests', icon: LuClipboardList },
         { label: 'Technical specifications', icon: LuFileText },
         { label: 'Budgets', icon: LuCalendarDays },
-        ...(roleProfiles['department-head'].pages.includes('Reports')
+        ...(roleProfiles.reviewer.pages.includes('Reports')
           ? [{ label: 'Reports', icon: LuChartColumn }]
           : []),
       ]}

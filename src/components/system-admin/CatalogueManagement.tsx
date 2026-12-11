@@ -1,7 +1,7 @@
 import type { CataloguePreviewRow } from './CataloguePreviewItem.tsx';
 import { CatalogueGroupedRows as GroupedRows } from './CatalogueGroupedRows.tsx';
 import { CatalogueAdminWorkspace } from './catalogue-admin/CatalogueAdminWorkspace.tsx';
-import type { CatalogueCategory } from './catalogue-admin/types.ts';
+import type { CatalogueCategory, ReviewerCategoryOption } from './catalogue-admin/types.ts';
 import {
   CatalogueDeleteDialog,
   type CatalogueDeleteTarget,
@@ -66,6 +66,7 @@ export function CatalogueManagement({
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<CatalogueCategory[]>([]);
+  const [reviewerCategories, setReviewerCategories] = useState<ReviewerCategoryOption[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [updateExisting, setUpdateExisting] = useState(false);
@@ -95,13 +96,15 @@ export function CatalogueManagement({
         if (signal.aborted) return;
         setSubmissions(records);
         if (!review) {
-          const [loaded, approvedCategories] = await Promise.all([
+          const [loaded, approvedCategories, reviewerCategoryOptions] = await Promise.all([
             listRecords<Item>('/api/catalogue/items/', signal),
             listRecords<CatalogueCategory>('/api/frontend/categories/', signal),
+            listRecords<ReviewerCategoryOption>('/api/organisation-structure/reviewer-categories/', signal),
           ]);
           if (signal.aborted) return;
           setItems(loaded);
           setCategories(approvedCategories.filter((category) => category.status === 'Active'));
+          setReviewerCategories(reviewerCategoryOptions);
         }
         setLoadResult({ review, revision, error: '' });
       } catch (reason) {
@@ -643,6 +646,7 @@ export function CatalogueManagement({
       <CatalogueAdminWorkspace
         items={items}
         categories={categories}
+        reviewerCategories={reviewerCategories}
         submissions={submissions}
         loading={loading}
         busy={busy}

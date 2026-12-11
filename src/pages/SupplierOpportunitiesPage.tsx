@@ -93,7 +93,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
       return matchesSearch && matchesFilter;
     }).sort((a, b) => Date.parse(a.closing_at) - Date.parse(b.closing_at));
   }, [rfqRecords, search, rfqStatusFilter, now]);
-  const rfqPageSize = 5;
+  const rfqPageSize = 20;
   const rfqPageCount = Math.max(1, Math.ceil(filteredRfqs.length / rfqPageSize));
   const pagedRfqs = filteredRfqs.slice((rfqPage - 1) * rfqPageSize, rfqPage * rfqPageSize);
 

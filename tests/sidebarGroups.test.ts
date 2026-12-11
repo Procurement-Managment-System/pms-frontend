@@ -36,15 +36,22 @@ function groupsFor(id: string) {
     .map((group) => [group.title, group.items.map((item) => item.displayLabel || item.label)]);
 }
 
-test('every operations role has a MAIN group and a REQUESTS group', () => {
-  // Board members and Internal Auditors create no requests, so they have no REQUESTS group
-  // (see boardMember.test.ts and internalAuditor.test.ts).
-  const readOnly = ['board-member', 'internal-auditor'];
-  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && !readOnly.includes(profile.id))) {
+test('request-creating operations roles have a MAIN group and a REQUESTS group', () => {
+  // Reviewers, Board members and Internal Auditors review or inspect requests without creating them.
+  const requestReadOnly = ['Reviewer', 'Board Member', 'Internal Auditor'];
+  for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && !requestReadOnly.includes(profile.label))) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
-    assert.ok(titles.includes(access.id === 'store-manager' ? 'MY REQUESTS' : 'REQUESTS'), access.id);
+    assert.ok(titles.includes(access.id === 'store-manager' ? 'MY REQUESTS' : 'REQUESTS'), access.label);
   }
+});
+
+test('Reviewer has a MAIN group without a request-creation group', () => {
+  const reviewer = profiles.find((profile) => profile.label === 'Reviewer');
+  assert.ok(reviewer);
+  const groups = groupsFor(reviewer.id).map(([title]) => title);
+  assert.equal(groups[0], 'MAIN');
+  assert.ok(!groups.includes('REQUESTS'));
 });
 
 test('the Store Manager sidebar consolidates purchase orders and receiving', () => {

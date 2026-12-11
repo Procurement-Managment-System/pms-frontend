@@ -5,7 +5,9 @@ import type { LineKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import { amountKeyFor } from '../../types/requisition.ts';
 import { FormField } from './formPrimitives.tsx';
-import { SearchableSelect } from '../../design-system/ui/index.ts';
+import { SearchableSelect, Textarea } from '../../design-system/index.ts';
+import { catalogueRoutingFields } from '../../utils/catalogueRouting.ts';
+import { CatalogueLineDetails } from './CatalogueLineDetails.tsx';
 
 const COPY = {
   goods: {
@@ -35,6 +37,8 @@ interface ItemRowProps {
   kind: LineKind;
   catalogue: LookupOption[];
   canRemove: boolean;
+  destination?: 'school' | 'shop';
+  catalogueWorkflow?: boolean;
   getError: (field: string) => string | undefined;
   onChange: (id: string, patch: Partial<RequisitionItem>) => void;
   onRemove: (id: string) => void;
@@ -49,6 +53,8 @@ export function ItemRow({
   getError,
   onChange,
   onRemove,
+  destination = 'school',
+  catalogueWorkflow = false,
 }: ItemRowProps) {
   const copy = COPY[kind === 'services' ? 'services' : 'goods'];
   const amountKey = amountKeyFor(kind);
@@ -56,9 +62,11 @@ export function ItemRow({
   const idFor = (field: string) => `item-${item.id}-${field}`;
   // The catalogue sends ids as text and saved lines as numbers, so compare them as text; otherwise
   // the unit stays editable and a typed unit that differs from the budget's loses the price.
-  const catalogueUnit = item.catalogueItemId == null
+  const selectedOption = item.catalogueItemId == null
     ? undefined
-    : catalogue.find((option) => String(option.id) === String(item.catalogueItemId))?.unit;
+    : catalogue.find((option) => String(option.id) === String(item.catalogueItemId));
+  const catalogueUnit = selectedOption?.unit;
+  const details = selectedOption ? catalogueRoutingFields(selectedOption) : item.catalogue;
   useEffect(() => {
     if (!item.isCustom && catalogueUnit && item.unit !== catalogueUnit) {
       onChange(item.id, { unit: catalogueUnit });
@@ -67,7 +75,7 @@ export function ItemRow({
 
   const selectCatalogueItem = (value: string) => {
     if (value === 'other') {
-      onChange(item.id, { catalogueItemId: null, isCustom: true, name: '' });
+      onChange(item.id, { catalogueItemId: null, isCustom: true, name: '', catalogue: undefined });
       return;
     }
     const chosen = catalogue.find((option) => String(option.id) === value);
@@ -76,6 +84,8 @@ export function ItemRow({
       isCustom: false,
       name: chosen?.name ?? '',
       unit: chosen?.unit ?? '',
+      catalogue: chosen ? catalogueRoutingFields(chosen) : undefined,
+      purpose: '', requestedClassification: '',
     });
   };
 
@@ -123,6 +133,32 @@ export function ItemRow({
               </SearchableSelect>
             )}
           </FormField>
+
+          {!item.isCustom && <CatalogueLineDetails details={details} />}
+          {!item.isCustom && details?.classification_depends_on_use && !catalogueWorkflow && (
+            <p className="text-sm text-muted">
+              Describe where and how this will be used in the specification below.
+            </p>
+          )}
+          {!item.isCustom && details?.classification_depends_on_use && catalogueWorkflow && (
+            <>
+              <FormField id={idFor('purpose')} label="Intended use" error={errorFor('purpose')}>
+                {(control) => <Textarea {...control} rows={2} maxLength={10000}
+                  value={item.purpose ?? ''} placeholder="Where and how will this be used?"
+                  onChange={(event) => onChange(item.id, { purpose: event.target.value })} />}
+              </FormField>
+              <FormField id={idFor('classification')} label="Classification for this use" error={errorFor('requestedClassification')}>
+                {(control) => <SearchableSelect {...control} value={item.requestedClassification ?? ''}
+                  onChange={(event) => onChange(item.id, { requestedClassification: event.target.value as RequisitionItem['requestedClassification'] })}>
+                  <option value="">Choose a classification</option>
+                  {destination === 'shop' ? <option value="shop_services">Shop services</option> : <>
+                    <option value="academic">Academic</option>
+                    <option value="non_academic">Non-academic</option>
+                  </>}
+                </SearchableSelect>}
+              </FormField>
+            </>
+          )}
 
           {item.isCustom && (
             <FormField

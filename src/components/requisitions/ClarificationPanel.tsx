@@ -27,10 +27,10 @@ export function ClarificationPanel({
   return (
     <div className="requisition-clarification mt-4 space-y-4">
       <div>
-        <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+        <h4 className="text-sm font-semibold text-content dark:text-white">
           Request specification help
         </h4>
-        <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
+        <p className="mt-1 text-xs leading-5 text-content dark:text-slate-300">
           Select the responsible team and explain what you need clarified. You can save the
           requisition as a draft while waiting for an answer.
         </p>

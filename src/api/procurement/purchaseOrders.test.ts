@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { request } from '../client.ts';
+import { download, request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { purchaseOrdersApi } from './purchaseOrders.ts';
 
-vi.mock('../client.ts', () => ({ request: vi.fn() }));
+vi.mock('../client.ts', () => ({ download: vi.fn(), request: vi.fn() }));
 vi.mock('../../hooks/useApiCollection.ts', () => ({ listRecords: vi.fn() }));
 
 describe('purchase order frontend API', () => {
@@ -38,5 +38,11 @@ describe('purchase order frontend API', () => {
     vi.mocked(request).mockResolvedValue({ id: 7, delivery_status: 'SENT' });
     await purchaseOrdersApi.dispatch(7, [3, 4]);
     expect(request).toHaveBeenCalledWith('/api/purchase-orders/7/dispatch/', { method: 'POST', body: JSON.stringify({ recipients: [3, 4] }) });
+  });
+
+  it('downloads the editable purchase-order template as an XLSX file', async () => {
+    const order = { id: 7, reference: 'PO-000007' } as Parameters<typeof purchaseOrdersApi.downloadTemplate>[0];
+    await purchaseOrdersApi.downloadTemplate(order);
+    expect(download).toHaveBeenCalledWith('/api/purchase-orders/7/template/', 'PO-000007.xlsx');
   });
 });

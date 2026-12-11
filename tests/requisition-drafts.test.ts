@@ -4,6 +4,7 @@ import type { RequisitionRecord } from '../src/api/requisitions/requisitions.ts'
 import { createEmptyForm, createItem } from '../src/types/requisition.ts';
 import { RequisitionMapper } from '../src/api/requisitions/RequisitionMapper.ts';
 import { ApiError } from '../src/api/requisitions/ApiClient.ts';
+import { normalizeRequisition } from '../src/api/requisitions/requisitions.ts';
 
 test('incomplete requisition form maps to a valid draft payload shape', () => {
   const payload = RequisitionMapper.toRequest(createEmptyForm());
@@ -13,6 +14,30 @@ test('incomplete requisition form maps to a valid draft payload shape', () => {
   assert.equal(payload.request_type, '');
   assert.equal(payload.required_date, null);
   assert.deepEqual(payload.items, []);
+});
+
+test('catalogue workflow sends purpose and use classification without a requester department', () => {
+  const form = createEmptyForm();
+  form.routingMode = 'catalogue'; form.school = 8; form.requestKind = 'goods';
+  form.items = [{ ...createItem(), catalogueItemId: 12, purpose: 'Reception use',
+    requestedClassification: 'non_academic', catalogue: { classification_depends_on_use: true } }];
+  const payload = RequisitionMapper.toRequest(form);
+  assert.equal(payload.routing_mode, 'catalogue');
+  assert.equal(payload.school, 8);
+  assert.equal(payload.department, null);
+  assert.equal('campus' in payload, false);
+  assert.equal(payload.items[0].purpose, 'Reception use');
+  assert.equal(payload.items[0].requested_classification, 'non_academic');
+});
+
+test('saved catalogue purposes survive normalization and draft reopening', () => {
+  const record = normalizeRequisition({ id: 42, routing_mode: 'catalogue', school: 8,
+    request_type: 'goods', items: [{ id: 91, catalogue_item: 12, quantity: 1,
+      purpose: 'Classroom use', requested_classification: 'academic' }] });
+  const form = RequisitionMapper.fromRecord(record);
+  assert.equal(form.routingMode, 'catalogue');
+  assert.equal(form.items[0].purpose, 'Classroom use');
+  assert.equal(form.items[0].requestedClassification, 'academic');
 });
 
 test('maps the entered unit price to the backend estimated cost field', () => {

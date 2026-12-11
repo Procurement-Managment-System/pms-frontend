@@ -7,6 +7,8 @@ import {
 } from '../../api/requisitions/requisitions.ts';
 import { DepartmentHeadApprovalsPage } from '../DepartmentHeadApprovalsPage.tsx';
 import type { ApprovalQueueSource } from '../../utils/approvalQueue.ts';
+import { AccessProvider } from '../../access/AccessContext.tsx';
+import { roleProfiles } from '../../access/roleProfiles.ts';
 
 const record = (id: number, extra: Partial<RequisitionRecord> = {}) => ({
   ...normalizeRequisition({
@@ -46,17 +48,19 @@ function renderScreen(
   returnUnavailableHint?: string,
 ) {
   render(
-    <DepartmentHeadApprovalsPage
-      onReviewRequest={onReviewRequest}
-      source={source}
-      returnUnavailableHint={returnUnavailableHint}
-      renderFrame={(content) => <div className="approvals-workspace">{content}</div>}
-    />,
+    <AccessProvider value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}>
+      <DepartmentHeadApprovalsPage
+        onReviewRequest={onReviewRequest}
+        source={source}
+        returnUnavailableHint={returnUnavailableHint}
+        renderFrame={(content) => <div className="approvals-workspace">{content}</div>}
+      />
+    </AccessProvider>,
   );
   return onReviewRequest;
 }
 
-describe('approvals screen with another role’s endpoints', () => {
+describe('Reviewer approvals screen', () => {
   it('loads the queue from the given source and opens a request with the eye icon', async () => {
     const source = fakeSource([record(7)]);
     const onReviewRequest = renderScreen(source);
@@ -65,13 +69,13 @@ describe('approvals screen with another role’s endpoints', () => {
     expect(source.list).toHaveBeenCalledWith('', expect.any(AbortSignal));
   });
 
-  it('approves through the existing confirmation dialog and the source’s endpoint', async () => {
+  it('forwards to the Approver through the existing confirmation dialog and source endpoint', async () => {
     const source = fakeSource([record(7)]);
     renderScreen(source);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve PR-0007' }));
-    const dialog = screen.getByRole('alertdialog', { name: 'Approve Requisition' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Forward to Approver PR-0007' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Forward to Approver' });
     await userEvent.type(within(dialog).getByRole('textbox'), 'Within plan');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Forward to Approver' }));
     await waitFor(() => expect(source.approve).toHaveBeenCalledWith(7, 'Within plan'));
     expect(source.reject).not.toHaveBeenCalled();
   });
@@ -107,7 +111,7 @@ describe('approvals screen with another role’s endpoints', () => {
 
   it('hides the return icon when the role has no return and no reason is given', async () => {
     renderScreen(fakeSource([record(10)]));
-    await screen.findByRole('button', { name: 'Approve PR-0010' });
+    await screen.findByRole('button', { name: 'Forward to Approver PR-0010' });
     expect(screen.queryByRole('button', { name: 'Return PR-0010' })).not.toBeInTheDocument();
   });
 });

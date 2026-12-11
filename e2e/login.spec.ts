@@ -27,13 +27,55 @@ test('an expired session returns a Finance user to sign-in with a message', asyn
   await expect(page.getByLabel('Email address or username')).toBeVisible();
 });
 
+test('an expired staff session opens GreenHill Auth automatically', async ({ page }) => {
+  await page.route('**/api/auth/session/', (route) => route.fulfill({
+    json: {
+      authenticated: true,
+      ssoEnabled: true,
+      user: { id: '1', name: 'Finance user', email: '', roles: ['Finance'] },
+    },
+  }));
+  await page.route('**/api/finance/review/**', (route) =>
+    route.fulfill({ status: 401, json: { detail: 'Authentication credentials were not provided.' } }),
+  );
+  await page.route('**/api/auth/sso/login/', (route) => {
+    expect(route.request().isNavigationRequest()).toBeTruthy();
+    return route.fulfill({ contentType: 'text/html', body: '<h1>GreenHill Auth</h1>' });
+  });
+
+  await page.goto('/request-review');
+  await expect(page.getByRole('heading', { name: 'GreenHill Auth' })).toBeVisible();
+  await expect(page.getByLabel('Email address or username')).toHaveCount(0);
+});
+
+test('an open PMS tab rechecks an expired session without a reload', async ({ page }) => {
+  let active = true;
+  await page.clock.install();
+  await page.route('**/api/auth/session/', (route) => route.fulfill({
+    json: {
+      authenticated: active,
+      ssoEnabled: true,
+      user: active ? { id: '1', name: 'Linked staff user', email: '', roles: [] } : null,
+    },
+  }));
+  await page.route('**/api/auth/sso/login/', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>GreenHill Auth</h1>' }),
+  );
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Account access not configured' })).toBeVisible();
+  active = false;
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole('heading', { name: 'GreenHill Auth' })).toBeVisible();
+});
+
 test('GreenHill browser sign-in survives a reload and signs out through central Auth', async ({ page, baseURL }) => {
   let authenticated = false;
   const navigations: string[] = [];
   const authHost = 'https://greenhill-auth.example.test';
   const logoutUrl = authHost + '/auth/logout-redirect/';
   const callbackUrl = new URL('/backend/api/auth/callback/', baseURL).href;
-  const returnUrl = new URL('/', baseURL).href;
+  const returnUrl = new URL('/signed-out', baseURL).href;
 
   await page.route('**/api/auth/session/', (route) => route.fulfill({
     json: {
@@ -77,13 +119,19 @@ test('GreenHill browser sign-in survives a reload and signs out through central 
   });
 
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Sign in as a supplier' })).toBeVisible();
-  await page.getByRole('link', { name: 'Sign in with GreenHill' }).click();
   const accessHeading = page.getByRole('heading', { name: 'Account access not configured' });
   await expect(accessHeading).toBeVisible();
   await page.reload();
   await expect(accessHeading).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in with GreenHill' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continue to GreenHill Auth' })).toBeVisible();
   expect(navigations).toEqual(['PMS login', 'GreenHill authorization', 'PMS logout', 'GreenHill logout']);
+});
+
+test('supplier sign-in stays on PMS when staff SSO is enabled', async ({ page }) => {
+  await page.route('**/api/auth/session/', (route) =>
+    route.fulfill({ json: { authenticated: false, user: null, ssoEnabled: true } }),
+  );
+  await page.goto('/supplier/sign-in');
+  await expect(page.getByRole('button', { name: 'Sign in as a supplier' })).toBeVisible();
 });

@@ -20,7 +20,7 @@ import { DataTable } from '../components/data/index.ts';
 import { Button, IconButton, SearchInput, Select } from '../design-system/ui/index.ts';
 import { requisitionAmount } from '../lib/requisitions/index.ts';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 20;
 
 function sourcingStage(status: string) {
   const text = status.replaceAll('_', ' ').toLowerCase();
@@ -143,6 +143,11 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       const requestId = requestCode(record.id);
       const searchMatches = !query || [requestId, String(record.id), record.title, record.department_name || '', itemText].join(' ').toLocaleLowerCase().includes(query);
       return valueMatches && departmentMatches && searchMatches;
+    }).sort((left, right) => {
+      const leftReceived = left.submitted_at || left.created_at;
+      const rightReceived = right.submitted_at || right.created_at;
+      const receivedDifference = Date.parse(rightReceived ?? '') - Date.parse(leftReceived ?? '');
+      return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || right.id - left.id;
     });
   }, [departmentFilter, records, rules, search, valueFilter]);
 
@@ -282,7 +287,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
 
   return <DashboardPageLayout eyebrow="Home / Procurement / Requisitions" title="Requisitions" description="Approved requests ready for procurement sourcing." className="procurement-requisitions" controls={<div className="flex flex-wrap items-center gap-2"><Button variant="outline" iconStart={<LuDownload aria-hidden="true" />} disabled={exporting} onClick={() => void exportRecords()}>{exporting ? 'Preparing export…' : 'Export'}</Button></div>}>
     {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">{error}<button type="button" className="ml-3 underline" onClick={refresh}>Retry</button></div> : <div role="note" className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{loading ? 'Loading approved requisitions…' : `${records.length} approved requisition${records.length === 1 ? '' : 's'} loaded.`}</div>}
-    <div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Only requests approved through the requisition workflow are shown here. Requests still in approval, returned for revision, rejected, or in draft are excluded.</div>
+    <div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-content dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Only requests approved through the requisition workflow are shown here. Requests still in approval, returned for revision, rejected, or in draft are excluded.</div>
     {rulesError && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Procurement rules unavailable: {rulesError}<button type="button" className="ml-3 underline" onClick={refresh}>Retry</button></div>}
     {publishNotice}
     <DataTable

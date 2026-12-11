@@ -122,7 +122,7 @@ function OpenNonCatalogueRequestForm({
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation(open);
+  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation(open, 'legacy');
   const values: FormValues = {
     ...formValues,
     campus: organisation?.campus ?? formValues.campus,

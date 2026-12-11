@@ -95,11 +95,11 @@
 }
 
 .department-head-screen.dh-budget-detail-page .purchase-main :is(p, small, span, dt, dd, th, td) {
-  color: #535f75 !important;
+  color: var(--content) !important;
 }
 
 .department-head-screen.dh-budget-detail-page.theme-dark .purchase-main :is(p, small, span, dt, dd, th, td) {
-  color: #c3c6d3 !important;
+  color: var(--content) !important;
 }
 
 .department-head-screen.dh-budget-detail-page .purchase-main section[role='status'] > strong {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-const pageSize = 10;
+const defaultPageSize = 20;
 
-export function useOrganisationPagination<Row>(records: Row[]) {
+export function useOrganisationPagination<Row>(records: Row[], pageSize = defaultPageSize) {
   const [requestedPage, onPageChange] = useState(1);
   const pageCount = Math.max(1, Math.ceil(records.length / pageSize));
   const page = Math.min(requestedPage, pageCount);

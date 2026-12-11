@@ -6,6 +6,8 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
  */
 
 export type ApprovalTab = 'pending' | 'approved' | 'rejected' | 'returned' | 'all';
+export type ApprovalFilters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
+export const emptyApprovalFilters: ApprovalFilters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
 
 export const requestCode = (id: number) => `PR-${String(id).padStart(4, '0')}`;
 
@@ -63,7 +65,7 @@ export interface ApprovalQueueSource {
   returnForRevision: (id: number, reason: string) => Promise<RequisitionRecord>;
 }
 
-/** The Department Head review queue: the endpoints the approvals screen has always used. */
+/** The Reviewer review queue: the endpoints the review screen uses. */
 export const departmentHeadApprovalSource: ApprovalQueueSource = {
   list: (search, signal) => requisitionsApi.listReview(search, 100, signal),
   history: (signal) => requisitionsApi.listDepartmentRequests(signal),
@@ -83,9 +85,9 @@ export interface ApprovalQueueLabels {
 }
 
 export const departmentHeadApprovalLabels: ApprovalQueueLabels = {
-  breadcrumb: 'Department Head / Approvals',
-  title: 'Approvals',
-  description: 'Review and approve department requests.',
-  footerTitle: 'GreenHill PMS · Department Head Approvals',
-  footerNote: 'Only requests assigned to your approval authority can be reviewed.',
+  breadcrumb: 'Reviewer / Reviews',
+  title: 'Request reviews',
+  description: 'Check requests for technical accuracy and completeness, return them for correction when needed, and forward them to the school Approver.',
+  footerTitle: 'GreenHill PMS · Reviewer Reviews',
+  footerNote: 'Only requests assigned to your school and review scope can be reviewed.',
 };

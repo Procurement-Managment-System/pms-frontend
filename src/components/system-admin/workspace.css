@@ -86,6 +86,19 @@
 .sa-tabs button[aria-selected='true'] {
   @apply border-accent font-semibold text-accent;
 }
+.sa-organisation-tabs [role='tablist'] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  overflow: visible;
+}
+.sa-organisation-tabs [role='tablist'] button {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
 .sa-subareas {
   @apply mb-3 flex gap-3;
 }

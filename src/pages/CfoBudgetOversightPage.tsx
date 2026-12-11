@@ -153,7 +153,7 @@ export function CfoBudgetOversightPage() {
       columns={[
         { key: 'period', header: 'Period', className: 'font-medium', cell: (item) => item.name },
         { key: 'dates', header: 'Dates', cell: (item) => `${formatDate(item.startDate)} – ${formatDate(item.endDate)}` },
-        { key: 'status', header: 'Status', cell: (item) => <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${item.status === 'active' ? 'bg-emerald-50 text-emerald-800' : item.status === 'closed' ? 'bg-slate-100 text-slate-600' : 'bg-sky-50 text-sky-700'}`}>{item.status === 'active' ? 'Open · current' : item.status === 'closed' ? 'Closed' : 'Upcoming'}</span> },
+        { key: 'status', header: 'Status', cell: (item) => <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${item.status === 'active' ? 'bg-emerald-50 text-emerald-800' : item.status === 'closed' ? 'bg-slate-100 text-content' : 'bg-sky-50 text-sky-700'}`}>{item.status === 'active' ? 'Open · current' : item.status === 'closed' ? 'Closed' : 'Upcoming'}</span> },
       ]}
     />
 

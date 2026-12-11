@@ -32,6 +32,7 @@ export const REQUISITION_STATUSES = {
   SUBMITTED: { label: 'Pending approval', tone: 'warning' },
   RECEIVED: { label: 'Received by procurement', tone: 'info' },
   APPROVED: { label: 'Approved', tone: 'success' },
+  COMPLETED: { label: 'Review and approval complete', tone: 'success' },
   RETURNED: { label: 'Returned for revision', tone: 'warning' },
   RETURNED_FOR_REVISION: { label: 'Returned for revision', tone: 'warning' },
   REJECTED: { label: 'Rejected', tone: 'danger' },

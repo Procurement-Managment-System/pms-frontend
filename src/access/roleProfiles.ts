@@ -4,6 +4,7 @@ import {
   executiveNavigation,
   contractOfficerWorkspaceSections,
   budgetHolderNavigation,
+  budgetHolderBudgetSections,
   financeNavigation,
   navigation,
   procurementOfficerNavigation,
@@ -14,7 +15,7 @@ import {
 export type PreviewRoleId =
   | 'system-admin'
   | 'general-user'
-  | 'department-head'
+  | 'reviewer'
   | 'budget-holder'
   | 'finance'
   | 'procurement-officer'
@@ -58,7 +59,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'system-admin',
     label: 'System Administrator',
     screenStatus: 'ready',
-    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages, 'Users & Permissions'],
+    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages],
     landingPage: 'Dashboard',
     capabilities: [
       'manageUsers',
@@ -79,33 +80,28 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
   },
-  'department-head': {
-    id: 'department-head',
-    label: 'Department Head',
+  reviewer: {
+    id: 'reviewer',
+    label: 'Reviewer',
     screenStatus: 'ready',
     pages: [
       'Dashboard',
-      'Item Categorization',
       'Purchase Requests',
-      'Requests',
-      'Create Purchase Request',
-      'Technical specifications',
-      'Reports',
-      'Contracts',
+      'Help & Support',
       ...personalPages,
-      'My Drafts',
     ],
-    landingPage: 'Department Head Workspace',
-    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
+    landingPage: 'Reviewer Workspace',
+    capabilities: ['reviewRequests', 'approveRequests'],
   },
   'budget-holder': {
     id: 'budget-holder',
-    label: 'Budget Holder',
+    label: 'Approver',
     screenStatus: 'ready',
     pages: [
       'Dashboard',
       'Create Requisition',
       ...budgetHolderNavigation.map((item) => item.label),
+      ...budgetHolderBudgetSections.map((item) => item.label),
       'Configuration approvals',
       ...requestPages,
       'My Drafts',
@@ -235,7 +231,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
 export const roleProfileOptions: AccessProfile[] = [
   roleProfiles['system-admin'],
   roleProfiles['general-user'],
-  roleProfiles['department-head'],
+  roleProfiles.reviewer,
   roleProfiles['budget-holder'],
   roleProfiles.finance,
   roleProfiles['procurement-officer'],
@@ -262,9 +258,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     )
   )
     return roleProfiles['system-admin'];
-  if (names.has('budget holder')) return roleProfiles['budget-holder'];
+  if (names.has('approver') || names.has('budget holder')) return roleProfiles['budget-holder'];
   if (names.has('reviewer'))
-    return { ...roleProfiles['department-head'], label: 'Reviewer', landingPage: 'Reviewer Workspace' };
+    return roleProfiles.reviewer;
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
   if (
@@ -272,8 +268,8 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
       (name) => names.has(name),
     )
   )
-    return roleProfiles['department-head'];
-  if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
+    return roleProfiles.reviewer;
+  if (['budget holder', 'budget_holder', 'budget-holder', 'approver'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
   if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];

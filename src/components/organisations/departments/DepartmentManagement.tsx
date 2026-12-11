@@ -49,7 +49,7 @@ export function DepartmentManagement({
   const [actionError, setActionError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(20);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const availableUsers = users.filter((user) => user.status === 'Active');
 
@@ -81,7 +81,7 @@ export function DepartmentManagement({
     .filter((item) => item.count > 0)
     .sort((a, b) => b.count - a.count);
   const totalLinked = campusCounts.reduce((total, item) => total + item.count, 0);
-  const campusColors = ['#8980ff', '#54b7e6', '#f1c744', '#49c77c', '#e17a9b', '#e88d4a'];
+  const campusColors = ['var(--color-brand-300)', '#54b7e6', '#f1c744', '#49c77c', '#e17a9b', '#e88d4a'];
   const pieStyle = {
     background: totalLinked
       ? `conic-gradient(${campusCounts

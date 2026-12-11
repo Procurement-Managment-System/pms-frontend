@@ -2,16 +2,19 @@
 export const referenceSections = [
   {
     id: 'organisation',
-    label: 'Organisation & budgets',
+    label: 'Organisation setup',
     icon: 'building',
-    description: 'Connect schools, departments and funding to the rules that govern spend.',
+    description: 'Set up campuses, schools, shops and shared departments for procurement.',
     tabs: [
       'Schools & departments',
-      'Cost centres',
-      'Financial years',
-      'Budget lines',
-      'Budget controls',
     ],
+  },
+  {
+    id: 'budgets',
+    label: 'Budget setup',
+    icon: 'wallet',
+    description: 'Set financial periods and the school-wide budget policy.',
+    tabs: ['Financial years', 'Budget controls'],
   },
   {
     id: 'policies',
@@ -75,6 +78,7 @@ export const procurementSteps = [
     groups: [
       { tab: 'Qualification', name: 'Supplier qualification' },
       { tab: 'Evaluation criteria', name: 'Evaluation criteria' },
+      { tab: 'Sourcing thresholds', name: 'Sourcing thresholds' },
     ],
   },
   {
@@ -96,4 +100,8 @@ export const configurationTabLabel = (tab: string) =>
     ? 'Supplier performance'
     : tab === 'Schools & departments'
       ? 'Organisations'
-      : tab;
+      : tab === 'Financial years'
+        ? 'Financial years & school budgets'
+        : tab === 'Budget controls'
+          ? 'Budget policy'
+          : tab;

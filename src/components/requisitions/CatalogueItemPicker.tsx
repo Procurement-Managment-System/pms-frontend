@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { LuCheck, LuPackage, LuPlus, LuX } from 'react-icons/lu';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import './catalogueItemPicker.css';
-import { SearchInput } from '../../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect } from '../../design-system/index.ts';
+import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 
 export function CatalogueItemPicker({
   items,
@@ -12,6 +13,8 @@ export function CatalogueItemPicker({
   onSelect,
   onClose,
   onCustom,
+  category = '',
+  onCategory,
 }: {
   items: LookupOption[];
   selectedIds: Set<number>;
@@ -20,10 +23,15 @@ export function CatalogueItemPicker({
   onSelect: (item: LookupOption) => void;
   onClose: () => void;
   onCustom: () => void;
+  category?: string;
+  onCategory?: (category: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(20);
+  const categories = [...new Set(items.flatMap(catalogueCategories))].sort();
+  const activeCategory = categories.includes(category) ? category : '';
   const matches = items.filter((item) =>
+    (!activeCategory || catalogueCategories(item).includes(activeCategory)) &&
     [item.name, item.code, item.category, ...(item.categories ?? [])]
       .join(' ')
       .toLocaleLowerCase()
@@ -56,6 +64,16 @@ export function CatalogueItemPicker({
             setQuery(value);
             setLimit(20);
           }} placeholder="Search by name, code or category" aria-label="Search catalogue items" autoFocus /></div>
+      {onCategory && categories.length > 0 && (
+        <SearchableSelect
+          aria-label="Filter catalogue category"
+          value={activeCategory}
+          onChange={(event) => { onCategory(event.target.value); setLimit(20); }}
+        >
+          <option value="">All categories</option>
+          {categories.map((name) => <option key={name} value={name}>{name}</option>)}
+        </SearchableSelect>
+      )}
       {loading ? (
         <p role="status">Loading catalogue...</p>
       ) : error && !items.length ? (
