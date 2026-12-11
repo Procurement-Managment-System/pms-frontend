@@ -11,6 +11,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
+import { useAccess } from '../../access/useAccess.ts';
 import { ApiError, request } from '../../api/client.ts';
 import { SearchInput } from '../../design-system/ui/index.ts';
 import { email, phone, validate } from '../../lib/forms/index.ts';
@@ -83,6 +84,11 @@ export function DepartmentHeadProfilePage({
   dark: boolean;
   toggleTheme: () => void;
 }) {
+  const { profile: accessProfile } = useAccess();
+  const reviewer = accessProfile.label === 'Reviewer';
+  const visiblePreferenceRows = reviewer
+    ? preferenceRows.filter((item) => item.key !== 'budgetAlerts')
+    : preferenceRows;
   const initial = useMemo(() => loadSettings(), []);
   const [profile, setProfile] = useState(initial.profile);
   const [savedProfile, setSavedProfile] = useState(initial.profile);
@@ -119,8 +125,10 @@ export function DepartmentHeadProfilePage({
   const normalizedSearch = search.trim().toLowerCase();
   const matches = (text: string) => !normalizedSearch || text.toLowerCase().includes(normalizedSearch);
   const showPersonal = matches('Personal Details Edit Profile Full Name Email Address Mobile Number');
-  const showAuthorization = matches('Role Authorization Department Head Approval Limit');
-  const showNotifications = matches('Notification Preferences Approval Requests Budget Alerts Weekly Digest System Updates');
+  const showAuthorization = !reviewer && matches('Role Authorization Reviewer Approval Limit');
+  const showNotifications = matches(reviewer
+    ? 'Notification Preferences Approval Requests Weekly Digest System Updates'
+    : 'Notification Preferences Approval Requests Budget Alerts Weekly Digest System Updates');
   const showSecurity = matches('Security Password Two-Factor Authentication Last Login Trusted Devices');
   const showDelegation = matches('Delegation Context Primary Delegate Backup Delegate Approval Scope');
 
@@ -212,7 +220,7 @@ export function DepartmentHeadProfilePage({
     >
           <div className="mx-auto grid max-w-[1420px] gap-3">
             <header className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="mb-1 text-[11px] text-muted">Department Head / Profile</p><h1 className="m-0 text-[19px] font-bold leading-tight text-content">Profile &amp; Account Settings</h1><p className="mt-1 text-[11px] text-muted">Manage your contact details and notification preferences.</p></div>
+              <div><p className="mb-1 text-[11px] text-muted">Reviewer / Profile</p><h1 className="m-0 text-[19px] font-bold leading-tight text-content">Profile &amp; Account Settings</h1><p className="mt-1 text-[11px] text-muted">Manage your contact details and notification preferences.</p></div>
               <div className="flex items-center gap-2">
                 {hasChanges && <span className="text-[10px] text-muted">Unsaved changes</span>}
                 <button className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#187553] px-2.5 text-[11px] font-semibold text-white hover:bg-[#126347] disabled:opacity-60" type="button" disabled={!profileLoaded || !hasChanges || saving} onClick={() => saveChanges()}><LuSave size={12} />{saving ? 'Saving…' : 'Save Changes'}</button>
@@ -239,7 +247,7 @@ export function DepartmentHeadProfilePage({
                 {showAuthorization && <section className={settingsCard} aria-labelledby="profile-authority-title">
                   <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuShieldCheck size={13} /></span><div><h2 id="profile-authority-title" className="m-0 text-[13px] font-semibold">Role &amp; Authorization</h2><p className="mt-0.5 text-[10px] text-muted">Review your current role, approval limits and delegation scope.</p></div></div>
                   <div className="grid gap-1.5">
-                    <p className="m-0 text-sm">Department Head. Approval limits are unavailable here.</p>
+                    <p className="m-0 text-sm">Reviewer. Approval limits are unavailable here.</p>
                   </div>
                 </section>}
               </div>
@@ -247,7 +255,7 @@ export function DepartmentHeadProfilePage({
               <div className="grid min-w-0 content-start gap-2.5">
                 {showNotifications && <section className={settingsCard} aria-labelledby="profile-notifications-title">
                   <div className="mb-1 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuBell size={13} /></span><div><h2 id="profile-notifications-title" className="m-0 text-[13px] font-semibold">Notification Preferences</h2><p className="mt-0.5 text-[10px] text-muted">Choose which updates should reach your inbox and mobile.</p></div></div>
-                  <div className="divide-y divide-line">{preferenceRows.map((item) => <div className="flex items-center gap-2 py-2" key={item.key}><div className="min-w-0 flex-1"><p className="m-0 text-[11px] font-semibold">{item.title}</p><p className="mt-0.5 text-[9px] text-muted">{item.detail}</p></div><button type="button" role="switch" aria-checked={notifications[item.key]} aria-label={item.title} onClick={() => updatePreference(item.key)} className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${notifications[item.key] ? 'justify-end bg-[#187553]' : 'justify-start bg-slate-300 dark:bg-slate-600'}`}><span className="size-3 rounded-full bg-white shadow-sm" /></button><span className={`w-5 text-right text-[9px] ${notifications[item.key] ? 'text-[#187553]' : 'text-muted'}`}>{notifications[item.key] ? 'On' : 'Off'}</span></div>)}</div>
+                  <div className="divide-y divide-line">{visiblePreferenceRows.map((item) => <div className="flex items-center gap-2 py-2" key={item.key}><div className="min-w-0 flex-1"><p className="m-0 text-[11px] font-semibold">{item.title}</p><p className="mt-0.5 text-[9px] text-muted">{reviewer && item.key === 'weeklyDigest' ? 'Summary of assigned review activity' : item.detail}</p></div><button type="button" role="switch" aria-checked={notifications[item.key]} aria-label={item.title} onClick={() => updatePreference(item.key)} className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${notifications[item.key] ? 'justify-end bg-[#187553]' : 'justify-start bg-slate-300 dark:bg-slate-600'}`}><span className="size-3 rounded-full bg-white shadow-sm" /></button><span className={`w-5 text-right text-[9px] ${notifications[item.key] ? 'text-[#187553]' : 'text-muted'}`}>{notifications[item.key] ? 'On' : 'Off'}</span></div>)}</div>
                 </section>}
 
                 {showSecurity && <section className={settingsCard} aria-labelledby="profile-security-title">

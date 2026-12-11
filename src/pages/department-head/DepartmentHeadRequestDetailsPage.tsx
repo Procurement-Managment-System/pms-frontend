@@ -1,4 +1,5 @@
 import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
+import { useAccess } from '../../access/useAccess.ts';
 import type { DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
 import RequestDetailsPage from '../RequestDetailsPage.tsx';
 import '../../styles/department-head/createPurchaseRequest.css';
@@ -29,6 +30,8 @@ export function DepartmentHeadRequestDetailsPage({
   activeRequestItem?: 'my-requests';
   backLabel?: string;
 }) {
+  const { profile } = useAccess();
+  const reviewerMode = profile.label === 'Reviewer';
   return (
     <DepartmentHeadFrame
       dark={dark}
@@ -53,6 +56,7 @@ export function DepartmentHeadRequestDetailsPage({
             withoutAuth={false}
             backLabel={backLabel ?? (activeNavPage === 'approvals' ? 'Approvals' : 'Purchase requests')}
             isDepartmentHead
+            hideBudgetInformation={reviewerMode}
           />
     </DepartmentHeadFrame>
   );

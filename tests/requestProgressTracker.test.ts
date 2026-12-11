@@ -41,7 +41,7 @@ test('all assigned stages remain visible with completed, current and awaiting st
     request,
     route: null,
     tracking: tracking([
-      stage(1, 'Department Head', 'completed'),
+      stage(1, 'Reviewer', 'completed'),
       stage(2, 'Finance', 'current'),
       stage(3, 'Procurement', 'upcoming'),
     ]),
@@ -58,7 +58,7 @@ test('both parallel branches stay in progress until their actual decisions are r
     request,
     route: null,
     tracking: tracking([
-      stage(1, 'Department Head', 'completed'),
+      stage(1, 'Reviewer', 'completed'),
       stage(2, 'Finance', 'current', true),
       stage(3, 'Budget Holder', 'current', true),
       stage(4, 'Procurement', 'upcoming'),
@@ -84,7 +84,7 @@ test('returned requests keep later stages awaiting instead of dropping them', ()
     request: { ...request, status: 'RETURNED_FOR_REVISION' },
     route: null,
     tracking: tracking([
-      stage(1, 'Department Head', 'completed'),
+      stage(1, 'Reviewer', 'completed'),
       stage(2, 'Finance', 'upcoming'),
       stage(3, 'Procurement', 'upcoming'),
     ]),
@@ -97,7 +97,7 @@ test('approval limits show later stages as not required rather than falsely comp
     request: { ...request, status: 'APPROVED' },
     route: null,
     tracking: tracking([
-      stage(1, 'Department Head', 'completed'),
+      stage(1, 'Reviewer', 'completed'),
       stage(2, 'Finance', 'completed'),
       stage(3, 'Procurement', 'not_required'),
     ]),

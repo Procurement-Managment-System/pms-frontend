@@ -21,6 +21,7 @@ export interface RequisitionItem {
 }
 
 export interface RequisitionPayload {
+  school?: number | null;
   shop?: number | null;
   section?: number | null;
   title: string;

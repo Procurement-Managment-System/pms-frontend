@@ -7,6 +7,8 @@ import {
 } from '../../api/requisitions/requisitions.ts';
 import { DepartmentHeadApprovalsPage } from '../DepartmentHeadApprovalsPage.tsx';
 import type { ApprovalQueueSource } from '../../utils/approvalQueue.ts';
+import { AccessProvider } from '../../access/AccessContext.tsx';
+import { roleProfiles } from '../../access/roleProfiles.ts';
 
 const record = (id: number, extra: Partial<RequisitionRecord> = {}) => ({
   ...normalizeRequisition({
@@ -46,12 +48,14 @@ function renderScreen(
   returnUnavailableHint?: string,
 ) {
   render(
-    <DepartmentHeadApprovalsPage
-      onReviewRequest={onReviewRequest}
-      source={source}
-      returnUnavailableHint={returnUnavailableHint}
-      renderFrame={(content) => <div className="approvals-workspace">{content}</div>}
-    />,
+    <AccessProvider value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}>
+      <DepartmentHeadApprovalsPage
+        onReviewRequest={onReviewRequest}
+        source={source}
+        returnUnavailableHint={returnUnavailableHint}
+        renderFrame={(content) => <div className="approvals-workspace">{content}</div>}
+      />
+    </AccessProvider>,
   );
   return onReviewRequest;
 }

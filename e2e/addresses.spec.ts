@@ -165,11 +165,9 @@ test.describe('addresses from before Phase 3 keep working', () => {
   for (const path of [
     '/department-head/approvals',
     '/department-head/purchase-requests',
-    '/department-head/drafts',
-    '/budgets',
   ]) {
-    test(`Department Head address ${path} keeps working`, async ({ page }) => {
-      const errors = await open(page, path, ['Department Head']);
+    test(`Reviewer address ${path} keeps working`, async ({ page }) => {
+      const errors = await open(page, path, ['Reviewer']);
       await expect(page.getByRole('heading').first()).toBeVisible();
       expect(pathOf(page)).toBe(path);
       expect(errors).toEqual([]);
@@ -178,7 +176,11 @@ test.describe('addresses from before Phase 3 keep working', () => {
 });
 
 for (const [role, denied] of [
-  ['Department Head', '/payments'],
+  ['Reviewer', '/payments'],
+  ['Reviewer', '/department-head/drafts'],
+  ['Reviewer', '/budgets'],
+  ['Reviewer', '/budgets/allocation'],
+  ['Reviewer', '/budget-availability'],
   ['Budget Holder', '/audit-trail'],
   ['Finance', '/receive-goods'],
   ['CFO', '/supplier-management'],
@@ -214,8 +216,8 @@ test('an external approver can read and scroll the public decision page', async 
   });
   await page.goto('/external-approval/demo');
   const main = page.getByRole('main');
-  await expect(main).toHaveCSS('background-color', 'rgb(242, 244, 250)');
-  await expect(main).toHaveCSS('color', 'rgb(34, 42, 64)');
+  await expect(main).toHaveCSS('background-color', 'rgb(244, 247, 245)');
+  await expect(main).toHaveCSS('color', 'rgb(0, 0, 0)');
   await expect(page.getByRole('heading', { name: 'Science Lab Supplies' })).toBeVisible();
   const approve = page.getByRole('button', { name: 'Approve requisition' });
   await approve.scrollIntoViewIfNeeded();

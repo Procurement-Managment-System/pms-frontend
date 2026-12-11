@@ -46,7 +46,7 @@ for (const profile of Object.values(roleProfiles)) {
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
     await expect(sidebar).toHaveCSS('width', '72px');
-    if (['general-user', 'system-admin', 'department-head'].includes(profile.id)) {
+    if (['general-user', 'system-admin', 'reviewer'].includes(profile.id)) {
       await page.screenshot({
         path: test.info().outputPath('collapsed.png'),
         animations: 'disabled',
@@ -60,7 +60,7 @@ for (const profile of Object.values(roleProfiles)) {
     await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
     await page.getByRole('button', { name: 'Expand sidebar' }).click();
     await expect(sidebar).toHaveCSS('width', '248px');
-    if (['general-user', 'system-admin', 'department-head'].includes(profile.id)) {
+    if (['general-user', 'system-admin', 'reviewer'].includes(profile.id)) {
       await page.screenshot({
         path: test.info().outputPath('expanded.png'),
         animations: 'disabled',
@@ -72,10 +72,9 @@ for (const profile of Object.values(roleProfiles)) {
   });
 }
 
-for (const role of ['General User', 'Department Head']) {
-  test(`${role}: create shortcut keeps its form route and tooltip`, async ({ page }) => {
+test('General User: create shortcut keeps its form route and tooltip', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await mockApi(page, { roles: [role] });
+    await mockApi(page, { roles: ['General User'] });
     await page.goto('/');
     const shortcut = page.getByRole('button', { name: 'Create new request' });
     await shortcut.hover();
@@ -84,17 +83,14 @@ for (const role of ['General User', 'Department Head']) {
     await expect(
       page.getByRole('heading', { name: 'Create requisition', exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveURL(
-      role === 'Department Head' ? /\/department-head\/create-request$/ : /\/requisitions\/new$/,
-    );
+    await expect(page).toHaveURL(/\/requisitions\/new$/);
     await expect(shortcut).toHaveCount(1);
   });
-}
 
 for (const [role, theme] of [
   ['Store Manager', 'dark'],
   ['General User', 'light'],
-  ['Department Head', 'light'],
+  ['Reviewer', 'light'],
 ] as const) {
   test(`${role}: sidebar links and account actions share the same size`, async ({ page }) => {
     await setTheme(page, theme);
