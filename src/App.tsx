@@ -3,6 +3,7 @@ import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProf
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
 import { pathForPage } from './app/routes/pagePaths.ts';
 import { publicScreenFor } from './app/public/publicLinks.tsx';
+import { GreenHillSignInStatus, RedirectToGreenHill } from './app/session/GreenHillSignIn.tsx';
 import { AccessNotConfigured } from './app/session/AccessNotConfigured.tsx';
 import { UnavailableWorkspaceAddress } from './app/routes/UnavailableWorkspaceAddress.tsx';
 import { canOpenWorkspaceAddress, unavailableWorkspaceMessage } from './app/routes/workspaceAddress.ts';
@@ -48,7 +49,23 @@ export default function App() {
   }
 
   if (!session.user) {
-    return <PmsLoginPage onLogin={session.signIn} message={session.message} ssoEnabled={session.ssoEnabled} />;
+    const path = window.location.pathname.replace(/\/$/, '') || '/';
+    const supplierSignIn = path === '/supplier/sign-in';
+    if (session.ssoEnabled && !supplierSignIn) {
+      return session.message || path === '/signed-out'
+        ? <GreenHillSignInStatus message={session.message} />
+        : <RedirectToGreenHill />;
+    }
+    return (
+      <PmsLoginPage
+        onLogin={(user) => {
+          if (supplierSignIn) window.history.replaceState(window.history.state, '', '/');
+          session.signIn(user);
+        }}
+        message={session.message}
+        ssoEnabled={session.ssoEnabled}
+      />
+    );
   }
 
   const user = session.user;

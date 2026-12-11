@@ -1,6 +1,6 @@
 import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useState, type FormEvent } from 'react';
-import { apiUrl, request } from '../api/client.ts';
+import { request } from '../api/client.ts';
 import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
 
 type Props = {
@@ -189,17 +189,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             </div>
           )}
 
-          {ssoEnabled && (
-            <div className="mb-6">
-              <a
-                href={apiUrl('/auth/sso/login/')}
-                className="block w-full rounded-lg bg-sign-in-ink px-5 py-4 text-center text-sm font-bold text-white shadow-md hover:brightness-110"
-              >
-                Sign in with GreenHill
-              </a>
-              <h3 className="mt-6 text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>
-            </div>
-          )}
+          {ssoEnabled && <h3 className="mb-6 text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>

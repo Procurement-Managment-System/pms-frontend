@@ -255,7 +255,7 @@ export function SupplierOnboarding() {
         </a>
         <div className="supplier-sign-in">
           <span>Already registered?</span>
-          <a href="/" className={buttonClasses({ variant: 'outline' })}>
+          <a href="/supplier/sign-in" className={buttonClasses({ variant: 'outline' })}>
             Sign in
           </a>
         </div>
@@ -306,7 +306,7 @@ export function SupplierOnboarding() {
                 </ul>
               </section>
 
-              <a href="/" className={buttonClasses({ variant: 'primary', fullWidth: true })}>
+              <a href="/supplier/sign-in" className={buttonClasses({ variant: 'primary', fullWidth: true })}>
                 Go to sign in
               </a>
               <p className="supplier-support-copy">Questions? Contact procurement support.</p>

@@ -2,6 +2,10 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-11
+
+- Send signed-out staff directly to GreenHill Auth when SSO is enabled. Suppliers can sign in at `/supplier/sign-in`.
+
 ## 2026-12-08
 
 ### Restore the Tailwind UI metric
