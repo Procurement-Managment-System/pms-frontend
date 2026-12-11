@@ -65,7 +65,7 @@ export const purchaseOrdersApi = {
   uploadDocument: (id: number, file: File) => { const body = new FormData(); body.append('document', file); return request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/document/`, { method: 'PUT', body }); },
   signing: (id: number, action: 'sign' | 'request_cfo') => request<PurchaseOrderRecord>(`/api/purchase-orders/${id}/signing/`, { method: 'POST', body: JSON.stringify({ action }) }),
   downloadDocument: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/document/`, `${order.reference}.pdf`),
-  downloadTemplate: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/template/`, `${order.reference}.pdf`),
+  downloadTemplate: (order: PurchaseOrderRecord) => download(`/api/purchase-orders/${order.id}/template/`, `${order.reference}.xlsx`),
   list: (signal?: AbortSignal) => listRecords<PurchaseOrderRecord>('/api/purchase-orders/', signal),
   generate: (requisitionId: number, payload: PurchaseOrderCreatePayload) =>
     request<PurchaseOrderRecord>(`/api/requisitions/${requisitionId}/purchase-order/generate/`, {

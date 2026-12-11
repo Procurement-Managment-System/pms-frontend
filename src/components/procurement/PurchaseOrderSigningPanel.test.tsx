@@ -7,6 +7,18 @@ import { PurchaseOrderDispatchPanel } from './PurchaseOrderDispatchPanel.tsx';
 const order = { id: 1, reference: 'PO-000001', signing_state: 'UNSIGNED', delivery_status: 'PENDING', distribution_recipient_ids: [] } as PurchaseOrderRecord;
 
 describe('purchase order signing', () => {
+  it('offers the PDF and editable XLSX template as separate downloads', async () => {
+    vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: false });
+    const downloadDocument = vi.spyOn(purchaseOrdersApi, 'downloadDocument').mockResolvedValue(undefined);
+    const downloadTemplate = vi.spyOn(purchaseOrdersApi, 'downloadTemplate').mockResolvedValue(undefined);
+    render(<PurchaseOrderSigningPanel order={order} role="procurement" onChange={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(downloadDocument).toHaveBeenCalledWith(order));
+    fireEvent.click(screen.getByRole('button', { name: 'Download XLSX template' }));
+    await waitFor(() => expect(downloadTemplate).toHaveBeenCalledWith(order));
+  });
+
   it('allows procurement to send the order to the CFO', async () => {
     vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: true });
     const signing = vi.spyOn(purchaseOrdersApi, 'signing').mockResolvedValue({ ...order, signing_state: 'PENDING_CFO' });
