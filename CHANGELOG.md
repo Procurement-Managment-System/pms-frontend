@@ -26,6 +26,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### GreenHill staff sign-in
 
 - Send signed-out staff directly to GreenHill Auth when SSO is enabled. Suppliers can sign in at `/supplier/sign-in`.
+- Keep active sessions on refresh. Recheck open sessions and return staff with expired sessions to GreenHill Auth.
 
 ### Playwright browser cache
 
