@@ -82,6 +82,8 @@ const emptyWorkspace: AdminWorkspace = {
     [
       ...referenceSections.flatMap((section) => [...section.tabs]),
       ...procurementSteps.flatMap((step) => step.groups.map((group) => group.tab)),
+      'Cost centres',
+      'Budget lines',
     ].map((tab) => [tab, []]),
   ),
   schools: [],

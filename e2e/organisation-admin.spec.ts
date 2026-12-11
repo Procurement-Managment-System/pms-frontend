@@ -145,7 +145,9 @@ test('System Admin configures campus records and reviewer categories from overla
   await expect(page.getByRole('row', { name: /IT and software.*Jamie N/ })).toBeVisible();
   await page.getByRole('button', { name: 'Edit IT and software' }).click();
   const drawer = page.getByRole('dialog', { name: 'Edit reviewer category' });
-  await expect(drawer.getByText('Reviewers cover all schools and shops.')).toBeVisible();
+  await expect(
+    drawer.getByText(/Everyone with the Reviewer role in this shared department can review this category\./),
+  ).toBeVisible();
   await expect(drawer.getByRole('button', { name: 'Save category' })).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath('reviewer-drawer.png') });
   await page.setViewportSize({ width: 390, height: 844 });
