@@ -421,7 +421,7 @@ export function AdminApp({
       access.id === 'procurement-officer' && item.label === 'Requests' ? 'My Requests' : item.label,
   }));
 
-  if (access.id === 'department-head') {
+  if (access.id === 'reviewer') {
     return (
       <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
         <DepartmentHeadPreviewContext.Provider value={null}>

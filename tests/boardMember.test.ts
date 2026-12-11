@@ -47,7 +47,7 @@ test('Board group names open the Board Member workspace', () => {
 test('an account with another role as well keeps that role', () => {
   assert.equal(accessProfileForRoles(['Board', 'Budget Holder'])?.id, 'budget-holder');
   assert.equal(accessProfileForRoles(['CFO', 'Board Member'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['Department Head', 'Board'])?.id, 'department-head');
+  assert.equal(accessProfileForRoles(['Reviewer', 'Board'])?.id, 'reviewer');
 });
 
 test('Board members see Board pages only and cannot create requisitions', () => {
@@ -215,7 +215,7 @@ test('decision history lists reviews and returns, newest first, marking Board st
         reviewer: 2,
         reviewer_name: 'Head',
         level: 1,
-        level_name: 'Department Head',
+        level_name: 'Reviewer',
         created_at: '2026-11-01T09:00:00Z',
       },
       {
@@ -251,7 +251,7 @@ test('decision history lists reviews and returns, newest first, marking Board st
       {
         id: 31,
         action: 'APPROVE',
-        stage: 'Department Head',
+        stage: 'Reviewer',
         stage_id: 1,
         approver: 'Head',
         approver_id: 2,
@@ -266,7 +266,7 @@ test('decision history lists reviews and returns, newest first, marking Board st
     [
       ['Rejected', 'Board review', true],
       ['Returned', 'Budget Holder', false],
-      ['Approved', 'Department Head', false],
+      ['Approved', 'Reviewer', false],
     ],
   );
 });

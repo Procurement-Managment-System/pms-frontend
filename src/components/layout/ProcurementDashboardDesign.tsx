@@ -140,9 +140,9 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
   }));
   const retryDepartmentDashboard = () => setDepartmentRevision((value) => value + 1);
   return <RoleDashboardLayout
-    eyebrow={finance ? 'Finance workspace' : 'Department Head workspace'}
+    eyebrow={finance ? 'Finance workspace' : 'Reviewer workspace'}
     title="Overview"
-    description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at your procurements, approvals and spend.'}
+    description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at assigned requests and approvals.'}
     className={`procurement-role-dashboard${finance ? ' finance-overview' : ''}`}
     actions={finance ? <></> : undefined}
       metrics={[

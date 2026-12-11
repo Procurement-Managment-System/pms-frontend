@@ -75,12 +75,12 @@ export default function App() {
     <SessionWorkspaceContext.Provider value={{ profiles, select: selectWorkspace }}>
       <CatalogueCartProvider key={owner} owner={owner}>
         {notice}
-        {access.id === 'department-head' ? (
+        {access.id === 'reviewer' ? (
           <DepartmentHeadWorkspace key={access.id} sessionUser={user} />
         ) : (
           <AdminApp key={access.id} authenticatedAccess={access} sessionUser={user} />
         )}
-        {access.id === 'department-head' && <ToastViewport />}
+        {access.id === 'reviewer' && <ToastViewport />}
       </CatalogueCartProvider>
     </SessionWorkspaceContext.Provider>
   );

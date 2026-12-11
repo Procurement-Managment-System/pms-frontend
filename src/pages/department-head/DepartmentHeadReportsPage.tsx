@@ -274,7 +274,7 @@ export function DepartmentHeadReportsPage({ dark, toggleTheme }: {
   >
         <section className="dh-reports-page-heading" aria-labelledby="department-reports-title">
           <div className="min-w-0">
-            <p className="department-head-breadcrumb">Department Head / Reports</p>
+            <p className="department-head-breadcrumb">Reviewer / Reports</p>
             <h1 id="department-reports-title">Reports</h1>
             <p>{departmentName ? `${departmentName} department` : 'Department'} · {currentReportingPeriod} reporting period</p>
           </div>

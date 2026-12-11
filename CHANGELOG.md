@@ -17,6 +17,26 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Added branded Holdings PDF generation and direct supplier email delivery. Saved POs can be edited before delivery; edits to sent orders require sending the updated PDF, and the server locks edits after a delivery confirmation or store receipt.
 - Verification: TypeScript typecheck, frontend lint, backend `py_compile`, PDF extraction and embedded logo smoke check, and diff checks passed. Automated tests were not run.
 
+### Procurement, catalogue and organisation updates
+
+- Added System Admin catalogue routing fields for Academic, Non-academic, Shop services, use-dependent classification, and assigned reviewer category. Catalogue edits and import rows require routing choices before they can be sent for Finance approval.
+- Showed bidding suppliers before committee conflict declarations and added the requested delivery date alongside quoted timing in scoring and bid details.
+
+- Added campus-first Organisation setup, an Add campus dialog, overlay drawers for sections and shared department staff, and approval assignments in the school and shop tables.
+- Matched Reviewer categories to the approved table and overlay drawer. Staff roles and permissions are managed through Auth.
+
+- Added an Approvers drawer to Schools and Shops in Organisations. The picker lists staff with a verified GreenHill Auth PMS Approver grant.
+
+- Added a Reviewer categories tab to System Admin Catalogue with an overlay editor. The personnel picker uses verified PMS Reviewer grants and department membership. Category assignments cover all schools and shops.
+
+### Reviewer role and scoped request reviews
+
+- Replaced the Department Head application role label with Reviewer and migrated existing Department Head role-group memberships and department assignments to Reviewer scopes.
+- Added reviewer assignment management for school, section, department and request type. Requisition submissions now carry school and section scope so reviewers only receive requests assigned to their scope.
+- Added a Reviewer queue landing page and restricted Reviewer navigation and direct routes to review, support and account settings.
+- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
+- Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
+
 ## 2026-12-09
 
 ### Budget filter labels

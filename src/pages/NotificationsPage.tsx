@@ -208,7 +208,7 @@ export function ApiNotificationsList({
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
-  eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
+  eventRole?: Extract<PreviewRoleId, 'reviewer' | 'finance' | 'procurement-officer' | 'budget-holder'>;
   showAssignedApprovals?: boolean;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');

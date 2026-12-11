@@ -165,11 +165,9 @@ test.describe('addresses from before Phase 3 keep working', () => {
   for (const path of [
     '/department-head/approvals',
     '/department-head/purchase-requests',
-    '/department-head/drafts',
-    '/budgets',
   ]) {
-    test(`Department Head address ${path} keeps working`, async ({ page }) => {
-      const errors = await open(page, path, ['Department Head']);
+    test(`Reviewer address ${path} keeps working`, async ({ page }) => {
+      const errors = await open(page, path, ['Reviewer']);
       await expect(page.getByRole('heading').first()).toBeVisible();
       expect(pathOf(page)).toBe(path);
       expect(errors).toEqual([]);
@@ -178,7 +176,11 @@ test.describe('addresses from before Phase 3 keep working', () => {
 });
 
 for (const [role, denied] of [
-  ['Department Head', '/payments'],
+  ['Reviewer', '/payments'],
+  ['Reviewer', '/department-head/drafts'],
+  ['Reviewer', '/budgets'],
+  ['Reviewer', '/budgets/allocation'],
+  ['Reviewer', '/budget-availability'],
   ['Budget Holder', '/audit-trail'],
   ['Finance', '/receive-goods'],
   ['CFO', '/supplier-management'],

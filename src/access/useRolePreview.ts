@@ -9,21 +9,23 @@ const STORAGE_KEY = 'greenhill-dev-role-preview';
 const PREVIEW_ENABLED =
   Boolean(import.meta.env.DEV) || import.meta.env.VITE_ENABLE_ROLE_PREVIEW === 'true';
 
-const DEPT_HEAD_USER_ID = (import.meta.env.VITE_DEPT_HEAD_USER_ID ?? '').trim();
+const REVIEWER_USER_ID = (
+  import.meta.env.VITE_REVIEWER_USER_ID ?? import.meta.env.VITE_DEPT_HEAD_USER_ID ?? ''
+).trim();
 
 function applyIdentity(roleId: PreviewRoleId) {
-  if (roleId !== 'department-head') {
+  if (roleId !== 'reviewer') {
     setPreviewUserId('');
     return;
   }
 
-  // Keep a department head selected from the preview menu across page reloads.
+  // Keep the Reviewer selected from the preview menu across page reloads.
   // Use the configured default only when no preview identity has been chosen.
   if (!import.meta.env.DEV) {
     setPreviewUserId('');
     return;
   }
-  if (!getPreviewUserId() && DEPT_HEAD_USER_ID) setPreviewUserId(DEPT_HEAD_USER_ID);
+  if (!getPreviewUserId() && REVIEWER_USER_ID) setPreviewUserId(REVIEWER_USER_ID);
 }
 
 function initialRole(): PreviewRoleId {
@@ -47,13 +49,15 @@ function initialRole(): PreviewRoleId {
   };
 
   const requestedRole = new URLSearchParams(window.location.search).get('previewRole');
+  const canonicalRequestedRole = requestedRole === 'department-head' ? 'reviewer' : requestedRole;
   const matchedRole = Object.values(roleProfiles).find(
-    (profile) => profile.id === requestedRole,
+    (profile) => profile.id === canonicalRequestedRole,
   )?.id;
   if (matchedRole) return applyRoleIdentity(matchedRole);
 
   try {
-    const value = window.sessionStorage.getItem(STORAGE_KEY) as PreviewRoleId | null;
+    const storedRole = window.sessionStorage.getItem(STORAGE_KEY);
+    const value = storedRole === 'department-head' ? 'reviewer' : storedRole as PreviewRoleId | null;
     return applyRoleIdentity(value && value in roleProfiles ? value : 'system-admin');
   } catch {
     applyIdentity('system-admin');

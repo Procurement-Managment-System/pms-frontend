@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProcurementSolicitationRecord, SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 import { SupplierQuotationsPage } from './SupplierQuotationsPage.tsx';
 
-const evaluationsApi = vi.hoisted(() => ({ listSolicitations: vi.fn(), listQuotes: vi.fn() }));
+const evaluationsApi = vi.hoisted(() => ({ listSolicitations: vi.fn(), listQuotes: vi.fn(), quoteNegotiations: vi.fn() }));
 vi.mock('../../api/procurement/evaluations.ts', () => ({ evaluationsApi }));
 
 const closed: ProcurementSolicitationRecord = {
@@ -25,6 +25,7 @@ describe('SupplierQuotationsPage', () => {
   beforeEach(() => {
     evaluationsApi.listSolicitations.mockReset().mockResolvedValue([closed, open, draft]);
     evaluationsApi.listQuotes.mockReset().mockResolvedValue(quotes);
+    evaluationsApi.quoteNegotiations.mockReset().mockResolvedValue([]);
   });
 
   it('lists real quotations of closed RFQs and compares prices within the RFQ', async () => {
@@ -52,5 +53,42 @@ describe('SupplierQuotationsPage', () => {
     expect(screen.getByText('Item 3')).toBeInTheDocument();
     expect(screen.getByText('Net 30')).toBeInTheDocument();
     expect(screen.getByText('Delivery in two weeks')).toBeInTheDocument();
+  });
+
+  it('loads the latest supplier negotiation when Procurement opens the quotation', async () => {
+    evaluationsApi.quoteNegotiations.mockResolvedValueOnce([{
+      id: 31,
+      actor: 'SUPPLIER',
+      action: 'OFFER',
+      amount: '9000000.00',
+      lines: null,
+      message: 'Supplier counter-offer after negotiation.',
+      actor_name: 'ChemLab Supplier',
+      created_at: '2026-11-11T10:00:00Z',
+    }]);
+    render(<SupplierQuotationsPage onBack={vi.fn()} onNavigateStage={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: /View ChemLab Uganda quotation/ }));
+
+    expect(evaluationsApi.quoteNegotiations).toHaveBeenCalledWith(11);
+    expect(await screen.findByText('Supplier counter-offer after negotiation.')).toBeInTheDocument();
+  });
+
+  it('lets Procurement refresh negotiation history while the quotation is open', async () => {
+    render(<SupplierQuotationsPage onBack={vi.fn()} onNavigateStage={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: /View ChemLab Uganda quotation/ }));
+    evaluationsApi.quoteNegotiations.mockResolvedValueOnce([{
+      id: 32,
+      actor: 'SUPPLIER',
+      action: 'OFFER',
+      amount: '9000000.00',
+      lines: null,
+      message: 'Updated supplier counter-offer.',
+      actor_name: 'ChemLab Supplier',
+      created_at: '2026-11-11T10:00:00Z',
+    }]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh history' }));
+    expect(await screen.findByText('Updated supplier counter-offer.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Negotiation history refreshed.');
   });
 });

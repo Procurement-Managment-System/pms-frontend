@@ -8,14 +8,13 @@ import { SageSupplierSync } from './SageSupplierSync.tsx';
 import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.tsx';
 import { SupplierVerificationWorkspace } from './SupplierVerificationWorkspace.tsx';
 import { SupplierPerformanceWorkspace } from './SupplierPerformanceWorkspace.tsx';
-import { SupplierCategoriesSettings } from './SupplierCategoriesSettings.tsx';
 import { DashboardPanel, PanelLink } from '../dashboard/index.ts';
 import { DataTable } from '../data/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { IconButton } from '../../design-system/ui/index.ts';
 import { supplierPortalStatus } from '../../lib/status/index.ts';
 
-type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Performance' | 'Categories & Settings';
+type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Performance';
 type Supplier = {
   id: string;
   name: string;
@@ -33,7 +32,7 @@ type Supplier = {
   documents?: unknown[];
 };
 
-const sections: SupplierSection[] = ['Overview', 'Supplier Directory', 'Registration', 'Verification & Approval', 'Contracts', 'Performance', 'Categories & Settings'];
+const sections: SupplierSection[] = ['Overview', 'Supplier Directory', 'Registration', 'Verification & Approval', 'Contracts', 'Performance'];
 
 function exportSuppliers(records: Supplier[]) {
   const rows = [['Supplier code', 'Supplier name', 'Category', 'Registration', 'Contact', 'Status'], ...records.map((supplier) => [supplier.code || '', supplier.name, supplier.category || '', supplier.registration || '', supplier.contact || '', supplier.portalAccess || ''])];
@@ -130,7 +129,6 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
       {section === 'Verification & Approval' && <SupplierVerificationWorkspace suppliers={suppliers}/>}
       {section === 'Contracts' && <EmptyWorkspace title="Contracts" message="Contract records, renewal dates, and expiry alerts are not available ." action={() => setSection('Supplier Directory')}/>}
       {section === 'Performance' && <SupplierPerformanceWorkspace suppliers={suppliers}/>}
-      {section === 'Categories & Settings' && <SupplierCategoriesSettings />}
     </section>
   );
 }

@@ -58,13 +58,18 @@ test('Finance: a broken budget dashboard answer shows a message instead of a whi
   ).toBeVisible();
 });
 
-test('Department Head: a broken dashboard answer shows a message instead of a white screen', async ({
+test('Reviewer: a broken review queue shows an error instead of a white screen', async ({
   page,
 }) => {
-  await open(page, ['Department Head'], { '/api/department/dashboard': [] });
-  await expect(
-    page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
-  ).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await freezeTime(page);
+  await setTheme(page, 'light');
+  await mockApi(page, { roles: ['Reviewer'] });
+  await page.route('**/api/requisitions/review/**', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'Review queue unavailable.' } }),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('Review queue unavailable.');
 });
 
 test('Supplier invitation: a broken answer shows a message instead of a white screen', async ({

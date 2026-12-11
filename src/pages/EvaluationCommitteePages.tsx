@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { LuArrowRight, LuCircleAlert, LuCircleCheck, LuRefreshCw } from 'react-icons/lu';
 import {
   committeeErrorCode,
@@ -11,7 +11,7 @@ import {
   type CommitteeQuote,
 } from '../api/procurement/committee.ts';
 import { BidDetailsDrawer } from '../components/procurement/bidEvaluation/BidDetails.tsx';
-import { DeclareStep } from '../components/procurement/committeeMember/DeclareStep.tsx';
+import { DeclareStep, SuppliersStep } from '../components/procurement/committeeMember/DeclareStep.tsx';
 import { MemberShell } from '../components/procurement/committeeMember/MemberShell.tsx';
 import { ReviewStep, SubmittedView } from '../components/procurement/committeeMember/ReviewStep.tsx';
 import { ScoreGrid } from '../components/procurement/committeeMember/ScoreGrid.tsx';
@@ -66,16 +66,40 @@ export function EvaluationCommitteeMemberPage({ token }: { token: string }) {
   if (loading) return <MemberShell><p role="status" className="m-0 text-center text-sm text-muted">Opening your evaluation…</p></MemberShell>;
   if (problem || !assignment) return <MemberShell><Message tone="warning" title={problem?.title ?? 'Your evaluation could not be opened'}>{problem?.text}{problem?.retry && <div className="mt-3"><Button size="sm" variant="outline" iconStart={<LuRefreshCw aria-hidden="true" />} onClick={retryAssignment}>Try again</Button></div>}</Message></MemberShell>;
 
-  const frame = { memberName: assignment.member_name, reference: assignment.solicitation.reference, title: assignment.solicitation.title || assignment.requisition.title, deadline: assignment.deadline };
+  const frame: MemberFrame = {
+    memberName: assignment.member_name,
+    reference: assignment.solicitation.reference,
+    title: assignment.solicitation.title || assignment.requisition.title,
+    deadline: assignment.deadline,
+    deliveryRequirements: assignment.delivery_requirements ?? [assignment.requisition],
+  };
   if (assignment.status === 'RECUSED') return <MemberShell {...frame}><Message tone="warning" title="You recused yourself">You declared a conflict of interest{assignment.declaration?.declared_at ? ` on ${formatDateTime(assignment.declaration.declared_at)}` : ''}, so you won’t see or score these bids. The procurement officer has been told. Thank you.</Message></MemberShell>;
   if (assignment.status === 'SUBMITTED') return <MemberShell {...frame} deadline={null}><SubmittedView assignment={assignment} /></MemberShell>;
-  if (!assignment.declaration?.declared_at) return <MemberShell {...frame} step="declare"><DeclareStep token={token} assignment={assignment} onSaved={setAssignment} /></MemberShell>;
+  if (!assignment.declaration?.declared_at) return <DisclosureFlow key={token} token={token} assignment={assignment} frame={frame} onSaved={setAssignment} onRetry={retryAssignment} />;
   return <ScoringFlow token={token} assignment={assignment} frame={frame} onSaved={setAssignment} />;
+}
+
+type MemberFrame = Omit<ComponentProps<typeof MemberShell>, 'children' | 'step' | 'done'>;
+
+function DisclosureFlow({ token, assignment, frame, onSaved, onRetry }: {
+  token: string;
+  assignment: CommitteeMemberAssignment;
+  frame: MemberFrame;
+  onSaved: (value: CommitteeMemberAssignment) => void;
+  onRetry: () => void;
+}) {
+  const [declaring, setDeclaring] = useState(false);
+  if (declaring) return <MemberShell {...frame} step="declare" done={['suppliers']}>
+    <DeclareStep token={token} assignment={assignment} onSaved={onSaved} onBack={() => setDeclaring(false)} />
+  </MemberShell>;
+  return <MemberShell {...frame} step="suppliers">
+    <SuppliersStep bidders={assignment.bidders} onContinue={() => setDeclaring(true)} onRetry={onRetry} />
+  </MemberShell>;
 }
 
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string };
 
-function ScoringFlow({ token, assignment, frame, onSaved }: { token: string; assignment: CommitteeMemberAssignment; frame: { memberName: string; reference: string; title: string; deadline: string | null }; onSaved: (value: CommitteeMemberAssignment) => void }) {
+function ScoringFlow({ token, assignment, frame, onSaved }: { token: string; assignment: CommitteeMemberAssignment; frame: MemberFrame; onSaved: (value: CommitteeMemberAssignment) => void }) {
   const [draft, setDraft] = useState<DraftScores>(() => draftFromScores(assignment.scores));
   const [stage, setStage] = useState<'score' | 'review'>('score');
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
@@ -119,14 +143,14 @@ function ScoringFlow({ token, assignment, frame, onSaved }: { token: string; ass
     }
   }
 
-  if (quotes.length === 0) return <MemberShell {...frame} step="score" done={['declare']}><Message title="No bids to evaluate">No supplier bids were received for this RFQ. Contact the procurement officer.</Message></MemberShell>;
+  if (quotes.length === 0) return <MemberShell {...frame} step="score" done={['suppliers', 'declare']}><Message title="No bids to evaluate">No supplier bids were received for this solicitation. Contact the procurement officer.</Message></MemberShell>;
 
-  if (stage === 'review') return <MemberShell {...frame} step="review" done={['declare', 'score']}>
+  if (stage === 'review') return <MemberShell {...frame} step="review" done={['suppliers', 'declare', 'score']}>
     <ReviewStep assignment={assignment} draft={draft} saving={submitting} error={submitError} onBack={() => setStage('score')} onSubmit={(value) => void submit(value)} />
   </MemberShell>;
 
   const scored = total - missing;
-  return <MemberShell {...frame} step="score" done={['declare']}>
+  return <MemberShell {...frame} step="score" done={['suppliers', 'declare']}>
     <ScoreGrid assignment={assignment} draft={draft} onChange={change} onViewBid={setViewing} />
     <Card padding="sm" className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 shadow-card">
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -141,6 +165,6 @@ function ScoringFlow({ token, assignment, frame, onSaved }: { token: string; ass
         <Button variant={complete ? 'primary' : 'outline'} iconEnd={<LuArrowRight />} onClick={() => complete ? setStage('review') : setGateError(`Score every criterion for every bid first (${missing} missing).`)}>Review &amp; submit</Button>
       </div>
     </Card>
-    <BidDetailsDrawer bid={viewing} onClose={() => setViewing(null)} />
+    <BidDetailsDrawer bid={viewing} requiredDelivery={frame.deliveryRequirements} onClose={() => setViewing(null)} />
   </MemberShell>;
 }
