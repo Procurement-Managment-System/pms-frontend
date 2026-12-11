@@ -1,4 +1,5 @@
 import { lazy, useState } from 'react';
+import { SESSION_EXPIRED_MESSAGE } from './api/client.ts';
 import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
 import { pathForPage } from './app/routes/pagePaths.ts';
@@ -52,8 +53,9 @@ export default function App() {
     const path = window.location.pathname.replace(/\/$/, '') || '/';
     const supplierSignIn = path === '/supplier/sign-in';
     if (session.ssoEnabled && !supplierSignIn) {
-      return session.message || path === '/signed-out'
-        ? <GreenHillSignInStatus message={session.message} />
+      const signInError = session.message === SESSION_EXPIRED_MESSAGE ? '' : session.message;
+      return signInError || path === '/signed-out'
+        ? <GreenHillSignInStatus message={signInError} />
         : <RedirectToGreenHill />;
     }
     return (
