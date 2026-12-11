@@ -99,10 +99,7 @@ export function DepartmentHeadApprovalsPage({
   }, [source, serverSearch]);
 
   useEffect(() => {
-    if (!source.history) {
-      setHistoryRecords([]);
-      return;
-    }
+    if (!source.history) return;
     const controller = new AbortController();
     void source.history(controller.signal)
       .then((items) => { if (!controller.signal.aborted) setHistoryRecords(items); })
@@ -116,11 +113,11 @@ export function DepartmentHeadApprovalsPage({
   }, [source]);
 
   const allRecords = useMemo(() => {
-    const byId = new Map(historyRecords.map((record) => [record.id, record]));
+    const byId = new Map((source.history ? historyRecords : []).map((record) => [record.id, record]));
 
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
-  }, [historyRecords, records]);
+  }, [historyRecords, records, source.history]);
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),

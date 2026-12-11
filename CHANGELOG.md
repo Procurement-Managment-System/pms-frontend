@@ -2,6 +2,13 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-11
+
+### Playwright browser cache
+
+- Use Playwright's standard browser cache for E2E runs and browser installation, so tests reuse browsers already installed for the current Windows user instead of expecting a second copy under `node_modules`.
+- Validation: full E2E suite passed (302 passed, 60 skipped) using the standard Chromium cache.
+
 ## 2026-12-10
 
 ### Purchase order preparation and delivery

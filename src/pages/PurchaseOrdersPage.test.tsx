@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PurchaseOrdersPage } from './PurchaseOrdersPage.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
-import { purchaseOrdersApi } from '../api/procurement/purchaseOrders.ts';
+import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
 import { evaluationsApi } from '../api/procurement/evaluations.ts';
 import { suppliersApi } from '../api/suppliers.ts';
 
 describe('purchase order readiness', () => {
-  it('lists a finalized award, excludes a closed unawarded request and loads the winning quote', async () => {
+  it('loads a completed quotation and creates its PO with quote details hidden from preparation', async () => {
     const base = { status: 'APPROVED', request_type: 'goods', items: [{ id: 19, quantity: 2, item_name: 'Chair', estimated_unit_cost: '60.00' }], sourcing_status: 'CLOSED' };
     vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([
       { ...base, id: 1, title: 'Awarded goods', purchase_order_award: { solicitation_id: 7, winning_quote_id: 11, supplier_id: 4, supplier_name: 'Current supplier name', line_prices: { 19: '50.00' } } },
@@ -20,15 +20,29 @@ describe('purchase order readiness', () => {
     const quotes = vi.spyOn(evaluationsApi, 'listQuotes').mockResolvedValue([
       { id: 11, supplier_name: 'Winning supplier', status: 'AWARDED', amount: '100', currency: 'UGX', response: '', submitted_at: '', delivery_date: '2027-02-01', payment_terms: 'Net 30', delivery_terms: 'Deliver to Stores' },
     ]);
+    const savedOrder = {
+      id: 50, reference: 'PO-000050', status: 'GENERATED', receiving_status: 'NOT_RECEIVED', requisition: 1, supplier: 4, quote: 11,
+      supplier_name: 'Winning supplier', supplier_email: 'supplier@example.test', requisition_title: 'Awarded goods', department_name: 'Stores',
+      lines: [{ requisition_item: 19, name: 'Chair', details: '', quantity: 2, unit: '', unit_price: '50.00', total: '100.00' }],
+      total: '100.00', currency: 'UGX', delivery_address: 'Greenhill campus', expected_delivery_date: '2027-02-01', terms: 'Net 30\n\nDeliver to Stores',
+      generated_at: '2026-12-11T08:00:00Z', delivery_status: 'PENDING', delivery_attempts: 0, signing_state: 'UNSIGNED', signed_by: null,
+      signed_at: null, distribution_recipient_ids: [], last_error: '', dispatched_at: null, dispatched_by: null, latest_delivery_update: null,
+    } as PurchaseOrderRecord;
+    const generate = vi.spyOn(purchaseOrdersApi, 'generate').mockResolvedValue(savedOrder);
     render(<PurchaseOrdersPage navigate={vi.fn()} createMode />);
-    fireEvent.click(await screen.findByRole('button', { name: /Awarded goods/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Create PO from quotation for Awarded goods/ }));
     expect(screen.queryByText('Unawarded goods')).not.toBeInTheDocument();
     await waitFor(() => expect(quotes).toHaveBeenCalledWith(7, expect.any(AbortSignal)));
-    expect(await screen.findByDisplayValue('Net 30')).toBeVisible();
-    expect(screen.getByLabelText('Supplier')).toHaveValue('4');
-    expect(screen.getByLabelText('Expected delivery date')).toHaveValue('2027-02-01');
-    expect(screen.getByLabelText('Delivery terms')).toHaveValue('Deliver to Stores');
+    expect(await screen.findByText(/Winning supplier/)).toBeVisible();
+    expect(screen.queryByLabelText('Supplier')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Expected delivery date')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Purchase and delivery terms')).not.toBeInTheDocument();
+    expect(screen.queryByText('Net 30')).not.toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Unit price for Chair' })).toHaveValue(50);
     expect(screen.getByRole('spinbutton', { name: 'Unit price for Chair' })).toHaveAttribute('readonly');
+    fireEvent.click(screen.getByRole('button', { name: 'Create purchase order PDF' }));
+    await waitFor(() => expect(generate).toHaveBeenCalledWith(1, {
+      supplier: 4, quote: 11, line_prices: [{ requisition_item: 19, unit_price: '50.00' }],
+    }));
   });
 });

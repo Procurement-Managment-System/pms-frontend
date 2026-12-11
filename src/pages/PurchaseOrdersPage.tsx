@@ -285,7 +285,7 @@ export function PurchaseOrdersPage({
               { key: 'method', header: 'Source', className: 'text-muted', cell: (record) => record.purchase_order_award ? 'Completed supplier quotation' : record.single_source_purchase ? 'Single source' : 'No quotation' },
               { key: 'value', header: 'Approved value (UGX)', align: 'end', className: 'whitespace-nowrap font-semibold', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? 'Not provided' : formatMoney(amount); } },
               { key: 'status', header: 'Status', cell: () => <Badge tone="info">Awaiting PO</Badge> },
-              { key: 'action', header: 'Action', cell: (record) => <Button size="sm" iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => void chooseRequisition(record)}>{record.purchase_order_award ? 'Create from quotation' : 'Enter prices'}</Button> },
+              { key: 'action', header: 'Action', cell: (record) => <Button size="sm" aria-label={`${record.purchase_order_award ? 'Create PO from quotation' : 'Enter prices'} for ${record.title}`} iconEnd={<LuArrowRight aria-hidden="true" />} onClick={() => void chooseRequisition(record)}>{record.purchase_order_award ? 'Create from quotation' : 'Enter prices'}</Button> },
             ]}
           />}
         </section>

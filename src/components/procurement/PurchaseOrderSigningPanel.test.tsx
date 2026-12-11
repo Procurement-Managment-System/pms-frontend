@@ -29,19 +29,11 @@ describe('purchase order signing', () => {
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ delivery_status: 'SENT' }));
   });
 
-  it('requires a selected store manager and finance recipient before sending', async () => {
-    vi.spyOn(purchaseOrdersApi, 'recipients').mockResolvedValue([
-      { id: 3, name: 'Store manager', email: 'store@example.test', roles: ['store'] },
-      { id: 4, name: 'Finance user', email: 'finance@example.test', roles: ['finance'] },
-    ]);
+  it('sends the saved PO directly to its supplier without requiring internal copy recipients', async () => {
     const send = vi.fn();
-    render(<PurchaseOrderDispatchPanel order={{ ...order, signing_state: 'SIGNED' }} busy={false} onSend={send} />);
-    const button = screen.getByRole('button', { name: 'Send signed order' });
-    expect(button).toBeDisabled();
-    fireEvent.click(await screen.findByLabelText(/Store manager ·/));
-    expect(button).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/Finance user ·/));
+    render(<PurchaseOrderDispatchPanel order={{ ...order, supplier_email: 'vendor@example.test', signing_state: 'UNSIGNED' }} busy={false} onSend={send} />);
+    const button = screen.getByRole('button', { name: 'Send purchase order' });
     fireEvent.click(button);
-    expect(send).toHaveBeenCalledWith([3, 4]);
+    expect(send).toHaveBeenCalledWith([]);
   });
 });
