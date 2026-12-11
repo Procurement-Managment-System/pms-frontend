@@ -871,7 +871,7 @@ export function AdminApp({
                     }
                     canReview={can(access, 'reviewRequests')}
                     canReturn={false}
-                    sharedRequestAccess={access.id === 'finance'}
+                    sharedRequestAccess={access.id === 'finance' || access.id === 'procurement-officer'}
                     requesterView={access.id !== 'finance'}
                     withoutAuth={false}
                     showTrackingApprovalHistory={access.id === 'finance'}
