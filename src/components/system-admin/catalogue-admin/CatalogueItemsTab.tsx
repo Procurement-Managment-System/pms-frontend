@@ -14,7 +14,7 @@ import {
 import { formatDate } from '../../../lib/format/index.ts';
 import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 import { TypeLabel } from '../../procurement/CatalogueItemParts.tsx';
-import { isService, schoolTypeLabels, type CatalogueItem } from './types.ts';
+import { isService, schoolTypeLabels, type CatalogueItem, type ReviewerCategoryOption } from './types.ts';
 
 const ALL = 'all';
 
@@ -22,6 +22,7 @@ const ALL = 'all';
 export function CatalogueItemsTab({
   items,
   categoryNames,
+  reviewerCategories,
   pendingIds,
   category,
   loading,
@@ -32,6 +33,7 @@ export function CatalogueItemsTab({
 }: {
   items: CatalogueItem[];
   categoryNames: string[];
+  reviewerCategories: ReviewerCategoryOption[];
   pendingIds: Set<number>;
   category: string;
   loading: boolean;
@@ -43,6 +45,8 @@ export function CatalogueItemsTab({
   const [query, setQuery] = useState('');
   const [school, setSchool] = useState(ALL);
   const [scope, setScope] = useState(ALL);
+  const [routingClass, setRoutingClass] = useState(ALL);
+  const [reviewer, setReviewer] = useState(ALL);
   const schoolTypes = useMemo(
     () => [...new Set(items.flatMap((item) => item.school_types ?? []))].sort(),
     [items],
@@ -68,6 +72,18 @@ export function CatalogueItemsTab({
         (scope === 'services' && isService(item.type)) ||
         (scope === 'pending' && pendingIds.has(item.id)),
     )
+    .filter((item) => routingClass === ALL || (
+      routingClass === 'unclassified'
+        ? !item.procurement_class && !item.classification_depends_on_use
+        : routingClass === 'depends_on_use'
+          ? Boolean(item.classification_depends_on_use)
+          : item.procurement_class === routingClass
+    ))
+    .filter((item) => reviewer === ALL || (
+      reviewer === 'unassigned'
+        ? !item.reviewer_category
+        : String(item.reviewer_category) === reviewer
+    ))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const columns: DataTableColumn<CatalogueItem>[] = [
@@ -102,6 +118,29 @@ export function CatalogueItemsTab({
           ))}
         </div>
       ),
+    },
+    {
+      key: 'procurement_class',
+      header: 'Routing class',
+      hideBelow: 'lg',
+      cell: (item) => {
+        const label = item.classification_depends_on_use
+          ? 'Depends on use'
+          : item.procurement_class === 'academic'
+            ? 'Academic'
+            : item.procurement_class === 'non_academic'
+              ? 'Non-academic'
+              : item.procurement_class === 'shop_services'
+                ? 'Shop services'
+                : 'Unclassified';
+        return <Badge tone={item.procurement_class || item.classification_depends_on_use ? 'info' : 'warning'}>{label}</Badge>;
+      },
+    },
+    {
+      key: 'reviewer_category',
+      header: 'Reviewer category',
+      hideBelow: 'xl',
+      cell: (item) => item.reviewer_category_name || <span className="text-muted">Unassigned</span>,
     },
     {
       key: 'type',
@@ -229,6 +268,29 @@ export function CatalogueItemsTab({
                     </option>
                   ))}
                 </Select>
+                <Select
+                  aria-label="Filter by procurement classification"
+                  value={routingClass}
+                  onChange={(event) => setRoutingClass(event.target.value)}
+                >
+                  <option value={ALL}>All routing classes</option>
+                  <option value="unclassified">Unclassified</option>
+                  <option value="academic">Academic</option>
+                  <option value="non_academic">Non-academic</option>
+                  <option value="shop_services">Shop services</option>
+                  <option value="depends_on_use">Depends on use</option>
+                </Select>
+                <Select
+                  aria-label="Filter by reviewer category"
+                  value={reviewer}
+                  onChange={(event) => setReviewer(event.target.value)}
+                >
+                  <option value={ALL}>All reviewer categories</option>
+                  <option value="unassigned">Unassigned</option>
+                  {reviewerCategories.map((category) => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
+                </Select>
               </>
             }
           />
@@ -257,8 +319,8 @@ export function CatalogueItemsTab({
       columns={columns}
       rows={rows}
       rowKey={(item) => item.id}
-      pageSize={10}
-      pageResetKey={JSON.stringify([query, category, school, scope])}
+      pageSize={20}
+      pageResetKey={JSON.stringify([query, category, school, scope, routingClass, reviewer])}
       loading={loading && !items.length}
       empty={{
         title: items.length ? 'No items match these filters' : 'No approved items yet',

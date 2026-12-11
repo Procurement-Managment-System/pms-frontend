@@ -117,8 +117,8 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                 {groups.length > 0 && (
                   <polygon
                     points={dataPolygon}
-                    fill="#8f73ff70"
-                    stroke="#a494ff"
+                    fill="color-mix(in srgb, var(--chart-purple) 44%, transparent)"
+                    stroke="var(--color-brand-blue-300)"
                     strokeWidth="1.5"
                   />
                 )}
@@ -138,7 +138,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                         cx={position(index, (group.value / max) * 55).x}
                         cy={position(index, (group.value / max) * 55).y}
                         r={hoveredModule === index ? 4 : 3}
-                        fill={hoveredModule === index ? '#c4b8ff' : '#a494ff'}
+                        fill={hoveredModule === index ? 'var(--color-brand-blue-100)' : 'var(--color-brand-blue-300)'}
                         tabIndex={0}
                         role="button"
                         aria-label={`${group.label}: ${group.value} ${metricLabel ?? 'actions'}`}
@@ -249,7 +249,7 @@ export function AdminActivityCharts({ records, points, total, variant = 'both', 
                       rx="6"
                       fill={
                         index === (hoveredBar ?? Math.floor(bars.length / 2))
-                          ? '#7455e8'
+                          ? 'var(--color-brand-blue-500)'
                           : '#777984'
                       }
                       tabIndex={0}

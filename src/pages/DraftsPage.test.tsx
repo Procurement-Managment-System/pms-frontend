@@ -8,13 +8,13 @@ import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/req
 vi.mock('../api/requisitions/requisitions.ts', () => ({
   requisitionsApi: { listDrafts: vi.fn(), deleteDraft: vi.fn() },
 }));
-const records = Array.from({ length: 7 }, (_, index) => ({
+const records = Array.from({ length: 21 }, (_, index) => ({
   id: index + 1,
   title: `Draft ${index + 1}`,
   status: 'DRAFT',
   request_type: 'goods',
   request_type_display: 'Goods',
-  is_emergency: index % 2 === 0,
+  is_emergency: index < 7 && index % 2 === 0,
   items: [{ quantity: 2 }],
   created_at: '2026-11-20T08:00:00Z',
   updated_at: '2026-11-23T08:00:00Z',
@@ -30,7 +30,7 @@ it('combines urgency and search in the table and returns to page one', async () 
   render(<DraftsPage onEditDraft={edit} />);
   await screen.findByText('Draft 1');
   await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
-  expect(screen.getByText('Draft 7')).toBeVisible();
+  expect(screen.getByText('Draft 21')).toBeVisible();
   await userEvent.selectOptions(
     screen.getByRole('combobox', { name: 'Filter by urgency' }),
     'emergency',
@@ -76,19 +76,20 @@ it('keeps drafts available when delete fails', async () => {
 });
 
 it('keeps delete confirmation and clamps the last page after deleting its only row', async () => {
-  vi.mocked(requisitionsApi.listDrafts).mockResolvedValue(records.slice(0, 6));
+  vi.mocked(requisitionsApi.listDrafts).mockResolvedValue(records);
   vi.mocked(requisitionsApi.deleteDraft).mockImplementation(async () => {
-    vi.mocked(requisitionsApi.listDrafts).mockResolvedValue(records.slice(0, 5));
+    vi.mocked(requisitionsApi.listDrafts).mockResolvedValue(records.slice(0, 20));
   });
   render(<DraftsPage onEditDraft={vi.fn()} />);
   await screen.findByText('Draft 1');
   await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
   vi.mocked(window.confirm).mockReturnValueOnce(false);
-  await userEvent.click(screen.getByRole('button', { name: 'Delete draft 6' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Delete draft 21' }));
   expect(requisitionsApi.deleteDraft).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('button', { name: 'Delete draft 6' }));
-  await waitFor(() => expect(screen.getByText('Showing 1–5 of 5')).toBeVisible());
-  expect(requisitionsApi.deleteDraft).toHaveBeenCalledWith(6);
+  await userEvent.click(screen.getByRole('button', { name: 'Delete draft 21' }));
+  await waitFor(() => expect(screen.getByText('Showing 1–20 of 20')).toBeVisible());
+  expect(requisitionsApi.deleteDraft).toHaveBeenCalledWith(21);
+  expect(screen.getByText('Draft 1')).toBeVisible();
 });
 
 it('retries loading without bringing back the removed upper filters or calendar', async () => {

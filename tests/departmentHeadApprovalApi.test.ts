@@ -60,10 +60,10 @@ test('approval history returns actual stages and preserves permission errors', a
   const historyPayload = {
     requisition: 45,
     title: 'Medical supplies',
-    current_stage: 'Department Head',
+    current_stage: 'Reviewer',
     pending_approvers: [],
-    stages: [{ id: 3, name: 'Department Head', order: 1, role: 'Department Head', state: 'current', approver: 'Jordan Head', approver_id: 9, acted_at: null, comment: '' }],
-    history: [{ id: 4, action: 'APPROVE', stage: 'Department Head', stage_id: 3, approver: 'Jordan Head', approver_id: 9, details: 'Approved.', timestamp: '2026-11-01T09:00:00Z' }],
+    stages: [{ id: 3, name: 'Reviewer', order: 1, role: 'Reviewer', state: 'current', approver: 'Jordan Head', approver_id: 9, acted_at: null, comment: '' }],
+    history: [{ id: 4, action: 'APPROVE', stage: 'Reviewer', stage_id: 3, approver: 'Jordan Head', approver_id: 9, details: 'Approved.', timestamp: '2026-11-01T09:00:00Z' }],
   };
   const historyCalls = installFetch(() => jsonResponse(historyPayload));
   try {

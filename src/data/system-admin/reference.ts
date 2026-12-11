@@ -75,6 +75,7 @@ export const procurementSteps = [
     groups: [
       { tab: 'Qualification', name: 'Supplier qualification' },
       { tab: 'Evaluation criteria', name: 'Evaluation criteria' },
+      { tab: 'Sourcing thresholds', name: 'Sourcing thresholds' },
     ],
   },
   {

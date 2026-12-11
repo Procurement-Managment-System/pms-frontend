@@ -4,6 +4,7 @@ import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 
 export type CatalogueRow = CataloguePreviewRow;
 export type CatalogueItem = CatalogueRow & { id: number; updated_at?: string };
+export type ReviewerCategoryOption = { id: number; name: string; reviewers?: number[] };
 export type CatalogueCategory = {
   id: string;
   name: string;
@@ -80,6 +81,10 @@ export function checkRow(row: CatalogueRow): RowCheck {
     return { tone: 'danger', label: 'Category is missing', blocking: true, kind: 'problem' };
   if (row.name.trim() && !row.unit?.trim())
     return { tone: 'warning', label: 'No unit · optional', blocking: false, kind: 'warning' };
+  if (row.name.trim() && !row.procurement_class && !row.classification_depends_on_use)
+    return { tone: 'danger', label: 'Choose a procurement classification', blocking: true, kind: 'problem' };
+  if (row.name.trim() && !row.reviewer_category)
+    return { tone: 'danger', label: 'Choose a reviewer category', blocking: true, kind: 'problem' };
   if (row.item_id)
     return {
       tone: 'brand',

@@ -30,25 +30,25 @@ export default function DocumentsComments({ request, currentUser = 'You', onAddC
       <ul className="space-y-2">
         {request.documents.map((d) => (
           <li key={d.id} className="flex items-center justify-between rounded-lg bg-[#0f1330] px-3 py-2">
-            <span className="flex items-center gap-2"><LuFileText size={16} className="text-purple-400" />{d.fileName}</span>
-            <button aria-label={`Preview ${d.fileName}`} className="text-purple-400 hover:text-purple-300"><LuEye size={16} /></button>
+            <span className="flex items-center gap-2"><LuFileText size={16} className="text-brand-400" />{d.fileName}</span>
+            <button aria-label={`Preview ${d.fileName}`} className="text-brand-400 hover:text-brand-300"><LuEye size={16} /></button>
           </li>
         ))}
       </ul>
 
       <h2 className="mb-3 mt-6 text-lg font-semibold text-white">Comments</h2>
-      <label htmlFor="comment" className="text-xs text-slate-400">Add a comment</label>
+      <label htmlFor="comment" className="text-xs text-content">Add a comment</label>
       <div className="mt-1 flex gap-2">
         <Input
           id="comment" value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()}
           placeholder="Write your comment..." className="flex-1" />
-        <button onClick={send} className="rounded-lg bg-purple-600 px-4 py-2 font-medium text-white hover:bg-purple-500">Send</button>
+        <button onClick={send} className="rounded-lg bg-brand-500 px-4 py-2 font-medium text-white hover:bg-brand-600">Send</button>
       </div>
       <ul className="mt-4 space-y-3">
         {comments.map((c) => (
           <li key={c.id}>
-            <p className="text-xs text-slate-400">{c.author} · {formatDateTime(c.createdAt)}</p>
+            <p className="text-xs text-content">{c.author} · {formatDateTime(c.createdAt)}</p>
             <p>{c.text}</p>
           </li>
         ))}

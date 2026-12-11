@@ -15,6 +15,8 @@ export interface ListTableProps<Row> extends Omit<
   loadingCountLabel?: string;
   /** Search/filter values joined into a key; changing it returns to page one. */
   pageResetKey?: string;
+  /** Omit the footer when the filtered results fit on one page. */
+  hideSinglePageFooter?: boolean;
 }
 
 /** Shared list-page panel: heading, integrated controls, scrollable rows and pagination. */
@@ -23,9 +25,10 @@ export function ListTable<Row>({
   countLabel,
   toolbar,
   rows,
-  pageSize = 5,
+  pageSize = 20,
   loadingCountLabel,
   pageResetKey = '',
+  hideSinglePageFooter = false,
   loading,
   error,
   ...table
@@ -36,6 +39,7 @@ export function ListTable<Row>({
   const pageCount = Math.max(1, Math.ceil(rows.length / size));
   const page = Math.min(navigation.key === pageResetKey ? navigation.page : 1, pageCount);
   const start = (page - 1) * size;
+  const showFooter = !loading && !error && (!hideSinglePageFooter || pageCount > 1);
   // Remember each reset as it happens, so clearing a filter cannot restore an old page.
   if (navigation.key !== pageResetKey || navigation.page !== page) {
     setNavigation({ key: pageResetKey, page });
@@ -56,12 +60,12 @@ export function ListTable<Row>({
         loading={loading}
         error={error}
         summary={
-          !loading && !error
+          showFooter
             ? `Showing ${rows.length ? start + 1 : 0}–${Math.min(start + size, rows.length)} of ${rows.length}`
             : undefined
         }
         pagination={
-          !loading && !error
+          showFooter
             ? {
                 page,
                 pageCount,

@@ -174,7 +174,7 @@ test('activity charts keep six reference dots and labels without showing every i
     );
     const circles = [...html.matchAll(/<circle\b[^>]*>/g)].map((match) => match[0]);
     assert.equal(circles.length, 30);
-    assert.equal(circles.filter((circle) => circle.includes('fill="#c4b8ff"')).length, 6);
+    assert.equal(circles.filter((circle) => circle.includes('fill="var(--color-brand-blue-100)"')).length, 6);
     assert.equal(circles.filter((circle) => circle.includes('fill="transparent"')).length, 24);
     assert.equal([...html.matchAll(/class="dashboard-month-label"/g)].length, 6);
     assert.match(circles[2]!, /10 Oct: 4 recorded actions|10 Oct: 0 recorded actions/);

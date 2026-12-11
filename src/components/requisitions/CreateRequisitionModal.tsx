@@ -155,7 +155,7 @@ export function CreateRequisitionForm({
   const [changedAssignment, setChangedAssignment] = useState(false);
   const useDraftAssignment = Boolean(draftId && !changedAssignment && assignments.length > 1 && form.campus && form.department);
   const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
-    entry.campus === form.campus && entry.department === form.department && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
+    entry.campus === form.campus && entry.department === form.department && (entry.school ?? null) === (form.school ?? null) && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
   ) : null;
   const sectionName = useDraftAssignment
     ? draftAssignment?.section_name ?? (form.section ? String(form.section) : '')
@@ -166,13 +166,15 @@ export function CreateRequisitionForm({
     if (form.shop !== shop) setField('shop', shop);
     const section = organisation.section ?? (assignments.length ? null : undefined);
     if (form.section !== section) setField('section', section);
+    const school = organisation.school ?? (assignments.length ? null : undefined);
+    if (form.school !== school) setField('school', school);
     if (form.campus !== organisation.campus) setField('campus', organisation.campus);
     if (form.department !== organisation.department) {
       setField('department', organisation.department);
       setField('costCentre', '');
     }
   }, [organisation, assignments.length, useDraftAssignment, formLoading, draftLoadError,
-    form.campus, form.department, form.section, form.shop, setField]);
+    form.campus, form.department, form.school, form.section, form.shop, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   // On a Goods & services request the picker opens for whichever button was used.
@@ -313,7 +315,7 @@ export function CreateRequisitionForm({
             {formLoading && (
               <p
                 role="status"
-                className="rounded-lg bg-indigo-50 px-4 py-3 text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200"
+                className="rounded-lg bg-brand-blue-50 px-4 py-3 text-brand-blue-800 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
               >
                 Loading saved draft…
               </p>
@@ -473,7 +475,7 @@ export function CreateRequisitionForm({
                               onChange={(e) => setField('emergencyJustification', e.target.value)}
                               placeholder="Explain why this cannot wait for the normal approval path"
                             />
-                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            <p className="mt-1 text-xs text-content dark:text-content">
                               Enter at least 20 characters.{' '}
                               {form.emergencyJustification.trim().length}/20 minimum.
                             </p>
@@ -530,7 +532,7 @@ export function CreateRequisitionForm({
                     </p>
                   )}
                   {!kind && (
-                    <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-slate-500 dark:border-[#454D68] dark:text-slate-400">
+                    <p className="rounded-lg border border-dashed border-slate-300 px-4 py-5 text-center text-sm text-content dark:border-[#454D68] dark:text-content">
                       Choose a request type above to add the appropriate details.
                     </p>
                   )}
@@ -695,7 +697,7 @@ export function CreateRequisitionForm({
                             onChange={(e) => setField('comments', e.target.value)}
                             placeholder="Additional notes, preferred delivery location, or special instructions..."
                           />
-                          <span className="mt-1 block text-right text-xs text-slate-400">
+                          <span className="mt-1 block text-right text-xs text-content">
                             {form.comments.length}/1000
                           </span>
                         </>
@@ -875,7 +877,7 @@ export function CreateRequisitionForm({
               {(lookupError || notice) && (
                 <p
                   role="status"
-                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200"
+                  className="rounded-lg border border-brand-blue-200 bg-brand-blue-50 px-4 py-3 text-sm text-brand-blue-800 dark:border-brand-blue-900 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
                 >
                   {lookupError || notice}
                 </p>
@@ -947,7 +949,7 @@ export function CreateRequisitionForm({
           onSubmitted={onSubmitted}
           ownerScoped={ownerScoped}
           userName={sessionUser?.name}
-          userRole={ownerScoped ? 'Department Head' : undefined}
+          userRole={ownerScoped ? 'Reviewer' : undefined}
           requestItems={form.items.map((item) => ({
             source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
             description: item.name,

@@ -17,19 +17,23 @@ describe('purchase order signing', () => {
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ signing_state: 'PENDING_CFO' }));
   });
 
-  it('requires a selected store manager and finance recipient before sending', async () => {
-    vi.spyOn(purchaseOrdersApi, 'recipients').mockResolvedValue([
-      { id: 3, name: 'Store manager', email: 'store@example.test', roles: ['store'] },
-      { id: 4, name: 'Finance user', email: 'finance@example.test', roles: ['finance'] },
-    ]);
+  it('refreshes supplier dispatch status after CFO signing', async () => {
+    vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: true });
+    vi.spyOn(purchaseOrdersApi, 'signing').mockResolvedValue({ ...order, signing_state: 'SIGNED' });
+    vi.spyOn(purchaseOrdersApi, 'detail').mockResolvedValue({ ...order, signing_state: 'SIGNED', delivery_status: 'SENT' });
+    const changed = vi.fn();
+    render(<PurchaseOrderSigningPanel order={{ ...order, signing_state: 'PENDING_CFO' }} role="cfo" onChange={changed} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign purchase order' }));
+    expect(await screen.findByText('Purchase order signed and sent to the supplier.')).toBeVisible();
+    expect(purchaseOrdersApi.detail).toHaveBeenCalledWith(order.id);
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ delivery_status: 'SENT' }));
+  });
+
+  it('sends the saved PO directly to its supplier without requiring internal copy recipients', async () => {
     const send = vi.fn();
-    render(<PurchaseOrderDispatchPanel order={{ ...order, signing_state: 'SIGNED' }} busy={false} onSend={send} />);
-    const button = screen.getByRole('button', { name: 'Send signed order' });
-    expect(button).toBeDisabled();
-    fireEvent.click(await screen.findByLabelText(/Store manager ·/));
-    expect(button).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/Finance user ·/));
+    render(<PurchaseOrderDispatchPanel order={{ ...order, supplier_email: 'vendor@example.test', signing_state: 'UNSIGNED' }} busy={false} onSend={send} />);
+    const button = screen.getByRole('button', { name: 'Send purchase order' });
     fireEvent.click(button);
-    expect(send).toHaveBeenCalledWith([3, 4]);
+    expect(send).toHaveBeenCalledWith([]);
   });
 });

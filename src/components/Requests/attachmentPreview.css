@@ -6,7 +6,7 @@
 .attachment-preview-list .attachment-preview-meta > div { flex: 1; }
 .attachment-preview-list .attachment-preview-name { white-space: normal; overflow-wrap: anywhere; }
 .attachment-preview-list-open { display: block; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; }
-.attachment-preview-list-open:hover { color: var(--color-brand-500); }
+.attachment-preview-list-open:hover { color: var(--accent-ink); }
 .attachment-preview-list-open:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
 .attachment-preview-grid {
   display: grid;

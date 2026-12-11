@@ -15,6 +15,7 @@ import { CatalogueImportReview } from './CatalogueImportReview.tsx';
 import { CatalogueItemsTab } from './CatalogueItemsTab.tsx';
 import { CatalogueRowsDrawer } from './CatalogueRowsDrawer.tsx';
 import { CatalogueSubmissionsTab } from './CatalogueSubmissionsTab.tsx';
+import { ReviewerCategoriesTab } from './ReviewerCategoriesTab.tsx';
 import {
   checkRow,
   pendingItemIds,
@@ -22,15 +23,17 @@ import {
   type CatalogueItem,
   type CatalogueRow,
   type CatalogueSubmission,
+  type ReviewerCategoryOption,
 } from './types.ts';
 import './catalogueAdmin.css';
 
-type Tab = 'items' | 'categories' | 'submissions';
+type Tab = 'items' | 'categories' | 'reviewer-categories' | 'submissions';
 const ALL = 'all';
 
 export interface CatalogueAdminWorkspaceProps {
   items: CatalogueItem[];
   categories: CatalogueCategory[];
+  reviewerCategories?: ReviewerCategoryOption[];
   submissions: CatalogueSubmission[];
   loading: boolean;
   busy: boolean;
@@ -64,7 +67,7 @@ export interface CatalogueAdminWorkspaceProps {
 
 /** System Administrator view of the catalogue: items, categories and Finance submissions. */
 export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
-  const { items, categories, submissions, loading, busy, rows } = props;
+  const { items, categories, submissions, loading, busy, rows, reviewerCategories = [] } = props;
   const [tab, setTab] = useState<Tab>('items');
   const [category, setCategory] = useState(ALL);
   const pendingIds = useMemo(() => pendingItemIds(submissions), [submissions]);
@@ -197,6 +200,7 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
                 <CatalogueItemsTab
                   items={items}
                   categoryNames={categoryNames}
+                  reviewerCategories={reviewerCategories}
                   pendingIds={pendingIds}
                   category={category}
                   loading={loading}
@@ -222,6 +226,11 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
                   onDelete={props.canDelete ? props.onDeleteCategory : undefined}
                 />
               ),
+            },
+            {
+              value: 'reviewer-categories',
+              label: 'Reviewer categories',
+              content: tab === 'reviewer-categories' ? <ReviewerCategoriesTab /> : null,
             },
             {
               value: 'submissions',
@@ -256,6 +265,7 @@ export function CatalogueAdminWorkspace(props: CatalogueAdminWorkspaceProps) {
             : 'New items are published after Finance approves them.'
         }
         rows={rows.map((row, index) => ({ row, index }))}
+        reviewerCategories={reviewerCategories}
         onChange={changeRow}
         onRemove={removeRow}
         onAdd={editing ? undefined : addRow}

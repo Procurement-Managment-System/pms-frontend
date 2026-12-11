@@ -20,10 +20,10 @@ export default function MiniCalendar() {
         <span className="font-medium">{cursor.toLocaleString('en-GB', { month: 'long', year: 'numeric' })}</span>
         <button aria-label="Next month" onClick={() => shift(1)}><LuChevronRight size={18} /></button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-content">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}
         {cells.map((d, i) => (
-          <span key={i} className={`grid h-8 place-items-center rounded-full ${d && isToday(d) ? 'bg-purple-600 text-white' : 'text-slate-200'}`}>
+          <span key={i} className={`grid h-8 place-items-center rounded-full ${d && isToday(d) ? 'bg-brand-600 text-white' : 'text-slate-200'}`}>
             {d}
           </span>
         ))}

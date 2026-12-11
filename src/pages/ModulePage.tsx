@@ -13,7 +13,7 @@ interface ModulePageProps {
   accessPages: readonly string[];
   financeView?: boolean;
   supplierView?: boolean;
-  eventRole?: Extract<PreviewRoleId, 'department-head' | 'finance' | 'procurement-officer' | 'budget-holder'>;
+  eventRole?: Extract<PreviewRoleId, 'reviewer' | 'finance' | 'procurement-officer' | 'budget-holder'>;
   data: DashboardData;
   dark: boolean;
   navigate: Navigate;

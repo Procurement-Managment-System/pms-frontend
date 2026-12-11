@@ -36,7 +36,7 @@ const overrides = {
 };
 
 for (const profile of Object.values(roleProfiles)) {
-  const secondaryPath = profile.id === 'department-head'
+  const secondaryPath = profile.id === 'reviewer'
     ? '/department-head/notifications'
     : profile.id === 'store-manager' ? '/inventory-and-stock' : '/notifications';
   test(`${profile.label} uses the dashboard gutter on its landing page and ${secondaryPath}`, async ({
@@ -61,14 +61,13 @@ for (const profile of Object.values(roleProfiles)) {
   });
 }
 
-for (const department of [false, true]) {
-  test(`${department ? 'Department Head' : 'Requester'} catalogue cleanup and wider form alignment`, async ({
+test('Requester catalogue cleanup and wider form alignment', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1918, height: 1000 });
     await freezeTime(page, '2026-11-23T09:00:00+03:00');
-    await mockApi(page, { roles: [department ? 'Department Head' : 'General User'], overrides });
-    await page.goto(department ? '/department-head/item-categorization' : '/item-categorization', {
+    await mockApi(page, { roles: ['General User'], overrides });
+    await page.goto('/item-categorization', {
       waitUntil: 'domcontentloaded',
     });
     const catalogue = page.locator('.catalogue-selection-page');
@@ -121,4 +120,3 @@ for (const department of [false, true]) {
       animations: 'disabled',
     });
   });
-}

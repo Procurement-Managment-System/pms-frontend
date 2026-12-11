@@ -18,7 +18,8 @@ import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.ts
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
-  departmentHeadApprovalLabels, departmentHeadApprovalSource, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
+  departmentHeadApprovalLabels, departmentHeadApprovalSource, emptyApprovalFilters, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
+  type ApprovalFilters,
   type ApprovalQueueLabels, type ApprovalQueueSource, type ApprovalTab,
 } from '../utils/approvalQueue.ts';
 import { emitToast } from '../hooks/useToast.ts';
@@ -28,12 +29,10 @@ import '../styles/department-head/departmentApprovals.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { useAccess } from '../access/useAccess.ts';
+import { buildDecisionHistoryRows, filterDecisionHistoryRows } from '../utils/approvalHistory.ts';
 
 type Tab = ApprovalTab;
-type Sort = 'oldest' | 'newest' | 'highest' | 'lowest' | 'priority';
-type Filters = { department: string; priority: string; status: string; supplier: string; requestType: string; submitted: string };
-const emptyFilters: Filters = { department: '', priority: '', status: '', supplier: '', requestType: '', submitted: '' };
-
 interface DepartmentHeadApprovalsPageProps {
   dark?: boolean;
   toggleTheme?: () => void;
@@ -47,22 +46,28 @@ interface DepartmentHeadApprovalsPageProps {
   returnUnavailableHint?: string;
   /** Use the Department Head's decision table in history; other roles retain the request lookup. */
   showDecisionHistoryTable?: boolean;
+  /** Hide the approval history control and dialog for roles that do not use them. */
+  showApprovalHistory?: boolean;
+  /** Hide the breadcrumb when the surrounding workspace already establishes the role. */
+  showBreadcrumb?: boolean;
 }
 
 export function DepartmentHeadApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = departmentHeadApprovalSource,
-  labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
+  labels = departmentHeadApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true, showApprovalHistory = true, showBreadcrumb = true,
 }: DepartmentHeadApprovalsPageProps) {
+  const { profile } = useAccess();
+  const showReviewerSafeHistory = showDecisionHistoryTable && profile.label !== 'Reviewer';
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [historyRecords, setHistoryRecords] = useState<RequisitionRecord[]>([]);
   const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
-  const [tab, setTab] = useState<Tab>('pending');
+  const [tab, setTab] = useState<ApprovalTab>('pending');
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<Sort>('oldest');
+  const [sort, setSort] = useState<'oldest' | 'newest' | 'highest' | 'lowest' | 'priority'>('oldest');
   const [filterNow] = useState(() => Date.now());
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
+  const [filters, setFilters] = useState<ApprovalFilters>(emptyApprovalFilters);
+  const [draftFilters, setDraftFilters] = useState<ApprovalFilters>(emptyApprovalFilters);
   const [filterOpen, setFilterOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequestId, setHistoryRequestId] = useState('');
@@ -99,10 +104,7 @@ export function DepartmentHeadApprovalsPage({
   }, [source, serverSearch]);
 
   useEffect(() => {
-    if (!source.history) {
-      setHistoryRecords([]);
-      return;
-    }
+    if (!source.history) return;
     const controller = new AbortController();
     void source.history(controller.signal)
       .then((items) => { if (!controller.signal.aborted) setHistoryRecords(items); })
@@ -116,11 +118,11 @@ export function DepartmentHeadApprovalsPage({
   }, [source]);
 
   const allRecords = useMemo(() => {
-    const byId = new Map(historyRecords.map((record) => [record.id, record]));
+    const byId = new Map((source.history ? historyRecords : []).map((record) => [record.id, record]));
 
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
-  }, [historyRecords, records]);
+  }, [historyRecords, records, source.history]);
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
@@ -132,7 +134,7 @@ export function DepartmentHeadApprovalsPage({
   );
   const rejected = useMemo(() => allRecords.filter((record) => record.status === 'REJECTED'), [allRecords]);
   const returned = useMemo(() => allRecords.filter((record) => record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED'), [allRecords]);
-  const displayedBase = tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : tab === 'returned' ? returned : records;
+  const displayedBase = tab === 'all' ? allRecords : tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : returned;
   const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -158,32 +160,15 @@ export function DepartmentHeadApprovalsPage({
       return sort === 'newest' ? -dateOrder : dateOrder;
     });
   }, [displayedBase, filterNow, filters, search, sort]);
-  const allCount = records.length;
+  const allCount = allRecords.length;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
 
-  const decisionHistoryRows = useMemo(() => records.flatMap((record) => {
-    const decision = record.status === 'APPROVED' ? 'Approved'
-      : record.status === 'REJECTED' ? 'Rejected'
-        : record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : '';
-    if (!decision) return [];
-    const latestReview = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-    const date = latestReview?.created_at || (decision === 'Approved' ? record.updated_at : decision === 'Rejected' ? record.rejected_at : record.returned_at) || '';
-    const comments = latestReview?.comment || (decision === 'Rejected' ? record.rejection_reason : decision === 'Returned' ? record.return_reason : record.comments) || '';
-    return [{ record, decision, date, comments }];
-  }), [records]);
+  const decisionHistoryRows = useMemo(() => buildDecisionHistoryRows(records), [records]);
   const historyCostCentres = useMemo(() => [...new Set(decisionHistoryRows.map(({ record }) => record.cost_centre || record.budget_line_name || '').filter(Boolean))].sort(), [decisionHistoryRows]);
-  const filteredHistoryRows = useMemo(() => {
-    const query = historySearch.trim().toLowerCase();
-    return decisionHistoryRows.filter(({ record, decision, comments }) => {
-      const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.cost_centre, record.budget_line_name, record.request_type_display, comments].join(' ').toLowerCase();
-      const ageDays = (now - new Date(record.updated_at).getTime()) / 86_400_000;
-      return (!query || searchable.includes(query))
-        && (!historyCostCentre || (record.cost_centre || record.budget_line_name) === historyCostCentre)
-        && (historyStatus === 'all' || decision.toLowerCase() === historyStatus)
-        && (historyDateRange === 'all' || ageDays <= Number(historyDateRange));
-    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
-  const historyPageSize = 5;
+  const filteredHistoryRows = useMemo(() => filterDecisionHistoryRows(
+    decisionHistoryRows, historySearch, historyCostCentre, historyDateRange, historyStatus, now,
+  ), [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
+  const historyPageSize = 20;
   const historyPageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / historyPageSize));
   const pagedHistoryRows = filteredHistoryRows.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);
 
@@ -278,8 +263,9 @@ export function DepartmentHeadApprovalsPage({
   const content = (
     <>
           <header className="approval-page-heading">
-            <div><p className="department-head-breadcrumb">{labels.breadcrumb}</p><h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
-            <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>
+            <div>{showBreadcrumb && <p className="department-head-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p></div>
+            {departments.length > 0 && <p className="approval-department-context">{departments.join(', ')}</p>}
+            {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
 
           <nav className="approval-tabs" aria-label="Approval status">
@@ -295,7 +281,7 @@ export function DepartmentHeadApprovalsPage({
 
           <section className="approval-toolbar" aria-label="Search, sort, and filter requests">
             <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by request ID, title, supplier..." /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
-            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect value={sort} onChange={(event) => setSort(event.target.value as Sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
+            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
             <div className="approval-filter-wrap"><button className={`approval-filter-button ${Object.values(filters).some(Boolean) ? 'has-filter' : ''}`} type="button" aria-expanded={filterOpen} onClick={() => { setDraftFilters(filters); setFilterOpen((open) => !open); }}><LuFilter size={16} />Filter{Object.values(filters).filter(Boolean).length > 0 && <span>{Object.values(filters).filter(Boolean).length}</span>}</button>
               {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
                 <label>Department<SearchableSelect value={draftFilters.department} onChange={(event) => setDraftFilters({ ...draftFilters, department: event.target.value })}><option value="">All departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect></label>
@@ -304,7 +290,7 @@ export function DepartmentHeadApprovalsPage({
                 <label>Supplier / requester<input value={draftFilters.supplier} onChange={(event) => setDraftFilters({ ...draftFilters, supplier: event.target.value })} placeholder="Search name" /></label>
                 <label>Request type<SearchableSelect value={draftFilters.requestType} onChange={(event) => setDraftFilters({ ...draftFilters, requestType: event.target.value })}><option value="">All request types</option>{[...new Set(records.map((record) => record.request_type_display).filter(Boolean))].map((type) => <option key={type}>{type}</option>)}</SearchableSelect></label>
                 <label>Submitted within<SearchableSelect value={draftFilters.submitted} onChange={(event) => setDraftFilters({ ...draftFilters, submitted: event.target.value })}><option value="">Any time</option><option value="1">24 hours</option><option value="7">7 days</option><option value="30">30 days</option></SearchableSelect></label>
-                <div className="approval-popover-actions"><button type="button" onClick={() => { setDraftFilters(emptyFilters); setFilters(emptyFilters); }}>Clear filters</button><button type="button" onClick={() => { setFilters(draftFilters); setFilterOpen(false); }}>Apply filters</button></div>
+                <div className="approval-popover-actions"><button type="button" onClick={() => { setDraftFilters(emptyApprovalFilters); setFilters(emptyApprovalFilters); }}>Clear filters</button><button type="button" onClick={() => { setFilters(draftFilters); setFilterOpen(false); }}>Apply filters</button></div>
               </div>}
             </div>
           </section>
@@ -332,11 +318,11 @@ export function DepartmentHeadApprovalsPage({
           onClose={() => setRejectTarget(null)}
           onConfirm={(reason) => submitReason(rejectTarget, 'reject', reason)} />}
 
-          {historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
+          {showApprovalHistory && historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
-              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>{showDecisionHistoryTable ? 'A record of requests you have reviewed and actioned.' : ''}</span></div><button type="button" onClick={() => { setHistoryOpen(false); setApprovalHistory(null); }} aria-label="Close history"><LuX size={18} /></button></header>
+              <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>{showReviewerSafeHistory ? 'A record of requests you have reviewed and actioned.' : ''}</span></div><button type="button" onClick={() => { setHistoryOpen(false); setApprovalHistory(null); }} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">
-                {showDecisionHistoryTable ? <>
+                {showReviewerSafeHistory ? <>
                   {approvalHistory ? <div className="approval-history-detail">
                     <button type="button" className="approval-history-back" onClick={() => { setApprovalHistory(null); setHistoryError(''); }}>← Back to history</button>
                     <h3>{requestCode(approvalHistory.requisition)} · {approvalHistory.title}</h3>
@@ -379,7 +365,7 @@ export function DepartmentHeadApprovalsPage({
                 {!historyLoading && !approvalHistory && !historyError && <div className="approval-empty">Enter a request reference to view its approval history.</div>}
                 </>}
               </div>
-              {!showDecisionHistoryTable && <p className="approval-history-note"></p>}
+              {!showReviewerSafeHistory && <p className="approval-history-note"></p>}
             </section>
           </div>, document.body)}
     </>

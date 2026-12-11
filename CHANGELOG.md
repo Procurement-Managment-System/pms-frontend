@@ -4,10 +4,104 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-11
 
+### GreenHill staff sign-in
+
 - Send signed-out staff directly to GreenHill Auth when SSO is enabled. Suppliers can sign in at `/supplier/sign-in`.
+
+### Playwright browser cache
+
+- Use Playwright's standard browser cache for E2E runs and browser installation, so tests reuse browsers already installed for the current Windows user instead of expecting a second copy under `node_modules`.
+- Updated requester list E2E expectations for the shared 20-row pagination and newest-first ordering.
+- Updated draft and school directory pagination tests to exercise second pages with more than 20 rows.
+- Validation: full E2E suite before the latest `dev` merge passed (302 passed, 60 skipped). After the merge, focused Budget Holder checks passed (89 passed, 5 skipped), and updated requester list checks passed (2 passed) for the 20-row pagination and newest-first order.
+
+## 2026-12-10
+
+### Purchase order preparation and delivery
+
+- Grouped eligible approved requests into completed quotation and manual pricing queues. Completed quotations supply the vendor, line prices, delivery date and terms automatically; unquoted requests allow procurement to choose a supplier and enter prices.
+- Added branded Holdings PDF generation and direct supplier email delivery. Saved POs can be edited before delivery; edits to sent orders require sending the updated PDF, and the server locks edits after a delivery confirmation or store receipt.
+- Verification: TypeScript typecheck, frontend lint, backend `py_compile`, PDF extraction and embedded logo smoke check, and diff checks passed. Automated tests were not run.
+
+### Procurement, catalogue and organisation updates
+
+- Added System Admin catalogue routing fields for Academic, Non-academic, Shop services, use-dependent classification, and assigned reviewer category. Catalogue edits and import rows require routing choices before they can be sent for Finance approval.
+- Showed bidding suppliers before committee conflict declarations and added the requested delivery date alongside quoted timing in scoring and bid details.
+
+- Added campus-first Organisation setup, an Add campus dialog, overlay drawers for sections and shared department staff, and approval assignments in the school and shop tables.
+- Matched Reviewer categories to the approved table and overlay drawer. Staff roles and permissions are managed through Auth.
+
+- Added an Approvers drawer to Schools and Shops in Organisations. The picker lists staff with a verified GreenHill Auth PMS Approver grant.
+
+- Added a Reviewer categories tab to System Admin Catalogue with an overlay editor. The personnel picker uses verified PMS Reviewer grants and department membership. Category assignments cover all schools and shops.
+
+### Reviewer role and scoped request reviews
+
+- Replaced the Department Head application role label with Reviewer and migrated existing Department Head role-group memberships and department assignments to Reviewer scopes.
+- Added reviewer assignment management for school, section, department and request type. Requisition submissions now carry school and section scope so reviewers only receive requests assigned to their scope.
+- Added a Reviewer queue landing page and restricted Reviewer navigation and direct routes to review, support and account settings.
+- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
+- Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
+
+## 2026-12-09
+
+### Budget filter labels
+
+- Moved Financial Year, Budget Period and Department into their default options on Allocated Budget and Committed Budget; retained accessible names and responsive control widths.
+- Validation: not run.
+
+### Budget Holder submodule screens
+
+- Removed the duplicate content tab strip from Budget Holder submodule screens and kept the existing sidebar destinations and Export action. Removed the empty-budget notice from Available Budget.
+- Validation: not run.
+
+### Neutral tables and black body text
+
+- Removed the green table-hover wash and switched selected shared table rows to the existing neutral table surface. Empty table rows stay white when hovered; table headings retain their previous fill.
+- Set light-theme primary, secondary and hint prose to black, including requester and role-specific text aliases. Replaced legacy neutral gray/slate text utilities and CSS text colors with theme-aware body text. Status colors, green controls and white action labels retain their own colors.
+- Kept dark themes readable through their existing semantic text palette. White document-preview sheets explicitly use black text even inside dark workspaces.
+- Updated the existing token test to reflect the requested black secondary/hint text instead of requiring a lighter gray. Validation: production build/TypeScript, lint (one existing warning), UI metrics, import boundaries, 9 token/contrast checks, 41 table/button/badge component checks, and 24 focused Chromium checks passed. Browser inspection confirmed the Budget lines empty row is white under hover with black text, and Add user retains its green fill, white label and working dialog.
+
+### Match dashboard backgrounds to the Greenhill previews
+
+- Follow-up to committed palette change `1f7e8089` (merged into `dev` as `b7a0ff80`); prepared as a separate commit on `temp/greenhill-brand-colors`.
+- Changed shared light page backgrounds from lavender/blue to the preview's soft green-gray `#F4F7F5`. Updated role-specific surface overrides so operational and non-approver workspaces use the same token.
+- Kept white cards and restored white sidebar/navigation surfaces to match the references. Original logo, dark palette, layout, controls and workflow logic are unchanged.
+- Validation: production build/TypeScript, all 9 design-token/contrast checks, UI metrics and `git diff --check` passed. All 24 focused Chromium checks passed, covering ten role dashboards in light/dark mode, appearance controls and requester/Department Head draft review/submission. Verified the rendered dashboard and requisition backgrounds are `rgb(244, 247, 245)` and reviewed updated screenshots.
+
+### Greenhill brand colors across the frontend
+
+- Developed on `temp/greenhill-brand-colors` from `dev`; the original logo files and logo component remain unchanged.
+- Replaced the shared purple action ramp with Greenhill green, including darker hover/pressed states, focus rings, selected navigation and theme-aware interaction tints.
+- Added the GH indigo ramp for secondary accents, chart series and overview tiles. Kept status labels, warning/danger colors and neutral light/dark surfaces.
+- Replaced legacy hard-coded purple, violet and indigo utilities, hexadecimal colors and translucent RGB values across admin, requester, department head, budget holder, finance, procurement, supplier, contract and store workspaces. Converted remaining blue primary controls to green.
+- Kept routes, authentication, API calls, event handlers, permissions, forms, layout and workflow logic unchanged. The standalone central-auth image remains a preview; PMS sign-in retains its existing authentication flow.
+- Added decision 0005, updated design guidance and tightened the existing UI metrics baseline after reducing raw color values.
+- Validation: production build/TypeScript, lint, UI metrics, import boundaries and `git diff --check` passed. Lint retains the pre-existing `DepartmentHeadApprovalsPage.tsx:103` set-state-in-effect warning.
+- All 297 logic tests passed. The component run passed 598/600 cases initially; the two missing-element failures in OrganisationUpload and BudgetReviewStatus both passed on isolated reruns (three tests across those files), without changing production logic or test timeouts.
+- The full Chromium run passed 300 cases and skipped 60; two appearance-control assertions still expected the former purple color. Updated those palette expectations; all 26 final navigation, login and draft review/submission checks passed against the final build, covering both formerly failing cases (302 distinct active browser cases passed across the runs).
+- Visually reviewed the original-logo dashboard in light/dark mode, Users, Organisations, Create requisition and Reports with browser-local sample responses. Verified Add user normal/hover colors and dialog open/close. Green button contrast with white text: 4.74:1 normal, 6.16:1 hover, 7.88:1 pressed; GH blue: 9.63:1.
+
+
+### Budget Holder Playwright fixes
+
+- Initialized Budget Holder tab state after route navigation is available, preventing a startup reference error.
+- Updated Exceptional Budget browser tests to find decision controls in the current “Available Actions” section.
+- Validation: all 93 Budget Holder Playwright tests passed; `git diff --check` passed.
+
+### Budget submodule routes and test fixes
+
+- Added distinct web addresses for Allocated, Committed, Available and Exceptional Budget tabs, and made direct links open the matching tab.
+- Updated Budget Holder navigation expectations and scoped the notifications header assertion to System Admin, which is the only role that renders that control.
+- Resolved all five frontend merge conflicts in the changelog, Header test, Archive Management test, Department approvals page and shared navigation test.
+- Notifications visibility now follows profile permissions. The Department approvals screen keeps its table and drawer layout without the removed cards or Refresh action.
+- Validation: TypeScript passed; all 297 unit tests and 590 component tests passed.
 
 ## 2026-12-08
 
+- Replaced unreadable placeholder values on Budget Holder department proposal cards with an accessible loading indicator. Proposal totals and bulk approval counts now appear after a successful load; the bulk action stays disabled while data is loading or unavailable.
+
+- Added the authenticated requisition list to the Department Head's completed-decision tabs so Approved, Rejected and Returned requests remain available after leaving the live review queue. Pending actions continue to use the review queue.
 ### Restore the Tailwind UI metric
 
 - Moved the GreenHill sign-in and alert colors into named design tokens while preserving the existing palette. The strict UI check passed at 731 arbitrary utilities against a baseline of 732.
@@ -1434,3 +1528,8 @@ A services request was taken through the whole workflow in the local app, from r
 - Validation: `npm run test` passed all 295 tests.
 - Updated two Playwright checks to match existing shared UI behavior: compact Budget Holder review views measure their outer page-frame spacing when they omit a page title, and search palette is checked on the token-colored frame behind its transparent input. Application behavior and presentation are unchanged.
 - Validation: all four affected Playwright scenarios passed at 360px, 768px and 1280px, plus General User dark mode; `git diff --check` passed.
+- Increased the Opportunities worth exploring card text by one pixel for its title, View all link, table headings and rows, request references and status badges. No data or navigation behavior changed.
+- Sorted suppliers in the Supplier Directory by registration time, newest first, with descending ID as a fallback for records without a valid timestamp. This ordering is local to the directory and leaves other supplier views unchanged.
+- Standardized only approval-state badges system-wide: approved in green, pending in orange, under review in purple, and rejected or returned in red, with compact dot pills matching the supplied reference. Updated the legacy Department Head and Budget Holder approval table badges; other status categories and controls retain their existing presentation.
+- Validation: four focused badge and approval test files passed (19 tests), `npm run check:ui` passed with improved metrics, and `npm run build` passed.
+- Restyled the Procurement Officer Reports page to match the supplied reference, with compact summary cards, Reports/Audit history tabs, a search and export row, and expandable filters. Kept live report data, filtering, PDF/Excel export, audit history, and request-opening behavior intact.

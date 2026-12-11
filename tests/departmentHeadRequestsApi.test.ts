@@ -25,7 +25,7 @@ test('department requests use the authenticated department identity and map the 
             id: 91, requester: 12, title: 'Printer paper', department: 17,
             department_name: 'Procurement', request_type: 'goods', request_type_display: 'Goods',
             status: 'SUBMITTED', status_display: 'Submitted', is_emergency: false,
-            emergency_justification: '', current_level: 2, current_level_name: 'Department Head',
+            emergency_justification: '', current_level: 2, current_level_name: 'Reviewer',
             workflow_route: null, workflow_route_name: null,
             items: [{ id: 4, catalogue_item: 6, catalogue_item_name: 'A4 paper', quantity: 2, estimated_unit_cost: '15000.00' }],
             technical_specifications: '', submitted_at: '2026-11-01T08:00:00Z',

@@ -108,11 +108,18 @@ export const budgetHolderNavigation: NavigationItem[] = [
   { label: 'Reports', icon: LuChartColumn },
 ];
 
+export const budgetHolderBudgetSections: NavigationItem[] = [
+  { label: 'Allocated Budget', icon: LuWallet },
+  { label: 'Committed Budget', icon: LuReceipt },
+  { label: 'Available Budget', icon: LuChartColumn },
+  { label: 'Exceptional Budget', icon: LuTriangleAlert },
+];
+
 // Review decisions remain accessible within the workspace, rather than becoming
 // separate sidebar destinations. Keep the full registry above for role access.
 export const budgetHolderSidebarNavigation: NavigationItem[] = [
   { label: 'Approval queue', displayLabel: 'Approval', icon: LuCircleCheck },
-  { label: 'Budget availability', displayLabel: 'Budget', icon: LuWallet },
+  ...budgetHolderBudgetSections,
   { label: 'Reports', icon: LuChartColumn },
   { label: 'Purchase orders', icon: LuClipboardList },
   { label: 'Contracts', icon: LuFileText },
@@ -128,6 +135,7 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
   { label: 'Requisitions', icon: LuClipboardList },
   { label: 'Supplier Management', icon: LuBuilding2 },
+  { label: 'Supplier Quotations', icon: LuFileText },
   { label: 'Sourcing & RFQs', icon: LuSearch },
   { label: 'Bid Evaluation', icon: LuCircleCheck },
   { label: 'Reports', icon: LuChartColumn },

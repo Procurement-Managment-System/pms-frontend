@@ -22,6 +22,7 @@ import {
   procurementConfigurationTab,
   referenceSidebarMenu,
 } from './navGroups.ts';
+import { budgetHolderBudgetSections } from '../../../config/navigation.ts';
 import type { SidebarProps } from './types.ts';
 
 const PANEL =
@@ -83,9 +84,25 @@ export function WorkspaceSidebar({
     window.addEventListener('greenhill:admin-area', syncProcurementTab);
     return () => window.removeEventListener('greenhill:admin-area', syncProcurementTab);
   }, []);
+  const [budgetTab, setBudgetTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('greenhill-budget-holder-tab');
+      return budgetHolderBudgetSections.some((item) => item.label === saved) ? saved! : 'Allocated Budget';
+    } catch {
+      return 'Allocated Budget';
+    }
+  });
+  useEffect(() => {
+    const syncBudgetTab = (event: Event) => {
+      const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (budgetHolderBudgetSections.some((item) => item.label === tab)) setBudgetTab(tab!);
+    };
+    window.addEventListener('greenhill:budget-tab', syncBudgetTab);
+    return () => window.removeEventListener('greenhill:budget-tab', syncBudgetTab);
+  }, []);
   const activeGroup =
     groups.find((group) =>
-      group.items.some(({ label }) => isCurrentItem(page, label, procurementTab)),
+      group.items.some(({ label }) => isCurrentItem(page, label, procurementTab, budgetTab)),
     )?.title ||
     (role === 'system-admin' && page === PROCUREMENT_CONFIGURATION_PAGE
       ? groups.find((group) => group.title === 'Procurement')?.title
@@ -169,7 +186,7 @@ export function WorkspaceSidebar({
                       label={displayLabel || label}
                       icon={icon}
                       count={badges[label]}
-                      current={isCurrentItem(page, label, procurementTab)}
+                      current={isCurrentItem(page, label, procurementTab, budgetTab)}
                       onClick={() => {
                         if (label === CREATE_REQUISITION) {
                           onCreateRequisition();

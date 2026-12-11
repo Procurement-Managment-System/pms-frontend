@@ -9,7 +9,7 @@
  * Addresses that existed before Phase 3 keep their meaning and are not listed here because
  * App.tsx resolves them first: /requisitions/:id/edit, ?requestId=, ?deliveryRequisitionId=,
  * /external-approval/:token, /committee-evaluation/:token, ?supplierInvitation=,
- * ?supplierOnboarding=<token>, and the Department Head workspace's /department-head/... and /budgets/...
+ * ?supplierOnboarding=<token>, and the legacy /department-head/... workspace paths.
  */
 export const PAGE_PATHS: Record<string, string> = {
   'Approval queue': '/approval-queue',
@@ -29,6 +29,10 @@ export const PAGE_PATHS: Record<string, string> = {
   'Board approvals': '/board-approvals',
   'Board exceptions': '/board-exceptional-approvals',
   'Budget availability': '/budget-availability',
+  'Allocated Budget': '/allocated-budget',
+  'Available Budget': '/available-budget',
+  'Committed Budget': '/committed-budget',
+  'Exceptional Budget': '/exceptional-budget',
   'Budget controls': '/budget-controls',
   'Budget utilization': '/budget-utilization',
   'Catalogue approvals': '/catalogue-approvals',

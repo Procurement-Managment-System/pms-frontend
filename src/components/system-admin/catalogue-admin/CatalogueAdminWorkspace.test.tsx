@@ -16,6 +16,8 @@ const items: CatalogueItem[] = [
     type: 'goods',
     unit: 'Ream',
     description: '80gsm',
+    procurement_class: 'academic',
+    reviewer_category: 1,
   },
   {
     id: 2,
@@ -114,6 +116,7 @@ describe('CatalogueAdminWorkspace', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       expect.stringContaining('Approved catalogue'),
       expect.stringContaining('Approved categories'),
+      'Reviewer categories',
       expect.stringContaining('Submissions'),
     ]);
     expect(screen.getByText('Change pending')).toBeVisible();
@@ -161,6 +164,8 @@ describe('CatalogueAdminWorkspace', () => {
           unit: 'Sheet',
           description: '',
           code: '',
+          procurement_class: 'academic',
+          reviewer_category: 1,
         },
         {
           category: '',
@@ -169,6 +174,8 @@ describe('CatalogueAdminWorkspace', () => {
           unit: 'Piece',
           description: '',
           code: '',
+          procurement_class: 'academic',
+          reviewer_category: 1,
         },
       ],
     });

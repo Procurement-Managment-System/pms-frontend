@@ -231,7 +231,7 @@ export function CatalogueSubmissionsTab({
         columns={columns}
         rows={rows}
         rowKey={(submission) => submission.id}
-        pageSize={10}
+        pageSize={20}
         pageResetKey={JSON.stringify([query, scope, sort])}
         loading={loading && !submissions.length}
         empty={{

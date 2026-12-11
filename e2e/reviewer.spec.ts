@@ -3,8 +3,7 @@ import { freezeTime, mockApi, setTheme } from './support/mockApi.ts';
 import { rec, requisitionOverrides, tracking } from './support/requisitionFixture.ts';
 
 /**
- * Screenshot safety net for every Department Head page, including the ones that are not in the
- * sidebar (notifications, help, technical specifications, budget details, request forms).
+ * Screenshot safety net for the Reviewer workspace and assigned request review pages.
  * Each page is opened by its address in light and dark theme; the menu is also opened at phone width.
  */
 
@@ -12,18 +11,9 @@ const PAGES = [
   ['overview', '/department-head'],
   ['purchase-requests', '/department-head/purchase-requests'],
   ['approvals', '/department-head/approvals'],
-  ['technical-specifications', '/department-head/technical-specifications'],
-  ['reports', '/department-head/reports'],
   ['help-support', '/department-head/help-support'],
   ['profile', '/department-head/profile'],
   ['notifications', '/department-head/notifications'],
-  ['item-categorization', '/department-head/item-categorization'],
-  ['drafts', '/department-head/drafts'],
-  ['create-request', '/department-head/create-request'],
-  ['new-request', '/department-head/new-request'],
-  ['my-requests', '/department-head/my-requests'],
-  ['budgets', '/budgets'],
-  ['budget-details', '/budgets/allocation?budgetMetric=allocation'],
 ] as const;
 
 async function open(page: Page, path: string, theme: 'light' | 'dark') {
@@ -31,8 +21,8 @@ async function open(page: Page, path: string, theme: 'light' | 'dark') {
   page.on('pageerror', (error) => errors.push(error.message));
   await freezeTime(page);
   await setTheme(page, theme);
-  await mockApi(page, { roles: ['Department Head'] });
-  await page.goto(path);
+  await mockApi(page, { roles: ['Reviewer'] });
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
   // Shared workspace chunks can mount slowly while the E2E suite starts routes in parallel.
   await expect(page.locator('#workspace-sidebar')).toBeAttached({ timeout: 45_000 });
   await page.waitForLoadState('networkidle');
@@ -47,7 +37,7 @@ async function capture(page: Page, name: string) {
   await test.info().attach(name, { path: file, contentType: 'image/png' });
 }
 
-test.describe('department head pages', () => {
+test.describe('Reviewer pages', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   for (const [name, path] of PAGES) {
     for (const theme of ['light', 'dark'] as const) {
@@ -60,7 +50,7 @@ test.describe('department head pages', () => {
   }
 });
 
-test.describe('department head menu on a phone', () => {
+test.describe('Reviewer menu on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const [name, path] of PAGES.slice(0, 7)) {
     test(`${name}, menu open`, async ({ page }) => {
@@ -73,37 +63,6 @@ test.describe('department head menu on a phone', () => {
   }
 });
 
-test.describe('department head My requests link', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-  const current = (page: Page) => page.locator('#workspace-sidebar [aria-current="page"]');
-  const clickRequesterLink = async (page: Page, name: string) => {
-    const sidebar = page.locator('#workspace-sidebar');
-    const link = sidebar.getByRole('button', { name, exact: true }).and(sidebar.locator('.nav-item'));
-    if (!(await link.isVisible())) {
-      await sidebar.getByRole('button', { name: 'My requests', exact: true }).and(sidebar.locator('.nav-group-toggle')).click();
-    }
-    await link.click();
-  };
-
-  for (const [name, path] of [['create requisition', '/department-head?view=create'], ['approvals', '/department-head/approvals'], ['drafts', '/department-head/drafts']] as const) {
-    test(`opens the requester list from ${name}`, async ({ page }) => {
-      const errors = await open(page, path, 'light');
-      await expect(current(page)).not.toHaveText('My requests');
-      await clickRequesterLink(page, 'My requests');
-      await expect(page).toHaveURL(/\/department-head\/my-requests$/);
-      await expect(page.getByRole('heading', { name: 'My Requests', level: 1 })).toBeVisible();
-      await expect(current(page)).toHaveText('My requests');
-      expect(errors).toEqual([]);
-    });
-  }
-
-  test('the create requisition form highlights Create requisition', async ({ page }) => {
-    await open(page, '/department-head/my-requests', 'light');
-    await clickRequesterLink(page, 'Create requisition');
-    await expect(current(page)).toHaveText('Create requisition');
-  });
-});
-
 test.describe('declining a requisition', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -112,7 +71,7 @@ test.describe('declining a requisition', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await freezeTime(page);
     await setTheme(page, 'light');
-    await mockApi(page, { roles: ['Department Head'], overrides: requisitionOverrides });
+    await mockApi(page, { roles: ['Reviewer'], overrides: requisitionOverrides });
     const sent: unknown[] = [];
     let declined: Record<string, unknown> | null = null;
     // Answers registered later win: after the decline, the request and its tracking read as rejected.
@@ -132,7 +91,7 @@ test.describe('declining a requisition', () => {
     await expect(page.getByRole('heading', { name: 'Requisition – REQ-1042' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Approval Workflow' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Notes & Activity' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Budget Information' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Budget Information' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     const dialog = page.getByRole('alertdialog');

@@ -21,7 +21,7 @@
 .proc-bar-chart .axis{position:absolute;inset:0 auto 24px 0;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10px}
 .proc-bar-wrap{position:relative;display:flex;height:100%;min-height:0;flex:1;align-items:flex-end;justify-content:center}
 .proc-bar{position:relative;z-index:1;width:38%;max-width:52px;border-radius:5px 5px 0 0;background:var(--line);cursor:help;outline-offset:2px}
-.proc-bar.bar-0{background:#d9cfb3}.proc-bar.bar-1{background:#3e5b46}.proc-bar.bar-2{background:#a56bad}
+.proc-bar.bar-0{background:#d9cfb3}.proc-bar.bar-1{background:#3e5b46}.proc-bar.bar-2{background:var(--color-brand-500)}
 .proc-bar-tooltip{position:absolute;bottom:calc(100% + 6px);left:50%;z-index:5;display:none;min-width:max-content;transform:translateX(-50%);border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px 8px;color:var(--content);font-size:10px;line-height:1.4;text-align:center;box-shadow:0 4px 12px rgb(15 23 42 / 14%)}
 .proc-bar-tooltip strong,.proc-bar-tooltip small{display:block}
 .proc-bar-tooltip small{margin-top:2px;color:var(--muted);font-size:9px}
@@ -33,3 +33,4 @@
 .finance-overview .finance-spend-panel .proc-bar-wrap>small{left:50%;bottom:-24px;width:calc(100% - 4px);overflow:hidden;transform:translateX(-50%);text-align:center;text-overflow:ellipsis;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;line-height:1.25}
 #root .app.app-shell main.workspace-main.role-spacing-finance>.workspace-dashboard.finance-overview{box-sizing:border-box;width:100%;max-width:1500px;margin-inline:auto}
 .proc-project-code{display:inline-grid;width:26px;height:26px;margin-right:8px;place-items:center;border-radius:7px;background:var(--accent-soft-bg);color:var(--accent-ink);font-size:9px}
+.proc-request-id-cell{width:1%;text-align:center}.proc-request-id-code{display:inline-grid;width:26px;height:26px;place-items:center;border-radius:7px;background:var(--accent-soft-bg);color:var(--accent-ink);font-size:9px}

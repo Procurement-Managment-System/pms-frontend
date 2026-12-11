@@ -149,7 +149,7 @@ export default function SourcingDraftsPage({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setRouteFilter(tab.route ?? null)}
-                  className={`shrink-0 border-b-2 px-1 py-2 text-xs font-semibold ${active ? 'border-brand-500 text-brand-500' : 'border-transparent text-muted hover:text-content'}`}
+                  className={`shrink-0 border-b-2 px-1 py-2 text-xs font-semibold ${active ? 'border-brand-500 text-accent-ink' : 'border-transparent text-muted hover:text-content'}`}
                 >
                   {tab.label} ({count})
                 </button>

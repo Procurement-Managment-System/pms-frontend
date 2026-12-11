@@ -5,11 +5,12 @@ import { navigationForAccess } from '../src/config/navigation.ts';
 import {
   accessProfileForRoles,
   assignedWorkspaceProfiles,
+  roleProfileOptions,
   roleProfiles,
   usesNonApproverLayout,
 } from '../src/access/roleProfiles.ts';
 
-test('Budget Holder sidebar uses existing overview, approval and finance destinations', () => {
+test('Budget Holder sidebar exposes approval, budget submodules and workspace destinations', () => {
   const profile = accessProfileForRoles(['Budget Holder']);
   assert.ok(profile);
   assert.deepEqual(
@@ -19,14 +20,18 @@ test('Budget Holder sidebar uses existing overview, approval and finance destina
     ]),
     [
       ['Approval queue', 'Approval'],
-      ['Budget availability', 'Budget'],
+      ['Allocated Budget', 'Allocated Budget'],
+      ['Committed Budget', 'Committed Budget'],
+      ['Available Budget', 'Available Budget'],
+      ['Exceptional Budget', 'Exceptional Budget'],
       ['Reports', 'Reports'],
       ['Purchase orders', 'Purchase orders'],
       ['Contracts', 'Contracts'],
     ],
   );
-  // Department approvals is a tab of the Approval page, not a sidebar item.
+  // Review actions and department approvals stay available inside the workspace.
   for (const page of [
+    'Budget availability',
     'Review request',
     'Approve request',
     'Return request',
@@ -48,7 +53,7 @@ test('Finance and CFO have the audit destination, and Budget Holder has no audit
 test('internal requester roles can open the shared create-request flow', () => {
   // Board members only review Board items, Internal Auditors are read-only, and suppliers use
   // supplier-specific workflows. Store Managers use the same owner-only request flow as staff.
-  const excluded = ['supplier', 'board-member', 'internal-auditor'];
+  const excluded = ['supplier', 'board-member', 'internal-auditor', 'reviewer'];
   for (const profile of Object.values(roleProfiles)) {
     assert.equal(
       profile.capabilities.includes('createRequisition'),
@@ -58,13 +63,17 @@ test('internal requester roles can open the shared create-request flow', () => {
   }
 });
 
-test('department head is available as a ready preview role', () => {
-  const profile = roleProfiles['department-head'];
+test('Reviewer is available as a ready preview role', () => {
+  const profile = roleProfiles.reviewer;
 
-  assert.equal(profile.label, 'Department Head');
+  assert.equal(profile.id, 'reviewer');
+  assert.equal(roleProfileOptions.find(({ label }) => label === 'Reviewer')?.id, 'reviewer');
+  assert.equal(profile.label, 'Reviewer');
   assert.equal(profile.screenStatus, 'ready');
-  assert.equal(profile.landingPage, 'Department Head Workspace');
-  assert.ok(profile.capabilities.includes('createRequisition'));
+  assert.equal(profile.landingPage, 'Reviewer Workspace');
+  assert.ok(profile.capabilities.includes('reviewRequests'));
+  assert.ok(profile.capabilities.includes('approveRequests'));
+  assert.ok(!profile.capabilities.includes('createRequisition'));
 });
 
 test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
@@ -87,7 +96,7 @@ test('the original frame is reserved for System Admin, General User and Supplier
     ['system-admin', 'general-user', 'supplier'],
   );
   for (const id of [
-    'department-head',
+    'reviewer',
     'finance',
     'cfo',
     'budget-holder',

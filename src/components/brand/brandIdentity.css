@@ -42,7 +42,7 @@
 }
 
 .brand-identity-wordmark small {
-  color: #718096;
+  color: var(--content);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.04em;
