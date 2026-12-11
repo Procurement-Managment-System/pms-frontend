@@ -17,6 +17,7 @@ import { supplierPortalStatus } from '../../lib/status/index.ts';
 type SupplierSection = 'Overview' | 'Supplier Directory' | 'Registration' | 'Verification & Approval' | 'Contracts' | 'Performance';
 type Supplier = {
   id: string;
+  createdAt?: string;
   name: string;
   code?: string;
   category?: string;
@@ -54,6 +55,7 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
   const api = useApiCollection<StaffSupplier>('/api/suppliers/');
   const suppliers = useMemo<Supplier[]>(() => api.records.map((supplier) => ({
     id: String(supplier.id),
+    createdAt: supplier.created_at,
     name: supplier.name,
     registration: supplier.registration_number,
     contact: supplier.email,
@@ -69,7 +71,10 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
     suspended: suppliers.filter((supplier) => supplier.portalAccess === 'Suspended').length,
     inactive: suppliers.filter((supplier) => supplier.portalAccess === 'Inactive').length,
   }), [suppliers]);
-  const latest = useMemo(() => [...suppliers].sort((left, right) => Number(right.id) - Number(left.id)).slice(0, 5), [suppliers]);
+  const latest = useMemo(() => [...suppliers].sort((left, right) => {
+    const receivedDifference = Date.parse(right.createdAt ?? '') - Date.parse(left.createdAt ?? '');
+    return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || Number(right.id) - Number(left.id);
+  }).slice(0, 5), [suppliers]);
   function registerSupplier() {
     setSection('Supplier Directory');
     onRegisterSupplier();

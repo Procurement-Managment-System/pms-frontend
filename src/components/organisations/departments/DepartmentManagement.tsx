@@ -49,7 +49,7 @@ export function DepartmentManagement({
   const [actionError, setActionError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(20);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const availableUsers = users.filter((user) => user.status === 'Active');
 

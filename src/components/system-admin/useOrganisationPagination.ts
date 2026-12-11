@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const pageSize = 10;
+const pageSize = 20;
 
 export function useOrganisationPagination<Row>(records: Row[]) {
   const [requestedPage, onPageChange] = useState(1);

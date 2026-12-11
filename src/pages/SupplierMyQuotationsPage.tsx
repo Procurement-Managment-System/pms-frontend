@@ -79,9 +79,10 @@ export function SupplierMyQuotationsPage() {
     return (!query || `${quote.quotation} ${quote.rfq} ${quote.title}`.toLowerCase().includes(query)) &&
       (tab === 'All' || quote.status === tab);
   }), [quotes, search, tab]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 8));
+  const pageSize = 20;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const rows = filtered.slice((currentPage - 1) * 8, currentPage * 8);
+  const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const countFor = (name: (typeof tabs)[number]) => quotes.filter((quote) => name === 'All' || quote.status === name).length;
   async function openQuotation(quote: QuoteRow) {
     setDetailLoading(true); setDetailError('');
@@ -104,7 +105,7 @@ export function SupplierMyQuotationsPage() {
       rows={loading ? [] : rows}
       rowKey={(quote) => quote.quotation}
       empty={{ title: loading ? 'Loading supplier quotations…' : error ? 'Quotations could not be loaded.' : 'No quotations match these filters.' }}
-      summary={`Showing ${filtered.length ? (currentPage - 1) * 8 + 1 : 0}–${Math.min(currentPage * 8, filtered.length)} of ${filtered.length} quotations`}
+      summary={`Showing ${filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–${Math.min(currentPage * pageSize, filtered.length)} of ${filtered.length} quotations`}
       pagination={{ page: currentPage, pageCount, onPageChange: setPage }}
       columns={[
         { key: 'quotation', header: 'Quotation No.', className: 'font-semibold', cell: (quote) => quote.quotation },

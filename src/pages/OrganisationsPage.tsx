@@ -67,7 +67,7 @@ export function OrganisationsPage({
     active: true,
   });
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(20);
   const owners = departmentUsers.filter((user) => user.status === 'Active');
   const campusRows: Campus[] = campuses.map((name) => ({
     name,
