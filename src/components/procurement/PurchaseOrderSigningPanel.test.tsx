@@ -14,12 +14,9 @@ describe('purchase order signing', () => {
     render(<PurchaseOrderSigningPanel order={order} role="procurement" onChange={vi.fn()} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(downloadDocument).toHaveBeenCalledWith(order));
     fireEvent.click(screen.getByRole('button', { name: 'Download XLSX template' }));
-
-    await waitFor(() => {
-      expect(downloadDocument).toHaveBeenCalledWith(order);
-      expect(downloadTemplate).toHaveBeenCalledWith(order);
-    });
+    await waitFor(() => expect(downloadTemplate).toHaveBeenCalledWith(order));
   });
 
   it('allows procurement to send the order to the CFO', async () => {
