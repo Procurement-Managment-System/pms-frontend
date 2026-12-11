@@ -49,7 +49,7 @@ export function BudgetSubmissions({
   const [school, setSchool] = useState('');
   const [rows, setRows] = useState<BudgetUploadRow[]>([]);
   const [linePage, setLinePage] = useState(0);
-  const linePageSize = 25;
+  const linePageSize = 20;
   const linePages = Math.max(1, Math.ceil(rows.length / linePageSize));
   const currentLinePage = Math.min(linePage, linePages - 1);
   const [skipped, setSkipped] = useState<SkippedBudgetRow[]>([]);
@@ -551,7 +551,7 @@ export function BudgetSubmissions({
 
 export function BudgetRows({ rows }: { rows: BudgetUploadRow[] }) {
   const [page, setPage] = useState(0);
-  const pageSize = 25;
+  const pageSize = 20;
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
   return (

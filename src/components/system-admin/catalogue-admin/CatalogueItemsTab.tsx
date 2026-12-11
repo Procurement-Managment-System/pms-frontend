@@ -319,7 +319,7 @@ export function CatalogueItemsTab({
       columns={columns}
       rows={rows}
       rowKey={(item) => item.id}
-      pageSize={10}
+      pageSize={20}
       pageResetKey={JSON.stringify([query, category, school, scope, routingClass, reviewer])}
       loading={loading && !items.length}
       empty={{

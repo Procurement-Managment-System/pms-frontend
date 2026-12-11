@@ -330,7 +330,7 @@ export function BudgetApprovalPage({
       return reviewSort === 'oldest' ? leftDate - rightDate : rightDate - leftDate;
     });
   }, [approved, departmentFilter, filter, pending, records, rejected, returned, reviewSort, search]);
-  const reviewPageSize = 5;
+  const reviewPageSize = 20;
   const reviewPageCount = Math.max(1, Math.ceil(reviewDisplayed.length / reviewPageSize));
   if (previousReviewScope.filter !== filter || previousReviewScope.search !== search ||
     previousReviewScope.departmentFilter !== departmentFilter) {

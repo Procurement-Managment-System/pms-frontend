@@ -197,7 +197,7 @@ export function CatalogueCategoriesTab({
       columns={columns}
       rows={rows}
       rowKey={(category) => category.id}
-      pageSize={10}
+      pageSize={20}
       pageResetKey={JSON.stringify([query, scope])}
       loading={loading && !categories.length}
       empty={{

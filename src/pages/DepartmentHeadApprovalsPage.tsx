@@ -168,7 +168,7 @@ export function DepartmentHeadApprovalsPage({
   const filteredHistoryRows = useMemo(() => filterDecisionHistoryRows(
     decisionHistoryRows, historySearch, historyCostCentre, historyDateRange, historyStatus, now,
   ), [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
-  const historyPageSize = 5;
+  const historyPageSize = 20;
   const historyPageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / historyPageSize));
   const pagedHistoryRows = filteredHistoryRows.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);
 
