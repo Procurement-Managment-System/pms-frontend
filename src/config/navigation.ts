@@ -135,6 +135,7 @@ export const procurementOfficerNavigation: NavigationItem[] = [
   { label: 'Dashboard', icon: LuLayoutDashboard },
   { label: 'Requisitions', icon: LuClipboardList },
   { label: 'Supplier Management', icon: LuBuilding2 },
+  { label: 'Supplier Quotations', icon: LuFileText },
   { label: 'Sourcing & RFQs', icon: LuSearch },
   { label: 'Bid Evaluation', icon: LuCircleCheck },
   { label: 'Reports', icon: LuChartColumn },
