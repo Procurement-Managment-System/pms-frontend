@@ -14,7 +14,7 @@ const records = Array.from({ length: 21 }, (_, index) => ({
   status: 'DRAFT',
   request_type: 'goods',
   request_type_display: 'Goods',
-  is_emergency: index < 7 && index % 2 === 0,
+  is_emergency: index % 2 === 0,
   items: [{ quantity: 2 }],
   created_at: '2026-11-20T08:00:00Z',
   updated_at: '2026-11-23T08:00:00Z',
@@ -35,11 +35,11 @@ it('combines urgency and search in the table and returns to page one', async () 
     screen.getByRole('combobox', { name: 'Filter by urgency' }),
     'emergency',
   );
-  expect(screen.getByText('Showing 1–4 of 4')).toBeVisible();
+  expect(screen.getByText('Showing 1–11 of 11')).toBeVisible();
   expect(screen.queryByText('Draft 2')).not.toBeInTheDocument();
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Search drafts' }), 'DRAFT-0007');
-  await userEvent.click(screen.getByRole('button', { name: 'Edit draft 7' }));
-  expect(edit).toHaveBeenCalledWith(7);
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search drafts' }), 'DRAFT-0021');
+  await userEvent.click(screen.getByRole('button', { name: 'Edit draft 21' }));
+  expect(edit).toHaveBeenCalledWith(21);
   await userEvent.selectOptions(
     screen.getByRole('combobox', { name: 'Filter by urgency' }),
     'normal',
