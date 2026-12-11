@@ -1,5 +1,5 @@
 import { LuArrowLeft, LuSend } from 'react-icons/lu';
-import type { SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
+import { evaluationsApi, type SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 import { DashboardPageLayout } from '../../components/layout/DashboardPageLayout.tsx';
 import { ProcurementWorkflowStages } from '../../components/procurement/ProcurementWorkflowStages.tsx';
 import { comparePrices, deliveryLabel, quoteStatusLabel, type QuotationRow } from '../../lib/procurement/quotes.ts';
@@ -90,7 +90,7 @@ export function SupplierQuotationDetailsPage({
         </DetailList></section>
         <section className="rounded-xl border border-line bg-panel p-4" aria-label="Supplier response"><h2 className="mb-3 mt-0 text-sm font-bold text-content">Supplier response</h2><p className="m-0 whitespace-pre-wrap text-xs text-content">{quote.response}</p>{quote.notes && <><h3 className="mb-1 mt-4 text-xs font-bold text-content">Notes</h3><p className="m-0 whitespace-pre-wrap text-xs text-muted">{quote.notes}</p></>}</section>
       </div>
-      <SupplierQuoteNegotiationPanel quoteId={quote.id} amount={quote.amount} originalAmount={quote.original_amount} lines={lines} initialHistory={quote.negotiations} side="PROCUREMENT" canNegotiate={quote.status === 'SUBMITTED' && !quote.negotiations?.some((item) => item.action === 'ACCEPTED')} onPendingChange={setNegotiationPending} />
+      <SupplierQuoteNegotiationPanel quoteId={quote.id} amount={quote.amount} originalAmount={quote.original_amount} lines={lines} initialHistory={quote.negotiations} side="PROCUREMENT" canNegotiate={quote.status === 'SUBMITTED' && !quote.negotiations?.some((item) => item.action === 'ACCEPTED')} onPendingChange={setNegotiationPending} onRefreshHistory={() => evaluationsApi.quoteNegotiations(quote.id)} />
     </DashboardPageLayout>
   );
 }

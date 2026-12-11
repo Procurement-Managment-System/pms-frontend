@@ -86,6 +86,8 @@ export const evaluationsApi = {
     listRecords<ProcurementSolicitationRecord>('/api/requisitions/solicitations/', signal),
   listQuotes: (solicitationId: number, signal?: AbortSignal) =>
     listRecords<SupplierQuoteRecord>(`/api/requisitions/solicitations/${solicitationId}/quotes/`, signal),
+  quoteNegotiations: (quoteId: number, signal?: AbortSignal) =>
+    request<SupplierQuoteNegotiation[]>(`/api/requisitions/quotes/${quoteId}/negotiations/`, { signal }),
   negotiateQuote: (quoteId: number, payload: { action: 'OFFER' | 'ACCEPTED' | 'DECLINED'; amount?: string; lines?: Array<{ line_key: string; quantity: number; unit_price: string }>; message?: string }) =>
     request<SupplierQuoteNegotiation>(`/api/requisitions/quotes/${quoteId}/negotiations/`, { method: 'POST', body: JSON.stringify(payload) }),
   createDeclaration: (payload: Pick<ConflictDeclarationRecord, 'requisition' | 'status' | 'details'>) =>
