@@ -118,16 +118,16 @@ test('offers safe deactivation when linked records prevent permanent school dele
 
 test('paginates the school directory', () => {
   vi.mocked(request).mockResolvedValue([]);
-  const schools = Array.from({ length: 11 }, (_, index) => ({
+  const schools = Array.from({ length: 21 }, (_, index) => ({
     ...kibuliSchool,
     id: index + 1,
     name: `School ${index + 1}`,
   }));
 
   render(<CampusAndSectionSettings schools={schools} />);
-  expect(screen.getByText('School 10', { exact: true })).toBeVisible();
-  expect(screen.queryByText('School 11', { exact: true })).toBeNull();
+  expect(screen.getByText('School 20', { exact: true })).toBeVisible();
+  expect(screen.queryByText('School 21', { exact: true })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-  expect(screen.getByText('School 11', { exact: true })).toBeVisible();
-  expect(screen.queryByText('School 10', { exact: true })).toBeNull();
+  expect(screen.getByText('School 21', { exact: true })).toBeVisible();
+  expect(screen.queryByText('School 20', { exact: true })).toBeNull();
 });
