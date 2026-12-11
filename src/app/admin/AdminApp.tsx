@@ -689,10 +689,8 @@ export function AdminApp({
                                 ? 'Maintain catalogue records, categories and registered suppliers.'
                                 : page === 'Organisations'
                                   ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                                  : page === 'Financial years'
+                                  : page === 'Budget setup'
                                     ? 'Set the financial periods used for budgets and allocations.'
-                                    : page === 'Budget controls'
-                                      ? 'Configure controls for spending and budget management.'
                                       : page === 'Reports' &&
                                           (access.id === 'finance' || access.id === 'cfo')
                                         ? 'Generate and export financial procurement reports.'

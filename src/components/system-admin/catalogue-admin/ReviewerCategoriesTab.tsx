@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LuPencil, LuPlus, LuX } from 'react-icons/lu';
+import { LuPencil, LuPlus } from 'react-icons/lu';
 import {
   Button,
   Drawer,
@@ -19,18 +19,18 @@ type Category = Choice & {
   reviewers: number[];
   reviewer_names?: Record<number, string>;
 };
+type SharedDepartment = Choice & {
+  reviewer_staff: number[];
+  reviewer_names: Record<number, string>;
+};
 const structure = '/api/organisation-structure/';
 
 export function ReviewerCategoriesTab() {
   const categories = useApiCollection<Category>(`${structure}reviewer-categories/`);
-  const departments = useApiCollection<Choice>('/api/requisition-lookups/departments/');
+  const departments = useApiCollection<SharedDepartment>(`${structure}shared-departments/`);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<Category | null>(null);
-  const candidates = useApiCollection<Choice>(
-    `${structure}reviewer-candidates/?department=${draft?.department ?? 0}`,
-    Boolean(draft?.department),
-  );
-  const available = candidates.loading || candidates.error ? [] : candidates.records;
+  const selectedDepartment = departments.records.find((department) => department.id === draft?.department);
   const close = () => {
     if (!categories.busy) setDraft(null);
   };
@@ -97,7 +97,7 @@ export function ReviewerCategoriesTab() {
           },
           {
             key: 'reviewers',
-            header: 'Reviewers',
+            header: 'Department reviewers',
             align: 'start',
             cell: (row) =>
               row.reviewers.map((id) => row.reviewer_names?.[id] ?? `Staff #${id}`).join(', ') ||
@@ -134,7 +134,7 @@ export function ReviewerCategoriesTab() {
               <Button
                 type="submit"
                 form="reviewer-category-form"
-                disabled={categories.busy || candidates.loading}
+                disabled={categories.busy || departments.loading}
               >
                 Save category
               </Button>
@@ -146,8 +146,8 @@ export function ReviewerCategoriesTab() {
             className="grid gap-4 p-5"
             onSubmit={async (event) => {
               event.preventDefault();
-              const { name, department, reviewers } = draft;
-              if (await categories.save(draft, { name, department, reviewers })) setDraft(null);
+              const { name, department } = draft;
+              if (await categories.save(draft, { name, department })) setDraft(null);
             }}
           >
             <ApiFeedback {...categories} />
@@ -167,7 +167,7 @@ export function ReviewerCategoriesTab() {
                 required
                 value={draft.department || ''}
                 onChange={(event) => {
-                  setDraft({ ...draft, department: Number(event.target.value), reviewers: [] });
+                  setDraft({ ...draft, department: Number(event.target.value) });
                 }}
               >
                 <option value="">Choose a department</option>
@@ -178,57 +178,21 @@ export function ReviewerCategoriesTab() {
                 ))}
               </Select>
             </label>
-            <section className="grid gap-2">
-              <h3 className="reviewer-category-reviewer-heading font-semibold">Reviewers</h3>
-              <p className="text-sm text-muted">Reviewers cover all schools and shops.</p>
-              {draft.department > 0 && <ApiFeedback {...candidates} />}
-              {draft.reviewers.map((id) => {
-                const name =
-                  available.find((person) => person.id === id)?.name ?? draft.reviewer_names?.[id];
-                return (
-                  <div key={id} className="reviewer-category-person">
-                    <span>
-                      {name ??
-                        (candidates.loading
-                          ? `Staff #${id}`
-                          : `Staff #${id} · Eligibility unavailable`)}
-                    </span>
-                    <IconButton
-                      size="sm"
-                      icon={<LuX />}
-                      aria-label={`Remove ${name ?? `staff #${id}`}`}
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          reviewers: draft.reviewers.filter((reviewer) => reviewer !== id),
-                        })
-                      }
-                    />
-                  </div>
-                );
-              })}
-              <label className="grid gap-1">
-                Add reviewer
-                <Select
-                  value=""
-                  disabled={!draft.department || candidates.loading || Boolean(candidates.error)}
-                  onChange={(event) => {
-                    const id = Number(event.target.value);
-                    if (id) {
-                      setDraft({ ...draft, reviewers: [...draft.reviewers, id] });
-                    }
-                  }}
-                >
-                  <option value="">Select an eligible reviewer</option>
-                  {available
-                    .filter((person) => !draft.reviewers.includes(person.id))
-                    .map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.name}
-                      </option>
-                    ))}
-                </Select>
-              </label>
+            <section className="grid gap-2 rounded-lg border border-line bg-table p-4">
+              <h3 className="font-semibold">Reviewers from this department</h3>
+              <p className="m-0 text-sm text-muted">
+                Everyone with the Reviewer role in this shared department can review this category.
+                Manage the department’s reviewer staff under Organisation &amp; users → Organisations.
+              </p>
+              {selectedDepartment?.reviewer_staff.length ? (
+                <ul className="m-0 grid gap-1 pl-5 text-sm">
+                  {selectedDepartment.reviewer_staff.map((id) => (
+                    <li key={id}>{selectedDepartment.reviewer_names[id] ?? `Staff #${id}`}</li>
+                  ))}
+                </ul>
+              ) : draft.department > 0 ? (
+                <p className="m-0 text-sm text-muted">No reviewer staff are assigned to this department yet.</p>
+              ) : null}
             </section>
           </form>
         </Drawer>

@@ -33,6 +33,7 @@ export type CataloguePreviewRow = {
   classification_depends_on_use?: boolean;
   reviewer_category?: number | null;
   reviewer_category_name?: string | null;
+  reviewer_category_label?: string | null;
   baseline?: {
     name: string;
     category: string;
@@ -88,6 +89,11 @@ export function CataloguePreviewItem({
             )}
             {row.reviewer_category_name && (
               <span className="rounded-full border border-line bg-surface px-2 py-0.5">Reviewer: {row.reviewer_category_name}</span>
+            )}
+            {!row.reviewer_category_name && row.reviewer_category_label && (
+              <span className="rounded-full border border-line bg-accent/5 px-2 py-0.5 text-accent">
+                Reviewer category to map: {row.reviewer_category_label}
+              </span>
             )}
           </div>
           <h4 className="mt-1 break-words text-base font-semibold">
@@ -213,7 +219,11 @@ export function CataloguePreviewItem({
                 onChange={(event) => {
                   const id = event.target.value ? Number(event.target.value) : null;
                   const selected = reviewerCategories.find((candidate) => candidate.id === id);
-                  onChange({ reviewer_category: id, reviewer_category_name: selected?.name ?? null });
+                  onChange({
+                    reviewer_category: id,
+                    reviewer_category_name: selected?.name ?? null,
+                    reviewer_category_label: '',
+                  });
                 }}
               >
                 <option value="">Choose a reviewer category</option>

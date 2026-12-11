@@ -42,10 +42,7 @@ export interface NavigationItem {
 
 export const navigation: NavigationItem[] = [
   { label: 'Organisations', icon: LuBuilding2 },
-  { label: 'Budget lines', icon: LuReceipt },
-  { label: 'Cost centres', icon: LuWallet },
-  { label: 'Financial years', icon: LuWallet },
-  { label: 'Budget controls', icon: LuSlidersHorizontal },
+  { label: 'Budget setup', icon: LuWallet },
   { label: 'Procurement configuration', icon: LuSlidersHorizontal },
   { label: 'System settings', icon: LuSettings },
   { label: 'Archive & retention', icon: LuArchive },
@@ -220,6 +217,10 @@ export function navigationForAccess(allowedPages?: readonly string[]): Navigatio
                 : navigation;
   return source.filter((item) =>
     (allowedPages.includes(item.label) ||
+      (item.label === 'Budget setup' &&
+        ['Budget lines', 'Cost centres', 'Financial years', 'Budget controls'].some((legacy) =>
+          allowedPages.includes(legacy),
+        )) ||
       (item.label === 'Drafts' && allowedPages.includes('My Drafts'))) &&
     !(allowedPages.includes('Finance Dashboard') && item.label === 'Catalogue approvals'),
   );

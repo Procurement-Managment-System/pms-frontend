@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-11
+
+- Allowed catalogue imports before reviewer categories are configured, preserving unmatched reviewer labels for later mapping and showing non-blocking setup warnings. Finance publication review and classification validation still apply.
+- Changed reviewer categories to inherit eligible reviewers from their shared department. Removed repeated person selection from the category drawer and kept categories selectable before reviewer staff are added.
+- Verified the catalogue backend suite (100 tests), department backend suite (59 tests), focused catalogue UI tests (7 tests), and frontend production build. A local catalogue update was saved for Finance review; database setup and uploaded records are not distributed through Git.
+- Consolidated System Admin budget navigation into one Budget setup destination with Financial years & school budgets and Budget policy tabs. Removed the separate Cost centres and Budget lines entries from that menu; their old links open the consolidated workspace. Existing budget APIs and request enforcement are unchanged.
+- Right-aligned the Add shop action to match the organisation add actions.
+
 ## 2026-12-10
 
 - Added System Admin catalogue routing fields for Academic, Non-academic, Shop services, use-dependent classification, and assigned reviewer category. Catalogue edits and import rows require routing choices before they can be sent for Finance approval.

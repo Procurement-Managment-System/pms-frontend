@@ -34,6 +34,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'Committed Budget': '/committed-budget',
   'Exceptional Budget': '/exceptional-budget',
   'Budget controls': '/budget-controls',
+  'Budget setup': '/budget-setup',
   'Budget utilization': '/budget-utilization',
   'Catalogue approvals': '/catalogue-approvals',
   'Company Profile': '/company-profile',

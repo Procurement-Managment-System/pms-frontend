@@ -84,7 +84,14 @@ export function checkRow(row: CatalogueRow): RowCheck {
   if (row.name.trim() && !row.procurement_class && !row.classification_depends_on_use)
     return { tone: 'danger', label: 'Choose a procurement classification', blocking: true, kind: 'problem' };
   if (row.name.trim() && !row.reviewer_category)
-    return { tone: 'danger', label: 'Choose a reviewer category', blocking: true, kind: 'problem' };
+    return {
+      tone: 'warning',
+      label: row.reviewer_category_label
+        ? `Reviewer category to map: ${row.reviewer_category_label}`
+        : 'Reviewer category not configured',
+      blocking: false,
+      kind: 'warning',
+    };
   if (row.item_id)
     return {
       tone: 'brand',

@@ -140,7 +140,16 @@ export function CatalogueItemsTab({
       key: 'reviewer_category',
       header: 'Reviewer category',
       hideBelow: 'xl',
-      cell: (item) => item.reviewer_category_name || <span className="text-muted">Unassigned</span>,
+      cell: (item) => item.reviewer_category_name || (
+        <div className="flex flex-col">
+          <span className="text-muted">Unassigned</span>
+          {item.reviewer_category_label && (
+            <span className="text-xs text-muted" title="This label is saved from the import and can be mapped later">
+              Import label: {item.reviewer_category_label}
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'type',

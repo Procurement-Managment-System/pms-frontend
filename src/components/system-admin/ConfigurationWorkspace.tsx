@@ -70,6 +70,7 @@ const normalizeTab = (tab?: string) =>
   tab === 'Purchase steps' || tab === 'Route simulator' ? 'Purchase rules' : tab;
 const areaPages: Record<Area, string> = {
   organisation: 'Organisations',
+  budgets: 'Budget setup',
   policies: 'Procurement configuration',
   services: 'System settings',
   changes: 'Support & activity',
@@ -324,8 +325,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
       Organisations: 'Schools & departments',
-      'Cost centres': 'Cost centres',
-      'Budget lines': 'Budget lines',
+      'Budget setup': 'Financial years',
+      'Cost centres': 'Financial years',
+      'Budget lines': 'Financial years',
       'Financial years': 'Financial years',
       'Budget controls': 'Budget controls',
     };
@@ -789,6 +791,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             {isSchoolModule && (
               <Tabs
                 label="Organisation setup"
+                className="sa-organisation-tabs"
                 value={organisationTab}
                 onValueChange={setOrganisationTab}
                 items={[
@@ -996,7 +999,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             title="Records"
             count={<small>{filtered.length} records</small>}
             note={
-              tab === 'Notifications'
+              tab === 'Financial years'
+                ? 'Set the periods used for school budgets. Budget holders enter and submit the amounts for their schools.'
+                : tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
                 : undefined
             }
@@ -1037,7 +1042,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               {!readOnly && (
                 <button className="primary-button" onClick={() => edit()}>
                   <LuPlus />
-                  Add rule
+                  {tab === 'Financial years' ? 'Add financial year' : 'Add rule'}
                 </button>
               )}
             </div>

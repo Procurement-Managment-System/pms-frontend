@@ -153,7 +153,7 @@ describe('CatalogueAdminWorkspace', () => {
     expect(props.onSend).toHaveBeenCalledOnce();
   });
 
-  it('lists upload problems first and blocks sending until a category is chosen', () => {
+  it('blocks missing catalogue categories while allowing an unconfigured reviewer category', () => {
     setup({
       fileName: 'term3.xlsx',
       rows: [
@@ -183,5 +183,24 @@ describe('CatalogueAdminWorkspace', () => {
     const [first] = screen.getAllByRole('row').slice(1);
     expect(first).toHaveTextContent('Category is missing');
     expect(screen.getByRole('button', { name: 'Send 2 rows to Finance' })).toBeDisabled();
+  });
+
+  it('allows sending a catalogue row with an unconfigured reviewer label', () => {
+    setup({
+      fileName: 'term3.xlsx',
+      rows: [{
+        category: 'Stationery',
+        name: 'Manila paper',
+        type: 'goods',
+        unit: 'Sheet',
+        description: '',
+        code: '',
+        procurement_class: 'academic',
+        reviewer_category: null,
+        reviewer_category_label: 'Art and craft',
+      }],
+    });
+    expect(screen.getByText('Reviewer category to map: Art and craft')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Send 1 row to Finance' })).toBeEnabled();
   });
 });

@@ -74,16 +74,18 @@ export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFi
         pagination={page.pagination}
         rowKey={(shop) => shop.id}
         toolbar={
-          <Button
-            type="button"
-            variant="outline"
-            iconStart={<LuPlus />}
-            onClick={() =>
-              openShop({ physical_campus: typeof campusFilter === 'number' ? campusFilter : null })
-            }
-          >
-            Add shop
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              iconStart={<LuPlus />}
+              onClick={() =>
+                openShop({ physical_campus: typeof campusFilter === 'number' ? campusFilter : null })
+              }
+            >
+              Add shop
+            </Button>
+          </div>
         }
         columns={[
           {

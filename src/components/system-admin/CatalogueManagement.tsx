@@ -104,7 +104,7 @@ export function CatalogueManagement({
           if (signal.aborted) return;
           setItems(loaded);
           setCategories(approvedCategories.filter((category) => category.status === 'Active'));
-          setReviewerCategories(reviewerCategoryOptions.filter((category) => category.reviewers?.length));
+          setReviewerCategories(reviewerCategoryOptions);
         }
         setLoadResult({ review, revision, error: '' });
       } catch (reason) {
