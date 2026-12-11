@@ -4,6 +4,20 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-11
 
+### Requester catalogue screens
+
+- Reused the same category-and-items suggestion form from the requester Item Categorization “Other” button and the “Other” paths in requisition entry. Kept the System Admin and other role-specific “Other” behavior unchanged.
+- Applied the active light/dark requisition theme to the portaled suggestion dialog so its panel and fields keep their opaque surface colors outside the app shell.
+- Removed catalogue categories, classification and reviewer-category metadata from request item entry cards. Kept the intended-use fields for use-dependent items and show catalogue routing groups with their reviewer category and approver role on the request review step.
+- Aligned the shared five-step requisition progress indicator across equal-width columns for desktop and narrow screens. Sidebar and top navigation are unchanged.
+- Verification: Vite production bundling passed (`npx vite build`). TypeScript checking and automated tests were not completed; the TypeScript process produced no output and was stopped.
+
+### Requester catalogue suggestions
+
+- Changed the requester “Other” catalogue path into a category-and-items suggestion form, with requester status tracking and correction/resubmission after Finance returns it.
+- Added a requester-safe backend submission path. Finance can classify each suggested item and map it to an existing reviewer category before approval publishes the items; reviewer staff remain configured through System Admin shared departments.
+- Added a catalogue submission type migration so prior System Admin catalogue changes retain their existing behavior.
+
 ### Catalogue workflow backend integration
 
 - Connected new requester forms to permitted school/shop destinations without a requester department. Existing legacy drafts keep their workflow. Use-dependent purpose and classification now persist through saves and reopening; submission previews server readiness before reserving funds.

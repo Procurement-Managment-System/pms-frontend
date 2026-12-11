@@ -1164,6 +1164,7 @@ export function AdminApp({
                 ) : page === 'Item Categorization' ? (
                   <CatalogueSelectionPage
                     canDelete={access.id === 'system-admin'}
+                    dark={dark}
                     variant={access.id === 'general-user' ? 'requester' : 'standard'}
                     onOtherRequest={() => setNonCatalogueRequestOpen(true)}
                     onEditDraft={openDraft}

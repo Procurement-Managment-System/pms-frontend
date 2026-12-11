@@ -1,4 +1,3 @@
-import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
 import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
@@ -8,11 +7,12 @@ import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { LineKind, RequisitionPayload } from '../../types';
 import { lineKind } from '../../utils/requisitionFormUtils.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
-import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
+import { CatalogueSuggestionForm } from './CatalogueSuggestionForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
 import { CatalogueLineDetails } from './CatalogueLineDetails.tsx';
+import { CatalogueRoutingSummary } from './CatalogueRoutingSummary.tsx';
 import { catalogueRoutingFields } from '../../utils/catalogueRouting.ts';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { CatalogueItemPicker } from './CatalogueItemPicker.tsx';
@@ -67,7 +67,6 @@ export function CreateRequisitionForm({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
-  const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
   const [cartSelection, setCartSelection] = useState(() => (draftId ? [] : cart.basket));
   const finishCartSelection = () => {
@@ -210,7 +209,7 @@ export function CreateRequisitionForm({
     setShowCataloguePicker(false);
     addItemButton.current?.focus();
   };
-  const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
+  const [showCatalogueSuggestion, setShowCatalogueSuggestion] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
   const [step, setStep] = useState(() => (draftId && startAtReview ? REQUISITION_STEPS.length : 1));
   const [furthestStep, setFurthestStep] = useState(step);
@@ -245,7 +244,12 @@ export function CreateRequisitionForm({
 
   const handleItemChange = (id: string, patch: Parameters<typeof updateItem>[1]) => {
     updateItem(id, patch);
-    if (patch.isCustom === true) setShowOtherRequestForm(true);
+    if (patch.isCustom === true) setShowCatalogueSuggestion(true);
+  };
+  const closeCatalogueSuggestion = () => {
+    setShowCatalogueSuggestion(false);
+    setField('items', form.items.filter((item) => !item.isCustom));
+    if (form.category === 'Other') setField('category', '');
   };
 
   const documentPreviews = useLocalFilePreviews(form.supportingDocuments);
@@ -263,7 +267,7 @@ export function CreateRequisitionForm({
   const serviceLines = form.items.length - goodsLines;
   const mixedSummary = `${goodsLines} goods ${goodsLines === 1 ? 'line' : 'lines'}, ${serviceLines} service ${serviceLines === 1 ? 'line' : 'lines'}`;
   const isEmergency = form.priority === 'emergency';
-  const isNonCatalogue = form.category === 'Other' || form.items.some((item) => item.isCustom);
+  const isNonCatalogue = form.items.some((item) => item.isCustom);
 
   if (submittedRequestId !== null) {
     return (
@@ -450,7 +454,14 @@ export function CreateRequisitionForm({
                         <SearchableSelect
                           {...control}
                           value={form.category}
-                          onChange={(e) => chooseCategory(e.target.value)}
+                          onChange={(e) => {
+                            if (e.target.value === 'Other') {
+                              chooseCategory('');
+                              setShowCatalogueSuggestion(true);
+                            } else {
+                              chooseCategory(e.target.value);
+                            }
+                          }}
                         >
                           <option value="">All categories</option>
                           {categoryOptions.map((name) => (
@@ -459,7 +470,7 @@ export function CreateRequisitionForm({
                               value={name}
                               data-pinned={name === 'Other' ? '' : undefined}
                             >
-                              {name}
+                              {name === 'Other' ? 'Suggest a catalogue item' : name}
                             </option>
                           ))}
                         </SearchableSelect>
@@ -599,7 +610,7 @@ export function CreateRequisitionForm({
                       onCustom={() => {
                         addItem({ catalogueItemId: null, name: '', isCustom: true }, pickerKind);
                         closeCataloguePicker();
-                        setShowOtherRequestForm(true);
+                        setShowCatalogueSuggestion(true);
                       }}
                     />
                   )}
@@ -843,6 +854,9 @@ export function CreateRequisitionForm({
                         ))}
                       </ul>
                     </section>
+                    {form.routingMode === 'catalogue' && (
+                      <CatalogueRoutingSummary items={form.items} />
+                    )}
                     <section className="rounded-xl border border-line p-4">
                       <div className="requisition-review-heading">
                         <h4 className="font-semibold">Justification</h4>
@@ -980,40 +994,20 @@ export function CreateRequisitionForm({
           </footer>
         </form>
       </section>
-      {showOtherRequestForm && (
-        <NonCatalogueRequestForm
+      {showCatalogueSuggestion && (
+        <CatalogueSuggestionForm
           open
           dark={dark}
-          onClose={() => setShowOtherRequestForm(false)}
-          onSubmitted={onSubmitted}
-          ownerScoped={ownerScoped}
-          userName={sessionUser?.name}
-          userRole={ownerScoped ? 'Reviewer' : undefined}
-          requestItems={form.items.map((item) => ({
-            source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
-            description: item.name,
-            customDetails: item.specification,
-            quantity: lineKind(item, kind) === 'services' ? item.duration : item.quantity,
-            unitCost: item.unitPrice,
-            catalogueItemId: item.catalogueItemId,
-            itemType: lineKind(item, kind) === 'services' ? 'Services' : 'Goods',
+          initialItems={form.items.filter((item) => item.isCustom).map((item) => ({
+            name: item.name,
+            description: item.specification,
+            unit: item.unit,
+            type: lineKind(item, kind) === 'services' ? 'services' as const : 'goods' as const,
           }))}
-          initialValues={{
-            title: form.title,
-            campus: form.campus,
-            department: form.department,
-            costCentre: form.costCentre,
-            category: 'Other',
-            priority: form.priority === 'emergency' ? 'Emergency' : 'Normal',
-            itemType:
-              kind === 'mixed' ? 'Goods & services' : kind === 'services' ? 'Services' : 'Goods',
-            itemName: form.items.find((item) => item.isCustom)?.name ?? '',
-            details: form.items.find((item) => item.isCustom)?.specification ?? '',
-            quantity: String(form.items.find((item) => item.isCustom)?.quantity ?? 1),
-            unit: form.items.find((item) => item.isCustom)?.unit ?? '',
-            unitCost: String(form.items.find((item) => item.isCustom)?.unitPrice ?? ''),
-            businessNeed: form.justification,
-            requiredBy: form.requiredDate,
+          onClose={closeCatalogueSuggestion}
+          onSubmitted={() => {
+            setField('items', form.items.filter((item) => !item.isCustom));
+            if (form.category === 'Other') setField('category', '');
           }}
         />
       )}
