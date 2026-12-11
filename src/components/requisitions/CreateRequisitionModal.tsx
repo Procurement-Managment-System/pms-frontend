@@ -169,17 +169,18 @@ export function CreateRequisitionForm({
     });
     if (changed) setField('items', items);
   }, [catalogue, form.items, setField]);
-  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation();
+  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation(true, draftId && form.routingMode !== 'catalogue' ? 'legacy' : 'catalogue');
   const [changedAssignment, setChangedAssignment] = useState(false);
-  const useDraftAssignment = Boolean(draftId && !changedAssignment && assignments.length > 1 && form.campus && form.department);
+  const useDraftAssignment = Boolean(draftId && !changedAssignment && (form.school || form.shop || form.campus));
   const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
-    entry.campus === form.campus && entry.department === form.department && (entry.school ?? null) === (form.school ?? null) && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
+    entry.campus === form.campus && (form.routingMode === 'catalogue' || entry.department === form.department) && (entry.school ?? null) === (form.school ?? null) && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
   ) : null;
   const sectionName = useDraftAssignment
     ? draftAssignment?.section_name ?? (form.section ? String(form.section) : '')
     : organisation?.section_name;
   useEffect(() => {
     if (!organisation || formLoading || draftLoadError || useDraftAssignment) return;
+    if (!draftId && organisation.routing_mode && form.routingMode !== organisation.routing_mode) setField('routingMode', organisation.routing_mode);
     const shop = organisation.shop ?? (assignments.length ? null : undefined);
     if (form.shop !== shop) setField('shop', shop);
     const section = organisation.section ?? (assignments.length ? null : undefined);
@@ -187,12 +188,13 @@ export function CreateRequisitionForm({
     const school = organisation.school ?? (assignments.length ? null : undefined);
     if (form.school !== school) setField('school', school);
     if (form.campus !== organisation.campus) setField('campus', organisation.campus);
-    if (form.department !== organisation.department) {
-      setField('department', organisation.department);
+    const department = form.routingMode === 'catalogue' || (!draftId && organisation.routing_mode === 'catalogue') ? '' : organisation.department;
+    if (form.department !== department) {
+      setField('department', department);
       setField('costCentre', '');
     }
   }, [organisation, assignments.length, useDraftAssignment, formLoading, draftLoadError,
-    form.campus, form.department, form.school, form.section, form.shop, setField]);
+    form.campus, form.department, form.school, form.section, form.shop, form.routingMode, draftId, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   // On a Goods & services request the picker opens for whichever button was used.
@@ -404,20 +406,20 @@ export function CreateRequisitionForm({
                     )}
                     <FormField
                       id="campus"
-                      label="School"
-                      error={getFieldError('campus') || organisationError}
+                      label={form.routingMode === 'catalogue' && form.shop ? 'Campus' : 'School'}
+                      error={getFieldError('school') || getFieldError('campus') || organisationError}
                     >
                       {(control) => (
                         <input
                           {...control}
-                          value={form.campus}
+                          value={form.routingMode === 'catalogue' && form.shop ? (draftAssignment?.physical_campus_name || organisation?.physical_campus_name || '') : form.campus}
                           readOnly
                           placeholder={organisation ? 'Not assigned' : 'Loading your school…'}
                         />
                       )}
                     </FormField>
 
-                    <FormField
+                    {form.routingMode !== 'catalogue' && <FormField
                       id="department"
                       label="Department"
                       error={getFieldError('department')}
@@ -430,7 +432,7 @@ export function CreateRequisitionForm({
                           placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
                         />
                       )}
-                    </FormField>
+                    </FormField>}
 
                     {sectionName && (
                       <FormField id="request-section" label="Section">
@@ -625,6 +627,8 @@ export function CreateRequisitionForm({
                               })),
                           ]}
                           canRemove={form.items.length > 1}
+                          catalogueWorkflow={form.routingMode === 'catalogue'}
+                          destination={form.shop ? 'shop' : 'school'}
                           getError={getFieldError}
                           onChange={handleItemChange}
                           onRemove={removeItem}
@@ -764,11 +768,12 @@ export function CreateRequisitionForm({
                                 String(item.id) === form.campus || item.name === form.campus,
                             )?.name || form.campus,
                           ],
-                          [
+                          ...(form.routingMode !== 'catalogue' ? [[
                             'Department',
                             departments.find((item) => String(item.id) === form.department)?.name ||
                               form.department,
-                          ],
+                          ]] : []),
+                          ...(form.shop ? [['Shop', draftAssignment?.shop_name || organisation?.shop_name || String(form.shop)]] : []),
                           ...(sectionName ? [['Section', sectionName]] : []),
                           ['Categories', [...new Set(form.items.flatMap((item) =>
                             catalogueCategories(item.catalogue ?? catalogue.find((option) => option.id === item.catalogueItemId) ?? {}),
@@ -815,6 +820,8 @@ export function CreateRequisitionForm({
                               {item.specification || 'No additional specifications'}
                             </p>
                             {!item.isCustom && <CatalogueLineDetails details={item.catalogue} />}
+                            {item.purpose && <p className="mt-2 text-sm"><strong>Intended use: </strong>{item.purpose}</p>}
+                            {item.requestedClassification && <p className="mt-1 text-sm"><strong>Classification for this use: </strong>{item.requestedClassification.replaceAll('_', ' ')}</p>}
                             <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                               {[
                                 ...(kind === 'mixed'
@@ -934,7 +941,7 @@ export function CreateRequisitionForm({
                   submitting ||
                   formLoading ||
                   Boolean(draftLoadError) ||
-                  !organisation?.department ||
+                  (form.routingMode === 'catalogue' ? (!form.school && !form.shop) : !organisation?.department) ||
                   Boolean(organisationError)
                 }
               >
@@ -955,7 +962,7 @@ export function CreateRequisitionForm({
                   submitting ||
                   formLoading ||
                   Boolean(draftLoadError) ||
-                  !organisation?.department ||
+                  (form.routingMode === 'catalogue' ? (!form.school && !form.shop) : !organisation?.department) ||
                   Boolean(organisationError)
                 }
               >

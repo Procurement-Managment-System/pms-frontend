@@ -28,6 +28,8 @@ export interface LookupCategory {
 type Listing<T> = T[] | { results: T[]; next: string | null };
 
 export interface RequesterAssignment {
+  routing_mode?: 'catalogue';
+  physical_campus_name?: string;
   school?: number;
   campus: string;
   department: string;
@@ -67,8 +69,8 @@ export class LookupService {
     return records.filter((campus) => campus.is_active !== false);
   }
 
-  requester(): Promise<RequesterOrganisation> {
-    return this.client.get<RequesterOrganisation>('/api/requisition-lookups/requester/');
+  requester(workflow: 'legacy' | 'catalogue' = 'catalogue'): Promise<RequesterOrganisation> {
+    return this.client.get<RequesterOrganisation>(`/api/requisition-lookups/requester/${workflow === 'catalogue' ? '?workflow=catalogue' : ''}`);
   }
 
   async departments(): Promise<LookupOption[]> {

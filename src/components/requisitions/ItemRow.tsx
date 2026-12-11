@@ -5,7 +5,7 @@ import type { LineKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import { amountKeyFor } from '../../types/requisition.ts';
 import { FormField } from './formPrimitives.tsx';
-import { SearchableSelect } from '../../design-system/ui/index.ts';
+import { SearchableSelect, Textarea } from '../../design-system/index.ts';
 import { catalogueRoutingFields } from '../../utils/catalogueRouting.ts';
 import { CatalogueLineDetails } from './CatalogueLineDetails.tsx';
 
@@ -37,6 +37,8 @@ interface ItemRowProps {
   kind: LineKind;
   catalogue: LookupOption[];
   canRemove: boolean;
+  destination?: 'school' | 'shop';
+  catalogueWorkflow?: boolean;
   getError: (field: string) => string | undefined;
   onChange: (id: string, patch: Partial<RequisitionItem>) => void;
   onRemove: (id: string) => void;
@@ -51,6 +53,8 @@ export function ItemRow({
   getError,
   onChange,
   onRemove,
+  destination = 'school',
+  catalogueWorkflow = false,
 }: ItemRowProps) {
   const copy = COPY[kind === 'services' ? 'services' : 'goods'];
   const amountKey = amountKeyFor(kind);
@@ -81,6 +85,7 @@ export function ItemRow({
       name: chosen?.name ?? '',
       unit: chosen?.unit ?? '',
       catalogue: chosen ? catalogueRoutingFields(chosen) : undefined,
+      purpose: '', requestedClassification: '',
     });
   };
 
@@ -130,10 +135,29 @@ export function ItemRow({
           </FormField>
 
           {!item.isCustom && <CatalogueLineDetails details={details} />}
-          {!item.isCustom && details?.classification_depends_on_use && (
+          {!item.isCustom && details?.classification_depends_on_use && !catalogueWorkflow && (
             <p className="text-sm text-muted">
               Describe where and how this will be used in the specification below.
             </p>
+          )}
+          {!item.isCustom && details?.classification_depends_on_use && catalogueWorkflow && (
+            <>
+              <FormField id={idFor('purpose')} label="Intended use" error={errorFor('purpose')}>
+                {(control) => <Textarea {...control} rows={2} maxLength={10000}
+                  value={item.purpose ?? ''} placeholder="Where and how will this be used?"
+                  onChange={(event) => onChange(item.id, { purpose: event.target.value })} />}
+              </FormField>
+              <FormField id={idFor('classification')} label="Classification for this use" error={errorFor('requestedClassification')}>
+                {(control) => <SearchableSelect {...control} value={item.requestedClassification ?? ''}
+                  onChange={(event) => onChange(item.id, { requestedClassification: event.target.value as RequisitionItem['requestedClassification'] })}>
+                  <option value="">Choose a classification</option>
+                  {destination === 'shop' ? <option value="shop_services">Shop services</option> : <>
+                    <option value="academic">Academic</option>
+                    <option value="non_academic">Non-academic</option>
+                  </>}
+                </SearchableSelect>}
+              </FormField>
+            </>
           )}
 
           {item.isCustom && (

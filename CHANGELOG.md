@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-11
 
+### Catalogue workflow backend integration
+
+- Connected new requester forms to permitted school/shop destinations without a requester department. Existing legacy drafts keep their workflow. Use-dependent purpose and classification now persist through saves and reopening; submission previews server readiness before reserving funds.
+- Added actual review/approval group tracking and a shared side drawer for returned-group corrections. Approved groups retain their decisions. The parent completion label describes review/approval completion rather than delivery.
+- Implemented the supporting backend category claims, scoped approvals, whole-request higher limits, single organisation budgets, and linked approved fulfilment requests. Reviewer/approver decision screens and budget-holder/Finance budget entry screens remain with their owners; API contracts and rollout prerequisites are in `docs/requester-catalogue-routing-handoff.md`.
+- Validation: all 302 Node tests and 37 focused mapper/form/API checks passed. The final focused UI run passed 29 tests, including school-only form controls and the existing non-catalogue flow. Production build, UI metrics and import boundaries passed. Four requester browser tests passed with installed Chrome; lint retains the existing DepartmentDashboardPage effect warning. Backend validation and its initial full-suite findings are recorded in the backend workflow document.
+
 ### Requester catalogue flow
 
 - Enabled one cart for goods and services across catalogue categories. Category filters preserve selected items, units, quantities and specifications; mixed checkout keeps each line's own type.

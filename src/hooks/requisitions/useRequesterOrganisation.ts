@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { lookupService, type RequesterOrganisation } from '../../api/requisitions/LookupService.ts';
 
 /** Shared account assignment for catalogue and non-catalogue requisitions. */
-export function useRequesterOrganisation(enabled = true) {
+export function useRequesterOrganisation(enabled = true, workflow: 'legacy' | 'catalogue' = 'catalogue') {
   const [organisation, setOrganisation] = useState<RequesterOrganisation | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     lookupService
-      .requester()
+      .requester(workflow)
       .then((value) => {
         if (active) {
           setOrganisation(value);
@@ -22,7 +22,7 @@ export function useRequesterOrganisation(enabled = true) {
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, workflow]);
   const [selectedIndex, selectAssignment] = useState(0);
   const assignments = organisation?.assignments ?? [];
   const choice = assignments[selectedIndex];

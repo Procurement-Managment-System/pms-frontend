@@ -12,11 +12,12 @@ import { urgencyForDate } from '../../utils/requisitionUrgency.ts';
 import { lineKind } from '../../utils/requisitionFormUtils.ts';
 
 export interface RequisitionRequest {
+  routing_mode?: 'catalogue' | 'legacy';
   school?: number | null;
   shop?: number | null;
   section?: number | null;
   title: string;
-  campus: string;
+  campus?: string;
   cost_centre: string;
   category: string;
   justification: string;
@@ -37,12 +38,15 @@ export interface RequisitionRequest {
     quantity: number;
     estimated_unit_cost: string | null;
     notes: string;
+    purpose?: string;
+    requested_classification?: string;
   }[];
 }
 
 const NETWORK_ERROR = "Couldn't reach the server. Check your connection and try again.";
 
 const TOP_LEVEL_FIELDS: Record<string, string> = {
+  school: 'school', shop: 'school', destination: 'school',
   title: 'title',
   campus: 'campus',
   cost_centre: 'costCentre',
@@ -79,7 +83,8 @@ export class RequisitionMapper {
     const amountKey = (item: RequisitionItem) => amountKeyFor(lineKind(item, kind));
     return {
       title: form.title,
-      campus: form.campus,
+      ...(form.routingMode ? { routing_mode: form.routingMode } : {}),
+      ...(form.routingMode === 'catalogue' ? {} : { campus: form.campus }),
       ...(form.school === undefined ? {} : { school: form.school }),
       ...(form.shop === undefined ? {} : { shop: form.shop }),
       ...(form.section === undefined ? {} : { section: form.section }),
@@ -88,7 +93,7 @@ export class RequisitionMapper {
       justification: form.justification,
       required_date: form.requiredDate || null,
       comments: form.comments,
-      department: form.department ? Number(form.department) : null,
+      department: form.routingMode === 'catalogue' ? null : form.department ? Number(form.department) : null,
       request_type: form.requestKind,
       is_emergency: isEmergency,
       is_non_catalogue: form.category === 'Other' || form.items.some((item) => item.isCustom),
@@ -115,6 +120,10 @@ export class RequisitionMapper {
               ? item.unitPrice.toFixed(2)
               : null,
           notes: item.specification,
+          ...(form.routingMode === 'catalogue' ? {
+            purpose: item.purpose?.trim() || '',
+            requested_classification: item.catalogue?.classification_depends_on_use ? item.requestedClassification || '' : '',
+          } : {}),
         })),
     };
   }
@@ -123,6 +132,7 @@ export class RequisitionMapper {
     const items = Array.isArray(record.items) ? record.items : [];
     return {
       title: record.title ?? '',
+      ...(record.routing_mode ? { routingMode: record.routing_mode } : {}),
       campus: record.campus ?? '',
       ...(record.school == null ? {} : { school: record.school }),
       ...(record.shop == null ? {} : { shop: record.shop }),
@@ -148,6 +158,8 @@ export class RequisitionMapper {
               unitPrice: Number(item.estimated_unit_cost ?? item.unit_price) || 0,
               duration: Number(item.quantity) || 1,
               unit: item.unit ?? '',
+              purpose: item.purpose || '',
+              requestedClassification: item.requested_classification || '',
               ...(record.request_type === 'mixed'
                 ? { itemKind: item.item_type === 'services' ? 'services' : 'goods' }
                 : {}),
@@ -172,13 +184,22 @@ export class RequisitionMapper {
         },
       ];
     }
-    const issues = Object.entries(error.body).flatMap(([key, value]) =>
+    const routingIssues = Array.isArray(error.body.routing_issues)
+      ? error.body.routing_issues.flatMap((entry) => {
+          if (!isRecord(entry)) return [];
+          const line = typeof entry.line_index === 'number' ? form.items[entry.line_index] : undefined;
+          return toMessages(entry.messages).map((message) => ({
+            field: line ? `items.${line.id}.name` : 'items', message,
+          }));
+        }) : [];
+    const issues = Object.entries(error.body).filter(([key]) => key !== 'routing_issues').flatMap(([key, value]) =>
       key === 'items'
         ? RequisitionMapper.itemIssues(value, form)
         : RequisitionMapper.fieldIssues(key, value),
     );
-    return issues.length > 0
-      ? issues
+    const combined = [...routingIssues, ...issues];
+    return combined.length > 0
+      ? combined
       : [
           {
             field: 'form',
@@ -222,6 +243,7 @@ export class RequisitionMapper {
         estimated_unit_cost: 'unitPrice',
         notes: 'specification',
         item_type: 'name',
+        purpose: 'purpose', requested_classification: 'requestedClassification',
       };
       return Object.entries(entry).flatMap(([key, messages]) =>
         toMessages(messages).map((message) => ({

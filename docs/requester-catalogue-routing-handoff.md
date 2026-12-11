@@ -1,95 +1,80 @@
-# Requester catalogue integration handoff
+# Catalogue workflow integration
 
-## Ownership and implemented scope
+The existing five-step requester form now uses the versioned backend catalogue
+workflow. One cart can contain goods and services across categories. New requests
+send `routing_mode: catalogue`; existing legacy drafts retain their workflow.
 
-Frontend requester work lives in CatalogueSelectionPage, CatalogueCart, catalogueCart,
-useLookups, useRequisitionForm, CatalogueItemPicker, ItemRow and CreateRequisitionModal.
-Existing shared UI and the five-step form remain in use. Backend repositories and
-reviewer/approver decision screens are owned by the other developers.
+The lookup `GET /api/requisition-lookups/requester/?workflow=catalogue` returns
+permitted school/shop/section choices independently of reviewer departments. Each
+use-dependent line has dedicated intended-use and classification inputs, persisted
+as `purpose` and `requested_classification`. Fixed classifications remain
+server-controlled. Specifications remain in `notes`.
 
-Implemented with the existing API:
+The requester previews readiness before submission. The backend validates again
+and reserves funds atomically. The details screen shows real classification groups,
+reviewer claims, decision reasons, higher stages and approved fulfilment references.
+A side drawer corrects only returned-group lines with a revision check. Approved
+groups keep their decisions. Parent `COMPLETED` means decisions complete, not goods
+delivered.
 
-- One basket accepts goods and services from different catalogue categories.
-- Checkout retains catalogue IDs, line kinds, units, quantities/durations and catalogue
-  metadata. It selects `mixed` when both kinds exist.
-- Category is a browsing filter. Changing it preserves selected lines and their text.
-- Each line displays catalogue categories, classification and reviewer category.
-  This is catalogue setup, not confirmation that a request has been routed.
-- The item picker loads both kinds as needed across categories. Draft lines hydrate
-  their display metadata from catalogue lookups, including when opening directly
-  on the final review step.
-- Use-dependent items require an explanation in the existing specification field.
-  This text already persists as `notes` on catalogue request lines.
-- Existing permitted organisation assignments supply school/shop/section selection.
+## Implemented API
 
-No new writable routing fields are sent to the current API. It does not yet persist
-purpose/classification choices or expose group routing. No requested classification
-selector or invented routing progress is shown. Existing department validation and
-request routing are unchanged until the backend team replaces them together.
+Paths below are relative to `/api/requisitions/`.
 
-## Proposed server contract: agree before integrating
+| Endpoint | Purpose |
+| --- | --- |
+| Existing create, patch, submit and `my/` equivalents | Draft persistence and explicit versioned routing |
+| `GET {id}/routing-preview/` and `my/{id}/routing-preview/` | Side-effect-free readiness, resolved routing, estimates and higher stages |
+| `GET catalogue-workflow/` | Paginated, authorised workflow queue |
+| `POST catalogue-review-tasks/{id}/claim/` | Atomic category claim across the request's active classification groups |
+| `POST catalogue-review-tasks/{id}/decision/` | Eligible claimant's decision |
+| `POST catalogue-approval-groups/{id}/decision/` | Assigned school/shop approver decision after review |
+| `POST catalogue-approval-groups/{id}/correct/` | Owner-only returned-group correction |
+| `POST catalogue-escalations/{id}/decision/` | Higher approval and configured quorum |
+| `GET/POST organisation-budgets/` | Assigned budget holder reads/enters school/shop budgets and optional estimating prices |
+| `PATCH organisation-budgets/{id}/` | Propose an amendment; existing approved funds stay effective |
+| `POST organisation-budgets/{id}/approve/` | Independent Finance approval |
 
-Keep the existing create, patch, submit and owner-scoped request routes. Current
-`mixed` requests and each line's `item_type` already exist. Category filters do not
-determine routing: resolve every catalogue line from its catalogue ID.
+Decisions contain `action` (approve/return/reject), `revision`, and `reason`
+(required for return/reject). Corrections contain `revision` and the complete
+`items` list for that returned group. Existing IDs must belong to that group.
+Stale state returns HTTP 409. Moving returned lines into another classification is
+not supported; use a separate request for that change.
 
-Add explicit line fields:
+Request reads include `catalogue_workflow`: groups, review tasks, higher approvals,
+and decisions. Stable IDs, line IDs, status, revision, claimant name/ID, and
+server-derived action flags are provided. Permission comes from current Auth grants
+and PMS assignments, never client metadata.
 
-| Field | Direction | Meaning |
-| --- | --- | --- |
-| `purpose` | Write/read | Intended use, stored separately from technical specifications. |
-| `requested_classification` | Write/read | Classification chosen for a use-dependent line. Fixed-classification items are resolved by the server. |
-| `procurement_class` | Read | Server-resolved classification saved for this submission. |
-| `reviewer_category` | Read | Server-resolved category saved for this submission. |
-| `reviewer_department` | Read | The department owning that category. |
-| `routing_issues` | Read | Setup/validation issues with stable line identifiers. |
+## Work for reviewer/approver screen owners
 
-Return these fields from draft reads and writes, preserving stable line IDs when
-editing. The frontend can then expose dedicated purpose/classification inputs,
-round-trip them through RequisitionMapper and attach validation errors to each line.
-Do not rely on display metadata from session storage for permissions or routing.
+Their decision screens have **not** been rewritten. Consume the workflow queue and
+action flags; call the task/group/escalation APIs above. Catalogue parents must not
+use legacy whole-request decision endpoints. Show who claimed a category, reload
+after transitions and handle 409 by refreshing. Use the shared drawer and UI.
 
-Provide a routing preview for a saved draft (proposed route:
-`GET /api/requisitions/{id}/routing-preview/`, plus its owner-scoped equivalent).
-Return line IDs, resolved category/department/classification, proposed approval
-groups, readiness and specific blocking issues. A preview must not reserve funds,
-claim tasks or send notifications. Submission must resolve and validate again.
+Budget-holder and Finance screens must consume organisation-budget APIs to enter
+and approve the new budgets. Existing cost-centre budget screens still serve legacy
+data and do not populate these new budgets automatically.
 
-## Backend work required before category-based routing goes live
+## Rollout requirements
 
-1. Authorise the destination as a permitted school or shop, optionally with a section.
-   Derive the physical campus. Remove the mandatory requester department assumption
-   from API validation, lookup responses and budget/routing services together. The
-   frontend can then remove its matching department requirement. Clarify budget
-   periods and the single school/shop budget with the budget owner.
-2. Validate all lines' availability and type, then resolve fixed or use-dependent
-   classification, reviewer category, active department and eligible staff. Allow
-   incomplete drafts; prevent submission when required routing is missing. Define
-   equivalent routing validation for non-catalogue lines.
-3. Create category review tasks from department reviewer staff with verified Auth
-   grants. Exclude self-review and self-approval. Claims must be atomic and eligibility
-   must be rechecked on actions. Return read-only claim information to other reviewers.
-4. Group approvals by destination and classification. A group proceeds only after
-   its required category reviews finish. Preserve approved groups during corrections;
-   changed amounts/content must invalidate the affected decisions and recheck limits.
-5. Handle school/shop reservations once under a lock, with releases and adjustments
-   for returned/rejected/corrected groups. Retain aggregate request totals and the
-   existing escalation policy; splitting groups must not bypass approval thresholds.
-6. Update procurement, orders, contracts, notifications and audit trails to act on
-   approved eligible lines. Existing goods/services separation can be reused; parent
-   request approval alone cannot represent independently progressing groups.
+- Apply backend migrations before deploying the new requester lookup.
+- Publish item classifications and map reviewer categories to active shared
+  departments. Assign eligible reviewer staff and school academic/non-academic
+  approvers or shop services approvers.
+- Assign requester school/shop memberships independently of reviewer departments.
+- Enter and approve actual school/shop budgets for the current financial year.
+  Requesters do not enter estimating prices; provide them through the budget API
+  where a line has no existing estimate.
+- Existing requests remain legacy. Historic scoped commitments/payments reduce the
+  new pool too. Unscoped historic commitments block activation until reconciled.
+- Approved groups create linked fulfilment requests for existing procurement,
+  orders, contracts and payments. Only approved lines proceed and their approved
+  value cannot be exceeded.
+- Non-catalogue requests remain on the legacy path. Catalogue mode requires
+  configured catalogue items.
+- No substitute approver is automatically chosen for self-approval or missing setup.
 
-Expose review tasks and approval groups with stable IDs, line IDs, stage statuses,
-claimant and allowed actions. Reviewer/approver screen owners consume these APIs;
-requester tracking should display their returned state without computing permissions.
-
-## Integration acceptance checks
-
-- One mixed request with goods/services from different categories preserves every
-  selected item through filtering, draft save/reopen and submission.
-- Purpose/classification values round-trip once the new fields are implemented.
-- Missing setup permits a draft and prevents submission with a line-specific message.
-- Two reviewers cannot claim the same task; the requester cannot review their own.
-- Academic approval can proceed independently of returned non-academic lines, with
-  unchanged approved lines protected during corrections and no duplicate reservations.
-- Refreshing catalogue setup after submission cannot silently change saved routing.
+This change does not create real budgets, invent Auth roles or deploy to Render.
+Local uploaded data is not distributed through Git.

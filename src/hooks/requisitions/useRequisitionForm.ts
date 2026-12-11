@@ -324,7 +324,9 @@ export function useRequisitionForm({
     await run(async () => {
       const saved = await persistDraft();
       await uploadPendingAttachments(saved.id);
+      if (form.routingMode === 'catalogue') await service.previewRouting(saved.id);
       await service.submit(saved.id);
+      // Submission rechecks routing under server locks after the preview.
       setNotice('Requisition submitted.');
       onSubmitted?.(saved.id);
     }, 'Your requisition could not be submitted. Please try again.');

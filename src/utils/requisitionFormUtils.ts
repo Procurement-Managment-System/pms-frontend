@@ -21,9 +21,12 @@ export interface RequisitionItem {
   itemKind?: LineKind;
   /** Display metadata; resolved routing must come from the server on submission. */
   catalogue?: CatalogueRoutingFields;
+  purpose?: string;
+  requestedClassification?: 'academic' | 'non_academic' | 'shop_services' | '';
 }
 
 export interface RequisitionPayload {
+  routingMode?: 'legacy' | 'catalogue';
   school?: number | null;
   shop?: number | null;
   section?: number | null;
@@ -79,10 +82,13 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (!data.title.trim()) {
     addIssue('title', 'Enter a requisition title.');
   }
-  if (!data.campus) {
+  if (data.routingMode === 'catalogue' && !data.school && !data.shop) {
+    addIssue('school', 'Choose the school or shop for this request.');
+  }
+  if (data.routingMode !== 'catalogue' && !data.campus) {
     addIssue('campus', 'Ask your administrator to assign your school.');
   }
-  if (!data.department) {
+  if (data.routingMode !== 'catalogue' && !data.department) {
     addIssue('department', 'Ask your administrator to assign your department.');
   }
   if (!isRequestKind(data.requestKind)) {
@@ -115,8 +121,12 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
     if (!item.name.trim()) {
       addIssue(`${prefix}.name`, 'Enter a description for this item.');
     }
-    if (item.catalogue?.classification_depends_on_use && !item.specification.trim()) {
+    if (data.routingMode !== 'catalogue' && item.catalogue?.classification_depends_on_use && !item.specification.trim()) {
       addIssue(`${prefix}.specification`, 'Describe where and how this item or service will be used.');
+    }
+    if (data.routingMode === 'catalogue' && item.catalogue?.classification_depends_on_use) {
+      if (!item.purpose?.trim()) addIssue(`${prefix}.purpose`, 'Explain the intended use.');
+      if (!item.requestedClassification) addIssue(`${prefix}.requestedClassification`, 'Choose the classification for this use.');
     }
 
     const kind = data.requestKind ? lineKind(item, data.requestKind) : null;
