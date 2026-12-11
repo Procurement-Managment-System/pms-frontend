@@ -23,6 +23,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Consolidated System Admin budget navigation into one Budget setup destination with Financial years & school budgets and Budget policy tabs. Removed the separate Cost centres and Budget lines entries from that menu; their old links open the consolidated workspace. Existing budget APIs and request enforcement are unchanged.
 - Right-aligned the Add shop action to match the organisation add actions.
 
+### GreenHill staff sign-in
+
+- Send signed-out staff directly to GreenHill Auth when SSO is enabled. Suppliers can sign in at `/supplier/sign-in`.
+
 ### Playwright browser cache
 
 - Use Playwright's standard browser cache for E2E runs and browser installation, so tests reuse browsers already installed for the current Windows user instead of expecting a second copy under `node_modules`.
