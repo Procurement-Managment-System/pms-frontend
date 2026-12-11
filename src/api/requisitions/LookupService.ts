@@ -1,7 +1,8 @@
 import type { LineKind } from '../../types';
 import { ApiClient } from './ApiClient.ts';
+import type { CatalogueRoutingFields } from '../../utils/catalogueRouting.ts';
 
-export interface LookupOption {
+export interface LookupOption extends CatalogueRoutingFields {
   id: number;
   name: string;
   category?: string;

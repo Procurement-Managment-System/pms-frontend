@@ -10,11 +10,12 @@ import {
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
+import { catalogueRoutingFields, type CatalogueRoutingFields } from '../utils/catalogueRouting.ts';
 import { useCatalogueCart } from '../components/procurement/useCatalogueCart.ts';
 import { Toast, ToastRegion, type ToastTone } from '../design-system/index.ts';
 import '../styles/procurement/catalogueSelection.css';
 
-interface CatalogueApiItem {
+interface CatalogueApiItem extends CatalogueRoutingFields {
   categories?: string[];
   id: number;
   name: string;
@@ -96,6 +97,7 @@ export function CatalogueSelectionPage({
       catalogue.records
         .filter((item) => item.is_active)
         .map((item) => ({
+          ...catalogueRoutingFields(item),
           id: item.id,
           name: item.name,
           description: item.description,
@@ -132,13 +134,6 @@ export function CatalogueSelectionPage({
   }, [approvedItems, query, category, type, usage, quantities]);
   const totalSelectedQuantity = basket.reduce((total, entry) => total + entry.quantity, 0);
   function selectItem(item: CatalogueBrowserItem) {
-    if (basket[0] && basket[0].item.type !== item.type) {
-      showToast(
-        'Goods and services need separate requisitions. Complete this request before adding another type.',
-        'error',
-      );
-      return;
-    }
     setBasket((current) => {
       const existing = current.find((entry) => entry.item.id === item.id);
       return existing

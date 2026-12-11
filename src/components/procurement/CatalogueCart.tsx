@@ -8,6 +8,7 @@ import {
 import { LuMinus, LuPlus, LuShoppingCart, LuTrash2, LuX } from 'react-icons/lu';
 import './catalogueCart.css';
 import { type CartEntry, CartContext, useCatalogueCart } from './useCatalogueCart.ts';
+import { CatalogueLineDetails } from '../requisitions/CatalogueLineDetails.tsx';
 export function CatalogueCartProvider({ owner, children }: { owner: string; children: ReactNode }) {
   const storageKey = `greenhill.catalogue-cart.${owner}`;
   const [basket, setBasket] = useState<CartEntry[]>(() => {
@@ -163,6 +164,7 @@ export function CatalogueCartButton({ onCheckout }: { onCheckout: () => void }) 
                     {item.code} · {item.type}
                   </span>
                   <h3>{item.name}</h3>
+                  <CatalogueLineDetails details={item} />
                   <div className="catalogue-cart-line-actions">
                     <div className="catalogue-cart-quantity">
                       <button

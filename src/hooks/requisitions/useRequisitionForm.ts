@@ -117,17 +117,15 @@ export function useRequisitionForm({
   const chooseCategory = (category: string) => {
     setActionError('');
     setForm((current) => {
-      if (initialForm && category !== 'Other') return { ...current, category };
       return {
         ...current,
         category,
         requestKind: category === 'Other' ? current.requestKind || 'goods' : current.requestKind,
-        items: current.items.map((item) => ({
-          ...item,
-          catalogueItemId: null,
-          isCustom: category === 'Other',
-          name: '',
-        })),
+        items: current.items.map((item) =>
+          item.catalogueItemId === null && !item.name.trim() && !item.specification.trim()
+            ? { ...item, isCustom: category === 'Other' }
+            : item,
+        ),
       };
     });
     clearIssue('category');
@@ -161,7 +159,7 @@ export function useRequisitionForm({
   };
 
   const addItem = (
-    selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string },
+    selection?: Pick<RequisitionItem, 'catalogueItemId' | 'name' | 'isCustom'> & { unit?: string; catalogue?: RequisitionItem['catalogue'] },
     itemKind?: LineKind,
   ) => {
     if (!form.requestKind) {

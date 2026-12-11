@@ -36,7 +36,7 @@ vi.mock('../../hooks/requisitions/useLookups.ts', () => ({
   useLookups: (kind: string) => ({
     campuses: [{ id: 1, name: 'GreenHill Academy' }],
     departments: [{ id: 7, name: 'Health Department' }],
-    categories: [{ id: 1, name: 'Medical' }],
+    categories: [{ id: 1, name: 'Medical' }, { id: 2, name: 'Stationery' }],
     catalogue:
       kind === 'mixed'
         ? [
@@ -310,6 +310,19 @@ it('lets a Goods & services request add goods and service lines, each with its o
   expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
   expect(screen.getByLabelText(/Quantity\s*$/)).toBeInTheDocument();
   expect(screen.getByText(/1 goods line, 1 service line/)).toBeVisible();
+});
+
+it('keeps selected catalogue lines and their specifications when the category filter changes', async () => {
+  render(<CreateRequisitionForm onCancel={vi.fn()} />);
+  await basic();
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await userEvent.selectOptions(screen.getByLabelText(/^Item\s*$/), '7');
+  await userEvent.type(screen.getByLabelText('Specification / Description'), 'For the school clinic');
+  await userEvent.click(screen.getByRole('button', { name: 'Basic information' }));
+  await userEvent.selectOptions(screen.getByLabelText('Category'), 'Stationery');
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
+  expect(screen.getByLabelText('Specification / Description')).toHaveValue('For the school clinic');
 });
 
 it('validates each step and requires an emergency explanation before continuing', async () => {

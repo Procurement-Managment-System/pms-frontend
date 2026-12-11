@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-11
 
+### Requester catalogue flow
+
+- Enabled one cart for goods and services across catalogue categories. Category filters preserve selected items, units, quantities and specifications; mixed checkout keeps each line's own type.
+- Added per-line catalogue classification and reviewer category details in the cart, item cards and request review. Use-dependent items require an intended-use explanation in the existing specification field. New writable routing fields, department-free submissions and independent review/approval groups remain backend integration work, documented in `docs/requester-catalogue-routing-handoff.md`.
+- Validation: 46 focused cart/form/API checks, 22 requester UI tests, TypeScript and production build passed. UI metrics and import boundaries passed; lint passed with the existing DepartmentDashboardPage effect warning. End-to-end tests were not run for this change.
+
 - Allowed catalogue imports before reviewer categories are configured, preserving unmatched reviewer labels for later mapping and showing non-blocking setup warnings. Finance publication review and classification validation still apply.
 - Changed reviewer categories to inherit eligible reviewers from their shared department. Removed repeated person selection from the category drawer and kept categories selectable before reviewer staff are added.
 - Verified the catalogue backend suite (100 tests), department backend suite (59 tests), focused catalogue UI tests (7 tests), and frontend production build. A local catalogue update was saved for Finance review; database setup and uploaded records are not distributed through Git.

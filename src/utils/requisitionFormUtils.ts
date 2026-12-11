@@ -1,4 +1,5 @@
 import { requiredDateError, urgencyForDate } from './requisitionUrgency.ts';
+import type { CatalogueRoutingFields } from './catalogueRouting.ts';
 
 /** `mixed` is a Goods & services request: each line says whether it is goods or a service. */
 export type RequestKind = 'goods' | 'services' | 'mixed' | '';
@@ -18,6 +19,8 @@ export interface RequisitionItem {
   unit: string;
   /** Only used when the request is `mixed`; otherwise every line follows the request type. */
   itemKind?: LineKind;
+  /** Display metadata; resolved routing must come from the server on submission. */
+  catalogue?: CatalogueRoutingFields;
 }
 
 export interface RequisitionPayload {
@@ -82,9 +85,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (!data.department) {
     addIssue('department', 'Ask your administrator to assign your department.');
   }
-  if (!data.category) {
-    addIssue('category', 'Select a category.');
-  }
   if (!isRequestKind(data.requestKind)) {
     addIssue(
       'requestKind',
@@ -114,6 +114,9 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
     const prefix = `items.${item.id}`;
     if (!item.name.trim()) {
       addIssue(`${prefix}.name`, 'Enter a description for this item.');
+    }
+    if (item.catalogue?.classification_depends_on_use && !item.specification.trim()) {
+      addIssue(`${prefix}.specification`, 'Describe where and how this item or service will be used.');
     }
 
     const kind = data.requestKind ? lineKind(item, data.requestKind) : null;
