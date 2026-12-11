@@ -63,6 +63,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
 - Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
 
+### Reviewer to Approver handoff
+
+- Kept the existing Department Head assignment as the school-scoped Reviewer role and clarified its review queue as technical review, correction return and forwarding to the school Approver.
+- Renamed the Budget Holder workspace label to Approver while retaining its existing role identifier and school budget access for compatibility.
+- The backend now routes goods, services and emergency requests sequentially through Reviewer, Approver and Finance. Finance and all later workflow stages retain their existing behavior.
+- Reviewers can forward requests without department budget checks; budget validation remains with the Approver and Finance stages.
+- Set the drafts and school directory tables to 20 rows per page, matching their page navigation behavior and keeping other organisation tables at their existing size.
+- Updated Reviewer approval tests to verify the Forward to Approver action and confirmation.
+- Validation: 607 UI tests passed; lint reported 0 errors and 1 warning; UI metrics and import boundaries passed; E2E passed (302 passed, 60 skipped). TypeScript completed and Vite transformed 1,401 modules; the final Vite completion line was not captured.
+
 ## 2026-12-09
 
 ### Budget filter labels

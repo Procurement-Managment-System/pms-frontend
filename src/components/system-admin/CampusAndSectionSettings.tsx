@@ -1,5 +1,4 @@
-import type { FormEvent } from 'react';
-import { useId, useState } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu';
 import { ApiError, request } from '../../api/client.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
@@ -68,6 +67,7 @@ export function CampusAndSectionSettings({
         (campusFilter === null ||
           school.campusId === (campusFilter === 'unassigned' ? null : campusFilter)),
     ),
+    20,
   );
   const selected = schools.find((school) => school.id === selectedId);
   const sectionCounts = new Map<number, number>();

@@ -65,7 +65,7 @@ export interface ApprovalQueueSource {
   returnForRevision: (id: number, reason: string) => Promise<RequisitionRecord>;
 }
 
-/** The Reviewer review queue: the endpoints used by the approvals screen. */
+/** The Reviewer review queue: the endpoints the review screen uses. */
 export const departmentHeadApprovalSource: ApprovalQueueSource = {
   list: (search, signal) => requisitionsApi.listReview(search, 100, signal),
   history: (signal) => requisitionsApi.listDepartmentRequests(signal),
@@ -85,9 +85,9 @@ export interface ApprovalQueueLabels {
 }
 
 export const departmentHeadApprovalLabels: ApprovalQueueLabels = {
-  breadcrumb: 'Reviewer / Approvals',
-  title: 'Approvals',
-  description: 'Review and approve requests assigned to your scope.',
-  footerTitle: 'GreenHill PMS · Reviewer Approvals',
-  footerNote: 'Only requests assigned to your approval authority can be reviewed.',
+  breadcrumb: 'Reviewer / Reviews',
+  title: 'Request reviews',
+  description: 'Check requests for technical accuracy and completeness, return them for correction when needed, and forward them to the school Approver.',
+  footerTitle: 'GreenHill PMS · Reviewer Reviews',
+  footerNote: 'Only requests assigned to your school and review scope can be reviewed.',
 };
