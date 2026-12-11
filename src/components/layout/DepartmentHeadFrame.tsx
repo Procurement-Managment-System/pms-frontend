@@ -96,6 +96,7 @@ export function DepartmentHeadFrame({
         approvalCount={approvalCount}
         dark={dark}
         toggleTheme={toggleTheme}
+        profileRole={profile.label}
         mobileOpen={menuOpen}
         onCloseMobile={() => setMenuOpen(false)}
         onNavigate={navigate}

@@ -53,6 +53,7 @@ export default function DraftsTable({
     <ListTable
       title="Saved drafts"
       countLabel={`${visibleDrafts.length} ${visibleDrafts.length === 1 ? 'draft' : 'drafts'}`}
+      pageSize={20}
       pageResetKey={JSON.stringify([search, urgency])}
       toolbar={
         <TableToolbar

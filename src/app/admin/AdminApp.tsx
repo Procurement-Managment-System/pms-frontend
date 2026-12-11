@@ -1038,7 +1038,7 @@ export function AdminApp({
                   />
                 ) : access.id === 'budget-holder' && page === 'Configuration approvals' ? (
                   <CfoConfigurationApprovalsPage
-                    eyebrow="Budget Holder / Approvals"
+                    eyebrow="Approver / Approvals"
                     description="Review cost centre and budget line changes assigned to you."
                     focusChangeId={configurationChangeId}
                   />

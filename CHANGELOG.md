@@ -2,6 +2,18 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-11
+
+### Reviewer to Approver handoff
+
+- Kept the existing Department Head assignment as the school-scoped Reviewer role and clarified its review queue as technical review, correction return and forwarding to the school Approver.
+- Renamed the Budget Holder workspace label to Approver while retaining its existing role identifier and school budget access for compatibility.
+- The backend now routes goods, services and emergency requests sequentially through Reviewer, Approver and Finance. Finance and all later workflow stages retain their existing behavior.
+- Reviewers can forward requests without department budget checks; budget validation remains with the Approver and Finance stages.
+- Set the drafts and school directory tables to 20 rows per page, matching their page navigation behavior and keeping other organisation tables at their existing size.
+- Updated Reviewer approval tests to verify the Forward to Approver action and confirmation.
+- Validation: not run; please run the focused frontend tests.
+
 ## 2026-12-09
 
 ### Budget filter labels

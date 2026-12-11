@@ -82,7 +82,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   },
   'department-head': {
     id: 'department-head',
-    label: 'Department Head',
+    label: 'Reviewer',
     screenStatus: 'ready',
     pages: [
       'Dashboard',
@@ -96,12 +96,12 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       ...personalPages,
       'My Drafts',
     ],
-    landingPage: 'Department Head Workspace',
+    landingPage: 'Reviewer Workspace',
     capabilities: ['createRequisition', 'reviewRequests', 'approveRequests'],
   },
   'budget-holder': {
     id: 'budget-holder',
-    label: 'Budget Holder',
+    label: 'Approver',
     screenStatus: 'ready',
     pages: [
       'Dashboard',
@@ -264,9 +264,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     )
   )
     return roleProfiles['system-admin'];
-  if (names.has('budget holder')) return roleProfiles['budget-holder'];
+  if (names.has('approver') || names.has('budget holder')) return roleProfiles['budget-holder'];
   if (names.has('reviewer'))
-    return { ...roleProfiles['department-head'], label: 'Reviewer', landingPage: 'Reviewer Workspace' };
+    return roleProfiles['department-head'];
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
   if (
@@ -275,7 +275,7 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     )
   )
     return roleProfiles['department-head'];
-  if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
+  if (['budget holder', 'budget_holder', 'budget-holder', 'approver'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
   if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];

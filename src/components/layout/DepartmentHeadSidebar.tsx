@@ -87,7 +87,7 @@ export function DepartmentHeadSidebar(props: DepartmentHeadSidebarProps) {
               : destination) as DepartmentHeadNavPage,
           );
       }}
-      profileRole={props.profileRole || 'Department Head'}
+      profileRole={props.profileRole || 'Reviewer'}
       preview={<DepartmentHeadRolePreview />}
       showCreateRequisition={false}
       onCreateRequisition={() => open('/department-head', 'create')}

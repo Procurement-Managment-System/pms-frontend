@@ -266,7 +266,7 @@ export function DepartmentHeadApprovalsPage({
       <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
-      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)}
+      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)} approveLabel={labels.breadcrumb.startsWith('Reviewer') ? 'Forward to Approver' : 'Approve'}
         view={{ onClick: () => review(record) }}
         approve={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setApprovalTarget(record); } }}
         reject={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setRejectTarget(record); } }}
@@ -320,8 +320,7 @@ export function DepartmentHeadApprovalsPage({
           busy={decisionBusy}
           error={decisionError}
           record={approvalTarget}
-          portal
-          dark={dark}
+          portal dark={dark} confirmLabel={labels.breadcrumb.startsWith('Reviewer') ? 'Forward to Approver' : 'Approve'}
           onCancel={() => setApprovalTarget(null)}
           onConfirm={(comment) => void submitApproval(comment)}
         />}

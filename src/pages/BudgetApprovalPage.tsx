@@ -419,7 +419,7 @@ export function BudgetApprovalPage({
   if (reviewPageId !== null && actionPage === null) {
     const reviewRecord = records.find((record) => record.id === reviewPageId);
     const canReviewSelected = reviewRecord?.status === 'SUBMITTED' && reviewRecord.can_review === true;
-    return <DashboardPageLayout eyebrow="Budget Holder / Approval / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
+    return <DashboardPageLayout eyebrow="Approver / Review" title="Review request" description="Review request details, workflow, budget impact, items and supporting documents." className="budget-approval-page">
       <RequestDetailsPage
         requestId={String(reviewPageId)}
         onBack={() => { setDismissedFocusScope(focusScope); setReviewPageId(null); setRevision((value) => value + 1); }}
@@ -453,7 +453,7 @@ export function BudgetApprovalPage({
       setReviewPageId(null);
       if (initialAction) onBackToQueue?.();
     };
-    if (!isReviewDetail(actionRecord) || actionRecord.department_budget === undefined) return <DashboardPageLayout eyebrow="Budget Holder / Requests" title="Review request" description={actionRecord.title}>
+    if (!isReviewDetail(actionRecord) || actionRecord.department_budget === undefined) return <DashboardPageLayout eyebrow="Approver / Requests" title="Review request" description={actionRecord.title}>
       {actionError ? <p role="alert">{actionError}</p> : <p role="status">Loading…</p>}
       <button type="button" onClick={onBack}>Back to queue</button>
     </DashboardPageLayout>;
@@ -829,7 +829,7 @@ export function BudgetApprovalPage({
 
   return (
     <DashboardPageLayout
-      eyebrow={title === 'Review Requests' ? 'Budget Holder / Review Requests' : 'Budget Holder / Approval'}
+      eyebrow={title === 'Review Requests' ? 'Approver / Review Requests' : 'Approver / Approval'}
       title={title}
       description=""
       hideTitle={hideTitle}
@@ -1187,8 +1187,8 @@ export function BudgetApprovalPage({
                 </div>
 
 
-                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-[10px] font-semibold text-danger-text">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Budget Holder approval is blocked.</p>}
-                {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-[10px] font-semibold text-warning-text">No department budget is available for this financial year. Budget Holder approval is blocked.</p>}
+                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-[10px] font-semibold text-danger-text">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Approver approval is blocked.</p>}
+                {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-[10px] font-semibold text-warning-text">No department budget is available for this financial year. Approver approval is blocked.</p>}
 
                 {expandedRequestId === record.id && (
                   <section className="mt-3 rounded-md border border-line bg-surface p-3" aria-label={`Details for ${requestReference(record.id)}`}>

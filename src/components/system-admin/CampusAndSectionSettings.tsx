@@ -61,6 +61,7 @@ export function CampusAndSectionSettings({
   const [deleteError, setDeleteError] = useState('');
   const page = useOrganisationPagination(
     schools.filter((school) => !deletedSchools.includes(school.id)),
+    20,
   );
   const selected = schools.find((school) => school.id === selectedId);
   const sectionPanel = useRef<HTMLElement>(null);
