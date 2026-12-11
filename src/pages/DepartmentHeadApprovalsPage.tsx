@@ -30,6 +30,7 @@ import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { useAccess } from '../access/useAccess.ts';
+import { buildDecisionHistoryRows, filterDecisionHistoryRows } from '../utils/approvalHistory.ts';
 
 type Tab = ApprovalTab;
 interface DepartmentHeadApprovalsPageProps {
@@ -161,28 +162,11 @@ export function DepartmentHeadApprovalsPage({
   const allCount = allRecords.length;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
 
-  const decisionHistoryRows = useMemo(() => records.flatMap((record) => {
-    const decision = record.status === 'APPROVED' ? 'Approved'
-      : record.status === 'REJECTED' ? 'Rejected'
-        : record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : '';
-    if (!decision) return [];
-    const latestReview = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-    const date = latestReview?.created_at || (decision === 'Approved' ? record.updated_at : decision === 'Rejected' ? record.rejected_at : record.returned_at) || '';
-    const comments = latestReview?.comment || (decision === 'Rejected' ? record.rejection_reason : decision === 'Returned' ? record.return_reason : record.comments) || '';
-    return [{ record, decision, date, comments }];
-  }), [records]);
+  const decisionHistoryRows = useMemo(() => buildDecisionHistoryRows(records), [records]);
   const historyCostCentres = useMemo(() => [...new Set(decisionHistoryRows.map(({ record }) => record.cost_centre || record.budget_line_name || '').filter(Boolean))].sort(), [decisionHistoryRows]);
-  const filteredHistoryRows = useMemo(() => {
-    const query = historySearch.trim().toLowerCase();
-    return decisionHistoryRows.filter(({ record, decision, comments }) => {
-      const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.cost_centre, record.budget_line_name, record.request_type_display, comments].join(' ').toLowerCase();
-      const ageDays = (now - new Date(record.updated_at).getTime()) / 86_400_000;
-      return (!query || searchable.includes(query))
-        && (!historyCostCentre || (record.cost_centre || record.budget_line_name) === historyCostCentre)
-        && (historyStatus === 'all' || decision.toLowerCase() === historyStatus)
-        && (historyDateRange === 'all' || ageDays <= Number(historyDateRange));
-    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
+  const filteredHistoryRows = useMemo(() => filterDecisionHistoryRows(
+    decisionHistoryRows, historySearch, historyCostCentre, historyDateRange, historyStatus, now,
+  ), [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
   const historyPageSize = 5;
   const historyPageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / historyPageSize));
   const pagedHistoryRows = filteredHistoryRows.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);

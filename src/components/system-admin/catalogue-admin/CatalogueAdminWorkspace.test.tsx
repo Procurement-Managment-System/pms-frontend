@@ -16,6 +16,8 @@ const items: CatalogueItem[] = [
     type: 'goods',
     unit: 'Ream',
     description: '80gsm',
+    procurement_class: 'academic',
+    reviewer_category: 1,
   },
   {
     id: 2,
@@ -162,6 +164,8 @@ describe('CatalogueAdminWorkspace', () => {
           unit: 'Sheet',
           description: '',
           code: '',
+          procurement_class: 'academic',
+          reviewer_category: 1,
         },
         {
           category: '',
@@ -170,6 +174,8 @@ describe('CatalogueAdminWorkspace', () => {
           unit: 'Piece',
           description: '',
           code: '',
+          procurement_class: 'academic',
+          reviewer_category: 1,
         },
       ],
     });
