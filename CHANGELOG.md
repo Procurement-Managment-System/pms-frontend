@@ -7,7 +7,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Playwright browser cache
 
 - Use Playwright's standard browser cache for E2E runs and browser installation, so tests reuse browsers already installed for the current Windows user instead of expecting a second copy under `node_modules`.
-- Validation: full E2E suite passed (302 passed, 60 skipped) using the standard Chromium cache.
+- Updated requester list E2E expectations for the shared 20-row pagination and newest-first ordering.
+- Validation: full E2E suite before the latest `dev` merge passed (302 passed, 60 skipped). After the merge, focused Budget Holder checks passed (89 passed, 5 skipped), and updated requester list checks passed (2 passed) for the 20-row pagination and newest-first order.
 
 ## 2026-12-10
 

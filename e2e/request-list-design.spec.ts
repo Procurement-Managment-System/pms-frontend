@@ -90,9 +90,9 @@ test('Requester shared list design and narrow layouts', async ({
     await expect(page.getByText('Showing 1–3 of 3')).toBeVisible();
     await expect(page.getByText('Staff transport draft', { exact: true })).toHaveCount(0);
     await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('all');
-    await page.getByRole('button', { name: 'Next page' }).click();
     await expect(page.getByText('Lab maintenance draft', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Previous page' }).click();
+    await expect(page.getByText('Showing 1–6 of 6')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Saved drafts pages' })).toHaveCount(0);
     await page.screenshot({
       path: test.info().outputPath('drafts-desktop.png'),
       animations: 'disabled',
@@ -118,7 +118,8 @@ test('Requester list panels support dark mode and border-only editable filters',
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const panel = page.locator('.list-table-panel');
       await expect(panel).toBeVisible({ timeout: 20_000 });
-      await expect(panel.locator('tbody tr').first()).toContainText('Medical supplies');
+      const expectedTitle = path === '/drafts' ? 'Medical supplies draft' : 'Medical supplies';
+      await expect(panel.getByText(expectedTitle, { exact: true })).toBeVisible();
       await expect(panel.getByRole('searchbox')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(panel.getByRole('combobox').first()).toHaveCSS(
         'background-color',
