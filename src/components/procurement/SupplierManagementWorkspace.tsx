@@ -83,7 +83,7 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
   return (
     <section className="grid min-w-0 gap-3 text-content" aria-label="Supplier management workspace">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="m-0 text-[10px] text-muted">Procurement　›　Supplier Management　›　{section}</p><h1 className="mb-0 mt-1 text-xl font-bold">Supplier Management</h1><p className="mb-0 mt-0.5 text-xs text-muted">Manage suppliers, registrations, contracts, compliance and performance.</p></div>
+        <div><h1 className="mb-0 mt-1 text-xl font-bold">Supplier Management</h1><p className="mb-0 mt-0.5 text-xs text-muted">Manage suppliers, registrations, contracts, compliance and performance.</p></div>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportSuppliers(suppliers)} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content hover:bg-surface"><LuDownload size={14}/>Export</button><button type="button" onClick={registerSupplier} className="inline-flex h-9 items-center gap-2 rounded-lg border border-brand-200 bg-accent-soft px-3 text-xs font-semibold text-accent-ink hover:bg-accent-soft-hover"><LuPlus size={14}/>Register Supplier</button></div>
       </header>
 
