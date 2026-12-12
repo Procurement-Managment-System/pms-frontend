@@ -179,7 +179,9 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             </h2>
 
             <p className="mt-3 text-sm leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
-              Sign in to access your procurement workspace.
+              {ssoEnabled
+                ? 'Supplier account access.'
+                : 'Sign in to access your procurement workspace.'}
             </p>
           </div>
 
@@ -189,7 +191,14 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             </div>
           )}
 
-          {ssoEnabled && <h3 className="mb-6 text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>}
+          {ssoEnabled && (
+            <div className="mb-6 rounded-lg bg-[#F5F5F5] p-4">
+              <h3 className="text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>
+              <p className="mt-1 text-sm text-sign-in-ink/70">
+                Greenhill staff sign in through GreenHill Auth. This form is for registered suppliers.
+              </p>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -198,7 +207,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
                 className="mb-2 block text-sm font-semibold"
                 style={{ color: '#203468' }}
               >
-                Email address or username
+                {ssoEnabled ? 'Supplier email address or username' : 'Email address or username'}
               </label>
 
               <input
@@ -208,7 +217,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
                 required
                 value={identifier}
                 onChange={(event) => setIdentifier(event.target.value)}
-                placeholder="Enter your email or username"
+                placeholder={ssoEnabled ? 'Enter your supplier email or username' : 'Enter your email or username'}
                 className="w-full rounded-lg border px-4 py-3.5 text-sm outline-none transition focus:ring-2"
                 style={{
                   borderColor: '#D3D4D6',
@@ -275,10 +284,12 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
           </form>
 
           <p className="mt-10 text-center text-xs leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
-            Secure access for authorised Greenhill Schools personnel.
+            {ssoEnabled
+              ? 'Greenhill staff: use the shared GreenHill Auth sign-in.'
+              : 'Secure access for authorised Greenhill Schools personnel.'}
           </p>
           <p className="mt-2 text-center text-xs" style={{ color: 'var(--content, var(--gh-light-content))' }}>
-            Suppliers register by invitation.
+            {ssoEnabled ? 'Supplier accounts are created by invitation.' : 'Suppliers register by invitation.'}
           </p>
         </section>
       </div>

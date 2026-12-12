@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-12
 
+### Supplier-only password sign-in during SSO
+
+- Clarified that the password form is for invited suppliers when GreenHill staff SSO is enabled; staff are directed to shared GreenHill Auth.
+
+
 ### GreenHill staff permissions
 
 - Extended the current session user contract to carry PMS permission codes from the backend Auth session. Workspace selection continues to use the existing role list; supplier and external invitation flows are unchanged.
