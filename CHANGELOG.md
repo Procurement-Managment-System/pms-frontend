@@ -2,6 +2,12 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-12
+
+### GreenHill staff permissions
+
+- Extended the current session user contract to carry PMS permission codes from the backend Auth session. Workspace selection continues to use the existing role list; supplier and external invitation flows are unchanged.
+
 ## 2026-12-11
 
 ### Requester catalogue screens
