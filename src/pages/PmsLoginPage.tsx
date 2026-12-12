@@ -192,7 +192,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
           )}
 
           {ssoEnabled && (
-            <div className="mb-6 rounded-lg bg-[#F5F5F5] p-4">
+            <div className="mb-6 rounded-lg bg-surface p-4">
               <h3 className="text-sm font-semibold text-sign-in-ink">Supplier sign-in</h3>
               <p className="mt-1 text-sm text-sign-in-ink/70">
                 Greenhill staff sign in through GreenHill Auth. This form is for registered suppliers.
