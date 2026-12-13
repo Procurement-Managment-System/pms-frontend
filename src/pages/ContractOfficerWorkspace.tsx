@@ -1,3 +1,4 @@
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -281,6 +282,7 @@ export function ContractOfficerWorkspace({
   navigate: Navigate;
   readOnly?: boolean;
 }) {
+  const greeting = useDashboardGreeting();
   const collection = useApiCollection<ContractRecord>('/api/contracts/');
   const [selected, setSelected] = useState<number | null>(() => {
     const value =
@@ -545,7 +547,7 @@ export function ContractOfficerWorkspace({
   const overview = (
     <RoleDashboardLayout
       eyebrow="Contract management"
-      title="Overview"
+      title={greeting}
       description="A clear view of your contracts, approvals and supplier commitments."
       metrics={[
         {

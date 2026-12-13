@@ -125,7 +125,7 @@ for (const width of [360, 768, 1280]) {
 
     const page = await rolePage(browser, width, ['Budget Holder'], overviewOverrides);
     const landing = await measure(page, '/');
-    await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('Overview');
+    await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('Good morning');
     expect(landing.padding, 'Overview padding').toBe(generalLanding.padding);
     expect(landing.gaps, 'Overview header and section gaps').toEqual(landing.gaps.map(() => generalLanding.frameGap));
     expect(landing.cardGaps.length).toBeGreaterThan(0);
