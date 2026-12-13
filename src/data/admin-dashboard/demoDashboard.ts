@@ -46,7 +46,7 @@ export const demoDashboard: DashboardData = {
     'Finance Officer',
     'Campus Administrator',
     'Head Teacher',
-    'Department Head',
+    'Reviewer',
     'Budget Officer',
     'Storekeeper',
     'Approver',

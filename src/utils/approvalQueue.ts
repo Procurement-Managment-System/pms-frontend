@@ -1,7 +1,7 @@
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 
 /**
- * Shared pieces of the request approvals screen (DepartmentHeadApprovalsPage), so other approver
+ * Shared pieces of the request approvals screen (ReviewerApprovalsPage), so other approver
  * roles can use the same screen with their own endpoints.
  */
 
@@ -65,8 +65,8 @@ export interface ApprovalQueueSource {
   returnForRevision: (id: number, reason: string) => Promise<RequisitionRecord>;
 }
 
-/** The Reviewer review queue: the endpoints the review screen uses. */
-export const departmentHeadApprovalSource: ApprovalQueueSource = {
+/** The Reviewer review queue: the endpoints used by the approvals screen. */
+export const reviewerApprovalSource: ApprovalQueueSource = {
   list: (search, signal) => requisitionsApi.listReview(search, 100, signal),
   history: (signal) => requisitionsApi.listDepartmentRequests(signal),
   searchOnServer: true,
@@ -84,10 +84,11 @@ export interface ApprovalQueueLabels {
   footerNote: string;
 }
 
-export const departmentHeadApprovalLabels: ApprovalQueueLabels = {
+export const reviewerApprovalLabels: ApprovalQueueLabels = {
   breadcrumb: 'Reviewer / Reviews',
-  title: 'Request reviews',
-  description: 'Check requests for technical accuracy and completeness, return them for correction when needed, and forward them to the school Approver.',
-  footerTitle: 'GreenHill PMS · Reviewer Reviews',
+  title: 'Approvals',
+  description:
+    'Check requests for technical accuracy and completeness, return them for correction when needed, and forward them to the school Approver.',
+  footerTitle: 'GreenHill PMS · Reviewer Approvals',
   footerNote: 'Only requests assigned to your school and review scope can be reviewed.',
 };

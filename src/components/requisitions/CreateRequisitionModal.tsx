@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
 import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
 import { useCatalogueCart } from '../procurement/useCatalogueCart.ts';
@@ -7,6 +8,7 @@ import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { LineKind, RequisitionPayload } from '../../types';
 import { lineKind } from '../../utils/requisitionFormUtils.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
+import { NonCatalogueRequestForm } from '../reviewer/NonCatalogueRequestForm.tsx';
 import { CatalogueSuggestionForm } from './CatalogueSuggestionForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
@@ -67,6 +69,7 @@ export function CreateRequisitionForm({
   onSubmitted,
   onRequestClarification,
 }: CreateRequisitionFormProps) {
+  const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
   const [cartSelection, setCartSelection] = useState(() => (draftId ? [] : cart.basket));
   const finishCartSelection = () => {
@@ -196,6 +199,7 @@ export function CreateRequisitionForm({
     form.campus, form.department, form.school, form.section, form.shop, form.routingMode, draftId, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
+  const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
   // On a Goods & services request the picker opens for whichever button was used.
   const [pickerKind, setPickerKind] = useState<LineKind>('goods');
   const addItemButton = useRef<HTMLButtonElement | null>(null);
@@ -242,9 +246,14 @@ export function CreateRequisitionForm({
   };
   const categoryOptions = [...new Set([...categories.map(({ name }) => name), 'Other'])];
 
+  const openOtherItemFlow = () => {
+    if (ownerScoped) setShowOtherRequestForm(true);
+    else setShowCatalogueSuggestion(true);
+  };
+
   const handleItemChange = (id: string, patch: Parameters<typeof updateItem>[1]) => {
     updateItem(id, patch);
-    if (patch.isCustom === true) setShowCatalogueSuggestion(true);
+    if (patch.isCustom === true) openOtherItemFlow();
   };
   const closeCatalogueSuggestion = () => {
     setShowCatalogueSuggestion(false);
@@ -610,7 +619,7 @@ export function CreateRequisitionForm({
                       onCustom={() => {
                         addItem({ catalogueItemId: null, name: '', isCustom: true }, pickerKind);
                         closeCataloguePicker();
-                        setShowCatalogueSuggestion(true);
+                        openOtherItemFlow();
                       }}
                     />
                   )}
@@ -1008,6 +1017,43 @@ export function CreateRequisitionForm({
           onSubmitted={() => {
             setField('items', form.items.filter((item) => !item.isCustom));
             if (form.category === 'Other') setField('category', '');
+          }}
+        />
+      )}
+      {showOtherRequestForm && (
+        <NonCatalogueRequestForm
+          open
+          dark={dark}
+          onClose={() => setShowOtherRequestForm(false)}
+          onSubmitted={onSubmitted}
+          ownerScoped={ownerScoped}
+          userName={sessionUser?.name}
+          userRole={ownerScoped ? 'Reviewer' : undefined}
+          requestItems={form.items.map((item) => ({
+            source: item.isCustom ? 'Other (not in catalogue)' : 'Catalogue',
+            description: item.name,
+            customDetails: item.specification,
+            quantity: lineKind(item, kind) === 'services' ? item.duration : item.quantity,
+            unitCost: item.unitPrice,
+            catalogueItemId: item.catalogueItemId,
+            itemType: lineKind(item, kind) === 'services' ? 'Services' : 'Goods',
+          }))}
+          initialValues={{
+            title: form.title,
+            campus: form.campus,
+            department: form.department,
+            costCentre: form.costCentre,
+            category: 'Other',
+            priority: form.priority === 'emergency' ? 'Emergency' : 'Normal',
+            itemType:
+              kind === 'mixed' ? 'Goods & services' : kind === 'services' ? 'Services' : 'Goods',
+            itemName: form.items.find((item) => item.isCustom)?.name ?? '',
+            details: form.items.find((item) => item.isCustom)?.specification ?? '',
+            quantity: String(form.items.find((item) => item.isCustom)?.quantity ?? 1),
+            unit: form.items.find((item) => item.isCustom)?.unit ?? '',
+            unitCost: String(form.items.find((item) => item.isCustom)?.unitPrice ?? ''),
+            businessNeed: form.justification,
+            requiredBy: form.requiredDate,
           }}
         />
       )}

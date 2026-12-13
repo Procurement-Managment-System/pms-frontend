@@ -1,16 +1,16 @@
 /* Shared navigation sizing and responsive shell for every workspace. */
-#root :is(.app-shell, .department-head-screen):has(.app-sidebar[data-collapsed='true']) {
+#root :is(.app-shell, .reviewer-screen):has(.app-sidebar[data-collapsed='true']) {
   --workspace-sidebar-width: 72px;
 }
 #root .sidebar-menu-button, #root .sidebar-backdrop { display: none; }
 #root :is(.app-shell-content, .purchase-content, main) { min-width: 0; max-width: 100%; }
-#root :is(.app-shell, .department-head-screen) main { overflow-x: hidden; }
+#root :is(.app-shell, .reviewer-screen) main { overflow-x: hidden; }
 #root :is(.app-shell-content, .purchase-content) { grid-template-rows: auto minmax(0, 1fr); }
 #root :is(.app-shell-content, .purchase-content) { container-type: inline-size; }
 #root :is(main, .purchase-content) img { max-width: 100%; }
-#root :is(.app-shell, .department-head-screen) main > * { min-width: 0; max-width: 100%; }
-#root :is(.app-shell, .department-head-screen) main :is(h1, h2, h3) { overflow-wrap: anywhere; }
-#root :is(.app-shell, .department-head-screen) main :is(input, textarea, select) { min-width: 0; max-width: 100%; }
+#root :is(.app-shell, .reviewer-screen) main > * { min-width: 0; max-width: 100%; }
+#root :is(.app-shell, .reviewer-screen) main :is(h1, h2, h3) { overflow-wrap: anywhere; }
+#root :is(.app-shell, .reviewer-screen) main :is(input, textarea, select) { min-width: 0; max-width: 100%; }
 #root :is(.table-wrap, .table-container, .table-responsive) { max-width: 100%; overflow-x: auto; }
 #root :is(.overview-card, .overview-table-scroll) { min-width: 0; max-width: 100%; }
 #root :is(.catalogue-selection-page, .requests-page, .budget-holder-orders, .supplier-section) { min-width: 0; grid-template-columns: minmax(0, 1fr); }
@@ -25,14 +25,14 @@
     align-items: stretch;
   }
   #root .topbar .reference-page-results { max-width: 100%; }
-  #root :is(.catalogue-selection-heading, .catalogue-results-heading, .bho-heading, .dh-reports-export-actions, .sa-subareas) { flex-wrap: wrap; }
+  #root :is(.catalogue-selection-heading, .catalogue-results-heading, .bho-heading, .reviewer-reports-export-actions, .sa-subareas) { flex-wrap: wrap; }
   #root .catalogue-selection-heading > div { min-width: 0; }
   #root .catalogue-selection-actions { flex-basis: 100%; }
   #root .catalogue-dashboard-filters { grid-template-columns: minmax(0, 1fr); }
   #root .requests-filter-panel { grid-template-columns: minmax(0, 1fr); }
   #root .requests-filter-heading { flex-wrap: wrap; }
-  #root :is(.reports-page .card .flex.justify-between, .dh-reports-export-actions) { flex-wrap: wrap; }
-  #root .dh-reports-export-actions { max-width: 100%; }
+  #root :is(.reports-page .card .flex.justify-between, .reviewer-reports-export-actions) { flex-wrap: wrap; }
+  #root .reviewer-reports-export-actions { max-width: 100%; }
   #root .approval-tabs { overflow-x: auto; }
   #root .approval-toolbar { flex-wrap: wrap; }
   #root .approval-search { flex-basis: 100%; }
@@ -45,12 +45,12 @@
 @media (max-width: 1100px) {
   #root .topbar { padding-right: 12px; padding-left: 12px; height: auto; min-height: 56px; flex-wrap: wrap; }
   #root .top-actions { gap: 12px; flex-wrap: wrap; min-width: 0; max-width: 100%; justify-content: flex-end; }
-  #root .department-head-header { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 12px; }
-  #root .department-head-header > label { flex-basis: 100%; max-width: none; order: 2; }
-  #root .department-head-header-actions { margin-left: auto; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; max-width: 100%; justify-content: flex-end; }
+  #root .reviewer-header { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 12px; }
+  #root .reviewer-header > label { flex-basis: 100%; max-width: none; order: 2; }
+  #root .reviewer-header-actions { margin-left: auto; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; max-width: 100%; justify-content: flex-end; }
 }
 @media (max-width: 1023px) {
-  #root :is(.app.app-shell, .department-head-screen) { grid-template-columns: minmax(0, 1fr) !important; }
+  #root :is(.app.app-shell, .reviewer-screen) { grid-template-columns: minmax(0, 1fr) !important; }
   #root .app-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -74,15 +74,15 @@
   #root .topbar:has(.header-role-preview) :is(.sidebar-menu-button, .header-create-request, .notification-button, .profile) { grid-row: 2; }
   #root :is(.app.app-shell, .purchase-screen) .header-create-request { min-width: 0; font-size: 14px !important; padding: 6px 8px; gap: 6px; }
   #root .header-create-request svg { width: 20px; height: 20px; }
-  #root .department-head-header { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; }
-  #root .department-head-header .sidebar-menu-button { grid-column: 1; grid-row: 1; }
-  #root .department-head-header > .header-create-request { grid-column: 2; grid-row: 1; margin: 0; justify-content: center; }
-  #root .department-head-header-actions { grid-column: 3; grid-row: 1; flex-basis: auto; width: auto; }
-  #root .department-head-header > label { grid-column: 1 / -1; grid-row: 2; width: 100%; }
-  #root .department-head-preview-controls { display: none; }
-  #root .department-head-header .header-role-preview { max-width: 100%; }
-  #root .department-head-header select { min-width: 0; }
-  #root :is(.app.app-shell, .department-head-screen) main { padding-right: 12px; padding-left: 12px; }
+  #root .reviewer-header { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; }
+  #root .reviewer-header .sidebar-menu-button { grid-column: 1; grid-row: 1; }
+  #root .reviewer-header > .header-create-request { grid-column: 2; grid-row: 1; margin: 0; justify-content: center; }
+  #root .reviewer-header-actions { grid-column: 3; grid-row: 1; flex-basis: auto; width: auto; }
+  #root .reviewer-header > label { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  #root .reviewer-preview-controls { display: none; }
+  #root .reviewer-header .header-role-preview { max-width: 100%; }
+  #root .reviewer-header select { min-width: 0; }
+  #root :is(.app.app-shell, .reviewer-screen) main { padding-right: 12px; padding-left: 12px; }
 }
 @media (min-width: 701px) and (max-width: 1023px) {
   #root .topbar { grid-template-columns: 28px minmax(0, 1fr) auto 30px 38px; }

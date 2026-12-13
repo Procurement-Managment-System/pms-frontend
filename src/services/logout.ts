@@ -21,8 +21,8 @@ export function logout(): Promise<void> {
       clearSupplierRfqSelection(session.user?.id);
       window.sessionStorage.removeItem('greenhill-dev-preview-user');
       window.sessionStorage.removeItem('greenhill-dev-role-preview');
-      window.sessionStorage.removeItem('greenhill.department-head.pending-approvals');
-      window.sessionStorage.removeItem('greenhill.department-head.approvals-completed');
+      window.sessionStorage.removeItem('greenhill.reviewer.pending-approvals');
+      window.sessionStorage.removeItem('greenhill.reviewer.approvals-completed');
       window.sessionStorage.removeItem('greenhill.budget-holder.approvals-completed');
       if (session.user?.id != null) {
         window.sessionStorage.removeItem(`greenhill.budget-holder.approvals-completed.${session.user.id}`);

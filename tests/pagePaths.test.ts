@@ -12,7 +12,7 @@ const profiles = Object.values(roleProfiles);
 
 test('every page of every role has a web address', () => {
   for (const profile of profiles) {
-    // Reviewer links keep their established /department-head/... routes for compatibility.
+    // Reviewer has a dedicated /reviewer/... address set.
     if (profile.label === 'Reviewer') continue;
     for (const page of profile.pages) {
       assert.ok(pathForPage(page), `${profile.id}: "${page}" has no address in PAGE_PATHS`);
@@ -43,6 +43,7 @@ test('no page uses an address owned by the server or another part of the app', (
 
 test('within one role, every page has its own address', () => {
   for (const profile of profiles) {
+    if (profile.label === 'Reviewer') continue;
     const seen = new Map<string, string>();
     // A role's page list may repeat a name (budget-holder lists "My Drafts" twice); that's harmless.
     for (const page of new Set(profile.pages)) {

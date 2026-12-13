@@ -12,7 +12,7 @@ test('the default body-text weight sits in @layer base, so bold classes win', ()
   assert.ok(layer >= 0, 'typography.css has an @layer base block');
   for (const selector of [
     '.app.app-shell :is(p, td, li, dd)',
-    '.department-head-screen :is(p, td, li, dd)',
+    '.reviewer-screen :is(p, td, li, dd)',
   ]) {
     const at = css.indexOf(selector);
     assert.ok(at > layer, `${selector} is inside @layer base`);

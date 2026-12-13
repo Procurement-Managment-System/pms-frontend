@@ -13,6 +13,7 @@ type Reviewer = {
   section: number | null;
   department: number | null;
   request_type: 'any' | 'goods' | 'services';
+  assignment_source?: 'pms' | 'auth';
 };
 
 const endpoint = '/api/organisation-structure/reviewers/';
@@ -68,7 +69,7 @@ export function ReviewerAssignments({
         .map((row) => (
           <div key={row.id} className="flex flex-wrap items-center gap-3 py-2">
             <span>
-              {row.title} · {row.request_type === 'any' ? 'Any request type' : row.request_type} ·{' '}
+              {row.title}{row.assignment_source === 'auth' ? ' · Managed by GreenHill Auth' : ''} · {row.request_type === 'any' ? 'Any request type' : row.request_type} ·{' '}
               {scopes
                 .map(({ name, options }) => options.find((item) => item.id === row[name])?.name)
                 .filter(Boolean)
@@ -76,7 +77,7 @@ export function ReviewerAssignments({
             </span>
             <Button
               type="button"
-              disabled={reviewers.busy}
+              disabled={reviewers.busy || row.assignment_source === 'auth'}
               onClick={async () => {
                 const removed = await reviewers.run(async () => {
                   await request(`${endpoint}${row.id}/`, { method: 'DELETE' });

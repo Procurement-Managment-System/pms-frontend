@@ -7,7 +7,7 @@ import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
 
 /*
- * Finance, Department Head and the other overviews use these shared components without the
+ * Finance, Reviewer and the other overviews use these shared components without the
  * Budget Holder options. These snapshots were taken before the Budget Holder card work, so any
  * change to their default output fails here.
  */

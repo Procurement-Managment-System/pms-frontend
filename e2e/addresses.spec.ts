@@ -159,8 +159,9 @@ test.describe('addresses from before Phase 3 keep working', () => {
   }
 
   for (const path of [
-    '/department-head/approvals',
-    '/department-head/purchase-requests',
+    '/reviewer/approvals',
+    '/reviewer/purchase-requests',
+    '/reviewer/drafts',
   ]) {
     test(`Reviewer address ${path} keeps working`, async ({ page }) => {
       const errors = await open(page, path, ['Reviewer']);
@@ -173,7 +174,6 @@ test.describe('addresses from before Phase 3 keep working', () => {
 
 for (const [role, denied] of [
   ['Reviewer', '/payments'],
-  ['Reviewer', '/department-head/drafts'],
   ['Reviewer', '/budgets'],
   ['Reviewer', '/budgets/allocation'],
   ['Reviewer', '/budget-availability'],

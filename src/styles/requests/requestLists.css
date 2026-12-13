@@ -22,7 +22,7 @@
 .request-list-page .dashboard-metric-card--danger {
   --request-list-metric-fill: var(--requester-red);
 }
-/* Preserve the approved tile palette against legacy Department Head dark-card rules. */
+/* Preserve the approved tile palette against legacy Reviewer dark-card rules. */
 #root .app.app-shell .request-list-metrics .dashboard-metric-card {
   background: var(--request-list-metric-fill) !important;
   color: var(--color-white) !important;

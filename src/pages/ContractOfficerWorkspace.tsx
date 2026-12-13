@@ -32,7 +32,7 @@ import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.ts
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
 import { formatMoney } from '../lib/format/index.ts';
-import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { SearchInput, SearchableSelect, Textarea } from '../design-system/ui/index.ts';
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const daysLeft = (date: string) =>
@@ -204,17 +204,23 @@ function ContractTable({
   records,
   onOpen,
   compact = false,
+  comments = {},
+  onCommentChange,
+  commentsPreview = false,
 }: {
   records: ContractRecord[];
   onOpen: (id: number) => void;
   compact?: boolean;
+  comments?: Record<number, string>;
+  onCommentChange?: (id: number, value: string) => void;
+  commentsPreview?: boolean;
 }) {
   if (!records.length && compact)
     return <Empty>No contracts match this view. Registered contracts will appear here.</Empty>;
   return (
     <div className="operations-table-scroll">
       <table
-        className={`operations-table ${compact ? 'operations-table--compact' : 'contract-register-table'}`}
+        className={`operations-table ${compact ? 'operations-table--compact' : `contract-register-table${commentsPreview ? ' contract-register-table--comments-preview' : ''}`}`}
       >
         <thead>
           <tr>
@@ -225,12 +231,13 @@ function ContractTable({
             {!compact && <th>Next milestone</th>}
             {compact && <th>Status</th>}
             <th>{compact ? 'Updated' : 'Status'}</th>
+            {!compact && commentsPreview && <th>Comments</th>}
           </tr>
         </thead>
         <tbody>
           {!records.length && (
             <tr>
-              <td colSpan={compact ? 4 : 6}>
+              <td colSpan={compact ? 4 : commentsPreview ? 7 : 6}>
                 <Empty>No contracts match your search or selected status.</Empty>
               </td>
             </tr>
@@ -265,6 +272,19 @@ function ContractTable({
               <td className="whitespace-nowrap">
                 {compact ? dateLabel(row.updated_at) : <Status value={row.display_status} />}
               </td>
+              {!compact && commentsPreview && (
+                <td className="min-w-36">
+                  <Textarea
+                    aria-label={`Comments for ${row.reference}`}
+                    rows={2}
+                    maxLength={1000}
+                    value={comments[row.id] ?? ''}
+                    onChange={(event) => onCommentChange?.(row.id, event.target.value)}
+                    placeholder="Add a comment"
+                    className="min-w-36 text-sm"
+                  />
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -277,13 +297,16 @@ export function ContractOfficerWorkspace({
   page,
   navigate,
   readOnly = false,
+  commentsPreview = false,
 }: {
   page: string;
   navigate: Navigate;
   readOnly?: boolean;
+  commentsPreview?: boolean;
 }) {
   const greeting = useDashboardGreeting();
   const collection = useApiCollection<ContractRecord>('/api/contracts/');
+  const [previewComments, setPreviewComments] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<number | null>(() => {
     const value =
       typeof window === 'undefined'
@@ -730,6 +753,11 @@ export function ContractOfficerWorkspace({
           description="Manage agreements, reviews and supplier follow-up."
           className="contract-register-page"
         >
+          {commentsPreview && (
+            <p role="note" className="operations-message">
+              Comments column preview · live contracts; comments are not saved.
+            </p>
+          )}
           {feedback}
           <div className="contract-workspace-body">
             <Panel title="All contracts">
@@ -755,7 +783,13 @@ export function ContractOfficerWorkspace({
                   </SearchableSelect>
                 </div>
               </div>
-              <ContractTable records={filtered} onOpen={(id) => open(id)} />
+              <ContractTable
+                records={filtered}
+                onOpen={(id) => open(id)}
+                comments={previewComments}
+                onCommentChange={(id, value) => setPreviewComments((current) => ({ ...current, [id]: value }))}
+                commentsPreview={commentsPreview}
+              />
             </Panel>
           </div>
         </DashboardPageLayout>

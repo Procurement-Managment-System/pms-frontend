@@ -24,7 +24,7 @@ async function getWorkflowComponent() {
     });
   }
   if (!workflowComponent) {
-    const loadedModule = await viteServer.ssrLoadModule('/src/components/department-head/ApprovalWorkflowStages.tsx');
+    const loadedModule = await viteServer.ssrLoadModule('/src/components/reviewer/ApprovalWorkflowStages.tsx');
     workflowComponent = loadedModule.ApprovalWorkflowStages as typeof workflowComponent;
   }
   return workflowComponent!;

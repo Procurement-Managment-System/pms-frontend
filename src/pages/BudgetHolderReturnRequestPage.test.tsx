@@ -9,7 +9,7 @@ const record = {
   id: 42,
   title: 'Desk repairs',
   department_name: 'Facilities',
-  requester_name: 'Department Head',
+  requester_name: 'Reviewer',
   current_level_name: 'Budget Holder',
   status: 'SUBMITTED',
   items: [],

@@ -1,4 +1,4 @@
-import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.tsx';
+import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   LuArrowLeft,
@@ -12,7 +12,7 @@ import { requisitionsApi } from '../api/requisitions/requisitions.ts';
 import {
   type DelegatedSpecificationRequest,
 } from '../utils/delegationStore.ts';
-import '../styles/department-head/createPurchaseRequest.css';
+import '../styles/reviewer/createPurchaseRequest.css';
 import { SearchInput } from '../design-system/ui/index.ts';
 import { formatDateTime } from '../lib/format/index.ts';
 
@@ -114,7 +114,7 @@ export function DelegateSpecificationsPage({
   }
 
   return (
-    <DepartmentHeadFrame
+    <ReviewerFrame
       dark={dark}
       toggleTheme={toggleTheme}
       activePage="requests"
@@ -333,6 +333,6 @@ export function DelegateSpecificationsPage({
             <span>Greenhill Schools</span>
             <span>Procurement Management System</span>
           </footer>
-    </DepartmentHeadFrame>
+    </ReviewerFrame>
   );
 }

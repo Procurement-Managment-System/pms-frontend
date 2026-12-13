@@ -119,11 +119,11 @@ it('offers one create shortcut with hover and keyboard help and keeps the existi
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 
-it('does not expose request creation to a Reviewer', () => {
+it('lets a Reviewer create requests from the header', async () => {
   const create = vi.fn();
   setup(roleProfiles.reviewer, false, create);
-  expect(screen.queryByRole('button', { name: 'Create new request' })).not.toBeInTheDocument();
-  expect(create).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Create new request' }));
+  expect(create).toHaveBeenCalledTimes(1);
 });
 
 it('retains live requester search in the dashboard header host', () => {

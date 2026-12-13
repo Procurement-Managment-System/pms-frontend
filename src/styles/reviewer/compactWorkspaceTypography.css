@@ -1,0 +1,107 @@
+/* Keep these Reviewer workspaces on the compact Help & Support type scale. */
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main,
+.reviewer-screen.reviewer-budget-page .purchase-main,
+.reviewer-screen.reviewer-reports-screen .purchase-main {
+  gap: 8px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td),
+.reviewer-screen.reviewer-budget-page .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td),
+.reviewer-screen.reviewer-reports-screen .purchase-main :is(p, label, button, input, select, textarea, span, strong, em, li, dt, dd, th, td) {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main small,
+.reviewer-screen.reviewer-budget-page .purchase-main small,
+.reviewer-screen.reviewer-reports-screen .purchase-main small,
+.reviewer-screen.reviewer-budget-detail-page .purchase-main small {
+  font-size: 12px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main h1,
+.reviewer-screen.reviewer-budget-page .purchase-main h1,
+.reviewer-screen.reviewer-reports-screen .purchase-main h1 {
+  font-size: 16px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main h2,
+.reviewer-screen.reviewer-budget-page .purchase-main h2,
+.reviewer-screen.reviewer-reports-screen .purchase-main h2 {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main h3,
+.reviewer-screen.reviewer-budget-page .purchase-main h3,
+.reviewer-screen.reviewer-reports-screen .purchase-main h3 {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main .reviewer-breadcrumb,
+.reviewer-screen.reviewer-budget-page .purchase-main .reviewer-breadcrumb,
+.reviewer-screen.reviewer-reports-screen .purchase-main .reviewer-breadcrumb {
+  font-size: 12px !important;
+}
+
+.reviewer-screen.reviewer-reports-screen .purchase-main .reviewer-reports-table th {
+  font-size: 12px !important;
+}
+
+.reviewer-screen.reviewer-purchase-requests-page .purchase-main .purchase-heading,
+.reviewer-screen.reviewer-budget-page .purchase-main > div.flex,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-page-heading,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-summary-grid {
+  gap: 8px !important;
+}
+
+.reviewer-screen.reviewer-budget-page .purchase-main .grid-cols-2 {
+  gap: 8px !important;
+}
+
+.reviewer-screen.reviewer-budget-page .purchase-main strong {
+  font-size: 20px !important;
+}
+
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-card,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-table-section,
+.reviewer-screen.reviewer-reports-screen .reviewer-report-generator {
+  padding: 12px;
+}
+
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-page-heading h1 {
+  font-size: 16px !important;
+}
+
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-page-heading > div:first-child > p:last-child,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-page-heading .reviewer-breadcrumb {
+  font-size: 12px !important;
+}
+
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-card-heading h2,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-table-heading h2,
+.reviewer-screen.reviewer-reports-screen .reviewer-report-generator-heading h2 {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-card-heading p,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-table-heading p,
+.reviewer-screen.reviewer-reports-screen .reviewer-report-generator-heading p,
+.reviewer-screen.reviewer-reports-screen .reviewer-reports-message {
+  font-size: 13px !important;
+}
+
+/* Budget metric details need the same usable type size as the overview. */
+.reviewer-screen.reviewer-budget-detail-page .purchase-main :is(p, label, button, input, select, textarea, span, em, li, dt, dd, th, td) {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-budget-detail-page .purchase-main :is(p, small, span, dt, dd, th, td) {
+  color: var(--content) !important;
+}
+
+.reviewer-screen.reviewer-budget-detail-page.theme-dark .purchase-main :is(p, small, span, dt, dd, th, td) {
+  color: var(--content) !important;
+}
+
+.reviewer-screen.reviewer-budget-detail-page .purchase-main section[role='status'] > strong {
+  font-size: 20px !important;
+}

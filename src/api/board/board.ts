@@ -159,7 +159,7 @@ const knownRecords = new Map<number, RequisitionRecord>();
 
 /**
  * The Board queue with each request's full details (items, amounts, budget, exception fields).
- * Every item is decidable by the Board; returns go through the Department Head, not the Board.
+ * Every item is decidable by the Board; returns go through the Reviewer, not the Board.
  */
 export async function loadBoardQueue(signal?: AbortSignal): Promise<RequisitionRecord[]> {
   const queue = await boardApi.listQueue(signal);

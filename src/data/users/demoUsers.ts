@@ -59,7 +59,7 @@ export const demoUsers: PMSUser[] = [
     id: 'USR-007',
     name: 'Joan Nankya',
     email: 'joan.nankya@greenhill.ac.ug',
-    role: 'Department Head',
+    role: 'Reviewer',
     organization: 'GreenHill Secondary',
     lastActive: '30 minutes ago',
     status: 'Active',
