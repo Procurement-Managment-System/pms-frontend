@@ -272,7 +272,8 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles.reviewer;
   if (['budget holder', 'budget_holder', 'budget-holder', 'approver'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
-  if (procurement) return roleProfiles['procurement-officer'];  if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
+  if (procurement) return roleProfiles['procurement-officer'];
+  if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
     return roleProfiles.supplier;
   if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
     return roleProfiles['contract-officer'];
@@ -300,11 +301,21 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
 }
 
 export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
-  const preferred = accessProfileForRoles(roles);
-  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) return preferred ? [preferred] : [];
-  if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
-    return preferred ? [preferred] : [];
+  const resolved = accessProfileForRoles(roles);
+  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) {
+    return resolved ? [resolved] : [];
   }
+  // Supplier and Store Manager are restrictive profiles; they must not gain
+  // another workspace from any additional group on the account.
+  if (!resolved || resolved.id === 'supplier' || resolved.id === 'store-manager') {
+    return resolved ? [resolved] : [];
+  }
+
+  const genericRoles = new Set(['general user', 'general-user', 'requester', 'staff']);
+  const specificRoles = roles.filter((role) => !genericRoles.has(role.trim().toLowerCase()));
+  // PMS also grants General User for request creation. Prefer the user's
+  // specific workspace when present, and keep General User available second.
+  const preferred = accessProfileForRoles(specificRoles) ?? resolved;
   const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
   for (const role of roles) {
     const profile = accessProfileForRoles([role]);
