@@ -7,7 +7,6 @@ import { amountKeyFor } from '../../types/requisition.ts';
 import { FormField } from './formPrimitives.tsx';
 import { SearchableSelect, Textarea } from '../../design-system/index.ts';
 import { catalogueRoutingFields } from '../../utils/catalogueRouting.ts';
-import { CatalogueLineDetails } from './CatalogueLineDetails.tsx';
 
 const COPY = {
   goods: {
@@ -134,7 +133,6 @@ export function ItemRow({
             )}
           </FormField>
 
-          {!item.isCustom && <CatalogueLineDetails details={details} />}
           {!item.isCustom && details?.classification_depends_on_use && !catalogueWorkflow && (
             <p className="text-sm text-muted">
               Describe where and how this will be used in the specification below.

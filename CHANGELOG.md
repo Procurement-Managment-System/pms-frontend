@@ -2,7 +2,32 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-12
+
+### Supplier-only password sign-in during SSO
+
+- Clarified that the password form is for invited suppliers when GreenHill staff SSO is enabled; staff are directed to shared GreenHill Auth.
+
+
+### GreenHill staff permissions
+
+- Extended the current session user contract to carry PMS permission codes from the backend Auth session. Workspace selection continues to use the existing role list; supplier and external invitation flows are unchanged.
+
 ## 2026-12-11
+
+### Requester catalogue screens
+
+- Reused the same category-and-items suggestion form from the requester Item Categorization “Other” button and the “Other” paths in requisition entry. Kept the System Admin and other role-specific “Other” behavior unchanged.
+- Applied the active light/dark requisition theme to the portaled suggestion dialog so its panel and fields keep their opaque surface colors outside the app shell.
+- Removed catalogue categories, classification and reviewer-category metadata from request item entry cards. Kept the intended-use fields for use-dependent items and show catalogue routing groups with their reviewer category and approver role on the request review step.
+- Aligned the shared five-step requisition progress indicator across equal-width columns for desktop and narrow screens. Sidebar and top navigation are unchanged.
+- Verification: Vite production bundling passed (`npx vite build`). TypeScript checking and automated tests were not completed; the TypeScript process produced no output and was stopped.
+
+### Requester catalogue suggestions
+
+- Changed the requester “Other” catalogue path into a category-and-items suggestion form, with requester status tracking and correction/resubmission after Finance returns it.
+- Added a requester-safe backend submission path. Finance can classify each suggested item and map it to an existing reviewer category before approval publishes the items; reviewer staff remain configured through System Admin shared departments.
+- Added a catalogue submission type migration so prior System Admin catalogue changes retain their existing behavior.
 
 ### Catalogue workflow backend integration
 
