@@ -301,7 +301,17 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
 }
 
 export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
-  const preferred = accessProfileForRoles(roles);
+  const resolved = accessProfileForRoles(roles);
+  const hasProcurementRole = roles.some((role) =>
+    ['procurement officer', 'procurement manager', 'procurement'].includes(
+      role.trim().toLowerCase(),
+    ),
+  );
+  // PMS adds General User for request creation. Keep the specialist procurement
+  // workspace first when both are granted so sign-in opens the expected workspace.
+  const preferred = resolved?.id === 'general-user' && hasProcurementRole
+    ? roleProfiles['procurement-officer']
+    : resolved;
   if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) return preferred ? [preferred] : [];
   if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
     return preferred ? [preferred] : [];
