@@ -1,6 +1,6 @@
 /* A single presentation layer for operational workspaces. Existing role
    pages retain their controls, metrics, content and data connections. */
-#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+#root :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) {
   --operations-primary: var(--color-brand-500);
   --operations-button: var(--color-brand-500);
   --operations-positive: #238463;
@@ -12,7 +12,7 @@
   --operations-accent-tint: var(--accent-soft-bg);
 }
 #root
-  :is(.app.operations-shell.light, .department-head-screen:not(.non-catalogue-dialog).theme-light) {
+  :is(.app.operations-shell.light, .reviewer-screen:not(.non-catalogue-dialog).theme-light) {
   --surface: var(--gh-light-surface);
   --shell: #fcfcfb;
   --panel: #ffffff;
@@ -23,7 +23,7 @@
   --line: #e3e6ec;
 }
 #root
-  :is(.app.operations-shell.dark, .department-head-screen:not(.non-catalogue-dialog).theme-dark) {
+  :is(.app.operations-shell.dark, .reviewer-screen:not(.non-catalogue-dialog).theme-dark) {
   --operations-primary: var(--color-brand-200);
   --surface: var(--gh-dark-topbar);
   --shell: #23283c;
@@ -40,44 +40,44 @@
   --operations-warning-tint: #443c2e;
   --operations-danger-tint: #462e3c;
 }
-#root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+#root :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) {
   --workspace-sidebar-width: 260px;
   background: var(--surface);
 }
 #root .app.operations-shell:has(.app-sidebar[data-collapsed='true']) {
   --workspace-sidebar-width: 72px;
 }
-#root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .app-sidebar {
+#root :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) .app-sidebar {
   background: var(--shell);
   border-right: 1px solid var(--line);
 }
-#root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .nav-item {
+#root :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) .nav-item {
   min-height: 40px;
   border-radius: 10px;
   color: var(--content);
 }
 #root
-  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .nav-item.selected {
   background: var(--operations-accent-tint) !important;
   color: var(--accent-ink) !important;
   box-shadow: none;
 }
 #root
-  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .nav-item.selected
   :is(span, svg) {
   color: var(--accent-ink) !important;
   background: transparent !important;
 }
 #root
-  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .nav-item:not(.selected):hover {
   background: var(--table);
 }
 #root
-  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
-  :is(.topbar, .department-head-header) {
+  :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
+  :is(.topbar, .reviewer-header) {
   background: var(--panel);
   border-bottom: 0;
   min-height: 72px;
@@ -89,7 +89,7 @@
 #root .operations-shell .top-actions {
   margin-left: auto;
 }
-#root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) main {
+#root :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) main {
   background: var(--surface);
 }
 #root .operations-shell .workspace-dashboard {
@@ -124,7 +124,7 @@
   background: var(--color-info-bg);
 }
 #root
-  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   :is(input, select, textarea) {
   color: var(--content);
 }
@@ -563,7 +563,7 @@
   margin-top: 24px;
 }
 @media (min-width: 1280px) {
-  #root :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) {
+  #root :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) {
     margin: 0;
     width: 100%;
     height: 100dvh;
@@ -572,10 +572,10 @@
     border: 0;
     border-radius: 0;
   }
-  #root :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog)) .app-sidebar {
+  #root :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog)) .app-sidebar {
     height: 100%;
   }
-  #root .department-head-screen:not(.non-catalogue-dialog) .purchase-content {
+  #root .reviewer-screen:not(.non-catalogue-dialog) .purchase-content {
     height: 100%;
   }
 }
@@ -704,10 +704,10 @@ body:has(.app.operations-shell.light) {
   font-size: 14px;
 }
 
-body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
+body:has(.reviewer-screen:not(.non-catalogue-dialog).theme-light) {
   background: #eef0f3;
 }
-#root .department-head-screen:not(.non-catalogue-dialog) {
+#root .reviewer-screen:not(.non-catalogue-dialog) {
   --purchase-ink: var(--content);
   --purchase-muted: var(--muted);
   --purchase-subtle: var(--subtle);
@@ -715,7 +715,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   --purchase-canvas: var(--surface);
   --purchase-green: var(--operations-primary);
 }
-#root .department-head-screen:not(.non-catalogue-dialog) .department-overview {
+#root .reviewer-screen:not(.non-catalogue-dialog) .department-overview {
   --overview-ink: var(--content);
   --overview-muted: var(--muted);
   --overview-border: var(--line);
@@ -723,18 +723,18 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
   --overview-canvas: var(--surface);
 }
 #root
-  .department-head-screen:not(.non-catalogue-dialog)
-  :is(.purchase-sidebar, .department-head-sidebar) {
+  .reviewer-screen:not(.non-catalogue-dialog)
+  :is(.purchase-sidebar, .reviewer-sidebar) {
   background: var(--shell);
   min-height: 0;
   border-color: var(--line);
 }
-#root .department-head-screen:not(.non-catalogue-dialog) .purchase-nav-item.is-current {
+#root .reviewer-screen:not(.non-catalogue-dialog) .purchase-nav-item.is-current {
   background: var(--operations-accent-tint) !important;
   color: var(--accent-ink) !important;
 }
 #root
-  .department-head-screen:not(.non-catalogue-dialog)
+  .reviewer-screen:not(.non-catalogue-dialog)
   .purchase-nav-item.is-current
   :is(span, svg) {
   background: transparent !important;
@@ -783,7 +783,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 }
 /* Dedicated operational frame; original three personas retain their existing chrome. */
 #root
-  :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .operational-sidebar {
   position: sticky;
   top: 0;
@@ -983,7 +983,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 }
 @media (max-width: 760px) {
   #root
-    :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .operational-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -992,7 +992,7 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
     transform: translateX(-100%);
   }
   #root
-    :is(.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .operational-sidebar[data-mobile-open='true'] {
     transform: translateX(0);
   }
@@ -1018,15 +1018,15 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
     margin-left: auto;
     flex-wrap: nowrap;
   }
-  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header {
+  #root .reviewer-screen:not(.non-catalogue-dialog) .reviewer-header {
     display: flex;
     flex-wrap: nowrap;
   }
-  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header > label {
+  #root .reviewer-screen:not(.non-catalogue-dialog) .reviewer-header > label {
     flex: 1;
     min-width: 0;
   }
-  #root .department-head-screen:not(.non-catalogue-dialog) .department-head-header-actions {
+  #root .reviewer-screen:not(.non-catalogue-dialog) .reviewer-header-actions {
     flex: 0 0 auto;
     width: auto;
   }
@@ -1073,8 +1073,8 @@ body:has(.department-head-screen:not(.non-catalogue-dialog).theme-light) {
 }
 /* The reference backdrop is not part of the application. */
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
-  :is(.topbar, .department-head-header) {
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
+  :is(.topbar, .reviewer-header) {
   border-bottom: 0;
   box-shadow: none;
 }

@@ -1,0 +1,115 @@
+/*
+ * The Reviewer pages used to draw their own frame, and several style sheets still lay out
+ * .reviewer-screen, .purchase-screen and page classes such as .reviewer-budget-page as a
+ * sidebar-plus-content grid. Inside the shared app shell those classes sit on the content column,
+ * beside the shared sidebar, so that column is reset to one column here.
+ */
+#root .app-shell-content.reviewer-shell-content {
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin-left: 0 !important;
+  width: auto !important;
+}
+
+/* Keep the Reviewer notification trigger and unread badge easy to see in both themes. */
+#root .app.app-shell.reviewer-app-shell .topbar .notification-button {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--content);
+}
+#root .app.app-shell.reviewer-app-shell .topbar .notification-button > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+#root .app.app-shell.reviewer-app-shell .header-notification-count {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  z-index: 1;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 4px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: #f34e72;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Keep the shared Reviewer chrome untouched; match the General User surface in content. */
+#root .app-shell-content.reviewer-screen.theme-light main.workspace-main {
+  background: var(--requester-background);
+}
+#root .app-shell-content.reviewer-screen.theme-light main.workspace-main.purchase-main {
+  background: var(--requester-background);
+}
+#root .app-shell-content.reviewer-screen main.workspace-main {
+  min-height: calc(100dvh - 64px) !important;
+}
+
+#root .app-shell-content.reviewer-screen .role-status-pill {
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+#root .app-shell-content.reviewer-screen .role-status-pill > span[aria-hidden='true'] {
+  width: 5px;
+  height: 5px;
+}
+
+.reviewer-screen :is(.approval-status, .review-status-badge) {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.reviewer-screen :is(.approval-status, .review-status-badge)::before {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+@media (max-width: 760px) {
+  #root .app-shell-content.reviewer-screen main.workspace-main {
+    min-height: calc(100dvh - 46px) !important;
+  }
+}
+#root .app.light .app-shell-content.reviewer-drafts-workspace main.workspace-main {
+  min-height: calc(100dvh - 64px);
+  background: var(--requester-background);
+}
+@media (max-width: 760px) {
+  #root .app.light .app-shell-content.reviewer-drafts-workspace main.workspace-main {
+    min-height: calc(100dvh - 46px);
+  }
+}

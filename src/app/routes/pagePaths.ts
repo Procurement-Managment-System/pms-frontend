@@ -9,7 +9,7 @@
  * Addresses that existed before Phase 3 keep their meaning and are not listed here because
  * App.tsx resolves them first: /requisitions/:id/edit, ?requestId=, ?deliveryRequisitionId=,
  * /external-approval/:token, /committee-evaluation/:token, ?supplierInvitation=,
- * ?supplierOnboarding=<token>, and the legacy /department-head/... workspace paths.
+ * ?supplierOnboarding=<token>, and the legacy /reviewer/... workspace paths.
  */
 export const PAGE_PATHS: Record<string, string> = {
   'Approval queue': '/approval-queue',
@@ -123,7 +123,7 @@ export const RESERVED_PATH_PREFIXES = [
   '/external-approval',
   '/committee-evaluation',
   '/board-invitation',
-  '/department-head',
+  '/reviewer',
   '/budgets',
 ];
 

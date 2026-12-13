@@ -61,6 +61,25 @@ describe('Contract Officer workspace', () => {
     await waitFor(() => expect(request).toHaveBeenCalled());
   });
 
+  it('previews one Comments column against the real contract list without adding sample rows', async () => {
+    vi.mocked(request).mockResolvedValue([]);
+    render(
+      <ContractOfficerWorkspace
+        page="Contracts"
+        navigate={vi.fn()}
+        readOnly
+        commentsPreview
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('sample contracts only; comments are not saved');
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Contract', 'Supplier', 'Value', 'End date', 'Next milestone', 'Status', 'Comments',
+    ]);
+    expect(screen.getByText('No contracts match your search or selected status.')).toBeInTheDocument();
+    expect(screen.queryByText(/CT-2026-/)).not.toBeInTheDocument();
+    await waitFor(() => expect(request).toHaveBeenCalledWith('/api/contracts/?page=1', expect.anything()));
+  });
+
   it('asks which milestone service evidence covers on a contract prepared from a request', async () => {
     HTMLDialogElement.prototype.showModal = vi.fn();
     window.history.replaceState({}, '', '/contract-register?contractId=2');

@@ -8,7 +8,7 @@ import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { LineKind, RequisitionPayload } from '../../types';
 import { lineKind } from '../../utils/requisitionFormUtils.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
-import { NonCatalogueRequestForm } from '../department-head/NonCatalogueRequestForm.tsx';
+import { NonCatalogueRequestForm } from '../reviewer/NonCatalogueRequestForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';

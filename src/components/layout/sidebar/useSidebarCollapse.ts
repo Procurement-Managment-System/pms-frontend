@@ -14,7 +14,7 @@ export function readCollapsed() {
   }
 }
 
-/** One preference and control for standard and Department Head workspaces. */
+/** One preference and control for standard and Reviewer workspaces. */
 export function useSidebarCollapse(mobileOpen = false, onCloseMobile?: () => void) {
   const [desktopCollapsed, setDesktopCollapsed] = useState(readCollapsed);
   const [compact, setCompact] = useState(

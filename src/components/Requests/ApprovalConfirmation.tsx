@@ -19,7 +19,7 @@ interface ApprovalConfirmationProps {
 export function ApprovalConfirmation({ busy, error, record, portal = false, dark = false, onConfirm, onCancel }: ApprovalConfirmationProps) {
   const [comment, setComment] = useState('');
   const dialog = (
-    <div className={`fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4${portal ? ` department-head-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
+    <div className={`fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4${portal ? ` reviewer-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
       <section
         aria-labelledby="approval-confirmation-title"
         aria-modal="true"

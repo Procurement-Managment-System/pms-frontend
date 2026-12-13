@@ -12,14 +12,14 @@ import { CatalogueCartProvider } from './components/procurement/CatalogueCart.ts
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 
 const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
-const DepartmentHeadWorkspace = lazy(() => import('./pages/DepartmentHeadWorkspace.tsx').then(({ DepartmentHeadWorkspace }) => ({ default: DepartmentHeadWorkspace })));
+const ReviewerWorkspace = lazy(() => import('./pages/ReviewerWorkspace.tsx').then(({ ReviewerWorkspace }) => ({ default: ReviewerWorkspace })));
 
 /**
  * The app's entry point. In order:
  * 1. public links that need no sign-in (supplier onboarding and invitations, external approvals,
  *    committee evaluations);
  * 2. the session check, then the login page or an "access not configured" screen;
- * 3. the Department Head workspace or the main app, for the signed-in role.
+ * 3. the Reviewer workspace or the main app, for the signed-in role.
  *
  * Everything else lives under src/app/ (Phase 3c-2), so this file rarely needs editing.
  */
@@ -76,7 +76,7 @@ export default function App() {
       <CatalogueCartProvider key={owner} owner={owner}>
         {notice}
         {access.id === 'reviewer' ? (
-          <DepartmentHeadWorkspace key={access.id} sessionUser={user} />
+          <ReviewerWorkspace key={access.id} sessionUser={user} />
         ) : (
           <AdminApp key={access.id} authenticatedAccess={access} sessionUser={user} />
         )}

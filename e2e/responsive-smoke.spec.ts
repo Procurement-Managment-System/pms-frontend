@@ -101,20 +101,20 @@ const viewports = [
   { width: 1920, height: 1080 },
 ];
 
-const departmentHeadPaths = [
-  '/department-head',
-  '/department-head/approvals',
-  '/department-head/purchase-requests',
-  '/department-head/technical-specifications',
-  '/department-head/reports',
-  '/department-head/help-support',
-  '/department-head/profile',
-  '/department-head/notifications',
-  '/department-head/item-categorization',
-  '/department-head/drafts',
-  '/department-head/my-requests',
-  '/department-head/create-request',
-  '/department-head/new-request',
+const reviewerPaths = [
+  '/reviewer',
+  '/reviewer/approvals',
+  '/reviewer/purchase-requests',
+  '/reviewer/technical-specifications',
+  '/reviewer/reports',
+  '/reviewer/help-support',
+  '/reviewer/profile',
+  '/reviewer/notifications',
+  '/reviewer/item-categorization',
+  '/reviewer/drafts',
+  '/reviewer/my-requests',
+  '/reviewer/create-request',
+  '/reviewer/new-request',
   '/budgets',
   '/budgets/allocation?budgetMetric=allocation',
 ];
@@ -143,7 +143,7 @@ test.describe('role route sweep', () => {
     const role = profile.id;
     const paths =
       role === 'reviewer'
-        ? departmentHeadPaths
+        ? reviewerPaths
         : [
             ...new Set([
               '/',

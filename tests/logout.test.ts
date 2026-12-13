@@ -50,7 +50,7 @@ test('logout refreshes CSRF, ends the real session once and removes local identi
   assert.ok(state.removed.includes('gh-requisition-drafts'));
   assert.ok(state.removed.includes('greenhill.budget-holder.approvals-completed.42'));
   assert.ok(!state.removed.includes('greenhill.budget-holder.approvals-completed.43'));
-  assert.ok(state.removed.includes('greenhill.department-head.approvals-completed'));
+  assert.ok(state.removed.includes('greenhill.reviewer.approvals-completed'));
   for (const key of ['greenhill.finance.payment-draft', 'greenhill.finance.budget-review-drafts']) {
     assert.ok(state.removed.includes(key));
     assert.ok(state.removed.includes(key + '.42'));

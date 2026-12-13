@@ -1,6 +1,6 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
 /**
- * The signed-in app for every role except the Department Head workspace. Moved unchanged from
+ * The signed-in app for every role except the Reviewer workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
  */
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
@@ -30,12 +30,12 @@ import { AssignRoleDialog } from '../../components/users/AssignRoleDialog.tsx';
 import { useDashboard } from '../../hooks/admin-dashboard/useDashboard.ts';
 import { useToast } from '../../hooks/useToast.ts';
 import type { User } from '../../types';
-import { NonCatalogueRequestForm } from '../../components/department-head/NonCatalogueRequestForm.tsx';
+import { NonCatalogueRequestForm } from '../../components/reviewer/NonCatalogueRequestForm.tsx';
 import '../../styles/budget-holder/consistency.css';
 import '../../styles/budget-holder/page-spacing.css';
 import { ReportIssueModal } from '../../components/activity/ReportIssueModal.tsx';
 import { can, usesNonApproverLayout } from '../../access/roleProfiles.ts';
-import { DepartmentHeadPreviewContext } from '../../access/DepartmentHeadPreviewContext.ts';
+import { ReviewerPreviewContext } from '../../access/ReviewerPreviewContext.ts';
 import { useRolePreview } from '../../access/useRolePreview.ts';
 import { AccessProvider } from '../../access/AccessContext.tsx';
 import {
@@ -65,8 +65,8 @@ const OrganisationApprovalRequests = lazy(() =>
 const FinanceCatalogueApprovalsPage = lazy(() =>
   import('../../pages/FinanceCatalogueApprovalsPage.tsx').then(({ FinanceCatalogueApprovalsPage }) => ({ default: FinanceCatalogueApprovalsPage })),
 );
-const DepartmentHeadWorkspace = lazy(() =>
-  import('../../pages/DepartmentHeadWorkspace.tsx').then(({ DepartmentHeadWorkspace }) => ({ default: DepartmentHeadWorkspace })),
+const ReviewerWorkspace = lazy(() =>
+  import('../../pages/ReviewerWorkspace.tsx').then(({ ReviewerWorkspace }) => ({ default: ReviewerWorkspace })),
 );
 const NonApproverDashboardPage = lazy(() =>
   import('../../pages/NonApproverDashboardPage.tsx').then(({ NonApproverDashboardPage }) => ({ default: NonApproverDashboardPage })),
@@ -424,9 +424,9 @@ export function AdminApp({
   if (access.id === 'reviewer') {
     return (
       <AccessProvider value={{ profile: access, isDevelopmentPreview: false }}>
-        <DepartmentHeadPreviewContext.Provider value={null}>
-          <DepartmentHeadWorkspace sessionUser={sessionUser} />
-        </DepartmentHeadPreviewContext.Provider>
+        <ReviewerPreviewContext.Provider value={null}>
+          <ReviewerWorkspace sessionUser={sessionUser} />
+        </ReviewerPreviewContext.Provider>
       </AccessProvider>
     );
   }
@@ -903,7 +903,13 @@ export function AdminApp({
                 ) : access.id === 'procurement-officer' && (page === 'Contracts' || page === 'Create Contract') ? (
                   <ProcurementContractsPage key={page} navigate={navigate} createMode={page === 'Create Contract'} />
                 ) : (access.id === 'budget-holder' || access.id === 'cfo') && page === 'Contracts' ? (
-                  <ContractOfficerWorkspace key={page} page={page} navigate={navigate} readOnly />
+                  <ContractOfficerWorkspace
+                    key={page}
+                    page={page}
+                    navigate={navigate}
+                    readOnly
+                    commentsPreview={access.id === 'cfo' && new URLSearchParams(window.location.search).get('commentsPreview') === '1'}
+                  />
                 ) : access.id === 'system-admin' && page === 'Users & Permissions' ? (
                   <UsersPermissionsPage key={staffRevision} />
                 ) : access.id === 'system-admin' && isConfigurationPage(page) ? (

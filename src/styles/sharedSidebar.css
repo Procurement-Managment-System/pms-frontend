@@ -1,15 +1,15 @@
 /* Shared navigation rhythm across workspace and operations sidebars. */
 :root { --workspace-sidebar-width: 260px; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar { box-sizing:border-box; width:var(--workspace-sidebar-width)!important; padding:12px!important; border-right:1px solid var(--line); background:var(--shell); color:var(--content); }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-item { display:flex; min-height:40px; align-items:center; gap:11px; margin:2px 0; padding:8px 11px; border:0; border-radius:9px; color:var(--content); font-size:13px; font-weight:500; text-align:left; transition:background-color 120ms ease,color 120ms ease; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-item>svg { width:17px; height:17px; flex:0 0 17px; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-item:not(.selected):hover { background:var(--table); }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-item.selected,
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-item.selected :is(span,svg) { background:var(--color-brand-500)!important; color:white!important; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-item.selected { font-weight:650; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar :is(.nav-group-toggle,.operational-group-label,.requester-workspace-heading) { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.045em; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-group-toggle { min-height:36px; padding:8px 11px; border-radius:8px; }
-#root :is(.app.app-shell,.department-head-screen) .app-sidebar .nav-group-toggle:hover { background:var(--table); }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar { box-sizing:border-box; width:var(--workspace-sidebar-width)!important; padding:12px!important; border-right:1px solid var(--line); background:var(--shell); color:var(--content); }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-item { display:flex; min-height:40px; align-items:center; gap:11px; margin:2px 0; padding:8px 11px; border:0; border-radius:9px; color:var(--content); font-size:13px; font-weight:500; text-align:left; transition:background-color 120ms ease,color 120ms ease; }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-item>svg { width:17px; height:17px; flex:0 0 17px; }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-item:not(.selected):hover { background:var(--table); }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-item.selected,
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-item.selected :is(span,svg) { background:var(--color-brand-500)!important; color:white!important; }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-item.selected { font-weight:650; }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar :is(.nav-group-toggle,.operational-group-label,.requester-workspace-heading) { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.045em; }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-group-toggle { min-height:36px; padding:8px 11px; border-radius:8px; }
+#root :is(.app.app-shell,.reviewer-screen) .app-sidebar .nav-group-toggle:hover { background:var(--table); }
 #root .app.app-shell .operational-sidebar .brand-identity { margin:12px 6px 24px; }
 #root .app.app-shell .operational-navigation section { margin-bottom:16px; }
 #root .app.app-shell .operational-group-label { margin:0 9px 7px; }
@@ -26,4 +26,4 @@
 #root .app.app-shell .operational-account summary:hover { background:var(--table); }
 #root .app.app-shell .operational-account-name strong { color:var(--content); font-size:12px; }
 #root .app.app-shell .operational-account-name small { color:var(--muted); font-size:11px; }
-@media (max-width:760px) { :root { --workspace-sidebar-width:min(260px,calc(100vw - 24px)); } #root :is(.app.app-shell,.department-head-screen) .app-sidebar { width:var(--workspace-sidebar-width)!important; } }
+@media (max-width:760px) { :root { --workspace-sidebar-width:min(260px,calc(100vw - 24px)); } #root :is(.app.app-shell,.reviewer-screen) .app-sidebar { width:var(--workspace-sidebar-width)!important; } }
