@@ -3,9 +3,7 @@ import { DepartmentHeadFrame } from '../components/layout/DepartmentHeadFrame.ts
 import { ProcurementDashboardDesign } from '../components/layout/ProcurementDashboardDesign.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { useAccess } from '../access/useAccess.ts';
-import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
-import { useCurrentTime } from '../hooks/useCurrentTime.ts';
-import { formatGreeting } from '../lib/format/index.ts';
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import '../styles/department-head/createPurchaseRequest.css';
 
 export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onNewRequest, onOpenApprovals, onOpenRequest, onReviewRequest }: {
@@ -13,11 +11,8 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onN
   onNewRequest: () => void; onOpenRequest: (id: string) => void; onReviewRequest?: (id: number) => void;
 }) {
   const { profile } = useAccess();
-  const sessionUser = useCurrentSessionUser();
-  const now = useCurrentTime();
+  const greeting = useDashboardGreeting();
   const reviewer = profile.label === 'Reviewer';
-  const firstName = (sessionUser?.name.trim() || 'Reviewer').split(/\s+/)[0];
-  const greeting = formatGreeting(now);
   const [approvalCount, setApprovalCount] = useState(0);
   const [reviewQueue, setReviewQueue] = useState<RequisitionRecord[]>([]);
   const [queueLoading, setQueueLoading] = useState(false);
@@ -41,7 +36,7 @@ export function DepartmentDashboardPage({ dark, toggleTheme, onOpenRequests, onN
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-7">
           <header>
             <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">MY WORKSPACE</p>
-            <h1 className="mb-1 mt-2 text-4xl font-bold text-content">{greeting}, {firstName}</h1>
+            <h1 className="mb-1 mt-2 text-4xl font-bold text-content">{greeting}</h1>
             <p className="m-0 text-sm text-muted">Review requests for your assigned school, section, department, or request type.</p>
           </header>
           <section className="rounded-xl border border-line bg-panel p-5" aria-labelledby="reviewer-queue-title">
