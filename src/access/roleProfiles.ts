@@ -302,20 +302,20 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
 
 export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
   const resolved = accessProfileForRoles(roles);
-  const hasProcurementRole = roles.some((role) =>
-    ['procurement officer', 'procurement manager', 'procurement'].includes(
-      role.trim().toLowerCase(),
-    ),
-  );
-  // PMS adds General User for request creation. Keep the specialist procurement
-  // workspace first when both are granted so sign-in opens the expected workspace.
-  const preferred = resolved?.id === 'general-user' && hasProcurementRole
-    ? roleProfiles['procurement-officer']
-    : resolved;
-  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) return preferred ? [preferred] : [];
-  if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
-    return preferred ? [preferred] : [];
+  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) {
+    return resolved ? [resolved] : [];
   }
+  // Supplier and Store Manager are restrictive profiles; they must not gain
+  // another workspace from any additional group on the account.
+  if (!resolved || resolved.id === 'supplier' || resolved.id === 'store-manager') {
+    return resolved ? [resolved] : [];
+  }
+
+  const genericRoles = new Set(['general user', 'general-user', 'requester', 'staff']);
+  const specificRoles = roles.filter((role) => !genericRoles.has(role.trim().toLowerCase()));
+  // PMS also grants General User for request creation. Prefer the user's
+  // specific workspace when present, and keep General User available second.
+  const preferred = accessProfileForRoles(specificRoles) ?? resolved;
   const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
   for (const role of roles) {
     const profile = accessProfileForRoles([role]);
