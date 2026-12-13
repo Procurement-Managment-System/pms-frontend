@@ -6,6 +6,7 @@ export interface CurrentSessionUser {
   email: string;
   name: string;
   roles: string[];
+  permissions?: string[];
 }
 
 export const CurrentSessionContext = createContext<CurrentSessionUser | null>(null);

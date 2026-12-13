@@ -36,7 +36,9 @@ for (const profile of Object.values(roleProfiles)) {
     const sidebar = page.locator('#workspace-sidebar');
     await expect(sidebar).toBeVisible();
     await page.waitForLoadState('networkidle');
-    const headings = await page.locator('main h1').allTextContents();
+    const mainHeadings = page.locator('main h1');
+    await expect(mainHeadings.first()).toBeVisible();
+    const headings = await mainHeadings.allTextContents();
     const address = page.url();
     const shortcut = page.getByRole('button', { name: 'Create new request', exact: true });
     await expect(shortcut).toHaveCount(profile.capabilities.includes('createRequisition') ? 1 : 0);
