@@ -264,30 +264,8 @@ export function ReviewerApprovalsPage({
   const content = (
     <>
           <header className="approval-page-heading">
-            <div>
-              {showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}
-              <h1>{labels.title}</h1>
-              <p className="approval-page-description">{labels.description}</p>
-              {departments.length > 0 && (
-                <p className="approval-department-context">
-                  Review queue: {departments.join(', ')}
-                </p>
-              )}
-            </div>
-            {showApprovalHistory && (
-              <button
-                className="approval-history-button"
-                type="button"
-                onClick={() => {
-                  setHistoryOpen(true);
-                  setHistoryRequestId('');
-                  setApprovalHistory(null);
-                  setHistoryError('');
-                }}
-              >
-                <LuHistory size={17} />View Approval History
-              </button>
-            )}
+            <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
 
           <nav className="approval-tabs" aria-label="Approval status">

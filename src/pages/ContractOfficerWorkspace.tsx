@@ -219,7 +219,7 @@ function ContractTable({
   return (
     <div className="operations-table-scroll">
       <table
-        className={`operations-table ${compact ? 'operations-table--compact' : 'contract-register-table'}`}
+        className={`operations-table ${compact ? 'operations-table--compact' : `contract-register-table${commentsPreview ? ' contract-register-table--comments-preview' : ''}`}`}
       >
         <thead>
           <tr>
@@ -272,7 +272,7 @@ function ContractTable({
                 {compact ? dateLabel(row.updated_at) : <Status value={row.display_status} />}
               </td>
               {!compact && commentsPreview && (
-                <td className="min-w-56">
+                <td className="min-w-36">
                   <Textarea
                     aria-label={`Comments for ${row.reference}`}
                     rows={2}
@@ -280,7 +280,7 @@ function ContractTable({
                     value={comments[row.id] ?? ''}
                     onChange={(event) => onCommentChange?.(row.id, event.target.value)}
                     placeholder="Add a comment"
-                    className="min-w-52 text-sm"
+                    className="min-w-36 text-sm"
                   />
                 </td>
               )}
@@ -752,8 +752,8 @@ export function ContractOfficerWorkspace({
           className="contract-register-page"
         >
           {commentsPreview && (
-            <p role="status" className="operations-message">
-              Comments column preview · sample contracts only; comments are not saved.
+            <p role="note" className="operations-message">
+              Comments column preview · live contracts; comments are not saved.
             </p>
           )}
           {feedback}

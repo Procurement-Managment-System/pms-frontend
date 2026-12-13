@@ -466,7 +466,7 @@ export function CreateRequisitionForm({
                           onChange={(e) => {
                             if (e.target.value === 'Other') {
                               chooseCategory('');
-                              openOtherItemFlow();
+                              setShowCatalogueSuggestion(true);
                             } else {
                               chooseCategory(e.target.value);
                             }

@@ -110,6 +110,20 @@ test('Reviewer routes preserve non-budget modules and deny purchase orders', asy
   expect(errors).toEqual([]);
 });
 
+test('Reviewer sidebar keeps Contracts under Works and omits orders and delivery', async ({ page }) => {
+  await open(page, '/reviewer', 'light');
+  const sidebar = page.locator('#workspace-sidebar');
+  await expect(sidebar.getByRole('button', { name: 'Orders & delivery' })).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Purchase Orders' })).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Delivery Tracking' })).toHaveCount(0);
+  const works = sidebar.getByRole('button', { name: 'Works' });
+  if ((await works.getAttribute('aria-expanded')) !== 'true') await works.click();
+  const contracts = sidebar.getByRole('button', { name: 'Contracts' });
+  await expect(contracts).toBeVisible();
+  await contracts.click();
+  await expect(page).toHaveURL(/\/reviewer\/contracts$/);
+});
+
 test.describe('contract comments preview', () => {
   for (const [role, path] of [
     ['Reviewer', '/reviewer/contracts?commentsPreview=1'],

@@ -71,7 +71,7 @@ describe('Contract Officer workspace', () => {
         commentsPreview
       />,
     );
-    expect(screen.getByRole('status')).toHaveTextContent('sample contracts only; comments are not saved');
+    expect(screen.getByText(/live contracts; comments are not saved/)).toHaveAttribute('role', 'note');
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Contract', 'Supplier', 'Value', 'End date', 'Next milestone', 'Status', 'Comments',
     ]);
