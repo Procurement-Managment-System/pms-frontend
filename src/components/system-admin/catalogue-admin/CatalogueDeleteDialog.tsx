@@ -137,7 +137,7 @@ export function CatalogueDeleteDialog({
         event.preventDefault();
         cancel();
       }}
-      className={`department-head-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'} m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 bg-transparent p-0 text-content backdrop:bg-slate-950/55`}
+      className={`reviewer-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'} m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 bg-transparent p-0 text-content backdrop:bg-slate-950/55`}
     >
       <div className="grid min-h-full place-items-center p-4">
         <section className="w-full max-w-150 rounded-2xl border border-line bg-panel p-5 text-content shadow-2xl sm:p-6">

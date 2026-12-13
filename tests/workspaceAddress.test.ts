@@ -4,7 +4,7 @@ import { accessProfileForRoles, roleProfiles } from '../src/access/roleProfiles.
 import { canOpenWorkspaceAddress } from '../src/app/routes/workspaceAddress.ts';
 
 const cases = [
-  ['Reviewer', '/department-head/approvals', '/payments'],
+  ['Reviewer', '/reviewer/approvals', '/payments'],
   ['budget-holder', '/department-approvals', '/audit-trail'],
   ['finance', '/audit-trail', '/receive-goods'],
   ['cfo', '/audit-trail', '/supplier-management'],

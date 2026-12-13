@@ -1,7 +1,7 @@
 import { boardDecisions, isBoardException, loadBoardQueue } from '../../api/board/board.ts';
 import type { ApprovalQueueSource } from '../../utils/approvalQueue.ts';
 
-/** The Board has no return endpoint yet; the Department Head or Budget Holder returns requests. */
+/** The Board has no return endpoint yet; the Reviewer or Budget Holder returns requests. */
 export const BOARD_RETURN_UNAVAILABLE =
   'Return for clarification is not available to the Board yet';
 

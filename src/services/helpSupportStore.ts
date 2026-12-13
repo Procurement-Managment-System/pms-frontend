@@ -1,7 +1,7 @@
 import { accountDraftKeys, clearAccountDraft, readAccountDraft, writeAccountDraft } from './accountDraftStorage.ts';
 import type { HelpSupportDraft } from '../data/helpSupportMockData.ts';
 
-const draftKey = accountDraftKeys.departmentHeadHelp;
+const draftKey = accountDraftKeys.reviewerHelp;
 
 export function readHelpDraft(owner: string | undefined): HelpSupportDraft | null {
   try {

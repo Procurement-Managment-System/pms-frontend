@@ -38,7 +38,7 @@ interface Props {
   headerAddon?: ReactNode;
   showApprovalHistory?: boolean;
   backLabel?: string;
-  isDepartmentHead?: boolean;
+  isReviewer?: boolean;
   sharedRequestAccess?: boolean;
   sharedReasonDialog?: boolean;
   showTrackingApprovalHistory?: boolean;
@@ -117,7 +117,7 @@ export default function RequestDetailsPage({
   headerAddon,
   showApprovalHistory = false,
   backLabel,
-  isDepartmentHead = false,
+  isReviewer = false,
   sharedRequestAccess = false,
   sharedReasonDialog = false,
   showTrackingApprovalHistory = false,
@@ -190,7 +190,7 @@ export default function RequestDetailsPage({
 
     const requisitionRequest = reviewMode
       ? requisitionsApi.getReview(id, controller.signal, withoutAuth)
-      : isDepartmentHead || sharedRequestAccess
+      : isReviewer || sharedRequestAccess
         ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
         : requisitionsApi.get(id, controller.signal, withoutAuth);
     requisitionRequest
@@ -209,7 +209,7 @@ export default function RequestDetailsPage({
       });
 
     return () => controller.abort();
-  }, [requestId, loadKey, isDepartmentHead, sharedRequestAccess, withoutAuth, reviewMode]);
+  }, [requestId, loadKey, isReviewer, sharedRequestAccess, withoutAuth, reviewMode]);
 
   /* Load the exact configured route assigned to this requisition. */
   useEffect(() => {
@@ -236,7 +236,7 @@ export default function RequestDetailsPage({
     window.addEventListener('greenhill:records-changed', refresh);
     return () => window.removeEventListener('greenhill:records-changed', refresh);
   }, []);
-  /* ---------- approval history (Department Head portals) ---------- */
+  /* ---------- approval history (Reviewer portals) ---------- */
   useEffect(() => {
     // Starts with the request instead of after it; it only needs the request's id.
     if (!displayApprovalHistory) return;
@@ -456,7 +456,7 @@ export default function RequestDetailsPage({
   if (approvalReviewDesign) {
     const budget = request.department_budget;
     const submittedBy = request.requester_name || 'Requester';
-    const useReasonDialog = isDepartmentHead || sharedReasonDialog;
+    const useReasonDialog = isReviewer || sharedReasonDialog;
     const canAct = canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED';
     return (
       <div className="finance-review-request text-content">
@@ -464,7 +464,7 @@ export default function RequestDetailsPage({
           <div className="finance-review-heading"><button type="button" className="finance-review-back" onClick={onBack}><LuArrowLeft size={15}/>{backLabel ?? 'Requisitions'}</button><h1>Requisition – REQ-{String(request.id).padStart(4, '0')}</h1><p>{request.title || 'Purchase request'}</p></div>
           {canAct && <div className="finance-review-actions finance-review-header-actions">
             {canReturnRequest && (!useReasonDialog || request.can_return === true) && <button type="button" className="finance-review-return" disabled={reviewing} onClick={() => { setActionError(''); setReturnDialogOpen(true); }}><LuMessageSquare size={15}/>Request Changes</button>}
-            {(!isDepartmentHead || request.can_reject !== false) && <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>}
+            {(!isReviewer || request.can_reject !== false) && <button type="button" className="finance-review-reject" disabled={reviewing} onClick={() => { setActionError(''); setDeclineDialogOpen(true); }}><LuX size={15}/>Decline</button>}
             <button type="button" className="finance-review-approve" disabled={reviewing || (!decisionOverride && request.can_approve === false && request.can_validate_budget !== true)} onClick={() => setConfirmApproval(true)}><LuCheck size={15}/>Approve</button>
           </div>}
         </header>
@@ -727,7 +727,7 @@ export default function RequestDetailsPage({
       </div>
 
 
-      {/* Approval history (Department Head portals) */}
+      {/* Approval history (Reviewer portals) */}
       {displayApprovalHistory && (
         <section className="request-detail-card">
           <h2>Approval history</h2>

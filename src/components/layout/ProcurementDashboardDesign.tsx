@@ -6,7 +6,7 @@ import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 import { DashboardPanel, PanelLink } from '../dashboard/index.ts';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
-import { useDepartmentBudget } from '../../hooks/department-head/budgets/useDepartmentBudget.ts';
+import { useDepartmentBudget } from '../../hooks/budgets/useDepartmentBudget.ts';
 import { getDepartmentDashboard, type DepartmentDashboardResponse } from '../../api/department/departmentDashboardApi.ts';
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard } from '../../api/budgets/financeDashboard.ts';
 import { listConfirmedPayments, type PaymentRecord } from '../../api/finance/payments.ts';

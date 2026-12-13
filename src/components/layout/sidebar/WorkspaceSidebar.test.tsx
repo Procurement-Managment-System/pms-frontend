@@ -241,3 +241,37 @@ it('preserves Reviewer routes, badges and role preview through the shared sideba
   await userEvent.click(screen.getByText('Account & appearance'));
   expect(screen.getByRole('button', { name: 'Role preview' })).toBeVisible();
 });
+
+it('places Reviewer contracts under Works and omits order and delivery navigation', () => {
+  render(
+    <Sidebar
+      look="operations"
+      role="reviewer"
+      page="contracts"
+      dark={false}
+      sidebar={false}
+      navigate={vi.fn()}
+      setSidebar={vi.fn()}
+      toggleTheme={vi.fn()}
+      showDashboard={false}
+      showCreateRequisition={false}
+      onCreateRequisition={vi.fn()}
+      onNeedHelp={vi.fn()}
+      items={[
+        { label: 'overview', displayLabel: 'Overview', icon: LuBuilding2 },
+        { label: 'approvals', displayLabel: 'Approvals', icon: LuClipboardList },
+        { label: 'contracts', displayLabel: 'Contracts', icon: LuFileText },
+        { label: 'reports', displayLabel: 'Reports', icon: LuFileText },
+        { label: 'Purchase Orders', icon: LuFileText },
+        { label: 'Delivery Tracking', icon: LuFileText },
+      ]}
+      requestItems={[{ label: 'drafts', displayLabel: 'Drafts', icon: LuFileText }]}
+    />,
+  );
+
+  expect(screen.getByRole('button', { name: 'Works' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: 'Contracts' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Orders & delivery' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Purchase Orders' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Delivery Tracking' })).not.toBeInTheDocument();
+});

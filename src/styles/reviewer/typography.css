@@ -1,0 +1,93 @@
+/* Match the General User dashboard scale used by .uniform-page. */
+.reviewer-screen {
+  --reviewer-font-page-title: 16px;
+  --reviewer-font-card-title: 13px;
+  --reviewer-font-body: 13px;
+  --reviewer-font-label: 12px;
+  --reviewer-font-caption: 12px;
+  font-family: Montserrat, Arial, sans-serif;
+  font-size: var(--reviewer-font-body);
+}
+/* Keep feedback colors consistent across Reviewer routes. */
+.reviewer-screen [role="alert"],
+.reviewer-screen [role="alert"] :is(strong, span, p, small) {
+  color: #b42332 !important;
+}
+.reviewer-screen.theme-dark [role="alert"],
+.reviewer-screen.theme-dark [role="alert"] :is(strong, span, p, small) {
+  color: #ffaaaa !important;
+}
+
+.reviewer-screen .is-success,
+.reviewer-screen [data-tone="success"] {
+  color: #187553 !important;
+}
+
+.reviewer-screen.theme-dark :is(.is-success, [data-tone="success"]) {
+  color: #9fe0bb !important;
+}
+
+.reviewer-screen :is(p, span, label, button, input, select, textarea, td, th, li) {
+  font-size: var(--reviewer-font-body) !important;
+}
+
+.reviewer-screen :is(small, .reviewer-caption, .help-support-muted) {
+  font-size: var(--reviewer-font-caption) !important;
+}
+
+.reviewer-screen h1 {
+  font-size: var(--reviewer-font-page-title) !important;
+  line-height: 1.4;
+}
+
+.reviewer-screen h2 {
+  font-size: var(--reviewer-font-card-title) !important;
+  line-height: 1.4;
+}
+
+.reviewer-screen h3 {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+
+/* Apply the same utility type scale throughout Reviewer screens. */
+.reviewer-screen :is(.text-xs, .text-sm, .text-base) {
+  font-size: var(--reviewer-font-body) !important;
+}
+
+.reviewer-screen :is(.text-lg, .text-xl) {
+  font-size: var(--reviewer-font-card-title) !important;
+}
+
+.reviewer-screen :is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: 20px !important;
+}
+
+/* Keep request details on the same General User type scale. */
+.reviewer-screen.reviewer-request-details-shell .request-details-page :is(p, span, a, label, button, input, select, textarea, td, th, li, dt, dd, strong, em) {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-request-details-shell .request-details-page small {
+  font-size: 12px !important;
+}
+
+.reviewer-screen.reviewer-request-details-shell .request-details-page h1 {
+  font-size: 16px !important;
+}
+
+.reviewer-screen.reviewer-request-details-shell .request-details-page :is(h2, h3) {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-request-details-shell .request-details-page :is(.text-xs, .text-sm, .text-base) {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-request-details-shell .request-details-page :is(.text-lg, .text-xl) {
+  font-size: 13px !important;
+}
+
+.reviewer-screen.reviewer-request-details-shell .request-details-page :is(.text-2xl, .text-3xl, .text-4xl) {
+  font-size: 20px !important;
+}

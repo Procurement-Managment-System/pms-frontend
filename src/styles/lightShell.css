@@ -2,7 +2,7 @@
 #root .app.app-shell.light[data-role='system-admin'] {
   --surface: var(--gh-light-surface);
 }
-#root :is(.app.app-shell.light, .department-head-screen.theme-light) .app-sidebar {
+#root :is(.app.app-shell.light, .reviewer-screen.theme-light) .app-sidebar {
   --shell: var(--gh-light-panel);
   background: var(--shell) !important;
   border-right: 1px solid #e1e5ec !important;

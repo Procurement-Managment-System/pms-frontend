@@ -2,6 +2,25 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-14
+
+### Reviewer workspace rename
+
+- Renamed the active workspace page, approvals, frame, sidebar, profile, reports, support, notification, hook and style identifiers from Department Head to Reviewer. Updated internal navigation and browser routes from `/department-head` to `/reviewer`.
+- Kept the existing request, approvals, drafts, item categorization, contracts, reports, profile, help and notification modules. Reviewer navigation and workspace routes continue to omit budgets and Purchase Orders; shared budget functionality for other roles remains in its generic hook.
+- Grouped Reviewer work under Works, with Contracts alongside reviews. Order and delivery links are omitted from the Reviewer sidebar.
+- Kept existing visual declarations unchanged while renaming Reviewer-specific CSS selectors and classes.
+- Added a preview-only Comments column for the Reviewer and CFO contract registers using live contract data and the existing empty state. Comments are not persisted in this preview.
+
+## 2026-12-13
+
+### Reviewer dashboard naming
+
+- Renamed the Reviewer dashboard page component and its direct workspace references to `ReviewerDashboardPage`.
+- Restored the Reviewer’s existing non-budget workspace modules: requests, approvals, drafts, item categorization, contracts, and reports. Budget screens and Purchase Orders remain available only through their other authorized roles.
+- Kept Reports available with Reviewer-scoped request and procurement reports. The page reads only the assigned review queue and report APIs; it does not request department budget data. Request prices and totals remain visible in request reports.
+- Kept the Reviewer dashboard layout and styling unchanged.
+- Validation: UI metrics, import boundaries and TypeScript passed. Lint reports only the existing Reviewer approvals warning; the Reviewer dashboard adds no lint warning.
 ## 2026-12-12
 
 ### Supplier-only password sign-in during SSO
@@ -59,7 +78,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Updated requester list E2E expectations for the shared 20-row pagination and newest-first ordering.
 - Updated draft and school directory pagination tests to exercise second pages with more than 20 rows.
 - Validation: full E2E suite before the latest `dev` merge passed (302 passed, 60 skipped). After the merge, focused Budget Holder checks passed (89 passed, 5 skipped), and updated requester list checks passed (2 passed) for the 20-row pagination and newest-first order.
-
 ## 2026-12-10
 
 ### Purchase order preparation and delivery
@@ -84,8 +102,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Replaced the Department Head application role label with Reviewer and migrated existing Department Head role-group memberships and department assignments to Reviewer scopes.
 - Added reviewer assignment management for school, section, department and request type. Requisition submissions now carry school and section scope so reviewers only receive requests assigned to their scope.
-- Added a Reviewer queue landing page and restricted Reviewer navigation and direct routes to review, support and account settings.
-- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
+- Added a Reviewer queue landing page and scoped Reviewer navigation and direct routes to the existing non-budget workspace modules, support and account settings.
+- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking department budget and budget-alert access. Reviewer reports are limited to assigned request details and item prices; department budget reports remain unavailable.
 - Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
 
 ### Reviewer to Approver handoff

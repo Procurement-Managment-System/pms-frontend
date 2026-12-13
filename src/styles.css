@@ -10,19 +10,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Keep overlaid search icons clear of their placeholder text across app shells. */
-:is(.app.app-shell, .department-head-screen) :is(label, div):has(> svg.absolute):has(input[placeholder^="Search"]) input[placeholder^="Search"] {
+:is(.app.app-shell, .reviewer-screen) :is(label, div):has(> svg.absolute):has(input[placeholder^="Search"]) input[placeholder^="Search"] {
   padding-inline-start: 2.75rem !important;
 }
 
-:is(.app.app-shell, .department-head-screen) :is(label, div):has(> svg:not(.absolute)):has(input[placeholder^="Search"]) {
+:is(.app.app-shell, .reviewer-screen) :is(label, div):has(> svg:not(.absolute)):has(input[placeholder^="Search"]) {
   column-gap: 0.5rem;
 }
 
 /* Semantic colours, type scale and the light/dark palettes live in design-system/tokens.css. */
 
-/* Shared Department Head theme tokens for Tailwind based page and layout components. */
+/* Shared Reviewer theme tokens for Tailwind based page and layout components. */
 @layer base {
-  .department-head-screen.theme-light {
+  .reviewer-screen.theme-light {
     --surface: var(--gh-light-surface);
     --shell: var(--gh-light-shell);
     --panel: var(--gh-light-panel);
@@ -31,12 +31,12 @@
     --muted: var(--gh-light-muted);
     --subtle: var(--gh-light-subtle);
     --line: var(--gh-light-border);
-    --dh-nav-active: var(--color-brand-500);
-    --dh-notice-bg: #eaf1fb;
-    --dh-notice-text: #1d3555;
+    --reviewer-nav-active: var(--color-brand-500);
+    --reviewer-notice-bg: #eaf1fb;
+    --reviewer-notice-text: #1d3555;
     color-scheme: light;
   }
-  .department-head-screen.theme-dark {
+  .reviewer-screen.theme-dark {
     --surface: var(--gh-dark-topbar);
     --shell: var(--gh-dark-sidebar);
     --panel: var(--gh-dark-card);
@@ -45,16 +45,16 @@
     --muted: var(--gh-dark-secondary);
     --subtle: var(--gh-dark-muted);
     --line: var(--gh-dark-border);
-    --dh-nav-active: var(--color-brand-500);
-    --dh-notice-bg: #202b42;
-    --dh-notice-text: #c4d4f4;
+    --reviewer-nav-active: var(--color-brand-500);
+    --reviewer-notice-bg: #202b42;
+    --reviewer-notice-text: #c4d4f4;
     color-scheme: dark;
   }
 }
 
 /* Use one light, inset select indicator throughout the application shells.
    Design-system selects ([data-ds]) draw their own indicator. */
-:is(.app, .department-head-screen) select:not([multiple]):not([data-ds]) {
+:is(.app, .reviewer-screen) select:not([multiple]):not([data-ds]) {
   appearance: none !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234B5563' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important;
@@ -62,11 +62,11 @@
   background-size: 12px 12px !important;
   padding-right: 30px !important;
 }
-:is(.app, .department-head-screen) :is(label, span, div):has(> select + svg) > select:not([multiple]):not([data-ds]) {
+:is(.app, .reviewer-screen) :is(label, span, div):has(> select + svg) > select:not([multiple]):not([data-ds]) {
   background-image: none !important;
   padding-right: 0 !important;
 }
-:is(.app, .department-head-screen) :is(label, span, div):has(> select + svg) > svg:last-child {
+:is(.app, .reviewer-screen) :is(label, span, div):has(> select + svg) > svg:last-child {
   width: 11px;
   height: 11px;
   flex: 0 0 11px;
@@ -74,7 +74,7 @@
   stroke-width: 1.9;
   color: var(--content);
 }
-:is(.app, .department-head-screen) svg:has(> path[d^='m6 9 6 6']) {
+:is(.app, .reviewer-screen) svg:has(> path[d^='m6 9 6 6']) {
   width: 11px;
   height: 11px;
   stroke-width: 1.9;
@@ -694,7 +694,7 @@
   }
   /* Keep data rows compact: long static values end with an ellipsis instead of stretching rows.
      Editable/action cells and document-preview tables retain their content layout. */
-  :is(.app, .department-head-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
+  :is(.app, .reviewer-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
     td:not([colspan]):not(:has(button, input, select, textarea, a, svg, [role='button'])) {
     box-sizing: border-box;
     max-width: 18rem;
@@ -702,7 +702,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :is(.app, .department-head-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
+  :is(.app, .reviewer-screen) table:not(.supplier-sheet-paper table):not(.supplier-real-word table):not(.quotation-document table)
     td:not([colspan]):not(:has(button, input, select, textarea, a, svg, [role='button']))
     > :is(p, span, strong, small, div) {
     display: block;
@@ -2164,8 +2164,8 @@
   padding-top: 12px;
 }
 
-/* Shared Department Head dropdown surfaces also work outside request-list pages. */
-.department-head-screen.theme-dark .dh-notifications-empty {
+/* Shared Reviewer dropdown surfaces also work outside request-list pages. */
+.reviewer-screen.theme-dark .reviewer-notifications-empty {
   color: var(--muted);
 }
 
@@ -2257,9 +2257,9 @@
     @apply text-[11px] leading-[18px] text-white/80;
   }
 }
-/* Shared dark palette for every application shell and the standalone Department Head shell. */
+/* Shared dark palette for every application shell and the standalone Reviewer shell. */
 .app.app-shell:not(.light),
-.department-head-screen.theme-dark {
+.reviewer-screen.theme-dark {
   --surface: var(--gh-dark-topbar) !important;
   --shell: var(--gh-dark-sidebar) !important;
   --panel: var(--gh-dark-card) !important;
@@ -2276,13 +2276,13 @@
   color: var(--gh-dark-primary);
 }
 .app.app-shell:not(.light) .topbar,
-.department-head-screen.theme-dark > header {
+.reviewer-screen.theme-dark > header {
   border-color: var(--gh-dark-border) !important;
   background: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;
 }
 .app.app-shell:not(.light) .app-sidebar,
-.department-head-screen.theme-dark .purchase-sidebar {
+.reviewer-screen.theme-dark .purchase-sidebar {
   border-color: var(--gh-dark-border) !important;
   background: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;
@@ -2297,7 +2297,7 @@
 }
 .app.app-shell:not(.light) .app-sidebar .nav-item.selected :is(span, svg) { color: #fff !important; }
 
-.department-head-screen.theme-dark :is(article, section, div)[class*="card"], .department-head-screen.theme-dark :is(article, section, div)[class*="panel"] {
+.reviewer-screen.theme-dark :is(article, section, div)[class*="card"], .reviewer-screen.theme-dark :is(article, section, div)[class*="panel"] {
   border-color: var(--gh-dark-border) !important;
   background: var(--gh-dark-card) !important;
   color: var(--gh-dark-primary);
@@ -2319,14 +2319,14 @@
   background: #e9607c !important;
 }
 .app.app-shell:not(.light) :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl),
-.department-head-screen.theme-dark :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+.reviewer-screen.theme-dark :is(article, section, div)[class*="bg-surface"]:is(.rounded-lg, .rounded-xl, .rounded-2xl) {
   border-color: var(--gh-dark-border) !important;
   background: var(--gh-dark-card) !important;
 }
 
 /* Dark-theme fields. Design-system controls and the shared top-bar search own their colours. */
 .app.app-shell:not(.light) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)),
-.department-head-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)) {
+.reviewer-screen.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-ds], :where(.reference-topbar-shell .topbar .requester-search > input)) {
   border-color: var(--gh-dark-border) !important;
   background-color: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-primary) !important;
@@ -2336,47 +2336,47 @@
 .app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#20263A]"],
 .app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#282E43]"],
 .app.app-shell:not(.light) :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#292F43]"],
-.department-head-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#20263A]"],
-.department-head-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#282E43]"],
-.department-head-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#292F43]"] {
+.reviewer-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#20263A]"],
+.reviewer-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#282E43]"],
+.reviewer-screen.theme-dark :not(input):not(select):not(textarea):not(th)[class*="dark:bg-[#292F43]"] {
   border-color: var(--gh-dark-border) !important;
   background-color: var(--gh-dark-card) !important;
 }
 .app.app-shell:not(.light) :not(input):not(select):not(textarea)[class*="bg-[#171B2B]"],
 .app.app-shell:not(.light) :not(input):not(select):not(textarea)[class*="dark:bg-[#171B2B]"],
-.department-head-screen.theme-dark :not(input):not(select):not(textarea)[class*="bg-[#171B2B]"],
-.department-head-screen.theme-dark :not(input):not(select):not(textarea)[class*="dark:bg-[#171B2B]"] {
+.reviewer-screen.theme-dark :not(input):not(select):not(textarea)[class*="bg-[#171B2B]"],
+.reviewer-screen.theme-dark :not(input):not(select):not(textarea)[class*="dark:bg-[#171B2B]"] {
   background-color: var(--gh-dark-topbar) !important;
 }
 .app.app-shell:not(.light) .card,
 .app.app-shell:not(.light) [role="dialog"],
 .app.app-shell:not(.light) [role="menu"],
 .app.app-shell:not(.light) [role="listbox"],
-.department-head-screen.theme-dark [role="dialog"],
-.department-head-screen.theme-dark [role="menu"] {
+.reviewer-screen.theme-dark [role="dialog"],
+.reviewer-screen.theme-dark [role="menu"] {
   border-color: var(--gh-dark-border) !important;
   background-color: var(--gh-dark-card) !important;
   color: var(--gh-dark-primary);
 }
 .app.app-shell:not(.light) input::placeholder,
 .app.app-shell:not(.light) textarea::placeholder,
-.department-head-screen.theme-dark input::placeholder,
-.department-head-screen.theme-dark textarea::placeholder {
+.reviewer-screen.theme-dark input::placeholder,
+.reviewer-screen.theme-dark textarea::placeholder {
   color: var(--gh-dark-muted) !important;
 }
 .app.app-shell:not(.light) table,
-.department-head-screen.theme-dark table {
+.reviewer-screen.theme-dark table {
   border-color: var(--gh-dark-border);
   color: var(--gh-dark-primary);
 }
 .app.app-shell:not(.light) th,
-.department-head-screen.theme-dark th {
+.reviewer-screen.theme-dark th {
   border-color: var(--gh-dark-border) !important;
   background: var(--gh-dark-sidebar) !important;
   color: var(--gh-dark-secondary) !important;
 }
 .app.app-shell:not(.light) td,
-.department-head-screen.theme-dark td {
+.reviewer-screen.theme-dark td {
   border-color: var(--gh-dark-border) !important;
 }
 
@@ -2386,19 +2386,19 @@
   color: var(--gh-dark-primary) !important;
 }
 
-.department-head-screen.theme-dark .purchase-main,
-.department-head-screen.theme-dark .purchase-content,
-.department-head-screen.theme-dark .approval-main {
+.reviewer-screen.theme-dark .purchase-main,
+.reviewer-screen.theme-dark .purchase-content,
+.reviewer-screen.theme-dark .approval-main {
   background: var(--gh-dark-topbar) !important;
   color: var(--gh-dark-primary) !important;
 }
-.department-head-screen.theme-dark > header,
-.department-head-screen.theme-dark header.sticky.top-0 {
+.reviewer-screen.theme-dark > header,
+.reviewer-screen.theme-dark header.sticky.top-0 {
   border-color: var(--gh-dark-border) !important;
   background: var(--gh-dark-topbar) !important;
   color: var(--gh-dark-primary) !important;
 }
-.department-head-screen.theme-dark .department-overview {
+.reviewer-screen.theme-dark .department-overview {
   --overview-ink: var(--gh-dark-primary);
   --overview-muted: var(--gh-dark-secondary);
   --overview-border: var(--gh-dark-border);
@@ -2406,9 +2406,9 @@
 }
 
 /* Shared search input styling. Search bars use the same grey surface as other text-entry fields. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]),
-#root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> input[placeholder*="search" i]),
-#root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) label:has(input[placeholder*="search" i]),
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) div:has(> input[placeholder*="search" i]),
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) {
   box-sizing:border-box;
   min-width:0;
   border:1px solid var(--line) !important;
@@ -2416,41 +2416,41 @@
   background:var(--table) !important;
   box-shadow:0 1px 3px color-mix(in srgb,var(--content) 9%,transparent) !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]):focus-within,
-#root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> input[placeholder*="search" i]):focus-within,
-#root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]):focus-within {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) label:has(input[placeholder*="search" i]):focus-within,
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) div:has(> input[placeholder*="search" i]):focus-within,
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]):focus-within {
   border-color:var(--color-brand-400) !important;
   box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand-500) 24%,transparent) !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is(input[type="search"],input[placeholder*="search" i]) {
   font-family:Montserrat,Arial,sans-serif !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i] {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) input[placeholder*="search" i] {
   min-width:0;
   border:0 !important;
   outline:0 !important;
   background:transparent !important;
   box-shadow:none !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is(label,div):has(input[placeholder*="search" i]) input[placeholder*="search" i] {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is(label,div):has(input[placeholder*="search" i]) input[placeholder*="search" i] {
   border:0 !important;
   outline:0 !important;
   box-shadow:none !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[placeholder*="search" i]::placeholder {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) input[placeholder*="search" i]::placeholder {
   color:var(--muted);
   opacity:.9;
   font-family:Montserrat,Arial,sans-serif;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) label:has(input[placeholder*="search" i]) > svg,
-#root :is(.app.app-shell,.department-head-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) > svg {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) label:has(input[placeholder*="search" i]) > svg,
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) div:has(> svg + input[placeholder*="search" i]) > svg {
   width:15px;
   height:15px;
   flex:0 0 auto;
 }
 
 /* Dropdown filters use the white panel surface; form dropdowns follow the same rule. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *) {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *) {
   box-sizing:border-box;
   border:1px solid var(--line) !important;
   border-radius:12px !important;
@@ -2459,18 +2459,18 @@
   box-shadow:0 1px 3px color-mix(in srgb,var(--content) 9%,transparent) !important;
   font-family:Montserrat,Arial,sans-serif !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) select:not(form select):not(.non-approver-dashboard *):focus-visible {
   border-color:var(--color-brand-400) !important;
   outline:2px solid color-mix(in srgb,var(--color-brand-500) 22%,transparent) !important;
   outline-offset:1px;
 }
 
 /* Use consistent box-shaped corners for all text fields and search wrappers. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']):not([type='range']),select,textarea) { border-radius:4px !important; }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is(label,div):has(input[placeholder*='search' i]) { border-radius:4px !important; }
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']):not([type='range']),select,textarea) { border-radius:4px !important; }
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is(label,div):has(input[placeholder*='search' i]) { border-radius:4px !important; }
 
 /* Shared presentation for visible native document upload controls. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]) {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]) {
   box-sizing:border-box;
   min-width:0;
   min-height:72px;
@@ -2483,7 +2483,7 @@
   font-size:12px;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"])::file-selector-button {
   min-height:32px;
   margin:0 10px 0 0;
   padding:0 12px;
@@ -2494,18 +2494,18 @@
   font:500 12px Poppins,Arial,sans-serif;
   cursor:pointer;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):hover {
   border-color:var(--color-brand-500) !important;
   background:color-mix(in srgb,var(--color-brand-500) 4%,var(--panel)) !important;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) input[type="file"]:not([data-ds]):not([hidden]):not(.sr-only):not([class~="hidden"]):focus-visible {
   outline:2px solid color-mix(in srgb,var(--color-brand-500) 35%,transparent);
   outline-offset:2px;
 }
 
 /* Selected filters and option tabs use the theme's quiet accent. */
 #root .app.app-shell :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle),
-#root .department-head-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
+#root .reviewer-screen :is([role="tab"][aria-selected="true"],[aria-pressed="true"]):not(.sidebar-theme-toggle) {
   border-color:var(--accent-soft-border) !important;
   background:var(--accent-soft-bg) !important;
   color:var(--accent-ink) !important;
@@ -2548,8 +2548,8 @@
 }
 
 /* Larger, easier-to-see close controls in dialogs and modal popups. */
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[aria-label*="close" i],
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] {
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[aria-label*="close" i],
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] {
   display:grid;
   min-width:36px;
   min-height:36px;
@@ -2558,8 +2558,8 @@
   font-size:24px !important;
   line-height:1;
 }
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[aria-label*="close" i] svg,
-#root :is(.app.app-shell,.department-head-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] svg { width:18px; height:18px; }
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[aria-label*="close" i] svg,
+#root :is(.app.app-shell,.reviewer-screen,.auth-page) :is([role="dialog"],[class*="modal"],[class*="dialog"]) button[title*="close" i] svg { width:18px; height:18px; }
 /* Budget Holder Budget, Reports and Audit Trail links match the compact sidebar reference. */
 /* CFO sidebar modules match the reference list; Requests keeps its existing layout. */
 .cfo-approval-queue .cfo-approval-queue-table-layout {
@@ -2797,7 +2797,7 @@
 }
 
 /* Native and custom search fields share the same theme-aware grey surface. */
-#root :is(.app.app-shell, .department-head-screen)
+#root :is(.app.app-shell, .reviewer-screen)
   :is(input[type='search'], input[role='searchbox'], input[placeholder*='Search' i], input[placeholder*='Find' i]) {
   background-color: var(--table) !important;
 }
@@ -2894,7 +2894,7 @@
 }
 
 /* Older approval tables have custom badge markup; bring only their request states in line. */
-.department-head-screen .approval-status:is(.status-approved, .status-rejected, .status-returned, .status-pending) {
+.reviewer-screen .approval-status:is(.status-approved, .status-rejected, .status-returned, .status-pending) {
   align-items: center !important;
   gap: 4px !important;
   border: 1px solid currentColor !important;
@@ -2904,23 +2904,23 @@
   font-weight: 600 !important;
   line-height: 1.2 !important;
 }
-.department-head-screen .approval-status:is(.status-approved, .status-rejected, .status-returned, .status-pending)::before {
+.reviewer-screen .approval-status:is(.status-approved, .status-rejected, .status-returned, .status-pending)::before {
   width: 4px !important;
   height: 4px !important;
   flex-basis: 4px !important;
 }
-.department-head-screen .approval-status.status-approved {
+.reviewer-screen .approval-status.status-approved {
   border-color: var(--color-success-border) !important;
   background: var(--color-success-bg) !important;
   color: var(--color-success-text) !important;
 }
-.department-head-screen .approval-status.status-pending {
+.reviewer-screen .approval-status.status-pending {
   border-color: var(--color-warning-border) !important;
   background: var(--color-warning-bg) !important;
   color: var(--color-warning-text) !important;
 }
-.department-head-screen .approval-status.status-rejected,
-.department-head-screen .approval-status.status-returned {
+.reviewer-screen .approval-status.status-rejected,
+.reviewer-screen .approval-status.status-returned {
   border-color: var(--color-danger-border) !important;
   background: var(--color-danger-bg) !important;
   color: var(--color-danger-text) !important;

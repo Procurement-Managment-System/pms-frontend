@@ -14,7 +14,7 @@ export function serverExportFormats(type: Pick<ReportType, 'export_formats'> | u
 
 export interface ReportType {
   report_type: string;
-  audience?: 'administrator' | 'department_head' | 'finance';
+  audience?: 'administrator' | 'department_head' | 'finance' | 'reviewer';
   name: string;
   description: string;
   filters: string[];

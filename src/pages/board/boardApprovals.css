@@ -1,5 +1,5 @@
 /* Board approvals: underline status tabs, the same look as the auditor workspace tabs.
-   Scoped to the Board pages so the Department Head and Budget Holder queues keep their pills. */
+   Scoped to the Board pages so the Reviewer and Budget Holder queues keep their pills. */
 .board-approvals .approval-tabs {
   gap: 0;
   overflow-x: auto;

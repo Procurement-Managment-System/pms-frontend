@@ -9,9 +9,7 @@ const STORAGE_KEY = 'greenhill-dev-role-preview';
 const PREVIEW_ENABLED =
   Boolean(import.meta.env.DEV) || import.meta.env.VITE_ENABLE_ROLE_PREVIEW === 'true';
 
-const REVIEWER_USER_ID = (
-  import.meta.env.VITE_REVIEWER_USER_ID ?? import.meta.env.VITE_DEPT_HEAD_USER_ID ?? ''
-).trim();
+const REVIEWER_USER_ID = (import.meta.env.VITE_REVIEWER_USER_ID ?? '').trim();
 
 function applyIdentity(roleId: PreviewRoleId) {
   if (roleId !== 'reviewer') {
@@ -49,15 +47,12 @@ function initialRole(): PreviewRoleId {
   };
 
   const requestedRole = new URLSearchParams(window.location.search).get('previewRole');
-  const canonicalRequestedRole = requestedRole === 'department-head' ? 'reviewer' : requestedRole;
-  const matchedRole = Object.values(roleProfiles).find(
-    (profile) => profile.id === canonicalRequestedRole,
-  )?.id;
+  const matchedRole = Object.values(roleProfiles).find((profile) => profile.id === requestedRole)?.id;
   if (matchedRole) return applyRoleIdentity(matchedRole);
 
   try {
     const storedRole = window.sessionStorage.getItem(STORAGE_KEY);
-    const value = storedRole === 'department-head' ? 'reviewer' : storedRole as PreviewRoleId | null;
+    const value = storedRole as PreviewRoleId | null;
     return applyRoleIdentity(value && value in roleProfiles ? value : 'system-admin');
   } catch {
     applyIdentity('system-admin');

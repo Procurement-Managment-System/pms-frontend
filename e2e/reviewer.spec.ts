@@ -8,20 +8,21 @@ import { rec, requisitionOverrides, tracking } from './support/requisitionFixtur
  */
 
 const PAGES = [
-  ['overview', '/department-head'],
-  ['purchase-requests', '/department-head/purchase-requests'],
-  ['approvals', '/department-head/approvals'],
-  ['help-support', '/department-head/help-support'],
-  ['profile', '/department-head/profile'],
-  ['notifications', '/department-head/notifications'],
+  ['overview', '/reviewer'],
+  ['purchase-requests', '/reviewer/purchase-requests'],
+  ['approvals', '/reviewer/approvals'],
+  ['reports', '/reviewer/reports'],
+  ['help-support', '/reviewer/help-support'],
+  ['profile', '/reviewer/profile'],
+  ['notifications', '/reviewer/notifications'],
 ] as const;
 
-async function open(page: Page, path: string, theme: 'light' | 'dark') {
+async function open(page: Page, path: string, theme: 'light' | 'dark', roles = ['Reviewer']) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await freezeTime(page);
   await setTheme(page, theme);
-  await mockApi(page, { roles: ['Reviewer'] });
+  await mockApi(page, { roles });
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   // Shared workspace chunks can mount slowly while the E2E suite starts routes in parallel.
   await expect(page.locator('#workspace-sidebar')).toBeAttached({ timeout: 45_000 });
@@ -44,7 +45,7 @@ test.describe('Reviewer pages', () => {
       test(`${name}, ${theme}`, async ({ page }) => {
         const errors = await open(page, path, theme);
         expect(errors).toEqual([]);
-        await capture(page, `dh--${name}--${theme}`);
+        await capture(page, `reviewer--${name}--${theme}`);
       });
     }
   }
@@ -58,7 +59,85 @@ test.describe('Reviewer menu on a phone', () => {
       await page.getByRole('button', { name: 'Open navigation' }).click();
       await expect(page.locator('#workspace-sidebar')).toHaveAttribute('data-mobile-open', 'true');
       expect(errors).toEqual([]);
-      await capture(page, `dh--${name}--phone-menu`);
+      await capture(page, `reviewer--${name}--phone-menu`);
+    });
+  }
+});
+
+test('Reviewer reports keep all non-budget request reports and omit budget reports', async ({ page }) => {
+  await open(page, '/reviewer/reports', 'light');
+  const sidebarText = await page.locator('#workspace-sidebar').textContent();
+  expect(sidebarText).toContain('My requests');
+  expect(sidebarText).toContain('Drafts');
+  expect(sidebarText).toContain('Reports');
+  expect(sidebarText).toContain('Contracts');
+  expect(sidebarText).not.toMatch(/\bBudgets?\b/i);
+  expect(sidebarText).not.toMatch(/purchase orders?/i);
+
+  await page.getByRole('button', { name: 'Generate Report' }).click();
+  await expect(page.getByRole('option', { name: 'Requests' })).toBeAttached();
+  await expect(page.getByRole('option', { name: 'Procurement Activity' })).toBeAttached();
+  await expect(page.getByRole('option', { name: 'Spending' })).toHaveCount(0);
+  expect(await page.locator('body').textContent()).not.toMatch(/budget information|allocated budget|budget availability|purchase orders?/i);
+});
+
+test('Reviewer routes preserve non-budget modules and deny purchase orders', async ({ page }) => {
+  const errors = await open(page, '/reviewer', 'light');
+  const paths = [
+    '/reviewer/approvals',
+    '/reviewer/create-request',
+    '/reviewer/my-requests',
+    '/reviewer/item-categorization',
+    '/reviewer/drafts',
+    '/reviewer/contracts',
+    '/reviewer/technical-specifications',
+    '/reviewer/reports',
+    '/reviewer/help-support',
+    '/reviewer/profile',
+    '/reviewer/notifications',
+  ];
+  for (const path of paths) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#workspace-sidebar')).toBeAttached({ timeout: 45_000 });
+    expect(new URL(page.url()).pathname).toBe(path);
+  }
+
+  await page.goto('/purchase-orders', { waitUntil: 'domcontentloaded' });
+  await page.waitForURL((url) => url.searchParams.get('pageUnavailable') === '1', { timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: /Purchase Orders/i })).toHaveCount(0);
+  const sidebarText = await page.locator('#workspace-sidebar').textContent();
+  expect(sidebarText).not.toMatch(/purchase orders?/i);
+  expect(errors).toEqual([]);
+});
+
+test('Reviewer sidebar keeps Contracts under Works and omits orders and delivery', async ({ page }) => {
+  await open(page, '/reviewer', 'light');
+  const sidebar = page.locator('#workspace-sidebar');
+  await expect(sidebar.getByRole('button', { name: 'Orders & delivery' })).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Purchase Orders' })).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Delivery Tracking' })).toHaveCount(0);
+  const works = sidebar.getByRole('button', { name: 'Works' });
+  if ((await works.getAttribute('aria-expanded')) !== 'true') await works.click();
+  const contracts = sidebar.getByRole('button', { name: 'Contracts' });
+  await expect(contracts).toBeVisible();
+  await contracts.click();
+  await expect(page).toHaveURL(/\/reviewer\/contracts$/);
+});
+
+test.describe('contract comments preview', () => {
+  for (const [role, path] of [
+    ['Reviewer', '/reviewer/contracts?commentsPreview=1'],
+    ['CFO', '/contracts?commentsPreview=1'],
+  ] as const) {
+    test(`${role} sees one Comments column without sample contract rows`, async ({ page }) => {
+      const errors = await open(page, path, 'light', [role]);
+      await expect(page.locator('table thead th')).toHaveText([
+        'Contract', 'Supplier', 'Value', 'End date', 'Next milestone', 'Status', 'Comments',
+      ]);
+      await expect(page.getByText(/CT-2026-/)).toHaveCount(0);
+      await expect(page.getByText(/comments are not saved/i)).toBeVisible();
+      expect(errors).toEqual([]);
+      await capture(page, `contract-comments-preview-${role.toLowerCase()}`);
     });
   }
 });
@@ -86,7 +165,7 @@ test.describe('declining a requisition', () => {
       return route.fulfill({ json: declined });
     });
 
-    await page.goto('/department-head/approvals');
+    await page.goto('/reviewer/approvals');
     await page.getByRole('button', { name: /^View PR-1042/ }).click();
     await expect(page.getByRole('heading', { name: 'Requisition – REQ-1042' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Approval Workflow' })).toHaveCount(0);
@@ -96,14 +175,14 @@ test.describe('declining a requisition', () => {
     await page.getByRole('button', { name: 'Decline', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog.getByRole('button', { name: 'Continue' })).toBeDisabled();
-    await dialog.getByLabel('Reason for declining').fill('Budget for this term is fully committed.');
+    await dialog.getByLabel('Reason for declining').fill('The request does not meet the current requirements.');
     await dialog.getByRole('button', { name: 'Continue' }).click();
     await expect(dialog.getByRole('heading', { name: 'Decline REQ-1042?' })).toBeVisible();
     expect(sent).toEqual([]);
     await dialog.getByRole('button', { name: 'Decline requisition' }).click();
 
     await expect(page.getByText('Requisition declined. The requester has been notified.')).toBeVisible();
-    expect(sent).toEqual([{ reason: 'Budget for this term is fully committed.' }]);
+    expect(sent).toEqual([{ reason: 'The request does not meet the current requirements.' }]);
     await expect(page.getByRole('button', { name: 'Decline', exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   });

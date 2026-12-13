@@ -1,6 +1,6 @@
 import { CreateRequisitionForm } from '../../components/requisitions/CreateRequisitionModal.tsx';
-import { DepartmentHeadFrame } from '../../components/layout/DepartmentHeadFrame.tsx';
-import type { DepartmentHeadNavPage } from '../../components/layout/DepartmentHeadSidebar.tsx';
+import { ReviewerFrame } from '../../components/layout/ReviewerFrame.tsx';
+import type { ReviewerNavPage } from '../../components/layout/ReviewerSidebar.tsx';
 import type { RequisitionPayload } from '../../types';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 
@@ -16,9 +16,9 @@ interface CreateRequisitionPageProps {
   onRequestClarification?: (
     data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,
   ) => void;
-  departmentHeadLayout?: boolean;
+  reviewerLayout?: boolean;
   ownerScoped?: boolean;
-  onDepartmentNavigate?: (page: DepartmentHeadNavPage) => void;
+  onDepartmentNavigate?: (page: ReviewerNavPage) => void;
   toggleTheme?: () => void;
 }
 
@@ -32,7 +32,7 @@ export function CreateRequisitionPage({
   onSubmitted,
   onDraftSaved,
   onRequestClarification,
-  departmentHeadLayout = false,
+  reviewerLayout = false,
   ownerScoped = false,
   onDepartmentNavigate,
   toggleTheme,
@@ -40,7 +40,7 @@ export function CreateRequisitionPage({
   const content = (
     <div className="create-requisition-page">
       <CreateRequisitionForm
-        ownerScoped={departmentHeadLayout || ownerScoped}
+        ownerScoped={reviewerLayout || ownerScoped}
         dark={dark}
         draftId={draftId}
         startAtReview={startAtReview}
@@ -54,9 +54,9 @@ export function CreateRequisitionPage({
     </div>
   );
 
-  if (departmentHeadLayout) {
+  if (reviewerLayout) {
     return (
-      <DepartmentHeadFrame
+      <ReviewerFrame
         dark={dark}
         toggleTheme={toggleTheme ?? (() => {})}
         activePage="requests"
@@ -64,10 +64,10 @@ export function CreateRequisitionPage({
         approvalCount={0}
         // Requests leaves the form for the list, so it is not treated as the current page.
         onNavigate={(page) => onDepartmentNavigate?.(page)}
-        mainClassName="purchase-main department-head-requests create-requisition-workspace"
+        mainClassName="purchase-main reviewer-requests create-requisition-workspace"
       >
         {content}
-      </DepartmentHeadFrame>
+      </ReviewerFrame>
     );
   }
 

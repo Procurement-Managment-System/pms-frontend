@@ -368,16 +368,16 @@
 }
 
 /* Text-entry controls use grey; dropdowns use the white panel surface. */
-#root :is(.app.app-shell.light, .department-head-screen.theme-light) :is(
+#root :is(.app.app-shell.light, .reviewer-screen.theme-light) :is(
   input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']):not(:disabled):not([readonly]),
   textarea:not(:disabled):not([readonly])
 ) {
   background-color: var(--table) !important;
 }
-#root :is(.app.app-shell.light, .department-head-screen.theme-light) select:not([multiple]):not(:disabled) {
+#root :is(.app.app-shell.light, .reviewer-screen.theme-light) select:not([multiple]):not(:disabled) {
   background-color: var(--panel) !important;
 }
-#root :is(.app.app-shell:not(.light), .department-head-screen.theme-dark) select:not([multiple]) {
+#root :is(.app.app-shell:not(.light), .reviewer-screen.theme-dark) select:not([multiple]) {
   background-color: var(--gh-dark-control) !important;
 }
 
@@ -523,10 +523,10 @@
 #root .app.app-shell.light {
   --surface: var(--requester-background);
 }
-#root .app.app-shell.light :is(main.workspace-main, .dh-shell-content) {
+#root .app.app-shell.light :is(main.workspace-main, .reviewer-shell-content) {
   background: var(--requester-background) !important;
 }
-#root .app.app-shell.dark :is(main.workspace-main, .dh-shell-content) {
+#root .app.app-shell.dark :is(main.workspace-main, .reviewer-shell-content) {
   background: var(--gh-dark-topbar) !important;
 }
 /* Page containers let the page background show through. */
@@ -560,7 +560,7 @@
   color: #ffb4bd !important;
 }
 
-/* Approval screens (Board and Department Head) in dark mode: the fixed light surfaces of the
+/* Approval screens (Board and Reviewer) in dark mode: the fixed light surfaces of the
    approval layout use the dark card colours, like the rest of the page. */
 #root .app.app-shell .approvals-workspace.theme-dark .approval-table-card {
   border-color: var(--approval-border) !important;
@@ -580,6 +580,6 @@
 }
 
 /* Empty tables are neutral surfaces, including while the pointer crosses their row. */
-#root :is(.app.app-shell, .department-head-screen) tbody tr:has(> td[colspan]):hover {
+#root :is(.app.app-shell, .reviewer-screen) tbody tr:has(> td[colspan]):hover {
   background: var(--panel) !important;
 }

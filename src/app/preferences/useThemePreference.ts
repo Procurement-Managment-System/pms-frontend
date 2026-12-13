@@ -20,7 +20,7 @@ function readInitialTheme() {
 
 /**
  * Light/dark theme, remembered in this browser. One implementation for the main app and the
- * Department Head workspace (previously each had its own copy).
+ * Reviewer workspace (previously each had its own copy).
  */
 export function useThemePreference() {
   const [dark, setDark] = useState(readInitialTheme);
