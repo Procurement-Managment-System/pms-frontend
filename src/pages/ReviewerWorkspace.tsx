@@ -339,6 +339,8 @@ function ReviewerWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onReviewRequest={openApprovalDetail}
+          showApprovalHistory={false}
+          showBreadcrumb={false}
         />
       ) : view === 'approval-detail' &&
         Number(new URLSearchParams(window.location.search).get('request')) > 0 ? (

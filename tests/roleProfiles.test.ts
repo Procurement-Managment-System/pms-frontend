@@ -194,8 +194,8 @@ test('workspaces expose supported destinations and omit unavailable destinations
 test('accounts can switch among assigned workspaces while restrictive roles retain precedence', () => {
   const ids = (roles: string[]) => assignedWorkspaceProfiles(roles).map((role) => role.id);
   assert.deepEqual(ids(['General User', 'Finance Officer', 'Finance']), [
-    'general-user',
     'finance',
+    'general-user',
   ]);
   assert.deepEqual(ids(['Supplier', 'Finance Officer']), ['supplier']);
   assert.deepEqual(ids(['Store Manager', 'General User']), ['store-manager']);

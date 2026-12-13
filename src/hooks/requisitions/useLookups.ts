@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import type { LineKind, RequestKind } from '../../types';
 import {
   lookupService,
@@ -21,7 +20,6 @@ export function useLookups(
   const [costCenters, setCostCenters] = useState<LookupOption[]>([]);
   const [catalogueResult, setCatalogueResult] = useState<{
     kind: RequestKind;
-    category: string;
     service: LookupService;
     options: LookupOption[];
     error: string;
@@ -29,7 +27,8 @@ export function useLookups(
   const [categories, setCategories] = useState<LookupCategory[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const activeCatalogue = catalogueResult?.kind === kind && catalogueResult.category === category &&
+  const nonCatalogue = category === 'Other';
+  const activeCatalogue = catalogueResult?.kind === kind &&
     catalogueResult.service === service ? catalogueResult : undefined;
   const catalogueLoading = Boolean(kind && category !== 'Other' && !activeCatalogue);
 
@@ -63,15 +62,15 @@ export function useLookups(
   }, [service]);
 
   useEffect(() => {
-    if (!kind || category === 'Other') return;
+    if (!kind || nonCatalogue) return;
     let cancelled = false;
-    const scope = { kind, category, service };
+    const scope = { kind, service };
     // A Goods & services request draws on both catalogues; each option remembers which one.
     const kinds: LineKind[] = kind === 'mixed' ? ['goods', 'services'] : [kind];
     Promise.all(
       kinds.map((lineKind) =>
         service
-          .catalogue(lineKind, category)
+          .catalogue(lineKind)
           .then((options) => options.map((option) => ({ ...option, kind: lineKind }))),
       ),
     )
@@ -84,7 +83,7 @@ export function useLookups(
     return () => {
       cancelled = true;
     };
-  }, [kind, category, service]);
+  }, [kind, nonCatalogue, service]);
 
   const campusDepartments = useMemo(
     () => departments.filter((item) => !campus || item.campus === campus),
@@ -107,7 +106,7 @@ export function useLookups(
     categories: categories.filter((item) => item.status === 'Active'),
     catalogue:
       kind && category !== 'Other'
-        ? (activeCatalogue?.options ?? []).filter((item) => !category || catalogueCategories(item).includes(category))
+        ? (activeCatalogue?.options ?? [])
         : [],
     error: activeCatalogue?.error || error,
     loading: loading || catalogueLoading,

@@ -218,7 +218,7 @@ export function adminGroups({
       ? [{ label: 'Users & Permissions', displayLabel: 'Users & permissions', icon: LuUsers }]
       : [];
   const organisation = pick(items, ['Organisations']);
-  const finance = pick(items, ['Budget lines', 'Financial years', 'Cost centres', 'Budget controls']);
+  const finance = pick(items, ['Budget setup']);
   const users = pick(items, ['Users & Permissions']);
   const procurementPage = pick(items, [PROCUREMENT_CONFIGURATION_PAGE]);
   const procurement = procurementPage.length ? procurementConfigurationItems : [];

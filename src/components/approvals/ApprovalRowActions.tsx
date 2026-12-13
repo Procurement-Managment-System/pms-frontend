@@ -24,6 +24,7 @@ export interface ApprovalRowActionsProps {
   reference: string;
   view?: ApprovalRowAction;
   approve?: ApprovalRowAction;
+  approveLabel?: string;
   reject?: ApprovalRowAction;
   returnForRevision?: ApprovalRowAction;
   /** Overrides the tooltip and accessible name of the return action (default "Return"). */
@@ -77,6 +78,7 @@ export function ApprovalRowActions({
   reference,
   view,
   approve,
+  approveLabel = 'Approve',
   reject,
   returnForRevision,
   returnLabel = 'Return',
@@ -100,7 +102,7 @@ export function ApprovalRowActions({
       {approve && (
         <ActionIcon
           action={approve}
-          label="Approve"
+          label={approveLabel}
           reference={reference}
           icon={<LuCheck size={16} />}
           tone="approve"

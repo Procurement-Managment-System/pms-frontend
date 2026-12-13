@@ -8,8 +8,9 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Renamed the active workspace page, approvals, frame, sidebar, profile, reports, support, notification, hook and style identifiers from Department Head to Reviewer. Updated internal navigation and browser routes from `/department-head` to `/reviewer`.
 - Kept the existing request, approvals, drafts, item categorization, contracts, reports, profile, help and notification modules. Reviewer navigation and workspace routes continue to omit budgets and Purchase Orders; shared budget functionality for other roles remains in its generic hook.
+- Grouped Reviewer work under Works, with Contracts alongside reviews. Order and delivery links are omitted from the Reviewer sidebar.
 - Kept existing visual declarations unchanged while renaming Reviewer-specific CSS selectors and classes.
-- Added a preview-only Comments column for the Reviewer and CFO contract registers, with sample rows and in-memory text fields. Comments are not persisted in this preview.
+- Added a preview-only Comments column for the Reviewer and CFO contract registers using live contract data and the existing empty state. Comments are not persisted in this preview.
 
 ## 2026-12-13
 
@@ -19,9 +20,83 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Restored the Reviewer’s existing non-budget workspace modules: requests, approvals, drafts, item categorization, contracts, and reports. Budget screens and Purchase Orders remain available only through their other authorized roles.
 - Kept Reports available with Reviewer-scoped request and procurement reports. The page reads only the assigned review queue and report APIs; it does not request department budget data. Request prices and totals remain visible in request reports.
 - Kept the Reviewer dashboard layout and styling unchanged.
-- Validation: UI metrics, import boundaries and TypeScript passed. Lint reports only the existing Department Head approvals warning; the Reviewer dashboard adds no lint warning.
+- Validation: UI metrics, import boundaries and TypeScript passed. Lint reports only the existing Reviewer approvals warning; the Reviewer dashboard adds no lint warning.
+## 2026-12-12
 
+### Supplier-only password sign-in during SSO
+
+- Clarified that the password form is for invited suppliers when GreenHill staff SSO is enabled; staff are directed to shared GreenHill Auth.
+
+
+### GreenHill staff permissions
+
+- Extended the current session user contract to carry PMS permission codes from the backend Auth session. Workspace selection continues to use the existing role list; supplier and external invitation flows are unchanged.
+
+## 2026-12-11
+
+### Requester catalogue screens
+
+- Reused the same category-and-items suggestion form from the requester Item Categorization “Other” button and the “Other” paths in requisition entry. Kept the System Admin and other role-specific “Other” behavior unchanged.
+- Applied the active light/dark requisition theme to the portaled suggestion dialog so its panel and fields keep their opaque surface colors outside the app shell.
+- Removed catalogue categories, classification and reviewer-category metadata from request item entry cards. Kept the intended-use fields for use-dependent items and show catalogue routing groups with their reviewer category and approver role on the request review step.
+- Aligned the shared five-step requisition progress indicator across equal-width columns for desktop and narrow screens. Sidebar and top navigation are unchanged.
+- Verification: Vite production bundling passed (`npx vite build`). TypeScript checking and automated tests were not completed; the TypeScript process produced no output and was stopped.
+
+### Requester catalogue suggestions
+
+- Changed the requester “Other” catalogue path into a category-and-items suggestion form, with requester status tracking and correction/resubmission after Finance returns it.
+- Added a requester-safe backend submission path. Finance can classify each suggested item and map it to an existing reviewer category before approval publishes the items; reviewer staff remain configured through System Admin shared departments.
+- Added a catalogue submission type migration so prior System Admin catalogue changes retain their existing behavior.
+
+### Catalogue workflow backend integration
+
+- Connected new requester forms to permitted school/shop destinations without a requester department. Existing legacy drafts keep their workflow. Use-dependent purpose and classification now persist through saves and reopening; submission previews server readiness before reserving funds.
+- Added actual review/approval group tracking and a shared side drawer for returned-group corrections. Approved groups retain their decisions. The parent completion label describes review/approval completion rather than delivery.
+- Implemented the supporting backend category claims, scoped approvals, whole-request higher limits, single organisation budgets, and linked approved fulfilment requests. Reviewer/approver decision screens and budget-holder/Finance budget entry screens remain with their owners; API contracts and rollout prerequisites are in `docs/requester-catalogue-routing-handoff.md`.
+- Validation: all 302 Node tests and 37 focused mapper/form/API checks passed. The final focused UI run passed 29 tests, including school-only form controls and the existing non-catalogue flow. Production build, UI metrics and import boundaries passed. Four requester browser tests passed with installed Chrome; lint retains the existing DepartmentDashboardPage effect warning. Backend validation and its initial full-suite findings are recorded in the backend workflow document.
+
+### Requester catalogue flow
+
+- Enabled one cart for goods and services across catalogue categories. Category filters preserve selected items, units, quantities and specifications; mixed checkout keeps each line's own type.
+- Added per-line catalogue classification and reviewer category details in the cart, item cards and request review. Use-dependent items require an intended-use explanation in the existing specification field. New writable routing fields, department-free submissions and independent review/approval groups remain backend integration work, documented in `docs/requester-catalogue-routing-handoff.md`.
+- Validation: 46 focused cart/form/API checks, 22 requester UI tests, TypeScript and production build passed. UI metrics and import boundaries passed; lint passed with the existing DepartmentDashboardPage effect warning. End-to-end tests were not run for this change.
+
+- Allowed catalogue imports before reviewer categories are configured, preserving unmatched reviewer labels for later mapping and showing non-blocking setup warnings. Finance publication review and classification validation still apply.
+- Changed reviewer categories to inherit eligible reviewers from their shared department. Removed repeated person selection from the category drawer and kept categories selectable before reviewer staff are added.
+- Verified the catalogue backend suite (100 tests), department backend suite (59 tests), focused catalogue UI tests (7 tests), and frontend production build. A local catalogue update was saved for Finance review; database setup and uploaded records are not distributed through Git.
+- Consolidated System Admin budget navigation into one Budget setup destination with Financial years & school budgets and Budget policy tabs. Removed the separate Cost centres and Budget lines entries from that menu; their old links open the consolidated workspace. Existing budget APIs and request enforcement are unchanged.
+- Right-aligned the Add shop action to match the organisation add actions.
+
+### GreenHill staff sign-in
+
+- Send signed-out staff directly to GreenHill Auth when SSO is enabled. Suppliers can sign in at `/supplier/sign-in`.
+- Keep active sessions on refresh. Recheck open sessions and return staff with expired sessions to GreenHill Auth.
+
+### Playwright browser cache
+
+- Use Playwright's standard browser cache for E2E runs and browser installation, so tests reuse browsers already installed for the current Windows user instead of expecting a second copy under `node_modules`.
+- Updated requester list E2E expectations for the shared 20-row pagination and newest-first ordering.
+- Updated draft and school directory pagination tests to exercise second pages with more than 20 rows.
+- Validation: full E2E suite before the latest `dev` merge passed (302 passed, 60 skipped). After the merge, focused Budget Holder checks passed (89 passed, 5 skipped), and updated requester list checks passed (2 passed) for the 20-row pagination and newest-first order.
 ## 2026-12-10
+
+### Purchase order preparation and delivery
+
+- Grouped eligible approved requests into completed quotation and manual pricing queues. Completed quotations supply the vendor, line prices, delivery date and terms automatically; unquoted requests allow procurement to choose a supplier and enter prices.
+- Added branded Holdings PDF generation and direct supplier email delivery. Saved POs can be edited before delivery; edits to sent orders require sending the updated PDF, and the server locks edits after a delivery confirmation or store receipt.
+- Verification: TypeScript typecheck, frontend lint, backend `py_compile`, PDF extraction and embedded logo smoke check, and diff checks passed. Automated tests were not run.
+
+### Procurement, catalogue and organisation updates
+
+- Added System Admin catalogue routing fields for Academic, Non-academic, Shop services, use-dependent classification, and assigned reviewer category. Catalogue edits and import rows require routing choices before they can be sent for Finance approval.
+- Showed bidding suppliers before committee conflict declarations and added the requested delivery date alongside quoted timing in scoring and bid details.
+
+- Added campus-first Organisation setup, an Add campus dialog, overlay drawers for sections and shared department staff, and approval assignments in the school and shop tables.
+- Matched Reviewer categories to the approved table and overlay drawer. Staff roles and permissions are managed through Auth.
+
+- Added an Approvers drawer to Schools and Shops in Organisations. The picker lists staff with a verified GreenHill Auth PMS Approver grant.
+
+- Added a Reviewer categories tab to System Admin Catalogue with an overlay editor. The personnel picker uses verified PMS Reviewer grants and department membership. Category assignments cover all schools and shops.
 
 ### Reviewer role and scoped request reviews
 
@@ -30,6 +105,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Added a Reviewer queue landing page and scoped Reviewer navigation and direct routes to the existing non-budget workspace modules, support and account settings.
 - Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking department budget and budget-alert access. Reviewer reports are limited to assigned request details and item prices; department budget reports remain unavailable.
 - Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
+
+### Reviewer to Approver handoff
+
+- Kept the existing Department Head assignment as the school-scoped Reviewer role and clarified its review queue as technical review, correction return and forwarding to the school Approver.
+- Renamed the Budget Holder workspace label to Approver while retaining its existing role identifier and school budget access for compatibility.
+- The backend now routes goods, services and emergency requests sequentially through Reviewer, Approver and Finance. Finance and all later workflow stages retain their existing behavior.
+- Reviewers can forward requests without department budget checks; budget validation remains with the Approver and Finance stages.
+- Set the drafts and school directory tables to 20 rows per page, matching their page navigation behavior and keeping other organisation tables at their existing size.
+- Updated Reviewer approval tests to verify the Forward to Approver action and confirmation.
+- Validation: 607 UI tests passed; lint reported 0 errors and 1 warning; UI metrics and import boundaries passed; E2E passed (302 passed, 60 skipped). TypeScript completed and Vite transformed 1,401 modules; the final Vite completion line was not captured.
 
 ## 2026-12-09
 

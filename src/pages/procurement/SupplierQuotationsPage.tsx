@@ -85,6 +85,19 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
   const sealedRows = sealed.filter(({ solicitation }) =>
     !term || `${requestCode(solicitation.requisition)} ${solicitation.reference} ${solicitation.requisition_title}`.toLowerCase().includes(term));
 
+  async function openQuotation(row: QuotationRow) {
+    let negotiations = row.quote.negotiations ?? [];
+    try {
+      negotiations = await evaluationsApi.quoteNegotiations(row.quote.id);
+    } catch {
+      // Keep the history from the quotation list if the latest-history request is unavailable.
+    }
+    setSelected({
+      quote: { ...row.quote, negotiations },
+      solicitation: row.solicitation,
+    });
+  }
+
   if (selected) return <SupplierQuotationDetailsPage
     row={selected}
     peers={peersBySolicitation.get(selected.solicitation.id) ?? [selected.quote]}
@@ -141,7 +154,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
         { key: 'validity', header: 'Valid until', className: 'whitespace-nowrap text-muted', cell: ({ quote }) => formatDate(quote.valid_until) },
         { key: 'status', header: 'Status', cell: ({ quote }) => <Badge tone={quoteStatusTone(quote.status)}>{quoteStatusLabel[quote.status] ?? quote.status}</Badge> },
         { key: 'received', header: 'Received', className: 'whitespace-nowrap text-muted', cell: ({ quote }) => formatDate(quote.submitted_at) },
-        { key: 'action', header: 'Action', cell: (row) => <Button size="sm" iconEnd={<LuExternalLink aria-hidden="true" />} onClick={() => setSelected({ quote: row.quote, solicitation: row.solicitation })} aria-label={`View ${row.quote.supplier_name} quotation for ${requestCode(row.solicitation.requisition)}`}>View</Button> },
+        { key: 'action', header: 'Action', cell: (row) => <Button size="sm" iconEnd={<LuExternalLink aria-hidden="true" />} onClick={() => void openQuotation(row)} aria-label={`View ${row.quote.supplier_name} quotation for ${requestCode(row.solicitation.requisition)}`}>View</Button> },
       ]}
     /> : <DataTable<SealedRow>
       label="Sealed RFQs and tenders"

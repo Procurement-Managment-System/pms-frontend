@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { request, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE } from '../../api/client.ts';
 import type { CurrentSessionUser } from '../../access/CurrentSessionContext.ts';
-import { REFRESH_SIGN_OUT_MESSAGE, signOutIfRefreshed } from './refreshSignOut.ts';
 
 type SessionResponse = {
   authenticated: boolean;
   user: CurrentSessionUser | null;
   ssoEnabled?: boolean;
-  authMethod?: 'greenhill' | null;
 };
+
+const SESSION_CHECK_INTERVAL = 60_000;
 
 const signInMessages = new Map([
   ['unavailable', 'GreenHill sign-in is unavailable right now. Please try again.'],
@@ -35,6 +35,7 @@ export function useSession({ skip }: { skip: boolean }) {
   });
   const [user, setUser] = useState<CurrentSessionUser | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const hasSession = useRef(false);
 
   useEffect(() => {
     if (skip) return;
@@ -42,7 +43,7 @@ export function useSession({ skip }: { skip: boolean }) {
     let pending: AbortController | undefined;
     clearSignInError();
 
-    async function checkSession(initial = false) {
+    async function checkSession() {
       pending?.abort();
       const controller = new AbortController();
       pending = controller;
@@ -54,26 +55,20 @@ export function useSession({ skip }: { skip: boolean }) {
         });
         if (controller.signal.aborted) return;
         setSsoEnabled(Boolean(session.ssoEnabled));
-        if (
-          initial && session.authenticated && session.authMethod !== 'greenhill'
-          && await signOutIfRefreshed()
-        ) {
-          if (controller.signal.aborted) return;
-          setUser(null);
-          setMessage(REFRESH_SIGN_OUT_MESSAGE);
-        } else {
-          setUser(session.authenticated ? session.user : null);
-        }
+        hasSession.current = session.authenticated;
+        setUser(session.authenticated ? session.user : null);
         setUnavailable(false);
       } catch {
         if (!controller.signal.aborted) setUnavailable(true);
       } finally {
+        if (pending === controller) pending = undefined;
         if (!controller.signal.aborted) setChecked(true);
       }
     }
 
     function sessionExpired() {
       pending?.abort();
+      hasSession.current = false;
       setUser(null);
       setMessage(SESSION_EXPIRED_MESSAGE);
       setUnavailable(false);
@@ -93,9 +88,13 @@ export function useSession({ skip }: { skip: boolean }) {
     window.addEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
     window.addEventListener('pageshow', pageShown);
     document.addEventListener('visibilitychange', visibilityChanged);
-    void checkSession(true);
+    const recheck = window.setInterval(() => {
+      if (hasSession.current && !pending) visibilityChanged();
+    }, SESSION_CHECK_INTERVAL);
+    void checkSession();
 
     return () => {
+      window.clearInterval(recheck);
       pending?.abort();
       window.removeEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
       window.removeEventListener('pageshow', pageShown);
@@ -104,6 +103,7 @@ export function useSession({ skip }: { skip: boolean }) {
   }, [attempt, skip]);
 
   function signIn(signedIn: CurrentSessionUser) {
+    hasSession.current = true;
     setMessage('');
     setUser(signedIn);
     setChecked(true);

@@ -1,7 +1,7 @@
 import type { CataloguePreviewRow } from './CataloguePreviewItem.tsx';
 import { CatalogueGroupedRows as GroupedRows } from './CatalogueGroupedRows.tsx';
 import { CatalogueAdminWorkspace } from './catalogue-admin/CatalogueAdminWorkspace.tsx';
-import type { CatalogueCategory } from './catalogue-admin/types.ts';
+import type { CatalogueCategory, ReviewerCategoryOption } from './catalogue-admin/types.ts';
 import {
   CatalogueDeleteDialog,
   type CatalogueDeleteTarget,
@@ -37,6 +37,7 @@ type Submission = {
   submitted_by: string;
   reviewed_by: string | null;
   review_note: string;
+  submission_type?: 'catalogue_change' | 'requester_suggestion';
   can_review: boolean;
   has_file: boolean;
   revision_of?: number | null;
@@ -66,6 +67,7 @@ export function CatalogueManagement({
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<CatalogueCategory[]>([]);
+  const [reviewerCategories, setReviewerCategories] = useState<ReviewerCategoryOption[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [updateExisting, setUpdateExisting] = useState(false);
@@ -75,6 +77,7 @@ export function CatalogueManagement({
   const [busy, setBusy] = useState(false);
   const [loadResult, setLoadResult] = useState<{ review: boolean; revision: number; error: string }>();
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [reviewRows, setReviewRows] = useState<Record<number, Row[]>>({});
   const [revision, setRevision] = useState(0);
   const [revisionOf, setRevisionOf] = useState<number>();
   const [deleteTarget, setDeleteTarget] = useState<CatalogueDeleteTarget>();
@@ -94,14 +97,19 @@ export function CatalogueManagement({
         const records = await listRecords<Submission>(endpoint, signal);
         if (signal.aborted) return;
         setSubmissions(records);
+        if (review && financeVariant) {
+          setReviewerCategories(await listRecords<ReviewerCategoryOption>('/api/catalogue/reviewer-categories/', signal));
+        }
         if (!review) {
-          const [loaded, approvedCategories] = await Promise.all([
+          const [loaded, approvedCategories, reviewerCategoryOptions] = await Promise.all([
             listRecords<Item>('/api/catalogue/items/', signal),
             listRecords<CatalogueCategory>('/api/frontend/categories/', signal),
+            listRecords<ReviewerCategoryOption>('/api/organisation-structure/reviewer-categories/', signal),
           ]);
           if (signal.aborted) return;
           setItems(loaded);
           setCategories(approvedCategories.filter((category) => category.status === 'Active'));
+          setReviewerCategories(reviewerCategoryOptions);
         }
         setLoadResult({ review, revision, error: '' });
       } catch (reason) {
@@ -111,7 +119,7 @@ export function CatalogueManagement({
 
     void load();
     return () => controller.abort();
-  }, [review, revision]);
+  }, [review, financeVariant, revision]);
 
   useEffect(() => {
     if (!review) return;
@@ -300,9 +308,17 @@ export function CatalogueManagement({
     setBusy(true);
     setError('');
     try {
+      const submission = submissions.find((entry) => entry.id === id);
+      const payload = {
+        decision,
+        note: notes[id] || '',
+        ...(submission?.submission_type === 'requester_suggestion'
+          ? { rows: reviewRows[id] ?? submission.rows }
+          : {}),
+      };
       await request(`${endpoint}${id}/review/`, {
         method: 'POST',
-        body: JSON.stringify({ decision, note: notes[id] || '' }),
+        body: JSON.stringify(payload),
       });
       setNotice(
         decision === 'approve'
@@ -350,6 +366,21 @@ export function CatalogueManagement({
           .includes(reviewSearch.toLowerCase()),
     );
     const current = visible.find((item) => item.id === reviewId) ?? visible[0];
+    const currentRows = current ? reviewRows[current.id] ?? current.rows : [];
+    const suggestionNeedsRouting = current?.submission_type === 'requester_suggestion';
+    const suggestionReviewerCategory = new Set(currentRows.map((row) => row.reviewer_category).filter(Boolean));
+    const suggestionRouteId = suggestionReviewerCategory.size === 1 ? [...suggestionReviewerCategory][0] ?? '' : '';
+    const suggestionRoutingReady = !suggestionNeedsRouting || Boolean(suggestionRouteId) && currentRows.every((row) =>
+      Boolean(row.procurement_class || row.classification_depends_on_use),
+    );
+    const updateCurrentRow = (index: number, patch: Partial<Row>) => {
+      if (!current) return;
+      setReviewRows((records) => {
+        const rows = [...(records[current.id] ?? current.rows)];
+        rows[index] = { ...rows[index], ...patch };
+        return { ...records, [current.id]: rows };
+      });
+    };
     const pages = Math.max(1, Math.ceil((current?.rows.length || 0) / 20));
     return (
       <section aria-label="Catalogue Finance approvals" className="grid min-w-0 gap-5">
@@ -562,13 +593,58 @@ export function CatalogueManagement({
                       />
                     </label>
                     <p className="text-xs text-muted">
-                      Approval publishes all items and categories together. Return requests
-                      corrections; rejection closes the submission.
+                      {suggestionNeedsRouting
+                        ? 'Choose one reviewer category for this suggested catalogue category, then classify each item. The reviewer category selects the shared review team; it does not assign individual people.'
+                        : 'Approval publishes all items and categories together. Return requests corrections; rejection closes the submission.'}
                     </p>
+                    {suggestionNeedsRouting && (
+                      <div className="my-4 grid gap-3">
+                        <label className="grid gap-1 text-sm">
+                          Reviewer category for {currentRows[0]?.category || 'this category'}
+                          <Select required aria-label="Reviewer category for suggested category" value={suggestionRouteId} onChange={(event) => {
+                            const id = event.target.value ? Number(event.target.value) : null;
+                            const selected = reviewerCategories.find((candidate) => candidate.id === id);
+                            setReviewRows((records) => ({
+                              ...records,
+                              [current.id]: currentRows.map((row) => ({
+                                ...row,
+                                reviewer_category: id,
+                                reviewer_category_name: selected?.name ?? null,
+                                reviewer_category_label: '',
+                              })),
+                            }));
+                          }}>
+                            <option value="">Choose a reviewer category</option>
+                            {reviewerCategories.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+                          </Select>
+                        </label>
+                        {currentRows.map((row, index) => (
+                          <article key={`${row.code}-${index}`} className="grid gap-3 rounded-lg border border-line bg-surface p-3 sm:grid-cols-2">
+                            <div className="sm:col-span-2">
+                              <strong className="text-sm">{row.name}</strong>
+                              <p className="m-0 text-xs text-muted">{catalogueCategories(row).join(' · ')} · {row.type === 'services' ? 'Service' : 'Goods'}</p>
+                            </div>
+                            <label className="grid gap-1 text-sm">
+                              Procurement classification
+                              <Select aria-label={`Procurement classification for ${row.name}`} value={row.classification_depends_on_use ? 'depends_on_use' : row.procurement_class ?? ''} onChange={(event) => updateCurrentRow(index, event.target.value === 'depends_on_use'
+                                ? { procurement_class: '', classification_depends_on_use: true }
+                                : { procurement_class: event.target.value as Row['procurement_class'], classification_depends_on_use: false })}>
+                                <option value="">Choose a classification</option>
+                                <option value="academic">Academic</option>
+                                <option value="non_academic">Non-academic</option>
+                                <option value="shop_services">Shop services</option>
+                                <option value="depends_on_use">Depends on how it is used</option>
+                              </Select>
+                            </label>
+                          </article>
+                        ))}
+                        {!reviewerCategories.length && <p className="m-0 text-sm text-amber-700">No reviewer categories are configured yet. Ask System Admin to set one up before approving this suggestion.</p>}
+                      </div>
+                    )}
                     <div className="mt-4 flex flex-wrap gap-3">
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || !suggestionRoutingReady}
                         className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm text-white disabled:opacity-50"
                         onClick={() => void decide(current.id, 'approve')}
                       >
@@ -601,7 +677,7 @@ export function CatalogueManagement({
                       : 'This decision has been recorded.'}
                   </p>
                 )}
-                <GroupedRows rows={current.rows.slice((reviewPage - 1) * 20, reviewPage * 20)} />
+                <GroupedRows rows={currentRows.slice((reviewPage - 1) * 20, reviewPage * 20)} />
                 {pages > 1 && (
                   <nav
                     aria-label="Catalogue review pages"
@@ -643,6 +719,7 @@ export function CatalogueManagement({
       <CatalogueAdminWorkspace
         items={items}
         categories={categories}
+        reviewerCategories={reviewerCategories}
         submissions={submissions}
         loading={loading}
         busy={busy}

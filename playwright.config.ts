@@ -1,14 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const port = Number(process.env.PLAYWRIGHT_PORT || 5173);
-const projectRoot = dirname(fileURLToPath(import.meta.url));
 const browserTestBuild = 'node_modules/.playwright-build';
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(projectRoot, 'node_modules', '.playwright-browsers');
 
 // End-to-end tests for the few journeys that must never break.
-// Locally: `npm run test:e2e:install` once, then `npm run test:e2e`.
+// Use Playwright's standard browser cache; install with `npm run test:e2e:install` if needed.
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,

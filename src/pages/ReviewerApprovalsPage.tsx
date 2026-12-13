@@ -30,6 +30,7 @@ import { formatDateTime, formatMoney } from '../lib/format/index.ts';
 import { ApprovalConfirmation } from '../components/Requests/ApprovalConfirmation.tsx';
 import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
 import { useAccess } from '../access/useAccess.ts';
+import { buildDecisionHistoryRows, filterDecisionHistoryRows } from '../utils/approvalHistory.ts';
 
 type Tab = ApprovalTab;
 interface ReviewerApprovalsPageProps {
@@ -45,11 +46,16 @@ interface ReviewerApprovalsPageProps {
   returnUnavailableHint?: string;
   /** Use the Reviewer's decision table in history; other roles retain the request lookup. */
   showDecisionHistoryTable?: boolean;
+  /** Hide the approval history control and dialog for roles that do not use them. */
+  showApprovalHistory?: boolean;
+  /** Hide the breadcrumb when the surrounding workspace already establishes the role. */
+  showBreadcrumb?: boolean;
 }
 
 export function ReviewerApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = reviewerApprovalSource,
   labels = reviewerApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
+  showApprovalHistory = true, showBreadcrumb = true,
 }: ReviewerApprovalsPageProps) {
   const { profile } = useAccess();
   const showReviewerSafeHistory = showDecisionHistoryTable && profile.label !== 'Reviewer';
@@ -99,10 +105,7 @@ export function ReviewerApprovalsPage({
   }, [source, serverSearch]);
 
   useEffect(() => {
-    if (!source.history) {
-      setHistoryRecords([]);
-      return;
-    }
+    if (!source.history) return;
     const controller = new AbortController();
     void source.history(controller.signal)
       .then((items) => { if (!controller.signal.aborted) setHistoryRecords(items); })
@@ -116,11 +119,11 @@ export function ReviewerApprovalsPage({
   }, [source]);
 
   const allRecords = useMemo(() => {
-    const byId = new Map(historyRecords.map((record) => [record.id, record]));
+    const byId = new Map((source.history ? historyRecords : []).map((record) => [record.id, record]));
 
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
-  }, [historyRecords, records]);
+  }, [historyRecords, records, source.history]);
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
@@ -161,29 +164,12 @@ export function ReviewerApprovalsPage({
   const allCount = allRecords.length;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
 
-  const decisionHistoryRows = useMemo(() => records.flatMap((record) => {
-    const decision = record.status === 'APPROVED' ? 'Approved'
-      : record.status === 'REJECTED' ? 'Rejected'
-        : record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED' ? 'Returned' : '';
-    if (!decision) return [];
-    const latestReview = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-    const date = latestReview?.created_at || (decision === 'Approved' ? record.updated_at : decision === 'Rejected' ? record.rejected_at : record.returned_at) || '';
-    const comments = latestReview?.comment || (decision === 'Rejected' ? record.rejection_reason : decision === 'Returned' ? record.return_reason : record.comments) || '';
-    return [{ record, decision, date, comments }];
-  }), [records]);
+  const decisionHistoryRows = useMemo(() => buildDecisionHistoryRows(records), [records]);
   const historyCostCentres = useMemo(() => [...new Set(decisionHistoryRows.map(({ record }) => record.cost_centre || record.budget_line_name || '').filter(Boolean))].sort(), [decisionHistoryRows]);
-  const filteredHistoryRows = useMemo(() => {
-    const query = historySearch.trim().toLowerCase();
-    return decisionHistoryRows.filter(({ record, decision, comments }) => {
-      const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.cost_centre, record.budget_line_name, record.request_type_display, comments].join(' ').toLowerCase();
-      const ageDays = (now - new Date(record.updated_at).getTime()) / 86_400_000;
-      return (!query || searchable.includes(query))
-        && (!historyCostCentre || (record.cost_centre || record.budget_line_name) === historyCostCentre)
-        && (historyStatus === 'all' || decision.toLowerCase() === historyStatus)
-        && (historyDateRange === 'all' || ageDays <= Number(historyDateRange));
-    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
-  const historyPageSize = 5;
+  const filteredHistoryRows = useMemo(() => filterDecisionHistoryRows(
+    decisionHistoryRows, historySearch, historyCostCentre, historyDateRange, historyStatus, now,
+  ), [decisionHistoryRows, historySearch, historyCostCentre, historyStatus, historyDateRange, now]);
+  const historyPageSize = 20;
   const historyPageCount = Math.max(1, Math.ceil(filteredHistoryRows.length / historyPageSize));
   const pagedHistoryRows = filteredHistoryRows.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);
 
@@ -266,7 +252,7 @@ export function ReviewerApprovalsPage({
       <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
-      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)}
+      {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)} approveLabel={labels.breadcrumb.startsWith('Reviewer') ? 'Forward to Approver' : 'Approve'}
         view={{ onClick: () => review(record) }}
         approve={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setApprovalTarget(record); } }}
         reject={{ disabled: decisionBusy, onClick: () => { setDecisionError(''); setRejectTarget(record); } }}
@@ -278,8 +264,30 @@ export function ReviewerApprovalsPage({
   const content = (
     <>
           <header className="approval-page-heading">
-            <div><p className="reviewer-breadcrumb">{labels.breadcrumb}</p><h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
-            <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>
+            <div>
+              {showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}
+              <h1>{labels.title}</h1>
+              <p className="approval-page-description">{labels.description}</p>
+              {departments.length > 0 && (
+                <p className="approval-department-context">
+                  Review queue: {departments.join(', ')}
+                </p>
+              )}
+            </div>
+            {showApprovalHistory && (
+              <button
+                className="approval-history-button"
+                type="button"
+                onClick={() => {
+                  setHistoryOpen(true);
+                  setHistoryRequestId('');
+                  setApprovalHistory(null);
+                  setHistoryError('');
+                }}
+              >
+                <LuHistory size={17} />View Approval History
+              </button>
+            )}
           </header>
 
           <nav className="approval-tabs" aria-label="Approval status">
@@ -320,8 +328,7 @@ export function ReviewerApprovalsPage({
           busy={decisionBusy}
           error={decisionError}
           record={approvalTarget}
-          portal
-          dark={dark}
+          portal dark={dark} confirmLabel={labels.breadcrumb.startsWith('Reviewer') ? 'Forward to Approver' : 'Approve'}
           onCancel={() => setApprovalTarget(null)}
           onConfirm={(comment) => void submitApproval(comment)}
         />}
@@ -332,7 +339,7 @@ export function ReviewerApprovalsPage({
           onClose={() => setRejectTarget(null)}
           onConfirm={(reason) => submitReason(rejectTarget, 'reject', reason)} />}
 
-          {historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
+          {showApprovalHistory && historyOpen && createPortal(<div className={`approval-modal-backdrop ${dark ? 'theme-dark' : 'theme-light'}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
             <section className="approval-history-modal" role="dialog" aria-modal="true" aria-labelledby="approval-history-title">
               <header><div><p>{labels.breadcrumb}</p><h2 id="approval-history-title">Approval History</h2><span>{showReviewerSafeHistory ? 'A record of requests you have reviewed and actioned.' : ''}</span></div><button type="button" onClick={() => { setHistoryOpen(false); setApprovalHistory(null); }} aria-label="Close history"><LuX size={18} /></button></header>
               <div className="approval-history-table">

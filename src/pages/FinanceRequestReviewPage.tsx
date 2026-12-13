@@ -312,7 +312,7 @@ export function RequestReviewPage({
         onRetry={() => setReloadKey((value) => value + 1)}
         activeRow={{ activeKey: selected?.id, onActivate: (row) => void openRequest(row) }}
         empty={{ title: 'No requests match this view.' }}
-        pageSize={10}
+        pageSize={20}
         pageResetKey={JSON.stringify([activeTab, budgetStatus, department, fromDate, search, toDate])}
         minWidthClass="min-w-200"
         toolbar={

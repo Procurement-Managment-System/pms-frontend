@@ -59,7 +59,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'system-admin',
     label: 'System Administrator',
     screenStatus: 'ready',
-    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages, 'Users & Permissions'],
+    pages: ['Dashboard', ...adminPages, 'Users & Permissions', ...requestPages, ...personalPages],
     landingPage: 'Dashboard',
     capabilities: [
       'manageUsers',
@@ -102,7 +102,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   },
   'budget-holder': {
     id: 'budget-holder',
-    label: 'Budget Holder',
+    label: 'Approver',
     screenStatus: 'ready',
     pages: [
       'Dashboard',
@@ -265,12 +265,18 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     )
   )
     return roleProfiles['system-admin'];
-  if (names.has('budget holder')) return roleProfiles['budget-holder'];
+  if (names.has('approver') || names.has('budget holder')) return roleProfiles['budget-holder'];
   if (names.has('reviewer'))
-    return { ...roleProfiles.reviewer, label: 'Reviewer', landingPage: 'Reviewer Workspace' };
+    return roleProfiles.reviewer;
   if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
     return roleProfiles['general-user'];
-  if (['budget holder', 'budget_holder', 'budget-holder'].some((name) => names.has(name)))
+  if (
+    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some(
+      (name) => names.has(name),
+    )
+  )
+    return roleProfiles.reviewer;
+  if (['budget holder', 'budget_holder', 'budget-holder', 'approver'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
   if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))
     return roleProfiles['procurement-officer'];
@@ -302,11 +308,21 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
 }
 
 export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
-  const preferred = accessProfileForRoles(roles);
-  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) return preferred ? [preferred] : [];
-  if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
-    return preferred ? [preferred] : [];
+  const resolved = accessProfileForRoles(roles);
+  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) {
+    return resolved ? [resolved] : [];
   }
+  // Supplier and Store Manager are restrictive profiles; they must not gain
+  // another workspace from any additional group on the account.
+  if (!resolved || resolved.id === 'supplier' || resolved.id === 'store-manager') {
+    return resolved ? [resolved] : [];
+  }
+
+  const genericRoles = new Set(['general user', 'general-user', 'requester', 'staff']);
+  const specificRoles = roles.filter((role) => !genericRoles.has(role.trim().toLowerCase()));
+  // PMS also grants General User for request creation. Prefer the user's
+  // specific workspace when present, and keep General User available second.
+  const preferred = accessProfileForRoles(specificRoles) ?? resolved;
   const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
   for (const role of roles) {
     const profile = accessProfileForRoles([role]);

@@ -10,11 +10,13 @@ import {
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
+import { catalogueRoutingFields, type CatalogueRoutingFields } from '../utils/catalogueRouting.ts';
 import { useCatalogueCart } from '../components/procurement/useCatalogueCart.ts';
+import { CatalogueSuggestionForm } from '../components/requisitions/CatalogueSuggestionForm.tsx';
 import { Toast, ToastRegion, type ToastTone } from '../design-system/index.ts';
 import '../styles/procurement/catalogueSelection.css';
 
-interface CatalogueApiItem {
+interface CatalogueApiItem extends CatalogueRoutingFields {
   categories?: string[];
   id: number;
   name: string;
@@ -30,6 +32,7 @@ interface CatalogueApiItem {
 }
 interface CatalogueSelectionPageProps {
   canDelete?: boolean;
+  dark?: boolean;
   variant?: 'standard' | 'requester';
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
@@ -47,6 +50,7 @@ interface CatalogueToast {
 
 export function CatalogueSelectionPage({
   canDelete = false,
+  dark = false,
   variant = 'standard',
   onOtherRequest,
 }: CatalogueSelectionPageProps) {
@@ -66,6 +70,7 @@ export function CatalogueSelectionPage({
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [type, setType] = useState('Goods & services');
   const [usage, setUsage] = useState(ANY_USAGE);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [toasts, setToasts] = useState<CatalogueToast[]>([]);
   const { basket, setBasket, setOpen: openCart } = useCatalogueCart();
   const quantities = useMemo(
@@ -96,6 +101,7 @@ export function CatalogueSelectionPage({
       catalogue.records
         .filter((item) => item.is_active)
         .map((item) => ({
+          ...catalogueRoutingFields(item),
           id: item.id,
           name: item.name,
           description: item.description,
@@ -132,13 +138,6 @@ export function CatalogueSelectionPage({
   }, [approvedItems, query, category, type, usage, quantities]);
   const totalSelectedQuantity = basket.reduce((total, entry) => total + entry.quantity, 0);
   function selectItem(item: CatalogueBrowserItem) {
-    if (basket[0] && basket[0].item.type !== item.type) {
-      showToast(
-        'Goods and services need separate requisitions. Complete this request before adding another type.',
-        'error',
-      );
-      return;
-    }
     setBasket((current) => {
       const existing = current.find((entry) => entry.item.id === item.id);
       return existing
@@ -160,7 +159,11 @@ export function CatalogueSelectionPage({
           <p>Browse approved items and services.</p>
         </div>
         <div className="catalogue-selection-actions">
-          <button type="button" className="catalogue-other-button" onClick={onOtherRequest}>
+          <button
+            type="button"
+            className="catalogue-other-button"
+            onClick={() => variant === 'requester' ? setSuggestionOpen(true) : onOtherRequest()}
+          >
             Other
           </button>
           <button
@@ -280,6 +283,14 @@ export function CatalogueSelectionPage({
             : undefined
         }
       />
+      {variant === 'requester' && (
+        <CatalogueSuggestionForm
+          open={suggestionOpen}
+          dark={dark}
+          onClose={() => setSuggestionOpen(false)}
+          onSubmitted={() => undefined}
+        />
+      )}
     </section>
   );
 }

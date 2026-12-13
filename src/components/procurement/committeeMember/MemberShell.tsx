@@ -1,13 +1,15 @@
 import { Fragment, type ReactNode } from 'react';
-import { LuCheck, LuClock, LuLock } from 'react-icons/lu';
+import { LuCheck, LuClock, LuLock, LuTruck } from 'react-icons/lu';
+import type { CommitteeDeliveryRequirement } from '../../../api/procurement/committee.ts';
 import { BrandLogo } from '../../brand/BrandLogo.tsx';
 import { Avatar } from '../../../design-system/ui/index.ts';
 import { cx } from '../../../lib/cx.ts';
-import { formatDateTime } from '../../../lib/format/index.ts';
+import { formatDate, formatDateTime } from '../../../lib/format/index.ts';
 import { dueLabel } from '../../../lib/procurement/committeeScoring.ts';
 
-export type MemberStep = 'declare' | 'score' | 'review';
+export type MemberStep = 'suppliers' | 'declare' | 'score' | 'review';
 const steps: Array<{ value: MemberStep; label: string }> = [
+  { value: 'suppliers', label: 'Suppliers' },
   { value: 'declare', label: 'Declare' },
   { value: 'score', label: 'Score' },
   { value: 'review', label: 'Review & submit' },
@@ -19,6 +21,7 @@ export interface MemberShellProps {
   reference?: string;
   title?: string;
   deadline?: string | null;
+  deliveryRequirements?: CommitteeDeliveryRequirement[];
   /** The current step; omitted on pages without the step bar (recused, link problems). */
   step?: MemberStep;
   done?: MemberStep[];
@@ -29,7 +32,7 @@ export interface MemberShellProps {
 const column = 'mx-auto w-full max-w-5xl';
 
 /** The committee member's page frame: the same white bar and logo as the app, without its sidebar. */
-export function MemberShell({ memberName, reference, title, deadline, step, done = [], children }: MemberShellProps) {
+export function MemberShell({ memberName, reference, title, deadline, deliveryRequirements = [], step, done = [], children }: MemberShellProps) {
   const due = deadline ? dueLabel(deadline) : null;
   return <div className="public-light-page min-h-screen">
     <header className="border-b border-line bg-panel px-4 sm:px-6">
@@ -46,6 +49,22 @@ export function MemberShell({ memberName, reference, title, deadline, step, done
           <LuClock aria-hidden="true" /><strong>{due}</strong><span>· {formatDateTime(deadline)}</span>
         </span>}
       </div>}
+      {deliveryRequirements.length > 0 && (
+        <section aria-label="Requested delivery" className="flex items-start gap-3 rounded-card border border-line bg-panel px-4 py-3">
+          <LuTruck className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-0 text-sm">
+            <h2 className="m-0 text-sm font-semibold">Required delivery date</h2>
+            <ul className="m-0 list-none p-0">
+              {deliveryRequirements.map((item) => (
+                <li key={item.id} className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                  {deliveryRequirements.length > 1 && <span className="text-muted">{item.title}</span>}
+                  <strong>{formatDate(item.required_date, { missing: 'Not specified' })}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
       {step && <nav aria-label="Your steps" className="rounded-card border border-line bg-panel px-4 py-3">
         <ol className="mt-0 flex list-none flex-wrap items-center gap-3 p-0">
           {steps.map((item, index) => {

@@ -8,7 +8,7 @@ import { requestCode } from '../../utils/recordCodes.ts';
 import { AuditorFrame, ServerListTable } from './auditorShared.tsx';
 import { formatCount, statusTone, useAuditResource } from './auditorHelpers.ts';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 const STATUSES = [
   { value: 'SUBMITTED', label: 'Pending approval' },
   { value: 'APPROVED', label: 'Approved' },

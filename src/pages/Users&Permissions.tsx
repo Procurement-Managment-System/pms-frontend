@@ -33,7 +33,7 @@ type User = {
 };
 type Role = { id: number; name: string };
 
-const pageSize = 10;
+const pageSize = 20;
 const statusLabels = { active: 'Active', pending: 'Pending', inactive: 'Inactive' };
 
 export default function UsersPermissionsPage() {

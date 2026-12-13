@@ -239,9 +239,11 @@
 }
 
 .approval-page-heading .approval-department-context {
-  margin-top: 5px;
+  align-self: flex-start;
+  margin: 0 0 0 auto;
   color: var(--approval-muted);
   font-size: 13px !important;
+  text-align: right;
 }
 
 .approval-page-heading .approval-page-description {

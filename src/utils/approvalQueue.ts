@@ -85,9 +85,10 @@ export interface ApprovalQueueLabels {
 }
 
 export const reviewerApprovalLabels: ApprovalQueueLabels = {
-  breadcrumb: 'Reviewer / Approvals',
+  breadcrumb: 'Reviewer / Reviews',
   title: 'Approvals',
-  description: 'Review and approve requests assigned to your scope.',
+  description:
+    'Check requests for technical accuracy and completeness, return them for correction when needed, and forward them to the school Approver.',
   footerTitle: 'GreenHill PMS · Reviewer Approvals',
-  footerNote: 'Only requests assigned to your approval authority can be reviewed.',
+  footerNote: 'Only requests assigned to your school and review scope can be reviewed.',
 };

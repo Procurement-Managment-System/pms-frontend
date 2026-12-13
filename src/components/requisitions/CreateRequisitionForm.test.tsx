@@ -10,10 +10,13 @@ const mocks = vi.hoisted(() => ({
   ownerSave: vi.fn(),
   get: vi.fn(),
   submit: vi.fn(),
+  preview: vi.fn(),
   upload: vi.fn(),
   basket: [],
   setBasket: vi.fn(),
   organisation: {
+    routing_mode: undefined as 'catalogue' | undefined,
+    school: undefined as number | undefined,
     campus: 'GreenHill Academy',
     department: '7',
     department_name: 'Health Department',
@@ -36,7 +39,7 @@ vi.mock('../../hooks/requisitions/useLookups.ts', () => ({
   useLookups: (kind: string) => ({
     campuses: [{ id: 1, name: 'GreenHill Academy' }],
     departments: [{ id: 7, name: 'Health Department' }],
-    categories: [{ id: 1, name: 'Medical' }],
+    categories: [{ id: 1, name: 'Medical' }, { id: 2, name: 'Stationery' }],
     catalogue:
       kind === 'mixed'
         ? [
@@ -51,8 +54,8 @@ vi.mock('../../hooks/requisitions/useLookups.ts', () => ({
   }),
 }));
 vi.mock('../../api/requisitions/RequisitionService.ts', () => ({
-  requisitionService: { saveDraft: mocks.save, getDraft: mocks.get, submit: mocks.submit },
-  myRequisitionService: { saveDraft: mocks.ownerSave, getDraft: mocks.get, submit: mocks.submit },
+  requisitionService: { saveDraft: mocks.save, getDraft: mocks.get, submit: mocks.submit, previewRouting: mocks.preview },
+  myRequisitionService: { saveDraft: mocks.ownerSave, getDraft: mocks.get, submit: mocks.submit, previewRouting: mocks.preview },
 }));
 vi.mock('../../api/requisitions/requisitions.ts', () => ({
   requisitionsApi: { uploadAttachment: mocks.upload },
@@ -60,6 +63,10 @@ vi.mock('../../api/requisitions/requisitions.ts', () => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.organisation.routing_mode = undefined;
+  mocks.organisation.school = undefined;
+  mocks.organisation.department = '7';
+  mocks.preview.mockResolvedValue(undefined);
   mocks.save.mockResolvedValue({ id: 42, status: 'DRAFT' });
   mocks.ownerSave.mockResolvedValue({ id: 42, status: 'DRAFT' });
   mocks.submit.mockResolvedValue({ id: 42, status: 'SUBMITTED' });
@@ -143,6 +150,29 @@ function completeDraft() {
     attachments: [{ id: 5, original_name: 'evidence.pdf', file: '/evidence.pdf' }],
   };
 }
+
+it('enables the new catalogue form for a school-only requester without a department', async () => {
+  mocks.organisation.routing_mode = 'catalogue';
+  mocks.organisation.school = 8;
+  mocks.organisation.department = '';
+  render(<CreateRequisitionForm onCancel={vi.fn()} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+  expect(screen.queryByLabelText('Department')).not.toBeInTheDocument();
+});
+
+it('previews a catalogue draft before submission without requiring a department', async () => {
+  mocks.organisation.routing_mode = 'catalogue';
+  mocks.organisation.school = 8;
+  mocks.organisation.department = '';
+  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null });
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await screen.findByRole('heading', { name: 'Requisition submitted' });
+  expect(mocks.preview).toHaveBeenCalledWith(42);
+  expect(mocks.submit).toHaveBeenCalledWith(42);
+  expect(mocks.preview.mock.invocationCallOrder[0]).toBeLessThan(mocks.submit.mock.invocationCallOrder[0]);
+});
 
 it.each([false, true])(
   'reviews a saved draft before submitting with owner scope %s',
@@ -310,6 +340,19 @@ it('lets a Goods & services request add goods and service lines, each with its o
   expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
   expect(screen.getByLabelText(/Quantity\s*$/)).toBeInTheDocument();
   expect(screen.getByText(/1 goods line, 1 service line/)).toBeVisible();
+});
+
+it('keeps selected catalogue lines and their specifications when the category filter changes', async () => {
+  render(<CreateRequisitionForm onCancel={vi.fn()} />);
+  await basic();
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await userEvent.selectOptions(screen.getByLabelText(/^Item\s*$/), '7');
+  await userEvent.type(screen.getByLabelText('Specification / Description'), 'For the school clinic');
+  await userEvent.click(screen.getByRole('button', { name: 'Basic information' }));
+  await userEvent.selectOptions(screen.getByLabelText('Category'), 'Stationery');
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
+  expect(screen.getByLabelText('Specification / Description')).toHaveValue('For the school clinic');
 });
 
 it('validates each step and requires an emergency explanation before continuing', async () => {

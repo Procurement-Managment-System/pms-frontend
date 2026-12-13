@@ -50,16 +50,23 @@ it('combines table filters without changing the overview totals and opens the ma
 });
 
 it('resets pagination when filters change and keeps all filtered rows reachable', async () => {
+  const expandedRecords = Array.from({ length: 23 }, (_, index) => ({
+    ...records[0],
+    id: index + 1,
+    title: `Request ${index + 1}`,
+    created_at: `2026-11-${String(20 + Math.floor(index / 23)).padStart(2, '0')}T08:00:00Z`,
+  })) as RequisitionRecord[];
+  vi.mocked(requisitionsApi.list).mockResolvedValue(expandedRecords);
   render(<RequestsPage onViewRequest={vi.fn()} />);
-  await screen.findByText('Request 1');
+  await screen.findByText('Request 23');
   await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
-  expect(screen.getByText('Request 8')).toBeVisible();
-  expect(screen.getByText('Showing 6–8 of 8')).toBeVisible();
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Search requests' }), 'Request 1');
-  expect(screen.getByText('Request 1')).toBeVisible();
+  expect(screen.getByText('Request 3')).toBeVisible();
+  expect(screen.getByText('Showing 21–23 of 23')).toBeVisible();
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search requests' }), 'Request 23');
+  expect(screen.getByText('Request 23')).toBeVisible();
   expect(screen.getByText('Showing 1–1 of 1')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
-  expect(screen.getByText('Showing 1–5 of 8')).toBeVisible();
+  expect(screen.getByText('Showing 1–20 of 23')).toBeVisible();
 });
 
 it('retries a failed load from inside the table', async () => {

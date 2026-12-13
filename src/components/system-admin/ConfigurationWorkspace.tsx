@@ -1,6 +1,7 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
-import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusOption } from './CampusAndSectionSettings.tsx';
+import { CampusAndSectionSettings, campusDirectoryEndpoint, type CampusFilter, type CampusOption } from './CampusAndSectionSettings.tsx';
 import { ShopDirectory } from './ShopDirectory.tsx';
+import { SharedDepartmentsDirectory } from './SharedDepartmentsDirectory.tsx';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { Pagination } from '../../design-system/data/Pagination.tsx';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
@@ -58,7 +59,7 @@ import { notifyNotificationsChanged } from '../../api/activity/notifications.ts'
 import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { DataTable, Input, type DataTableColumn } from '../../design-system/index.ts';
+import { DataTable, Input, PageHeader, Tabs, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 import { ConfigurationContext, useConfiguration } from './useConfiguration.ts';
 
@@ -69,6 +70,7 @@ const normalizeTab = (tab?: string) =>
   tab === 'Purchase steps' || tab === 'Route simulator' ? 'Purchase rules' : tab;
 const areaPages: Record<Area, string> = {
   organisation: 'Organisations',
+  budgets: 'Budget setup',
   policies: 'Procurement configuration',
   services: 'System settings',
   changes: 'Support & activity',
@@ -80,6 +82,8 @@ const emptyWorkspace: AdminWorkspace = {
     [
       ...referenceSections.flatMap((section) => [...section.tabs]),
       ...procurementSteps.flatMap((step) => step.groups.map((group) => group.tab)),
+      'Cost centres',
+      'Budget lines',
     ].map((tab) => [tab, []]),
   ),
   schools: [],
@@ -323,8 +327,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [tab, setTab] = useState<string>(() => {
     const initialPageTabs: Record<string, string> = {
       Organisations: 'Schools & departments',
-      'Cost centres': 'Cost centres',
-      'Budget lines': 'Budget lines',
+      'Budget setup': 'Financial years',
+      'Cost centres': 'Financial years',
+      'Budget lines': 'Financial years',
       'Financial years': 'Financial years',
       'Budget controls': 'Budget controls',
     };
@@ -357,6 +362,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   const [selectedSchool, setSelected] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
+  const [campusFilter, setCampusFilter] = useState<CampusFilter>(null);
+  const [organisationTab, setOrganisationTab] = useState('campuses');
   const selected = schools.some((school) => school.id === selectedSchool)
     ? selectedSchool
     : schools[0]?.id || '';
@@ -525,6 +532,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
     };
     if (kind === 'Department')
       record.details = { campus_ids: [] };
+    if (kind === 'School' && typeof campusFilter === 'number')
+      record.details = { physical_campus: campusFilter };
     if (targetTab === 'Cost centres') {
       // A department can serve several schools; the backend needs the one this centre belongs to.
       record.scope = selected || 'All schools';
@@ -653,28 +662,31 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
       />
     </Surface>
   );
+  const workspaceActions = (
+    <div className="sa-actions ml-auto">
+      <button className="sa-button" onClick={exportData}>
+        <LuDownload />
+        Export
+      </button>
+      <button
+        className="primary-button"
+        onClick={() => go('changes', navigate, 'Change requests')}
+      >
+        <LuLayers />
+        Review changes <span>{changes.length}</span>
+        <LuArrowRight />
+      </button>
+    </div>
+  );
   if (loading) return <ConfigurationStatus />;
   return (
-    <div
-      className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}
-    >
+    <div className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}>
       <ConfigurationStatus />
-      <div className="sa-page-heading">
-        <div className="sa-actions ml-auto">
-          <button className="sa-button" onClick={exportData}>
-            <LuDownload />
-            Export
-          </button>
-          <button
-            className="primary-button"
-            onClick={() => go('changes', navigate, 'Change requests')}
-          >
-            <LuLayers />
-            Review changes <span>{changes.length}</span>
-            <LuArrowRight />
-          </button>
-        </div>
-      </div>
+      {isSchoolModule ? (
+        <PageHeader title="Organisations" actions={workspaceActions} />
+      ) : (
+        <div className="sa-page-heading">{workspaceActions}</div>
+      )}
       {area !== 'policies' && area !== 'organisation' && (
         <div role="tablist" aria-label={section.label} className="sa-tabs">
           {section.tabs.map((t) => (
@@ -779,86 +791,105 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
           )}
           <div className="sa-rail">
             {isSchoolModule && (
-              <Surface
-                title="Schools"
-                count={<small>{schools.length} records</small>}
-                action={
-                  <button type="button" className="sa-button"
-                    onClick={() => addOrganisationRecord('Schools & departments', 'School')}>
-                    <LuPlus /> Add school
-                  </button>
-                }
-              >
-                <CampusAndSectionSettings
-                  key={schools.map((item) => item.record_id).join(',')}
-                  onSchoolDeleted={reload}
-                  schools={schools.map((school) => {
-                    const record = organisationRows.find((entry) => entry.id === school.record_id);
-                    return {
-                      id: Number(school.record_id.split(':')[1]),
-                      name: school.name,
-                      campusId: Number(record?.details?.physical_campus) || null,
-                      code: school.code,
-                      owner: record?.owner || '',
-                      address: school.address,
-                      status: record?.status || '',
-                    };
-                  })}
-                  onEditSchool={(id) => {
-                    const record = organisationRows.find((entry) => entry.id === `campus:${id}`);
-                    if (record) void edit(record, true, 'Schools & departments');
-                  }}
-                />
-              </Surface>
-            )}
-            {isSchoolModule && (
-              <div id="organisation-departments">
-                <Surface
-                  title="Departments"
-                  count={<small>{departmentRows.length} records</small>}
-                  note="A department can serve more than one school."
-                  action={
-                    <button
-                      type="button"
-                      className="sa-button"
-                      onClick={() => {
-                        if (!schools.length) {
-                          setNotice('Add a school before creating a department.');
-                          return;
-                        }
-                        addOrganisationRecord('Schools & departments', 'Department');
-                      }}
-                    >
-                      <LuPlus />
-                      Add department
-                    </button>
-                  }
-                >
-                  <RecordTable
-                    rows={departmentPage.rows}
-                    onEdit={(row) => edit(row, true, 'Schools & departments')}
-                    nameHeading="Department"
-                    scopeHeading="Assigned schools / head"
-                    valueHeading="Description"
-                    emptyMessage="No departments configured."
-                    renderScope={(row) => {
-                      const names = schools.filter((item) => item.departments.some(
-                        (entry) => entry.id === row.id,
-                      )).map((item) => item.name);
-                      return names.length ? names.join(', ') : row.scope;
-                    }}
-                    editLabel="Edit department"
-                    editIconOnly
-                    readOnly={false}
-                  />
-                  <Pagination {...departmentPage.pagination} label="Department pages" />
-                </Surface>
-              </div>
-            )}
-            {isSchoolModule && (
-              <Surface title="Shops">
-                <ShopDirectory />
-              </Surface>
+              <Tabs
+                label="Organisation setup"
+                className="sa-organisation-tabs"
+                value={organisationTab}
+                onValueChange={setOrganisationTab}
+                items={[
+                  {
+                    value: 'campuses',
+                    label: 'Campuses',
+                    content: (
+                      <div className="grid gap-4 pt-4">
+                        <Surface title="Schools">
+                          <CampusAndSectionSettings
+                            key={schools.map((item) => item.record_id).join(',')}
+                            onSchoolDeleted={reload}
+                            campusFilter={campusFilter}
+                            onCampusChange={setCampusFilter}
+                            onAddSchool={() => addOrganisationRecord('Schools & departments', 'School')}
+                            schools={schools.map((school) => {
+                              const record = organisationRows.find((entry) => entry.id === school.record_id);
+                              return {
+                                id: Number(school.record_id.split(':')[1]),
+                                name: school.name,
+                                campusId: Number(record?.details?.physical_campus) || null,
+                                code: school.code,
+                                status: record?.status || '',
+                              };
+                            })}
+                            onEditSchool={(id) => {
+                              const record = organisationRows.find((entry) => entry.id === `campus:${id}`);
+                              if (record) void edit(record, true, 'Schools & departments');
+                            }}
+                          />
+                        </Surface>
+                        <Surface title="Shops">
+                          <ShopDirectory key={String(campusFilter)} campusFilter={campusFilter} />
+                        </Surface>
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'shared-departments',
+                    label: 'Shared departments',
+                    content: (
+                      <div className="pt-4">
+                        <SharedDepartmentsDirectory onSaved={reload} />
+                      </div>
+                    ),
+                  },
+                  {
+                    value: 'organisation-details',
+                    label: 'Organisation details',
+                    content: (
+                      <div id="organisation-departments" className="pt-4">
+                        <Surface
+                          title="Departments"
+                          count={<small>{departmentRows.length} records</small>}
+                          note="A department can serve more than one school."
+                          action={
+                            <button
+                              type="button"
+                              className="sa-button"
+                              onClick={() => {
+                                if (!schools.length) {
+                                  setNotice('Add a school before creating a department.');
+                                  return;
+                                }
+                                addOrganisationRecord('Schools & departments', 'Department');
+                              }}
+                            >
+                              <LuPlus />
+                              Add department
+                            </button>
+                          }
+                        >
+                          <RecordTable
+                            rows={departmentPage.rows}
+                            onEdit={(row) => edit(row, true, 'Schools & departments')}
+                            nameHeading="Department"
+                            scopeHeading="Assigned schools / head"
+                            valueHeading="Description"
+                            emptyMessage="No departments configured."
+                            renderScope={(row) => {
+                              const names = schools
+                                .filter((item) => item.departments.some((entry) => entry.id === row.id))
+                                .map((item) => item.name);
+                              return names.length ? names.join(', ') : row.scope;
+                            }}
+                            editLabel="Edit department"
+                            editIconOnly
+                            readOnly={false}
+                          />
+                          <Pagination {...departmentPage.pagination} label="Department pages" />
+                        </Surface>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             )}
             {isCostCentreModule && (
               <>
@@ -970,7 +1001,9 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
             title="Records"
             count={<small>{filtered.length} records</small>}
             note={
-              tab === 'Notifications'
+              tab === 'Financial years'
+                ? 'Set the periods used for school budgets. Budget holders enter and submit the amounts for their schools.'
+                : tab === 'Notifications'
                 ? 'Manage event templates, delivery channels and message previews.'
                 : undefined
             }
@@ -1011,7 +1044,7 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
               {!readOnly && (
                 <button className="primary-button" onClick={() => edit()}>
                   <LuPlus />
-                  Add rule
+                  {tab === 'Financial years' ? 'Add financial year' : 'Add rule'}
                 </button>
               )}
             </div>

@@ -35,7 +35,7 @@ import {
   fieldLabel,
 } from './auditTrailFormat.ts';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 /** The module filter, used while the server cannot filter by role and area yet. */
 const MODULES = [
   'requisitions',

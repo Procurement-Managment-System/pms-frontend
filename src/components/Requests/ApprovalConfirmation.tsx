@@ -12,11 +12,13 @@ interface ApprovalConfirmationProps {
   record?: RequisitionRecord;
   portal?: boolean;
   dark?: boolean;
+  confirmLabel?: string;
   onConfirm: (comment: string) => void;
   onCancel: () => void;
 }
 
-export function ApprovalConfirmation({ busy, error, record, portal = false, dark = false, onConfirm, onCancel }: ApprovalConfirmationProps) {
+export function ApprovalConfirmation({ busy, error, record, portal = false, dark = false, confirmLabel = 'Approve', onConfirm, onCancel }: ApprovalConfirmationProps) {
+  const heading = confirmLabel === 'Approve' ? 'Approve Requisition' : confirmLabel;
   const [comment, setComment] = useState('');
   const dialog = (
     <div className={`fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4${portal ? ` reviewer-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
@@ -28,8 +30,8 @@ export function ApprovalConfirmation({ busy, error, record, portal = false, dark
       >
         <header className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="m-0 text-xl font-bold" id="approval-confirmation-title">Approve Requisition</h3>
-            <p className="mb-0 mt-1 text-sm text-muted">Confirm the approval of this requisition.</p>
+            <h3 className="m-0 text-xl font-bold" id="approval-confirmation-title">{heading}</h3>
+            <p className="mb-0 mt-1 text-sm text-muted">{confirmLabel === 'Approve' ? 'Confirm the approval of this requisition.' : 'Confirm forwarding this request to the school Approver.'}</p>
           </div>
           <button type="button" aria-label="Close approval confirmation" disabled={busy} onClick={onCancel} className="rounded-md p-1 text-muted hover:bg-surface disabled:opacity-50"><LuX size={16} aria-hidden="true" /></button>
         </header>
@@ -54,7 +56,7 @@ export function ApprovalConfirmation({ busy, error, record, portal = false, dark
             onClick={() => onConfirm(comment.trim())}
             type="button"
           >
-            <LuCheck size={16} aria-hidden="true" />{busy ? 'Approving…' : 'Approve'}
+            <LuCheck size={16} aria-hidden="true" />{busy ? (confirmLabel === 'Approve' ? 'Approving…' : 'Forwarding…') : confirmLabel}
           </button>
         </div>
       </section>

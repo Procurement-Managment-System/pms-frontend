@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { LuBuilding2, LuChevronLeft, LuEllipsisVertical, LuFileText, LuShieldCheck, LuStar } from 'react-icons/lu';
+import { formatDate } from '../../lib/format/index.ts';
 import { DataTable } from '../data/index.ts';
 import { DetailItem, DetailList } from '../detail/index.ts';
 
 export type VerificationSupplier = {
   id: string;
+  createdAt?: string;
   name: string;
   code?: string;
   category?: string;
@@ -30,6 +32,9 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
     if (filter === 'Approved') return supplier.portalAccess === 'Active' && supplier.qualification !== 'Under review';
     if (filter === 'Rejected') return supplier.portalAccess === 'Rejected';
     return supplier.portalAccess === 'Pending';
+  }).sort((left, right) => {
+    const receivedDifference = Date.parse(right.createdAt ?? '') - Date.parse(left.createdAt ?? '');
+    return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || Number(right.id) - Number(left.id);
   }), [suppliers, filter]);
 
   if (selected) {
@@ -116,7 +121,7 @@ export function SupplierVerificationWorkspace({ suppliers }: { suppliers: Verifi
           key: 'submitted-on',
           header: 'Submitted On',
           className: 'text-muted',
-          cell: () => `Not available`,
+          cell: (supplier) => formatDate(supplier.createdAt, { missing: 'Not available' }),
         },
         {
           key: 'documents',

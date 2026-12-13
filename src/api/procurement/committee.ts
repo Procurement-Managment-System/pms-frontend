@@ -127,6 +127,12 @@ export interface CommitteeQuote {
   lines: Array<{ line_key: string; quantity: number; unit_price: string; line_total: string; description?: string }>;
 }
 
+export interface CommitteeDeliveryRequirement {
+  id: number;
+  title: string;
+  required_date?: string | null;
+}
+
 export interface CommitteeMemberAssignment {
   id: number;
   status: CommitteeAssignmentStatus;
@@ -134,16 +140,16 @@ export interface CommitteeMemberAssignment {
   link_expires_at: string;
   deadline: string | null;
   solicitation: { reference: string; title: string; kind: string; closing_at: string; instructions: string };
-  requisition: { id: number; title: string };
+  requisition: CommitteeDeliveryRequirement;
+  delivery_requirements?: CommitteeDeliveryRequirement[];
   technical_weight: string;
   commercial_weight: string;
   criteria: CommitteeCriterion[];
   declaration: CommitteeDeclaration | null;
   /**
-   * Who bid, without prices or details, so the declaration names them. Optional: shown once the
-   * server sends it; until then the member sees the names only after declaring.
+   * Supplier identities shown before the declaration. Prices and terms stay in quotes.
    */
-  bidders?: Array<{ name: string; location?: string }>;
+  bidders?: Array<{ id?: number; name: string }>;
   /** Empty until the member declares no conflict. */
   quotes: CommitteeQuote[];
   scores: CommitteeScore[];

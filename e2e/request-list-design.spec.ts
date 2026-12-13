@@ -33,12 +33,14 @@ const requests = titles.map((title, index) => ({
   updated_at: '2026-11-23T08:00:00Z',
   items: [{ id: 1, catalogue_item_name: 'Supplies', quantity: index + 1 }],
 }));
-const drafts = titles.slice(0, 6).map((title, index) => ({
-  ...requests[index],
+const drafts = Array.from({ length: 21 }, (_, index) => ({
+  ...requests[index % requests.length],
   id: index + 101,
-  title: `${title} draft`,
+  title: `${index === 20 ? 'Lab maintenance' : index === 0 ? 'Medical supplies' : index === 1 ? 'Staff transport' : `Procurement draft ${index + 1}`} draft`,
   status: 'DRAFT',
   is_emergency: index % 2 === 0,
+  created_at: '2026-11-19T08:00:00Z',
+  updated_at: '2026-11-19T08:00:00Z',
 }));
 const overrides = { '/api/requisitions/my/': [...requests, ...drafts] };
 
@@ -87,7 +89,7 @@ test('Requester shared list design and narrow layouts', async ({
       0,
     );
     await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('emergency');
-    await expect(page.getByText('Showing 1–3 of 3')).toBeVisible();
+    await expect(page.getByText('Showing 1–11 of 11')).toBeVisible();
     await expect(page.getByText('Staff transport draft', { exact: true })).toHaveCount(0);
     await page.getByRole('combobox', { name: 'Filter by urgency' }).selectOption('all');
     await page.getByRole('button', { name: 'Next page' }).click();
@@ -118,7 +120,8 @@ test('Requester list panels support dark mode and border-only editable filters',
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const panel = page.locator('.list-table-panel');
       await expect(panel).toBeVisible({ timeout: 20_000 });
-      await expect(panel.locator('tbody tr').first()).toContainText('Medical supplies');
+      const expectedTitle = path === '/drafts' ? 'Medical supplies draft' : 'Medical supplies';
+      await expect(panel.getByText(expectedTitle, { exact: true })).toBeVisible();
       await expect(panel.getByRole('searchbox')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(panel.getByRole('combobox').first()).toHaveCSS(
         'background-color',

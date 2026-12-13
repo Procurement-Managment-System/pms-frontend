@@ -689,10 +689,8 @@ export function AdminApp({
                                 ? 'Maintain catalogue records, categories and registered suppliers.'
                                 : page === 'Organisations'
                                   ? 'Manage campuses, departments, cost centre codes and accountable owners.'
-                                  : page === 'Financial years'
+                                  : page === 'Budget setup'
                                     ? 'Set the financial periods used for budgets and allocations.'
-                                    : page === 'Budget controls'
-                                      ? 'Configure controls for spending and budget management.'
                                       : page === 'Reports' &&
                                           (access.id === 'finance' || access.id === 'cfo')
                                         ? 'Generate and export financial procurement reports.'
@@ -871,7 +869,7 @@ export function AdminApp({
                     }
                     canReview={can(access, 'reviewRequests')}
                     canReturn={false}
-                    sharedRequestAccess={access.id === 'finance'}
+                    sharedRequestAccess={access.id === 'finance' || access.id === 'procurement-officer'}
                     requesterView={access.id !== 'finance'}
                     withoutAuth={false}
                     showTrackingApprovalHistory={access.id === 'finance'}
@@ -1044,7 +1042,7 @@ export function AdminApp({
                   />
                 ) : access.id === 'budget-holder' && page === 'Configuration approvals' ? (
                   <CfoConfigurationApprovalsPage
-                    eyebrow="Budget Holder / Approvals"
+                    eyebrow="Approver / Approvals"
                     description="Review cost centre and budget line changes assigned to you."
                     focusChangeId={configurationChangeId}
                   />
@@ -1172,6 +1170,7 @@ export function AdminApp({
                 ) : page === 'Item Categorization' ? (
                   <CatalogueSelectionPage
                     canDelete={access.id === 'system-admin'}
+                    dark={dark}
                     variant={access.id === 'general-user' ? 'requester' : 'standard'}
                     onOtherRequest={() => setNonCatalogueRequestOpen(true)}
                     onEditDraft={openDraft}

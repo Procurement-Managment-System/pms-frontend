@@ -11,12 +11,12 @@ vi.mock('../api/procurement/committee.ts', async (importOriginal) => ({ ...(awai
 const base: CommitteeMemberAssignment = {
   id: 1, status: 'OPENED', member_name: 'Grace', link_expires_at: '2026-11-25T08:00:00Z', deadline: '2026-11-20T14:00:00Z',
   solicitation: { reference: 'RFQ-000005', title: 'Lab reagents', kind: 'RFQ', closing_at: '2026-11-10T10:00:00Z', instructions: '' },
-  requisition: { id: 42, title: 'Lab reagents' }, technical_weight: '60', commercial_weight: '40',
+  requisition: { id: 42, title: 'Lab reagents', required_date: '2026-11-30' }, technical_weight: '60', commercial_weight: '40',
   criteria: [
     { id: 1, section: 'technical', name: 'Meets the specification', weight: '100', guidance: 'Every item matches' },
     { id: 2, section: 'commercial', name: 'Price', weight: '100', guidance: '' },
   ],
-  declaration: null, quotes: [], scores: [], recommendation: null, submitted_at: null,
+  declaration: null, bidders: [{ id: 5, name: 'Medline Supplies' }], quotes: [], scores: [], recommendation: null, submitted_at: null,
 };
 const quote = { id: 12, reference: 'QT-0012', supplier_name: 'Medline Supplies', amount: '9100000.00', currency: 'UGX', response: 'All in stock.', submitted_at: '2026-11-06T10:00:00Z', valid_until: null, delivery_days: 7, delivery_date: null, delivery_terms: '', payment_terms: 'Net 30', lines: [] };
 const declared = { ...base, status: 'IN_PROGRESS' as const, declaration: { status: 'none' as const, details: '', declared_at: '2026-11-11T09:00:00Z' }, quotes: [quote] };
@@ -39,8 +39,9 @@ describe('EvaluationCommitteeMemberPage', () => {
     committeeMemberApi.get.mockResolvedValue(base);
     committeeMemberApi.declare.mockResolvedValue({ ...base, status: 'RECUSED', declaration: { status: 'recused', details: 'Family tie', declared_at: '2026-11-11T09:00:00Z' } });
     render(<EvaluationCommitteeMemberPage token="abc" />);
-    expect(await screen.findByText('Before you see the bids: any conflict of interest?')).toBeInTheDocument();
-    expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
+    expect(await screen.findByText('Medline Supplies')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to declaration' }));
 
     await userEvent.click(screen.getByRole('radio', { name: /Yes, I have a link/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Step aside' }));
@@ -57,6 +58,8 @@ describe('EvaluationCommitteeMemberPage', () => {
     committeeMemberApi.saveScores.mockResolvedValue(declared);
     committeeMemberApi.submit.mockResolvedValue({ ...declared, status: 'SUBMITTED', submitted_at: '2026-11-12T10:00:00Z', scores: [{ quote: 12, criterion: 1, score: '80', comment: 'Fits' }, { quote: 12, criterion: 2, score: '90', comment: '' }], recommendation: { decision: 'award', quote: 12, justification: 'Best value.' } });
     render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByText('Required delivery date')).toBeInTheDocument();
+    expect(screen.getByText('Supplier delivery: 7 days')).toBeInTheDocument();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Review & submit' }));
     expect(screen.getByText('Score every criterion for every bid first (2 missing).')).toBeInTheDocument();
@@ -89,12 +92,16 @@ describe('EvaluationCommitteeMemberPage with the server’s declaration payload'
   const notDeclared: CommitteeMemberAssignment = { ...base, declaration: { status: 'none', details: '', declared_at: null }, quotes: [] };
   beforeEach(() => Object.values(committeeMemberApi).forEach((fn) => fn.mockReset()));
 
-  it('asks for the declaration first, then shows the bids after "no conflict"', async () => {
+  it('shows suppliers, takes the declaration, then unlocks the bids', async () => {
     committeeMemberApi.get.mockResolvedValue(notDeclared);
     committeeMemberApi.declare.mockResolvedValue(declared);
     render(<EvaluationCommitteeMemberPage token="abc" />);
-    expect(await screen.findByText('Before you see the bids: any conflict of interest?')).toBeInTheDocument();
-    expect(screen.queryByText('Medline Supplies')).not.toBeInTheDocument();
+    expect(await screen.findByText('Medline Supplies')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /View full bid/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to declaration' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to suppliers' }));
+    expect(screen.getByText('Medline Supplies')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to declaration' }));
 
     await userEvent.click(screen.getByRole('radio', { name: /No, I have no link to them/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Continue to scoring' }));
@@ -104,13 +111,14 @@ describe('EvaluationCommitteeMemberPage with the server’s declaration payload'
 
     expect(committeeMemberApi.declare).toHaveBeenCalledWith('abc', { status: 'none', details: '' });
     expect(await screen.findByLabelText('Price score for Medline Supplies')).toBeInTheDocument();
-    expect(screen.queryByText('Before you see the bids: any conflict of interest?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Declare a conflict of interest')).not.toBeInTheDocument();
   });
 
   it('ends the assignment with the recusal message when the member recuses', async () => {
     committeeMemberApi.get.mockResolvedValue(notDeclared);
     committeeMemberApi.declare.mockResolvedValue({ ...notDeclared, status: 'RECUSED', declaration: { status: 'recused', details: 'Family tie', declared_at: '2026-11-11T09:00:00Z' } });
     render(<EvaluationCommitteeMemberPage token="abc" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to declaration' }));
     await userEvent.click(await screen.findByRole('radio', { name: /Yes, I have a link/ }));
     await userEvent.type(screen.getByLabelText('Describe the conflict'), 'Family tie');
     await userEvent.click(screen.getByRole('button', { name: 'Step aside' }));
@@ -123,7 +131,15 @@ describe('EvaluationCommitteeMemberPage with the server’s declaration payload'
     committeeMemberApi.get.mockResolvedValue(declared);
     render(<EvaluationCommitteeMemberPage token="abc" />);
     expect(await screen.findByLabelText('Price score for Medline Supplies')).toBeInTheDocument();
-    expect(screen.queryByText('Before you see the bids: any conflict of interest?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Declare a conflict of interest')).not.toBeInTheDocument();
+    expect(committeeMemberApi.declare).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for a declaration if the supplier list is unavailable', async () => {
+    committeeMemberApi.get.mockResolvedValue({ ...notDeclared, bidders: undefined });
+    render(<EvaluationCommitteeMemberPage token="abc" />);
+    expect(await screen.findByText(/The supplier list is unavailable/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Continue to declaration' })).not.toBeInTheDocument();
     expect(committeeMemberApi.declare).not.toHaveBeenCalled();
   });
 });

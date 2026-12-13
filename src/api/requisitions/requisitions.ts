@@ -4,6 +4,7 @@ import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts'
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
 import type { RequisitionContractSummary, RequisitionPurchaseOrderSummary } from './fulfilment.ts';
+import type { CatalogueWorkflowSummary } from './catalogueWorkflow.ts';
 export type RequisitionType = Exclude<RequestKind, ''>;
 
 export type RequisitionStatus =
@@ -13,6 +14,7 @@ export type RequisitionStatus =
   | 'RETURNED_FOR_REVISION'
   | 'REJECTED'
   | 'APPROVED'
+  | 'COMPLETED'
   | 'RECEIVED'
   | 'DELIVERED'
   | 'VERIFIED'
@@ -143,6 +145,8 @@ export interface FinanceBudgetValidationRecord {
 }
 
 export interface RequisitionDraftItem {
+  purpose?: string;
+  requested_classification?: 'academic' | 'non_academic' | 'shop_services' | '';
   id: number;
   catalogue_item: number | null;
   catalogue_item_name: string;
@@ -164,6 +168,8 @@ export interface RequisitionDraftItem {
 export type RequisitionItemRecord = RequisitionDraftItem;
 
 export interface RequisitionRecord {
+  catalogue_workflow?: CatalogueWorkflowSummary | null;
+  routing_mode?: 'legacy' | 'catalogue';
   is_archived?: boolean;
   id: number;
   requester: number;
@@ -367,6 +373,8 @@ function normalizeItem(raw: RawItem): RequisitionItemRecord {
     line_total: raw.line_total ?? null,
     budget_details: raw.budget_details ?? null,
     notes: raw.notes ?? '',
+    purpose: raw.purpose ?? '',
+    requested_classification: raw.requested_classification ?? '',
     item_type: raw.item_type ?? null,
   };
 }
@@ -379,6 +387,8 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     requester: raw.requester ?? 0,
     requester_name: raw.requester_name ?? '',
     title: raw.title ?? '',
+    routing_mode: raw.routing_mode,
+    catalogue_workflow: raw.catalogue_workflow,
     campus: raw.campus ?? '',
     cost_centre: raw.cost_centre ?? '',
     budget_line_name: raw.budget_line_name ?? '',

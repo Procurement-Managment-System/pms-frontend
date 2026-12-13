@@ -7,6 +7,18 @@ import { PurchaseOrderDispatchPanel } from './PurchaseOrderDispatchPanel.tsx';
 const order = { id: 1, reference: 'PO-000001', signing_state: 'UNSIGNED', delivery_status: 'PENDING', distribution_recipient_ids: [] } as PurchaseOrderRecord;
 
 describe('purchase order signing', () => {
+  it('offers the PDF and editable XLSX template as separate downloads', async () => {
+    vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: false });
+    const downloadDocument = vi.spyOn(purchaseOrdersApi, 'downloadDocument').mockResolvedValue(undefined);
+    const downloadTemplate = vi.spyOn(purchaseOrdersApi, 'downloadTemplate').mockResolvedValue(undefined);
+    render(<PurchaseOrderSigningPanel order={order} role="procurement" onChange={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(downloadDocument).toHaveBeenCalledWith(order));
+    fireEvent.click(screen.getByRole('button', { name: 'Download XLSX template' }));
+    await waitFor(() => expect(downloadTemplate).toHaveBeenCalledWith(order));
+  });
+
   it('allows procurement to send the order to the CFO', async () => {
     vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: true });
     const signing = vi.spyOn(purchaseOrdersApi, 'signing').mockResolvedValue({ ...order, signing_state: 'PENDING_CFO' });
@@ -29,19 +41,11 @@ describe('purchase order signing', () => {
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ delivery_status: 'SENT' }));
   });
 
-  it('requires a selected store manager and finance recipient before sending', async () => {
-    vi.spyOn(purchaseOrdersApi, 'recipients').mockResolvedValue([
-      { id: 3, name: 'Store manager', email: 'store@example.test', roles: ['store'] },
-      { id: 4, name: 'Finance user', email: 'finance@example.test', roles: ['finance'] },
-    ]);
+  it('sends the saved PO directly to its supplier without requiring internal copy recipients', async () => {
     const send = vi.fn();
-    render(<PurchaseOrderDispatchPanel order={{ ...order, signing_state: 'SIGNED' }} busy={false} onSend={send} />);
-    const button = screen.getByRole('button', { name: 'Send signed order' });
-    expect(button).toBeDisabled();
-    fireEvent.click(await screen.findByLabelText(/Store manager ·/));
-    expect(button).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/Finance user ·/));
+    render(<PurchaseOrderDispatchPanel order={{ ...order, supplier_email: 'vendor@example.test', signing_state: 'UNSIGNED' }} busy={false} onSend={send} />);
+    const button = screen.getByRole('button', { name: 'Send purchase order' });
     fireEvent.click(button);
-    expect(send).toHaveBeenCalledWith([3, 4]);
+    expect(send).toHaveBeenCalledWith([]);
   });
 });

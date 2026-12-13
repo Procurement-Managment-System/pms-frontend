@@ -38,25 +38,21 @@ async function clickSidebar(page: Page, name: string) {
 test.describe('every page has its own address', () => {
   test.describe.configure({ timeout: 60_000 });
 
-  test('the sidebar changes the address, and refresh asks to sign in again on the same address', async ({ page }) => {
+  test('refresh keeps an active session on the selected page', async ({ page }) => {
     test.setTimeout(120_000);
-    // Opened without the frozen clock: the fake clock also hides how the browser loaded the page,
-    // so the app could not tell that this was a refresh.
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await setTheme(page, 'light');
-    await mockApi(page, { roles: ['General User'] });
-    await page.goto('/');
-    await expect(page.getByText('Checking your PMS session...')).toHaveCount(0);
+    const errors = await open(page, '/', ['General User']);
+    const logoutRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.endsWith('/auth/logout/')) logoutRequests.push(request.url());
+    });
     await clickSidebar(page, 'Item Categorization');
     await expect(page).toHaveURL(/\/item-categorization$/);
-    await expect(selected(page)).toHaveText(/Item Categorization/);
 
     await page.reload();
     await expect(page).toHaveURL(/\/item-categorization$/);
-    await expect(page.getByRole('alert')).toHaveText('For your security, please sign in again after refreshing the page.');
-    await expect(page.getByLabel('Email address or username')).toBeVisible();
+    await expect(selected(page)).toHaveText(/Item Categorization/);
+    await expect(page.getByLabel('Email address or username')).toHaveCount(0);
+    expect(logoutRequests).toEqual([]);
     expect(errors).toEqual([]);
   });
 

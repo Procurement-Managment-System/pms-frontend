@@ -9,7 +9,6 @@ import { formatDate, formatDateTime, formatMoney } from '../lib/format/index.ts'
 import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { orderStage, type PurchaseOrderStage as Stage } from '../lib/procurement/purchaseOrderStage.ts';
-import { PurchaseOrderSigningPanel } from '../components/procurement/PurchaseOrderSigningPanel.tsx';
 import { PurchaseOrderDispatchPanel } from '../components/procurement/PurchaseOrderDispatchPanel.tsx';
 
 const deliveryLabels: Record<string, string> = {
@@ -57,6 +56,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
   const rows = orders.filter((order) => (stage === 'All' || orderStage(order) === stage)
     && (!term || `${order.reference} ${order.supplier_name} ${order.requisition_title} ${requestCode(order.requisition)} ${order.department_name}`.toLowerCase().includes(term)));
   const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const selectedNotReceived = selected?.receiving_status == null || selected.receiving_status === 'NOT_RECEIVED';
 
   async function send(order: PurchaseOrderRecord, recipients: number[]) {
     setSending(true); setNotice(''); setError('');
@@ -120,11 +120,9 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
               <h2 className="mb-0 mt-1 text-base font-bold">{selected.supplier_name}</h2>
               <p className="mb-0 mt-1 text-xs text-muted">{selected.requisition_title}{selected.department_name ? ` · ${selected.department_name}` : ''} · {formatMoney(selected.total, { currency: selected.currency })}</p>
             </header>
-            <PurchaseOrderSigningPanel order={selected} role="procurement" onChange={(order) => setOrdersOverride((current) => (current ?? loadedOrders).map((item) => item.id === order.id ? order : item))} />
-
-            {selected.delivery_status !== 'SENT' && <div className={`rounded-lg border p-3 text-sm ${selected.delivery_status === 'FAILED' ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200'}`}>
+            {selectedNotReceived && selected.latest_delivery_update?.status !== 'DELIVERED' && selected.delivery_status !== 'SENT' && <div className={`rounded-lg border p-3 text-sm ${selected.delivery_status === 'FAILED' ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200'}`}>
               <p className="m-0 flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={15}/>{selected.delivery_status === 'FAILED' ? `Sending failed after ${selected.delivery_attempts} attempt${selected.delivery_attempts === 1 ? '' : 's'}.${selected.last_error ? ` ${selected.last_error}` : ''}` : 'This order has not been sent to the supplier yet.'}</p>
-              {selected.signing_state === 'SIGNED' && <PurchaseOrderDispatchPanel key={selected.id} order={selected} busy={sending} onSend={(recipients) => void send(selected, recipients)} />}
+              <PurchaseOrderDispatchPanel key={selected.id} order={selected} busy={sending} onSend={(recipients) => void send(selected, recipients)} />
             </div>}
 
             <section>

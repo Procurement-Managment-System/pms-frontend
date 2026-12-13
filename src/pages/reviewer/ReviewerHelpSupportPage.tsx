@@ -20,7 +20,7 @@ export function ReviewerHelpSupportPage({
         <h1 className="m-0 text-[17px] font-bold text-content">Help and support</h1>
         <section className="rounded-lg border border-line bg-panel p-3 text-content">
           <h2 className="m-0 text-sm font-semibold">Support requests</h2>
-          <p className="mb-0 mt-1 text-sm text-muted">Online support requests are unavailable. Contact your administrator for help.</p>
+          <p className="mb-0 mt-1 text-sm text-muted">Support requests are unavailable. Contact your administrator for help.</p>
         </section>
       </div>
     </ReviewerFrame>

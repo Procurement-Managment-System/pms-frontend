@@ -74,7 +74,6 @@ test('reports all required request and goods item details without mutating input
       'title',
       'campus',
       'department',
-      'category',
       'items.line-1.name',
       'items.line-1.quantity',
       'items.line-1.unit',
@@ -85,6 +84,14 @@ test('reports all required request and goods item details without mutating input
 
 test('accepts a request without an ordinary justification', () => {
   assert.deepEqual(validateRequisition({ ...requisition, justification: '   ' }), []);
+});
+
+test('a catalogue category is an optional filter and use-dependent lines require a purpose', () => {
+  assert.deepEqual(validateRequisition({ ...requisition, category: '' }), []);
+  const issues = validateRequisition({ ...requisition, items: [{
+    ...item, specification: '', catalogue: { classification_depends_on_use: true },
+  }] });
+  assert.ok(issues.some((issue) => issue.field === 'items.line-1.specification'));
 });
 
 test('validates service specifications and duration while accepting complete goods and services', () => {

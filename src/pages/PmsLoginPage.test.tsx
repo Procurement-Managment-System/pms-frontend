@@ -11,9 +11,8 @@ it('explains that supplier registration is by invitation without linking to regi
   expect(container.querySelector('a[href*="supplierOnboarding"]')).toBeNull();
 });
 
-it('shows GreenHill navigation and supplier sign-in when SSO is enabled', () => {
-  const { getByRole } = render(<PmsLoginPage onLogin={vi.fn()} ssoEnabled />);
-  expect(getByRole('link', { name: 'Sign in with GreenHill' }).getAttribute('href'))
-    .toMatch(/\/api\/auth\/sso\/login\/$/);
-  expect(getByRole('button', { name: 'Sign in as a supplier' })).toBeTruthy();
+it('shows supplier sign-in on the local form when SSO is enabled', () => {
+  render(<PmsLoginPage onLogin={vi.fn()} ssoEnabled />);
+  expect(screen.getByRole('button', { name: 'Sign in as a supplier' })).toBeVisible();
+  expect(screen.queryByRole('link', { name: /GreenHill Auth/i })).not.toBeInTheDocument();
 });
