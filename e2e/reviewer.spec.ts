@@ -138,7 +138,7 @@ test('Reviewer sidebar keeps Contracts under Works and omits orders and delivery
   await expect(page).toHaveURL(/\/reviewer\/contracts$/);
 });
 
-test.describe('contract comments preview', () => {
+test.describe('contract comments column', () => {
   for (const [role, path] of [
     ['Reviewer', '/reviewer/contracts?commentsPreview=1'],
     ['CFO', '/contracts?commentsPreview=1'],
@@ -149,7 +149,7 @@ test.describe('contract comments preview', () => {
         'Contract', 'Supplier', 'Value', 'End date', 'Next milestone', 'Status', 'Comments',
       ]);
       await expect(page.getByText(/CT-2026-/)).toHaveCount(0);
-      await expect(page.getByText(/comments are not saved/i)).toBeVisible();
+      await expect(page.getByText('No contracts match your search or selected status.')).toBeVisible();
       expect(errors).toEqual([]);
       await capture(page, `contract-comments-preview-${role.toLowerCase()}`);
     });
