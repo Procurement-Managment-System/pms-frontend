@@ -26,6 +26,7 @@ export type ContractRecord = {
   added_by: string;
   created_at: string;
   updated_at: string;
+  comments?: string;
 };
 export type ContractEvent = {
   id: number;
@@ -131,5 +132,10 @@ export const contractsApi = {
     request(`/api/contracts/${id}/${resource}/${item}/actions/`, {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+  comment: (id: number, comment: string) =>
+    request<ContractEvent>(`/api/contracts/${id}/comments/`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
     }),
 };

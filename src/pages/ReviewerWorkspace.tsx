@@ -407,7 +407,7 @@ function ReviewerWorkspaceContent() {
             page="Contracts"
             navigate={() => undefined}
             readOnly
-            commentsPreview={new URLSearchParams(window.location.search).get('commentsPreview') === '1'}
+            showComments
           />
         </ReviewerFrame>
       ) : view === 'profile' ? (

@@ -64,6 +64,20 @@ test.describe('Reviewer menu on a phone', () => {
   }
 });
 
+test('Reviewer overview shows request data without budget content or budget API calls', async ({ page }) => {
+  const budgetRequests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/budget|allocation/i.test(path)) budgetRequests.push(path);
+  });
+  const errors = await open(page, '/reviewer', 'light');
+
+  await expect(page.getByRole('heading', { name: 'Pending review' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/budget|allocation|available balance/i);
+  expect(budgetRequests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('Reviewer reports keep all non-budget request reports and omit budget reports', async ({ page }) => {
   await open(page, '/reviewer/reports', 'light');
   const sidebarText = await page.locator('#workspace-sidebar').textContent();

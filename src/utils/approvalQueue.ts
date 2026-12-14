@@ -68,7 +68,7 @@ export interface ApprovalQueueSource {
 /** The Reviewer review queue: the endpoints used by the approvals screen. */
 export const reviewerApprovalSource: ApprovalQueueSource = {
   list: (search, signal) => requisitionsApi.listReview(search, 100, signal),
-  history: (signal) => requisitionsApi.listDepartmentRequests(signal),
+  history: (signal) => requisitionsApi.listReviewHistory(signal),
   searchOnServer: true,
   approve: (id, comment) => requisitionsApi.approve(id, false, comment),
   reject: (id, reason) => requisitionsApi.reject(id, reason),

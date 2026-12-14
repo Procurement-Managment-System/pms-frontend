@@ -906,7 +906,7 @@ export function AdminApp({
                     page={page}
                     navigate={navigate}
                     readOnly
-                    commentsPreview={access.id === 'cfo' && new URLSearchParams(window.location.search).get('commentsPreview') === '1'}
+                    showComments={access.id === 'cfo'}
                   />
                 ) : access.id === 'system-admin' && page === 'Users & Permissions' ? (
                   <UsersPermissionsPage key={staffRevision} />
