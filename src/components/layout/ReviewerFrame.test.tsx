@@ -68,7 +68,7 @@ describe('ReviewerFrame', () => {
 
   it('routes visible Reviewer sidebar items through the workspace', async () => {
     const navigate = renderFrame();
-    await userEvent.click(sidebarItem('Approvals'));
+    await userEvent.click(sidebarItem('Reviews'));
     expect(navigate).toHaveBeenCalledWith('approvals');
     navigate.mockClear();
     await userEvent.click(sidebarItem('Overview'));
@@ -78,7 +78,7 @@ describe('ReviewerFrame', () => {
   it('calls onReselect when the current item is clicked on a detail page', async () => {
     const onReselect = vi.fn();
     const navigate = renderFrame({ activePage: 'approvals', onReselect });
-    await userEvent.click(sidebarItem('Approvals'));
+    await userEvent.click(sidebarItem('Reviews'));
     expect(onReselect).toHaveBeenCalledOnce();
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -86,7 +86,7 @@ describe('ReviewerFrame', () => {
   it('lets a page replace the sidebar navigation', async () => {
     const onNavigate = vi.fn();
     const navigate = renderFrame({ activePage: 'approvals', onNavigate });
-    await userEvent.click(sidebarItem('Approvals'));
+    await userEvent.click(sidebarItem('Reviews'));
     expect(onNavigate).toHaveBeenCalledWith('approvals');
     expect(navigate).not.toHaveBeenCalled();
   });
