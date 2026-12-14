@@ -4,6 +4,21 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-14
 
+### Reviewer budget visibility
+
+- Removed request amounts and amount-based sorting from the Reviewer approvals queue. Approver views continue to show amounts; the Reviewer request detail view continues to hide budget information.
+- Renamed the Reviewer sidebar entry from Approvals to Reviews while keeping its existing route and review actions.
+- Verification: TypeScript completed; Vite build was blocked when Windows could not load the Tailwind native module (`spawn EPERM`). `git diff --check` passed. No test suite run.
+
+### GreenHill Auth organisation directory
+
+- PMS now reads the PMS-scoped Auth organisation directory and creates or links local campuses, schools and shared departments by stable Auth IDs during SSO sign-in and session refresh. Existing PMS business settings and historical records are preserved; ambiguous name or campus conflicts are logged and skipped.
+- School and department names now support Auth's 150-character limit. Apply the PMS backend migration `departments.0018_auth_organisation_directory` and deploy the matching Auth claim before expecting the directory to sync.
+
+### Category-level reviewer routing
+
+- Added a default reviewer category to catalogue categories. The mapping routes existing and future items in the category through the same reviewer team, while leaving historical request routing unchanged.
+
 ### Reviewer workspace rename
 
 - Renamed the active workspace page, approvals, frame, sidebar, profile, reports, support, notification, hook and style identifiers from Department Head to Reviewer. Updated internal navigation and browser routes from `/department-head` to `/reviewer`.
