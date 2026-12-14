@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-14
 
+### Reviewer budget visibility
+
+- Removed request amounts and amount-based sorting from the Reviewer approvals queue. Approver views continue to show amounts; the Reviewer request detail view continues to hide budget information.
+- Verification: TypeScript completed; Vite build was blocked when Windows could not load the Tailwind native module (`spawn EPERM`). `git diff --check` passed. No test suite run.
+
 ### Reviewer workspace rename
 
 - Renamed the active workspace page, approvals, frame, sidebar, profile, reports, support, notification, hook and style identifiers from Department Head to Reviewer. Updated internal navigation and browser routes from `/department-head` to `/reviewer`.

@@ -568,6 +568,10 @@
   gap: 9px;
   padding: 10px 12px;
 }
+.approvals-workspace .reviewer-approval-table .approval-table-heading,
+.approvals-workspace .reviewer-approval-table .approval-row {
+  grid-template-columns: minmax(78px,.7fr) minmax(150px,1.55fr) minmax(105px,1fr) minmax(82px,.7fr) minmax(100px,.9fr) minmax(140px,1.2fr);
+}
 .approvals-workspace .approval-table-heading { background: #f4f6f9; color: var(--content); font-size: 12px; }
 .approvals-workspace .approval-row { min-height: 58px; }
 .approvals-workspace .approval-request-id,.approvals-workspace .approval-request-info { min-width: 0; }

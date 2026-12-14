@@ -58,6 +58,7 @@ export function ReviewerApprovalsPage({
   showApprovalHistory = true, showBreadcrumb = true,
 }: ReviewerApprovalsPageProps) {
   const { profile } = useAccess();
+  const reviewerMode = labels.breadcrumb.startsWith('Reviewer');
   const showReviewerSafeHistory = showDecisionHistoryTable && profile.label !== 'Reviewer';
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
@@ -249,7 +250,7 @@ export function ReviewerApprovalsPage({
       <div className="approval-request-id"><button className="approval-request-link" type="button" onClick={() => review(record)}>{requestCode(record.id)}</button></div>
       <div className="approval-request-info"><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}{record.status === 'SUBMITTED' && (record.can_review === false || sessionDecidedIds.includes(record.id)) && <span className="approval-status status-pending">{record.current_level_name || (sessionDecidedIds.includes(record.id) ? 'Decision recorded this session' : 'In progress')}</span>}</div>
       {!compact && <span className="approval-department">{[record.department_name || 'Department not set', record.section_name].filter(Boolean).join(' / ')}</span>}
-      <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>
+      {!reviewerMode && <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>}
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
       {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)} approveLabel={labels.breadcrumb.startsWith('Reviewer') ? 'Forward to Approver' : 'Approve'}
@@ -281,7 +282,7 @@ export function ReviewerApprovalsPage({
 
           <section className="approval-toolbar" aria-label="Search, sort, and filter requests">
             <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by request ID, title, supplier..." /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
-            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
+            <label className="approval-sort"><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option>{!reviewerMode && <><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option></>}<option value="priority">Highest Priority</option></SearchableSelect></label>
             <div className="approval-filter-wrap"><button className={`approval-filter-button ${Object.values(filters).some(Boolean) ? 'has-filter' : ''}`} type="button" aria-expanded={filterOpen} onClick={() => { setDraftFilters(filters); setFilterOpen((open) => !open); }}><LuFilter size={16} />Filter{Object.values(filters).filter(Boolean).length > 0 && <span>{Object.values(filters).filter(Boolean).length}</span>}</button>
               {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
                 <label>Department<SearchableSelect value={draftFilters.department} onChange={(event) => setDraftFilters({ ...draftFilters, department: event.target.value })}><option value="">All departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect></label>
@@ -295,8 +296,8 @@ export function ReviewerApprovalsPage({
             </div>
           </section>
 
-          <section className="approval-table-card" aria-label="Approval requests">
-            <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
+          <section className={`approval-table-card ${reviewerMode ? 'reviewer-approval-table' : ''}`} aria-label="Approval requests">
+            <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span>{!reviewerMode && <span>Amount</span>}<span>Priority</span><span>Submitted</span><span>Actions</span></div>
             {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
 
