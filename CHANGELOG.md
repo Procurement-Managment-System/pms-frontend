@@ -2,7 +2,66 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-14
+
+### Reviewer budget visibility
+
+- Removed request amounts and amount-based sorting from the Reviewer approvals queue. Approver views continue to show amounts; the Reviewer request detail view continues to hide budget information.
+- Renamed the Reviewer sidebar entry from Approvals to Reviews while keeping its existing route and review actions.
+- Verification: TypeScript completed; Vite build was blocked when Windows could not load the Tailwind native module (`spawn EPERM`). `git diff --check` passed. No test suite run.
+
+### GreenHill Auth organisation directory
+
+- PMS now reads the PMS-scoped Auth organisation directory and creates or links local campuses, schools and shared departments by stable Auth IDs during SSO sign-in and session refresh. Existing PMS business settings and historical records are preserved; ambiguous name or campus conflicts are logged and skipped.
+- School and department names now support Auth's 150-character limit. Apply the PMS backend migration `departments.0018_auth_organisation_directory` and deploy the matching Auth claim before expecting the directory to sync.
+
+### Category-level reviewer routing
+
+- Added a default reviewer category to catalogue categories. The mapping routes existing and future items in the category through the same reviewer team, while leaving historical request routing unchanged.
+
+### Reviewer workspace rename
+
+- Renamed the active workspace page, approvals, frame, sidebar, profile, reports, support, notification, hook and style identifiers from Department Head to Reviewer. Updated internal navigation and browser routes from `/department-head` to `/reviewer`.
+- Kept the existing request, approvals, drafts, item categorization, contracts, reports, profile, help and notification modules. Reviewer navigation and workspace routes continue to omit budgets and Purchase Orders; shared budget functionality for other roles remains in its generic hook.
+- Grouped Reviewer work under Works, with Contracts alongside reviews. Order and delivery links are omitted from the Reviewer sidebar.
+- Kept existing visual declarations unchanged while renaming Reviewer-specific CSS selectors and classes.
+- Added a preview-only Comments column for the Reviewer and CFO contract registers using live contract data and the existing empty state. Comments are not persisted in this preview.
+
+## 2026-12-13
+
+### Reviewer dashboard naming
+
+- Renamed the Reviewer dashboard page component and its direct workspace references to `ReviewerDashboardPage`.
+- Restored the Reviewer’s existing non-budget workspace modules: requests, approvals, drafts, item categorization, contracts, and reports. Budget screens and Purchase Orders remain available only through their other authorized roles.
+- Kept Reports available with Reviewer-scoped request and procurement reports. The page reads only the assigned review queue and report APIs; it does not request department budget data. Request prices and totals remain visible in request reports.
+- Kept the Reviewer dashboard layout and styling unchanged.
+- Validation: UI metrics, import boundaries and TypeScript passed. Lint reports only the existing Reviewer approvals warning; the Reviewer dashboard adds no lint warning.
+## 2026-12-12
+
+### Supplier-only password sign-in during SSO
+
+- Clarified that the password form is for invited suppliers when GreenHill staff SSO is enabled; staff are directed to shared GreenHill Auth.
+
+
+### GreenHill staff permissions
+
+- Extended the current session user contract to carry PMS permission codes from the backend Auth session. Workspace selection continues to use the existing role list; supplier and external invitation flows are unchanged.
+
 ## 2026-12-11
+
+### Requester catalogue screens
+
+- Reused the same category-and-items suggestion form from the requester Item Categorization “Other” button and the “Other” paths in requisition entry. Kept the System Admin and other role-specific “Other” behavior unchanged.
+- Applied the active light/dark requisition theme to the portaled suggestion dialog so its panel and fields keep their opaque surface colors outside the app shell.
+- Removed catalogue categories, classification and reviewer-category metadata from request item entry cards. Kept the intended-use fields for use-dependent items and show catalogue routing groups with their reviewer category and approver role on the request review step.
+- Aligned the shared five-step requisition progress indicator across equal-width columns for desktop and narrow screens. Sidebar and top navigation are unchanged.
+- Verification: Vite production bundling passed (`npx vite build`). TypeScript checking and automated tests were not completed; the TypeScript process produced no output and was stopped.
+
+### Requester catalogue suggestions
+
+- Changed the requester “Other” catalogue path into a category-and-items suggestion form, with requester status tracking and correction/resubmission after Finance returns it.
+- Added a requester-safe backend submission path. Finance can classify each suggested item and map it to an existing reviewer category before approval publishes the items; reviewer staff remain configured through System Admin shared departments.
+- Added a catalogue submission type migration so prior System Admin catalogue changes retain their existing behavior.
 
 ### Catalogue workflow backend integration
 
@@ -34,7 +93,6 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Updated requester list E2E expectations for the shared 20-row pagination and newest-first ordering.
 - Updated draft and school directory pagination tests to exercise second pages with more than 20 rows.
 - Validation: full E2E suite before the latest `dev` merge passed (302 passed, 60 skipped). After the merge, focused Budget Holder checks passed (89 passed, 5 skipped), and updated requester list checks passed (2 passed) for the 20-row pagination and newest-first order.
-
 ## 2026-12-10
 
 ### Purchase order preparation and delivery
@@ -59,8 +117,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Replaced the Department Head application role label with Reviewer and migrated existing Department Head role-group memberships and department assignments to Reviewer scopes.
 - Added reviewer assignment management for school, section, department and request type. Requisition submissions now carry school and section scope so reviewers only receive requests assigned to their scope.
-- Added a Reviewer queue landing page and restricted Reviewer navigation and direct routes to review, support and account settings.
-- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking budget, report and budget-alert access.
+- Added a Reviewer queue landing page and scoped Reviewer navigation and direct routes to the existing non-budget workspace modules, support and account settings.
+- Kept request estimated prices and totals visible to Reviewers while hiding budget figures and blocking department budget and budget-alert access. Reviewer reports are limited to assigned request details and item prices; department budget reports remain unavailable.
 - Validation: frontend TypeScript check, backend Django system check, migration drift check and Python compilation passed. The local PostgreSQL database was unavailable, so migration history was not checked and migrations were not applied. Tests were not run.
 
 ### Reviewer to Approver handoff

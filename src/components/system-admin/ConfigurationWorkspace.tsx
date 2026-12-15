@@ -84,6 +84,7 @@ const emptyWorkspace: AdminWorkspace = {
       ...procurementSteps.flatMap((step) => step.groups.map((group) => group.tab)),
       'Cost centres',
       'Budget lines',
+      'Reviewer category options',
     ].map((tab) => [tab, []]),
   ),
   schools: [],
@@ -2083,6 +2084,25 @@ function WorkspaceFields({
               <option value="goods">Goods</option>
               <option value="services">Services</option>
             </SearchableSelect>
+          </label>
+          <label>
+            Default reviewer category
+            <SearchableSelect
+              value={String(details.reviewer_category ?? '')}
+              onChange={(event) =>
+                setDetail('reviewer_category', event.target.value ? Number(event.target.value) : null)
+              }
+            >
+              <option value="">No default reviewer category</option>
+              {(data.records['Reviewer category options'] || []).map((category) => (
+                <option key={category.id} value={category.id.split(':')[1]}>
+                  {category.name} · {category.owner}
+                </option>
+              ))}
+            </SearchableSelect>
+            <span className="text-muted">
+              Routes existing and future items by their primary catalogue category. This mapping takes precedence over an item-level reviewer category.
+            </span>
           </label>
         </>
       )}

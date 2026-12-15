@@ -15,6 +15,8 @@ export type CatalogueCategory = {
   itemCount?: number;
   school_types?: string[];
   availability?: CatalogueAssignment[];
+  reviewer_category?: number | null;
+  reviewer_category_name?: string | null;
 };
 export type CatalogueSubmission = {
   id: number;

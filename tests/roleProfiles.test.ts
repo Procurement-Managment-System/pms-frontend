@@ -53,7 +53,7 @@ test('Finance and CFO have the audit destination, and Budget Holder has no audit
 test('internal requester roles can open the shared create-request flow', () => {
   // Board members only review Board items, Internal Auditors are read-only, and suppliers use
   // supplier-specific workflows. Store Managers use the same owner-only request flow as staff.
-  const excluded = ['supplier', 'board-member', 'internal-auditor', 'reviewer'];
+  const excluded = ['supplier', 'board-member', 'internal-auditor'];
   for (const profile of Object.values(roleProfiles)) {
     assert.equal(
       profile.capabilities.includes('createRequisition'),
@@ -73,7 +73,7 @@ test('Reviewer is available as a ready preview role', () => {
   assert.equal(profile.landingPage, 'Reviewer Workspace');
   assert.ok(profile.capabilities.includes('reviewRequests'));
   assert.ok(profile.capabilities.includes('approveRequests'));
-  assert.ok(!profile.capabilities.includes('createRequisition'));
+  assert.ok(profile.capabilities.includes('createRequisition'));
 });
 
 test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
@@ -194,8 +194,8 @@ test('workspaces expose supported destinations and omit unavailable destinations
 test('accounts can switch among assigned workspaces while restrictive roles retain precedence', () => {
   const ids = (roles: string[]) => assignedWorkspaceProfiles(roles).map((role) => role.id);
   assert.deepEqual(ids(['General User', 'Finance Officer', 'Finance']), [
-    'general-user',
     'finance',
+    'general-user',
   ]);
   assert.deepEqual(ids(['Supplier', 'Finance Officer']), ['supplier']);
   assert.deepEqual(ids(['Store Manager', 'General User']), ['store-manager']);

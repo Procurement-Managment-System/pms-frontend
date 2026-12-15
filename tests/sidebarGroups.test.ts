@@ -37,8 +37,8 @@ function groupsFor(id: string) {
 }
 
 test('request-creating operations roles have a MAIN group and a REQUESTS group', () => {
-  // Reviewers, Board members and Internal Auditors review or inspect requests without creating them.
-  const requestReadOnly = ['Reviewer', 'Board Member', 'Internal Auditor'];
+  // Board members and Internal Auditors review or inspect requests without creating them.
+  const requestReadOnly = ['Board Member', 'Internal Auditor'];
   for (const access of profiles.filter((profile) => !usesNonApproverLayout(profile) && !requestReadOnly.includes(profile.label))) {
     const titles = groupsFor(access.id).map(([title]) => title);
     assert.equal(titles[0], 'MAIN', access.id);
@@ -46,12 +46,12 @@ test('request-creating operations roles have a MAIN group and a REQUESTS group',
   }
 });
 
-test('Reviewer has a MAIN group without a request-creation group', () => {
+test('Reviewer has request navigation for creating and managing requests', () => {
   const reviewer = profiles.find((profile) => profile.label === 'Reviewer');
   assert.ok(reviewer);
   const groups = groupsFor(reviewer.id).map(([title]) => title);
   assert.equal(groups[0], 'MAIN');
-  assert.ok(!groups.includes('REQUESTS'));
+  assert.ok(groups.includes('REQUESTS'));
 });
 
 test('the Store Manager sidebar consolidates purchase orders and receiving', () => {

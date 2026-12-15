@@ -1,19 +1,19 @@
 /* One overview presentation for operational roles. Business content stays in
    each role's page; the three original-shell roles do not match this scope. */
-#root .department-head-screen:not(.non-catalogue-dialog) .purchase-content,
-#root .department-head-screen:not(.non-catalogue-dialog) .purchase-main {
+#root .reviewer-screen:not(.non-catalogue-dialog) .purchase-content,
+#root .reviewer-screen:not(.non-catalogue-dialog) .purchase-main {
   background: var(--panel);
 }
-#root .department-head-screen:not(.non-catalogue-dialog) .purchase-main.department-overview {
+#root .reviewer-screen:not(.non-catalogue-dialog) .purchase-main.department-overview {
   padding: 0;
 }
-#root .department-head-screen:not(.non-catalogue-dialog) .department-head-header > label {
+#root .reviewer-screen:not(.non-catalogue-dialog) .reviewer-header > label {
   max-width: 250px;
   height: 40px;
 }
 #root
-  .department-head-screen:not(.non-catalogue-dialog)
-  .department-head-header
+  .reviewer-screen:not(.non-catalogue-dialog)
+  .reviewer-header
   :is(button[aria-label='Notifications'], .operations-settings-button) {
   width: 38px;
   height: 38px;
@@ -22,7 +22,7 @@
   background: var(--surface);
 }
 #root
-  .department-head-screen:not(.non-catalogue-dialog)
+  .reviewer-screen:not(.non-catalogue-dialog)
   .shared-overview
   .workspace-dashboard-header
   > div:first-child
@@ -30,7 +30,7 @@
   display: none;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview {
   --font-body: 14px;
   --font-caption: 12px;
@@ -48,14 +48,14 @@
   container-type: inline-size;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   > * {
   margin-block: 0;
   min-width: 0;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .workspace-dashboard-header {
   align-items: center;
@@ -64,7 +64,7 @@
   padding: 0 0 8px;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .workspace-dashboard-header
   h1 {
@@ -74,7 +74,7 @@
   letter-spacing: -0.035em;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .workspace-dashboard-header
   h1
@@ -99,7 +99,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(
     .overview-metrics > article,
@@ -116,13 +116,13 @@
   box-shadow: none;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(.card, .operations-panel, .bho-panel, .executive-panel) {
   padding: 16px;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-metrics
   > article {
@@ -132,7 +132,7 @@
   padding: 16px;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-metrics
   :is(.text-2xl, .workspace-metric-value, .bho-stat strong) {
@@ -143,7 +143,7 @@
   letter-spacing: -0.035em;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-metrics
   :is(.text-xs, .workspace-metric-label, .bho-stat-top > span) {
@@ -154,7 +154,7 @@
   line-height: 1.5;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-metrics
   :is(.workspace-metric-note, [class~='text-[11px]']) {
@@ -167,7 +167,7 @@
   border-radius: 12px;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-metrics
   [data-compact='true'] {
@@ -175,7 +175,7 @@
   word-break: normal;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(
     .proc-donut > strong,
@@ -189,7 +189,7 @@
   line-height: 1.2;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(h2, .card-title) {
   font-size: 18px !important;
@@ -198,7 +198,7 @@
   letter-spacing: -0.025em;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(
     th,
@@ -213,7 +213,7 @@
   font-size: 13px !important;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(small, .proc-bar-chart .axis, .bho-axis, .bho-chart-legend, .bho-budget-legend > div) {
   font-size: 12px !important;
@@ -280,7 +280,7 @@
 }
 @media (max-width: 600px) {
   #root
-    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .workspace-dashboard.shared-overview {
     padding: 16px 12px 24px;
     gap: 16px;
@@ -290,7 +290,7 @@
     gap: 12px;
   }
   #root
-    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .shared-overview
     .overview-metrics
     > article {
@@ -301,24 +301,24 @@
 
 /* Fixed reference geometry shared by every operational status/gauge card. */
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview {
   --overview-gauge-fill: #405b42;
   --overview-gauge-track: #f0f1f2;
 }
-#root :is(.app.operations-shell.dark, .department-head-screen.theme-dark) .shared-overview {
+#root :is(.app.operations-shell.dark, .reviewer-screen.theme-dark) .shared-overview {
   --overview-gauge-fill: #80c8a3;
   --overview-gauge-track: #353c50;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(.overview-charts, .operations-chart-grid) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(.overview-charts, .operations-chart-grid)
   > :is(.card, .operations-panel, .bho-panel, .executive-panel) {
@@ -370,7 +370,7 @@
   background: var(--table);
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-chart-centre
   strong {
@@ -379,7 +379,7 @@
   line-height: 1;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-chart-centre
   small {
@@ -420,7 +420,7 @@
   border-radius: 50%;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-status-legend
   :is(li, span, strong) {
@@ -476,7 +476,7 @@
   justify-self: end;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-gauge-values
   strong {
@@ -486,7 +486,7 @@
   overflow-wrap: normal;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-gauge-values
   span {
@@ -495,7 +495,7 @@
 }
 @container (max-width: 950px) {
   #root
-    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .shared-overview
     :is(.overview-charts, .operations-chart-grid) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -503,7 +503,7 @@
 }
 @container (max-width: 720px) {
   #root
-    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .shared-overview
     :is(.overview-charts, .operations-chart-grid) {
     grid-template-columns: minmax(0, 1fr);
@@ -637,7 +637,7 @@
 }
 
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-status-legend[data-dense='true']
   :is(li, span, strong) {
@@ -669,7 +669,7 @@
 
 /* Keep chart cards content-sized so gauges and longer loading/error states fit. */
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   :is(.overview-charts, .operations-chart-grid)
   > :is(.card, .operations-panel, .bho-panel, .executive-panel) {
@@ -717,7 +717,7 @@
   white-space: normal;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .shared-overview
   .overview-gauge-values
   :is(strong, span) {
@@ -725,7 +725,7 @@
 }
 @container (min-width: 951px) {
   #root
-    :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+    :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
     .shared-overview
     :is(.overview-charts, .operations-chart-grid) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
@@ -741,7 +741,7 @@
 
 /* Semantic metric roles outrank legacy utility and last-card type overrides. */
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview
   .overview-metrics
   .overview-metric-value {
@@ -751,21 +751,21 @@
   line-height: 1.25;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview
   .overview-metrics
   .overview-metric-value[data-compact='true'] {
   font-size: clamp(16px, 1.2vw, 20px) !important;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview
   .overview-metrics
   .overview-metric-label {
   font-size: 13px !important;
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview
   .overview-metrics
   .overview-metric-detail {
@@ -775,12 +775,12 @@
 /* CFO Overview uses the shared page gutter from workspace-main and the design-system
    section/panel spacing tokens inside that gutter. */
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview.cfo-overview-spacing {
   gap: var(--dashboard-section-gap);
 }
 #root
-  :is(.app.operations-shell, .department-head-screen:not(.non-catalogue-dialog))
+  :is(.app.operations-shell, .reviewer-screen:not(.non-catalogue-dialog))
   .workspace-dashboard.shared-overview.cfo-overview-spacing
   :is(
     .overview-metrics > article,

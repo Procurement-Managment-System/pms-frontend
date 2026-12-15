@@ -40,7 +40,7 @@ export function DeclineRequisitionDialog({ busy, error, record, portal = false, 
     'inline-flex min-w-30 items-center justify-center gap-2 rounded-lg bg-danger px-5 py-2.5 text-sm font-semibold text-white hover:bg-danger-hover disabled:cursor-not-allowed disabled:opacity-50';
 
   const dialog = (
-    <div className={`fixed inset-0 z-120 grid place-items-center bg-slate-950/55 p-4${portal ? ` department-head-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
+    <div className={`fixed inset-0 z-120 grid place-items-center bg-slate-950/55 p-4${portal ? ` reviewer-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
       <section
         aria-labelledby="decline-requisition-title"
         aria-describedby="decline-requisition-description"

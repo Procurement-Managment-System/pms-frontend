@@ -12,6 +12,7 @@ import { request } from '../api/client.ts';
 import { catalogueCategories } from '../utils/catalogueCategories.ts';
 import { catalogueRoutingFields, type CatalogueRoutingFields } from '../utils/catalogueRouting.ts';
 import { useCatalogueCart } from '../components/procurement/useCatalogueCart.ts';
+import { CatalogueSuggestionForm } from '../components/requisitions/CatalogueSuggestionForm.tsx';
 import { Toast, ToastRegion, type ToastTone } from '../design-system/index.ts';
 import '../styles/procurement/catalogueSelection.css';
 
@@ -31,6 +32,7 @@ interface CatalogueApiItem extends CatalogueRoutingFields {
 }
 interface CatalogueSelectionPageProps {
   canDelete?: boolean;
+  dark?: boolean;
   variant?: 'standard' | 'requester';
   onOtherRequest: () => void;
   onEditDraft: (draftId: number) => void;
@@ -48,6 +50,7 @@ interface CatalogueToast {
 
 export function CatalogueSelectionPage({
   canDelete = false,
+  dark = false,
   variant = 'standard',
   onOtherRequest,
 }: CatalogueSelectionPageProps) {
@@ -67,6 +70,7 @@ export function CatalogueSelectionPage({
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [type, setType] = useState('Goods & services');
   const [usage, setUsage] = useState(ANY_USAGE);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [toasts, setToasts] = useState<CatalogueToast[]>([]);
   const { basket, setBasket, setOpen: openCart } = useCatalogueCart();
   const quantities = useMemo(
@@ -155,7 +159,11 @@ export function CatalogueSelectionPage({
           <p>Browse approved items and services.</p>
         </div>
         <div className="catalogue-selection-actions">
-          <button type="button" className="catalogue-other-button" onClick={onOtherRequest}>
+          <button
+            type="button"
+            className="catalogue-other-button"
+            onClick={() => variant === 'requester' ? setSuggestionOpen(true) : onOtherRequest()}
+          >
             Other
           </button>
           <button
@@ -275,6 +283,14 @@ export function CatalogueSelectionPage({
             : undefined
         }
       />
+      {variant === 'requester' && (
+        <CatalogueSuggestionForm
+          open={suggestionOpen}
+          dark={dark}
+          onClose={() => setSuggestionOpen(false)}
+          onSubmitted={() => undefined}
+        />
+      )}
     </section>
   );
 }

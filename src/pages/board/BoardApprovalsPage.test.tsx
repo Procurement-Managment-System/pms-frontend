@@ -5,7 +5,7 @@ import {
   normalizeRequisition,
   type RequisitionRecord,
 } from '../../api/requisitions/requisitions.ts';
-import { DepartmentHeadApprovalsPage } from '../DepartmentHeadApprovalsPage.tsx';
+import { ReviewerApprovalsPage } from '../ReviewerApprovalsPage.tsx';
 import type { ApprovalQueueSource } from '../../utils/approvalQueue.ts';
 import { AccessProvider } from '../../access/AccessContext.tsx';
 import { roleProfiles } from '../../access/roleProfiles.ts';
@@ -49,7 +49,7 @@ function renderScreen(
 ) {
   render(
     <AccessProvider value={{ profile: roleProfiles.reviewer, isDevelopmentPreview: false }}>
-      <DepartmentHeadApprovalsPage
+      <ReviewerApprovalsPage
         onReviewRequest={onReviewRequest}
         source={source}
         returnUnavailableHint={returnUnavailableHint}

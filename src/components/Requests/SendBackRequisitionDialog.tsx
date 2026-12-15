@@ -26,7 +26,7 @@ export function SendBackRequisitionDialog({ busy, error, record, portal = false,
   const trimmed = comment.trim();
   const tooShort = trimmed.length < SEND_BACK_COMMENT_MIN_LENGTH;
   const dialog = (
-    <div className={`fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4${portal ? ` department-head-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
+    <div className={`fixed inset-0 z-[120] grid place-items-center bg-slate-950/55 p-4${portal ? ` reviewer-approval-confirmation ${dark ? 'theme-dark dark' : 'theme-light'}` : ''}`}>
       <section
         aria-labelledby="send-back-confirmation-title"
         aria-describedby="send-back-confirmation-description"

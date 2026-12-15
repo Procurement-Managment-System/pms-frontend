@@ -1,5 +1,5 @@
 /* Destructive catalogue actions stay distinct from purple primary actions. */
-#root :is(.app, .department-head-screen) button.catalogue-delete-button {
+#root :is(.app, .reviewer-screen) button.catalogue-delete-button {
   --delete-background: #fff5f6;
   --delete-hover: #ffe8ec;
   --delete-border: #e5b2bd;
@@ -18,7 +18,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-#root :is(.app.dark, .department-head-screen.theme-dark) button.catalogue-delete-button {
+#root :is(.app.dark, .reviewer-screen.theme-dark) button.catalogue-delete-button {
   --delete-background: var(--color-brand-900);
   --delete-hover: #4a2f3d;
   --delete-border: #805064;

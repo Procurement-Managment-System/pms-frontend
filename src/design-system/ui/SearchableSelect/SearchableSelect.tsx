@@ -51,7 +51,7 @@ function chooseValue(select: HTMLSelectElement, value: string) {
 function panelHost(select: HTMLSelectElement) {
   return (
     select.closest('dialog') ??
-    select.closest<HTMLElement>('.app, .department-head-screen, [class*="theme-"]') ??
+    select.closest<HTMLElement>('.app, .reviewer-screen, [class*="theme-"]') ??
     document.body
   );
 }

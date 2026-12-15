@@ -19,6 +19,7 @@ export interface OrganisationAssignment {
   shop?: number | null;
   shop_name?: string;
   is_primary: boolean;
+  assignment_source?: 'pms' | 'auth';
 }
 
 export interface UserOrganisation {
@@ -31,7 +32,7 @@ type AssignmentFields = Pick<
   OrganisationAssignment,
   'physical_campus' | 'school' | 'department' | 'section' | 'shop' | 'is_primary'
 >;
-type AssignmentDraft = AssignmentFields & { key: string };
+type AssignmentDraft = AssignmentFields & { key: string; assignment_source?: 'pms' | 'auth' };
 const endpoint = '/api/user-organisation-assignments/';
 const emptyAssignment = () => ({
   key: crypto.randomUUID(),
@@ -71,6 +72,7 @@ export function UserOrganisationAssignments({
       ...(assignment.shop ? { shop: assignment.shop } : {}),
       department: assignment.department,
       is_primary: assignment.is_primary,
+      assignment_source: assignment.assignment_source,
     })),
   );
   const [error, setError] = useState('');
@@ -91,7 +93,7 @@ export function UserOrganisationAssignments({
     try {
       const result = await request<UserOrganisation>(`${endpoint}${user.id}/`, {
         method: 'PATCH',
-        body: JSON.stringify({ assignments: rows.map(({ key: _key, ...assignment }) => assignment) }),
+        body: JSON.stringify({ assignments: rows.map(({ key: _key, assignment_source: _source, ...assignment }) => assignment) }),
       });
       onSaved(result);
       setRows((result.assignments ?? []).map((row) => ({ ...row, key: String(row.id) })));
@@ -144,6 +146,7 @@ export function UserOrganisationAssignments({
       {rows.length === 0 && <p className="text-sm text-muted">No organisation assignments.</p>}
       {rows.map((row, index) => {
         const school = schools.records.find((item) => item.id === row.school);
+        const managedByAuth = row.assignment_source === 'auth';
         const availableSchools = row.physical_campus
           ? schools.records.filter((item) => item.physical_campus_id === row.physical_campus)
           : schools.records;
@@ -157,7 +160,9 @@ export function UserOrganisationAssignments({
         const canBeDefault = Boolean(row.school && row.department);
         return (
           <fieldset key={row.key} className="rounded-lg border border-line p-3">
-            <legend className="px-1 text-sm font-semibold">Assignment {index + 1}</legend>
+            <legend className="px-1 text-sm font-semibold">
+              Assignment {index + 1}{managedByAuth ? ' · Managed by GreenHill Auth' : ''}
+            </legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {choice('Campus', row.physical_campus, campuses.records, (physical_campus) =>
                 updateRow(row.key, {
@@ -167,6 +172,7 @@ export function UserOrganisationAssignments({
                   shop: undefined,
                   is_primary: false,
                 }),
+                managedByAuth,
               )}
               {choice('School', row.school, availableSchools, (schoolId) => {
                 const selected = schools.records.find((item) => item.id === schoolId);
@@ -178,20 +184,21 @@ export function UserOrganisationAssignments({
                   shop: undefined,
                   is_primary: false,
                 });
-              })}
+              }, managedByAuth)}
               {choice('Department', row.department, availableDepartments, (department) =>
                 updateRow(row.key, {
                   department,
                   ...(!department ? { shop: undefined } : {}),
                   is_primary: department ? row.is_primary : false,
                 }),
+                managedByAuth,
               )}
               {choice(
                 'Section',
                 row.section,
                 sections.records.filter((item) => item.school_id === row.school),
                 (section) => updateRow(row.key, { section }),
-                !row.school,
+                !row.school || managedByAuth,
               )}
               {choice(
                 'Shop',
@@ -201,7 +208,7 @@ export function UserOrganisationAssignments({
                     !shop.physical_campus || shop.physical_campus === school?.physical_campus_id,
                 ),
                 (shop) => updateRow(row.key, { shop }),
-                !row.school || !row.department,
+                !row.school || !row.department || managedByAuth,
               )}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
@@ -209,7 +216,7 @@ export function UserOrganisationAssignments({
                 <Radio
                   name="primary-organisation-assignment"
                   checked={row.is_primary}
-                  disabled={!canBeDefault || busy}
+                  disabled={!canBeDefault || busy || managedByAuth}
                   onChange={() => {
                     setSaved(false);
                     setRows((current) =>
@@ -224,7 +231,7 @@ export function UserOrganisationAssignments({
                 title="Remove assignment"
                 icon={<LuTrash2 />}
                 size="sm"
-                disabled={busy}
+                disabled={busy || managedByAuth}
                 onClick={() => {
                   setSaved(false);
                   setRows((current) => current.filter((item) => item.key !== row.key));

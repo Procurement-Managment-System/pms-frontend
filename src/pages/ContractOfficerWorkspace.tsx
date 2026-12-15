@@ -31,7 +31,7 @@ import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.ts
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import type { Navigate } from '../types';
 import { formatMoney } from '../lib/format/index.ts';
-import { SearchInput, SearchableSelect } from '../design-system/ui/index.ts';
+import { Button, SearchInput, SearchableSelect, Textarea } from '../design-system/ui/index.ts';
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
 const daysLeft = (date: string) =>
@@ -203,17 +203,27 @@ function ContractTable({
   records,
   onOpen,
   compact = false,
+  comments = {},
+  onCommentChange,
+  onCommentSave,
+  savingCommentId = null,
+  showComments = false,
 }: {
   records: ContractRecord[];
   onOpen: (id: number) => void;
   compact?: boolean;
+  comments?: Record<number, string>;
+  onCommentChange?: (id: number, value: string) => void;
+  onCommentSave?: (id: number, value: string) => void;
+  savingCommentId?: number | null;
+  showComments?: boolean;
 }) {
   if (!records.length && compact)
     return <Empty>No contracts match this view. Registered contracts will appear here.</Empty>;
   return (
     <div className="operations-table-scroll">
       <table
-        className={`operations-table ${compact ? 'operations-table--compact' : 'contract-register-table'}`}
+        className={`operations-table ${compact ? 'operations-table--compact' : `contract-register-table${showComments ? ' contract-register-table--comments-preview' : ''}`}`}
       >
         <thead>
           <tr>
@@ -224,12 +234,13 @@ function ContractTable({
             {!compact && <th>Next milestone</th>}
             {compact && <th>Status</th>}
             <th>{compact ? 'Updated' : 'Status'}</th>
+            {!compact && showComments && <th>Comments</th>}
           </tr>
         </thead>
         <tbody>
           {!records.length && (
             <tr>
-              <td colSpan={compact ? 4 : 6}>
+              <td colSpan={compact ? 4 : showComments ? 7 : 6}>
                 <Empty>No contracts match your search or selected status.</Empty>
               </td>
             </tr>
@@ -264,6 +275,28 @@ function ContractTable({
               <td className="whitespace-nowrap">
                 {compact ? dateLabel(row.updated_at) : <Status value={row.display_status} />}
               </td>
+              {!compact && showComments && (
+                <td className="min-w-36">
+                  <Textarea
+                    aria-label={`Comments for ${row.reference}`}
+                    rows={2}
+                    maxLength={1000}
+                    value={comments[row.id] ?? row.comments ?? ''}
+                    onChange={(event) => onCommentChange?.(row.id, event.target.value)}
+                    placeholder="Add a comment"
+                    className="min-w-36 text-sm"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={savingCommentId === row.id}
+                    disabled={!((comments[row.id] ?? row.comments ?? '').trim())}
+                    onClick={() => onCommentSave?.(row.id, comments[row.id] ?? row.comments ?? '')}
+                  >
+                    Save comment
+                  </Button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -276,12 +309,16 @@ export function ContractOfficerWorkspace({
   page,
   navigate,
   readOnly = false,
+  showComments = false,
 }: {
   page: string;
   navigate: Navigate;
   readOnly?: boolean;
+  showComments?: boolean;
 }) {
   const collection = useApiCollection<ContractRecord>('/api/contracts/');
+  const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
+  const [savingCommentId, setSavingCommentId] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(() => {
     const value =
       typeof window === 'undefined'
@@ -382,6 +419,22 @@ export function ContractOfficerWorkspace({
     setReading(false);
     setFormError('');
     setEditor(next);
+  }
+  async function saveComment(id: number, value: string) {
+    const comment = value.trim();
+    if (!comment || savingCommentId !== null) return;
+    setSavingCommentId(id);
+    setNotice('');
+    try {
+      await contractsApi.comment(id, comment);
+      setCommentDrafts((current) => ({ ...current, [id]: comment }));
+      collection.reload();
+      setNotice('Comment saved.');
+    } catch (reason) {
+      setNotice(errorMessage(reason));
+    } finally {
+      setSavingCommentId(null);
+    }
   }
   async function readAgreement(file: File) {
     extractionRequest.current?.abort();
@@ -753,7 +806,15 @@ export function ContractOfficerWorkspace({
                   </SearchableSelect>
                 </div>
               </div>
-              <ContractTable records={filtered} onOpen={(id) => open(id)} />
+              <ContractTable
+                records={filtered}
+                onOpen={(id) => open(id)}
+                comments={commentDrafts}
+                onCommentChange={(id, value) => setCommentDrafts((current) => ({ ...current, [id]: value }))}
+                onCommentSave={(id, value) => void saveComment(id, value)}
+                savingCommentId={savingCommentId}
+                showComments={showComments}
+              />
             </Panel>
           </div>
         </DashboardPageLayout>

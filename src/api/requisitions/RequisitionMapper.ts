@@ -96,7 +96,7 @@ export class RequisitionMapper {
       department: form.routingMode === 'catalogue' ? null : form.department ? Number(form.department) : null,
       request_type: form.requestKind,
       is_emergency: isEmergency,
-      is_non_catalogue: form.category === 'Other' || form.items.some((item) => item.isCustom),
+      is_non_catalogue: form.items.some((item) => item.isCustom),
       emergency_justification: form.emergencyJustification,
       items: form.items
         .filter(

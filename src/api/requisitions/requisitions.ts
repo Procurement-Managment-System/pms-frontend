@@ -1,6 +1,5 @@
 import type { LineKind, RequestKind } from '../../types';
 import { request, requestWithoutAuth } from '../client.ts';
-import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
 import type { RequisitionContractSummary, RequisitionPurchaseOrderSummary } from './fulfilment.ts';
@@ -474,13 +473,6 @@ export const requisitionsApi = {
   listApproved: async (signal?: AbortSignal, withoutAuth = false) =>
     (await listRecords<RawRequisition>('/api/requisitions/?status=APPROVED&page_size=100', signal, withoutAuth)).map(normalizeRequisition),
 
-  listDepartmentRequests: async (signal?: AbortSignal): Promise<RequisitionRecord[]> => {
-    const dashboard = await getDepartmentDashboard(10, signal);
-    const query = new URLSearchParams({ department: String(dashboard.department.id), page_size: '100' });
-    const records = await listRecords<RawRequisition>(`/api/requisitions/?${query}`, signal);
-    return records.map(normalizeRequisition);
-  },
-
   listMine: (signal?: AbortSignal, withoutAuth = false) =>
     requisitionsApi.list(signal, withoutAuth),
 
@@ -491,6 +483,14 @@ export const requisitionsApi = {
     const query = new URLSearchParams({ page_size: String(pageSize) });
     if (search.trim()) query.set('search', search.trim());
     const records = await listRecords<RawRequisition>(`/api/requisitions/review/?${query}`, signal, withoutAuth);
+    return records.map(normalizeRequisition);
+  },
+
+  listReviewHistory: async (signal?: AbortSignal) => {
+    const records = await listRecords<RawRequisition>(
+      '/api/requisitions/review/history/?page_size=100',
+      signal,
+    );
     return records.map(normalizeRequisition);
   },
 

@@ -7,7 +7,7 @@
  * - Never add a raw hex value outside this file; `npm run check:ui` counts them.
  * - Semantic surface/text colours (surface, panel, shell, table, content, muted, subtle, line)
  *   change with the theme: the values live in the light/dark palettes below and are applied by
- *   the theme scopes (.app.app-shell, .department-head-screen).
+ *   the theme scopes (.app.app-shell, .reviewer-screen).
  */
 
 /* ---------------------------------------------------------------- Static tokens */

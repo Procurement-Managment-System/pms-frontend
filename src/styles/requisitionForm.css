@@ -71,52 +71,63 @@
   min-width: 0;
 }
 .requisition-stepper ol {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 0;
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.requisition-stepper li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-}
-.requisition-stepper li:last-child {
-  flex: 0 1 auto;
-}
-.requisition-stepper li:not(:last-child)::after {
+.requisition-stepper ol::before {
   content: '';
+  position: absolute;
+  top: 13px;
+  left: 10%;
+  right: 10%;
   height: 1px;
   background: var(--line);
-  flex: 1;
-  min-width: 12px;
+}
+.requisition-stepper li {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  position: relative;
+}
+.requisition-stepper li:last-child {
+  flex: initial;
+}
+.requisition-stepper li:not(:last-child)::after {
+  display: none;
 }
 :is(#root, .requisition-dialog-backdrop) .requisition-workflow .requisition-stepper button {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  padding: 5px;
+  padding: 4px 5px;
   min-width: 0;
   color: var(--muted);
   font-size: 12px !important;
-  text-align: left;
+  line-height: 1.25;
+  text-align: center;
 }
 :is(#root, .requisition-dialog-backdrop)
   .requisition-workflow
   .requisition-stepper
   [aria-current='step'] {
-  background: var(--color-brand-50);
+  background: transparent;
   color: var(--color-brand-700);
   font-weight: 600;
 }
 .requisition-workflow[data-theme='dark'] .requisition-stepper [aria-current='step'] {
-  background: var(--color-brand-900) !important;
+  background: transparent !important;
   color: var(--accent-ink) !important;
 }
 .requisition-step-number {
@@ -542,14 +553,15 @@
     padding: var(--dashboard-mobile-page-padding);
   }
   .requisition-stepper ol {
-    flex-wrap: wrap;
-    gap: 8px 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .requisition-stepper li {
-    flex: 0 1 auto;
+    min-width: 0;
   }
-  .requisition-stepper li::after {
-    display: none;
+  :is(#root, .requisition-dialog-backdrop) .requisition-workflow .requisition-stepper button {
+    padding-inline: 2px;
+    gap: 5px;
+    font-size: 10px !important;
   }
   .requisition-section-heading {
     flex-wrap: wrap;
@@ -562,5 +574,14 @@
   }
   .requisition-dialog {
     max-height: calc(100dvh - 16px);
+  }
+  .requisition-stepper ol::before {
+    top: 11px;
+    left: 10%;
+    right: 10%;
+  }
+  .requisition-step-number {
+    width: 22px;
+    height: 22px;
   }
 }

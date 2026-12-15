@@ -74,7 +74,7 @@ describe('RequestDetailsPage loading', () => {
         onEditReturned={vi.fn()}
         reviewMode
         showApprovalHistory
-        isDepartmentHead
+        isReviewer
       />,
     );
 
@@ -182,7 +182,7 @@ describe('Requester requisition details', () => {
     expect(screen.queryByRole('heading', { name: 'Documents & comments' })).not.toBeInTheDocument();
   });
 
-  it('retains Finance/Department Head review controls when requesterView is not enabled', async () => {
+  it('retains Finance/Reviewer review controls when requesterView is not enabled', async () => {
     requisitionsApi.getReview.mockResolvedValue({ ...record, can_review: true });
     render(
       <RequestDetailsPage
@@ -206,7 +206,7 @@ describe('Requester requisition details', () => {
       { id: 1, custom_name: 'Backup drives', quantity: 2, budget_details: { cost_centre: 'ICT', start_date: '2026-01-01', end_date: '2026-12-31', allocated: 100, spent: 0, reserved: 0, available: 100, projected_remaining: 50, issue: 'This item exceeds its available budget or quantity.' } },
       { id: 2, custom_name: 'Tape drives', quantity: 1, budget_details: { cost_centre: 'ICT', start_date: '2026-01-01', end_date: '2026-12-31', allocated: 100, spent: 0, reserved: 0, available: 100, projected_remaining: 0, issue: '' } },
     ] });
-    render(<RequestDetailsPage requestId="42" approvalReviewDesign reviewMode canReview isDepartmentHead onBack={vi.fn()} onEditReturned={vi.fn()} />);
+    render(<RequestDetailsPage requestId="42" approvalReviewDesign reviewMode canReview isReviewer onBack={vi.fn()} onEditReturned={vi.fn()} />);
     const warning = await screen.findByText('This item exceeds its available budget or quantity.');
     expect(warning).toHaveClass('is-error');
     expect(warning.closest('article')).toHaveTextContent('Backup drives');

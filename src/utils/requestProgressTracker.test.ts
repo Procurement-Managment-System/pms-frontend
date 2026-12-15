@@ -10,7 +10,7 @@ describe('returned request progress', () => {
       latest_review: { level: 1, decision: 'approved' },
       reviews: [{ level: 1, decision: 'approved' }],
       approval_stages: [
-        { id: 1, name: 'Department head', role: 'Department Head', order: 1, state: 'upcoming' },
+        { id: 1, name: 'Department head', role: 'Reviewer', order: 1, state: 'upcoming' },
         { id: 2, name: 'Budget Holder', role: 'Budget Holder', order: 2, state: 'upcoming' },
       ],
     } as RequisitionTracking;

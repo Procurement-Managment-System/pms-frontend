@@ -1,11 +1,11 @@
 /* Shared reference sidebar: compact brand, selected links and grouped navigation. */
-#root .department-head-screen .app-sidebar.reference-sidebar {
+#root .reviewer-screen .app-sidebar.reference-sidebar {
   padding: 16px 14px !important;
   background: var(--panel) !important;
   border-right: 1px solid var(--line);
 }
 #root .app.app-shell.reference-sidebar-shell,
-#root .department-head-screen:has(.reference-sidebar) {
+#root .reviewer-screen:has(.reference-sidebar) {
   --workspace-sidebar-width: var(--desktop-sidebar-width);
 }
 #root .reference-sidebar {
@@ -34,13 +34,13 @@
   color: var(--muted);
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-account-identity
   strong {
   font-size: 13px !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-account-identity
   small {
   font-size: 12px !important;
@@ -50,7 +50,7 @@
   overflow-y: auto;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .sidebar-action-error {
   margin: 8px;
   color: var(--color-danger-text);
@@ -216,18 +216,18 @@
   color: var(--muted);
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-navigation
   .reference-secondary-heading {
   margin-top: 24px;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   :is(.requester-sidebar-account, .shell-help) {
   flex-shrink: 0;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .sidebar-navigation {
   min-height: 0;
   overflow-y: auto;
@@ -235,12 +235,12 @@
   scrollbar-width: thin;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-nav-section {
   margin-top: var(--sidebar-group-gap);
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-nav-section
   .nav-group-toggle {
   display: flex;
@@ -259,7 +259,7 @@
   cursor: pointer;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-nav-section
   .nav-group-toggle
   span {
@@ -269,14 +269,14 @@
   overflow-wrap: anywhere;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-nav-section
   .nav-group-toggle:hover {
   background: var(--surface);
   color: var(--content);
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-nav-section
   .nav-group-toggle[aria-expanded='true'] {
   color: var(--color-brand-700);
@@ -301,14 +301,14 @@
   display: none;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-nav-items
   .nav-item {
   min-height: var(--sidebar-child-item-height);
   padding: var(--sidebar-item-padding-block) 12px;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .reference-nav-items {
   padding: 0;
@@ -331,12 +331,12 @@
   font-size: 13px !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-brand {
   font-family: Montserrat, sans-serif;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   :is(.reference-page-search, .requester-sidebar-account)
   :is(button, input, summary):focus-visible {
   outline: 2px solid var(--color-brand-500);
@@ -353,14 +353,14 @@
   background: white !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .sidebar-heading {
   height: var(--sidebar-brand-height);
   min-height: var(--sidebar-brand-height);
   padding: 0;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .sidebar-heading
   .brand {
   display: block;
@@ -383,14 +383,14 @@
   gap: 4px;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-brand
   strong {
   color: var(--content);
   font-size: 18px !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-brand
   small {
   color: var(--muted);
@@ -398,7 +398,7 @@
   letter-spacing: 0.8px;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .sidebar-collapse-control {
   position: absolute;
   z-index: 3;
@@ -429,7 +429,7 @@
   display: block;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-workspace-heading {
   margin: 0 14px 16px;
   font-size: 11px !important;
@@ -437,7 +437,7 @@
   letter-spacing: 1px;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item {
   min-height: var(--sidebar-item-height);
@@ -448,7 +448,7 @@
   transition: none;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .reference-sidebar
   .requester-navigation
   .nav-item
@@ -463,7 +463,7 @@
   flex-shrink: 0;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item.selected {
   color: var(--accent-ink) !important;
@@ -471,7 +471,7 @@
   position: relative;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item.selected
   :is(span, svg) {
@@ -479,7 +479,7 @@
   background: transparent !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item.selected::before {
   position: absolute;
@@ -492,7 +492,7 @@
   content: '';
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-navigation
   .nav-item
   span {
@@ -504,7 +504,7 @@
   line-height: 1.35 !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .shell-help {
   display: flex;
   flex-direction: row;
@@ -520,7 +520,7 @@
   color: var(--muted);
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .shell-help
   span {
   font-size: 13px !important;
@@ -551,7 +551,7 @@
   list-style: none;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .requester-sidebar-account
   summary
   span {
@@ -667,7 +667,7 @@
   }
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true'] {
   --workspace-sidebar-width: 72px;
   width: 72px !important;
@@ -675,7 +675,7 @@
   padding: 16px 8px !important;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-brand
   > img {
@@ -683,12 +683,12 @@
   height: 36px;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-brand
   > span,
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-sidebar-account
   summary
@@ -696,13 +696,13 @@
   display: none;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-brand {
   justify-content: center;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .brand {
   display: flex;
@@ -713,7 +713,7 @@
   margin: 0;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-account-actions {
   width: 200px;
@@ -732,7 +732,7 @@
   padding: 0;
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   :is(.requester-navigation .nav-item, .requester-sidebar-account summary, .shell-help) {
   display: flex;
@@ -747,7 +747,7 @@
   border-radius: var(--radius-control);
 }
 #root
-  :is(.app.reference-sidebar-shell, .department-head-screen:has(.reference-sidebar))
+  :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
   .app-sidebar[data-collapsed='true']
   .requester-navigation
   .nav-item > svg {

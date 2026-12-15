@@ -59,7 +59,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     id: 'system-admin',
     label: 'System Administrator',
     screenStatus: 'ready',
-    pages: ['Dashboard', ...adminPages, ...requestPages, ...personalPages],
+    pages: ['Dashboard', ...adminPages, 'Users & Permissions', ...requestPages, ...personalPages],
     landingPage: 'Dashboard',
     capabilities: [
       'manageUsers',
@@ -87,11 +87,18 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
     pages: [
       'Dashboard',
       'Purchase Requests',
+      'Create Requisition',
+      'My Requests',
+      'Item Categorization',
+      'My Drafts',
+      'Reports',
+      'Contracts',
+      'Technical specifications',
       'Help & Support',
       ...personalPages,
     ],
     landingPage: 'Reviewer Workspace',
-    capabilities: ['reviewRequests', 'approveRequests'],
+    capabilities: ['createRequisition', 'reviewRequests', 'approveRequests', 'viewReports'],
   },
   'budget-holder': {
     id: 'budget-holder',
@@ -301,11 +308,21 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
 }
 
 export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
-  const preferred = accessProfileForRoles(roles);
-  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) return preferred ? [preferred] : [];
-  if (!preferred || preferred.id === 'supplier' || preferred.id === 'store-manager') {
-    return preferred ? [preferred] : [];
+  const resolved = accessProfileForRoles(roles);
+  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) {
+    return resolved ? [resolved] : [];
   }
+  // Supplier and Store Manager are restrictive profiles; they must not gain
+  // another workspace from any additional group on the account.
+  if (!resolved || resolved.id === 'supplier' || resolved.id === 'store-manager') {
+    return resolved ? [resolved] : [];
+  }
+
+  const genericRoles = new Set(['general user', 'general-user', 'requester', 'staff']);
+  const specificRoles = roles.filter((role) => !genericRoles.has(role.trim().toLowerCase()));
+  // PMS also grants General User for request creation. Prefer the user's
+  // specific workspace when present, and keep General User available second.
+  const preferred = accessProfileForRoles(specificRoles) ?? resolved;
   const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
   for (const role of roles) {
     const profile = accessProfileForRoles([role]);

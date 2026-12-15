@@ -154,6 +154,26 @@ export function referenceSidebarMenu({
       ].filter((group) => group.items.length),
     };
   }
+  if (role === 'reviewer') {
+    const reviewerPages = pages.filter(
+      ({ label, displayLabel }) =>
+        !/purchase orders?|deliver(?:y|ies)|receive goods|goods received|goods return/i.test(
+          `${label} ${displayLabel || ''}`,
+        ),
+    );
+    const reports = reviewerPages.filter(({ label }) =>
+      /report|audit|notification|alert/i.test(label),
+    );
+    const work = reviewerPages.filter((item) => !reports.includes(item));
+    return {
+      overview,
+      groups: [
+        { title: 'Works', items: work },
+        { title: 'Reports & activity', items: reports },
+        { title: 'My requests', items: requests },
+      ].filter((group) => group.items.length),
+    };
+  }
   const receiving = pages.filter(({ label }) =>
     ['Delivery Tracking', 'Receive Goods', 'Goods Received Notes', 'Goods Return Notes'].includes(
       label,
