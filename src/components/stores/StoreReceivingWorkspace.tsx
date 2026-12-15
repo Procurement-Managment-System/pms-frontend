@@ -1,3 +1,4 @@
+import { WorkActivityPanel, WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../shared/WorkActivity.tsx';
 import { ReceiptQuality } from './ReceiptQuality.tsx';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LuArrowUpRight, LuPackageCheck, LuSearch } from 'react-icons/lu';
@@ -174,7 +175,8 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
   const selectedOrder = selection?.kind === 'order' || selection?.kind === 'form' ? selection.order : null;
   const returnOrder = selection?.kind === 'receipt' ? selection.returnOrder : undefined;
   const visibleOrders = (orders?.results ?? []).filter((order) => status === 'ALL' || order.status === status);
-  const visibleReceipts = (receiptList?.results ?? []).filter((receipt) => receiptStatus === 'ALL' || receipt.status === receiptStatus);
+  const receiptActivity = useWorkActivityFilter(receiptList?.results ?? []);
+  const visibleReceipts = (receiptList?.results ?? []).filter((receipt) => receiptActivity.matches(receipt) && (receiptStatus === 'ALL' || receipt.status === receiptStatus));
 
   const receiptDetail = currentReceipt && (
     <section className="grid gap-4 rounded-card border border-line bg-panel p-5">
@@ -184,6 +186,7 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
           {currentReceipt.status === 'VERIFIED' ? 'Verified' : 'Draft'}
         </Badge>
       </div>
+      <WorkActivityPanel record={currentReceipt} />
       <dl className="grid gap-4 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-xs text-muted">Purchase order</dt>
@@ -266,6 +269,7 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
           {notice}
         </p>
       )}
+      <WorkActivityFilter filter={receiptActivity}/>
       <DataTable
         label="Goods receipts"
         rows={visibleReceipts}
@@ -279,7 +283,7 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
           title: receiptStatus === 'ALL' ? 'No goods received notes found.' : 'No goods received notes match this status.',
         }}
         columns={[
-          { key: 'number', header: 'Receipt', cell: (row) => row.number },
+          { key: 'number', header: 'Receipt', cell: (row) => <>{row.number}<WorkActivitySummary record={row}/></> },
           { key: 'order', header: 'Purchase order', cell: (row) => row.purchase_order_number },
           { key: 'supplier', header: 'Supplier', cell: (row) => row.supplier_name },
           { key: 'date', header: 'Received', cell: (row) => formatDateTime(row.received_at) },
@@ -445,7 +449,7 @@ export function StoreReceivingWorkspace({ receipts = false }: { receipts?: boole
               empty={{ title: 'No receipts have been recorded for this order.' }}
               minWidthClass="min-w-[460px]"
               columns={[
-                { key: 'number', header: 'Receipt (GRN)', cell: (row) => row.number },
+                { key: 'number', header: 'Receipt (GRN)', cell: (row) => <>{row.number}<WorkActivitySummary record={row}/></> },
                 { key: 'date', header: 'Date', cell: (row) => formatDate(row.received_at) },
                 {
                   key: 'status',

@@ -1,3 +1,4 @@
+import { WorkActivityPanel, WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuCalendarDays, LuDownload, LuEllipsis, LuSearch, LuTriangleAlert } from 'react-icons/lu';
@@ -10,7 +11,7 @@ import { Dialog, Input, Select } from '../design-system/ui/index.ts';
 
 type Status = 'Expected' | 'In Transit' | 'Partially Delivered' | 'Delivered' | 'Overdue';
 type Filter = 'All Deliveries' | 'Expected Deliveries' | 'In Transit' | 'Partially Delivered' | 'Delivered' | 'Overdue';
-type DeliveryRow = Pick<RequisitionRecord, 'id' | 'status' | 'required_date' | 'proposed_supplier' | 'campus' | 'title'> & {
+type DeliveryRow = Pick<RequisitionRecord, 'id' | 'status' | 'required_date' | 'proposed_supplier' | 'campus' | 'title' | 'work_activity'> & {
   items: Pick<RequisitionRecord['items'][number], 'quantity' | 'item_name' | 'catalogue_item_name'>[];
 };
 
@@ -40,6 +41,7 @@ function deliveryProgress(record: DeliveryRow) {
 
 export function ProcurementDeliveriesPage() {
   const [records, setRecords] = useState<DeliveryRow[]>([]);
+  const activity = useWorkActivityFilter(records);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -88,13 +90,14 @@ export function ProcurementDeliveriesPage() {
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return records.filter((record) => {
+      if (!activity.matches(record)) return false;
       const status = deliveryStatus(record);
       const matchesFilter = filter === 'All Deliveries' || (filter === 'Expected Deliveries' ? status === 'Expected' || status === 'Overdue' : status === filter);
       const matchesText = !needle || [requestCode(record.id), record.title, record.proposed_supplier ?? '', record.campus ?? ''].some((value) => value.toLowerCase().includes(needle));
       const matchesStatus = !statusFilter || statusFilter === 'All Deliveries' || (statusFilter === 'Expected Deliveries' ? status === 'Expected' || status === 'Overdue' : status === statusFilter);
       return matchesFilter && matchesText && matchesStatus && (!campusFilter || record.campus === campusFilter) && (!supplierFilter || record.proposed_supplier === supplierFilter);
     });
-  }, [campusFilter, filter, query, records, statusFilter, supplierFilter]);
+  }, [activity.matches, campusFilter, filter, query, records, statusFilter, supplierFilter]);
 
   function exportRows() {
     const rows = [['PO / Request', 'Supplier', 'Campus', 'Expected delivery', 'Items', 'Status'], ...visible.map((record) => [requestCode(record.id), record.proposed_supplier || 'Not specified', record.campus || '—', formatDate(record.required_date, { missing: 'Not scheduled' }), String(record.items.reduce((sum, item) => sum + item.quantity, 0)), deliveryStatus(record)])];
@@ -126,6 +129,7 @@ export function ProcurementDeliveriesPage() {
       <Select aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as Filter)}>{tabs.map((tab) => <option key={tab.label}>{tab.label}</option>)}</Select>
       <button type="button" onClick={() => { setQuery(''); setCampusFilter(''); setSupplierFilter(''); setFilter('All Deliveries'); setStatusFilter('All Deliveries'); }} className="h-10 rounded-lg border border-line px-3 text-xs font-semibold text-content">Reset</button>
     </div>
+    <WorkActivityFilter filter={activity}/>
     <DataTable
       label="Procurement deliveries"
       minWidthClass="min-w-225"
@@ -136,6 +140,7 @@ export function ProcurementDeliveriesPage() {
       summary={`Showing ${visible.length} of ${records.length} delivery records`}
       footerNote={<span className="inline-flex items-center gap-1"><LuTriangleAlert size={12}/> Delivery progress reflects recorded receipt status.</span>}
       columns={[
+        { key: 'activity', header: 'Latest activity', cell: record => <WorkActivitySummary record={record}/> },
         { key: 'po', header: 'PO Number', className: 'font-semibold', cell: (record) => requestCode(record.id) },
         { key: 'supplier', header: 'Supplier', cell: (record) => record.proposed_supplier || '—' },
         { key: 'order', header: 'Order / Request', className: 'max-w-48 truncate', cell: (record) => <span title={record.title}>{record.title}</span> },
@@ -149,6 +154,7 @@ export function ProcurementDeliveriesPage() {
     />
     {selectedRecord && (
       <Dialog open onClose={() => setSelectedRecord(null)} title="Delivery details" description={requestCode(selectedRecord.id)} closeLabel="Close delivery details">
+        <WorkActivityPanel record={selectedRecord}/>
         <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-xs">
           <div><dt className="text-muted">Supplier</dt><dd className="mt-1 font-medium">{selectedRecord.proposed_supplier || '—'}</dd></div>
           <div><dt className="text-muted">Expected delivery</dt><dd className="mt-1 font-medium">{formatDate(selectedRecord.required_date, { missing: 'Not scheduled' })}</dd></div>
