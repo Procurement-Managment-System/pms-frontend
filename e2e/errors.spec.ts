@@ -69,7 +69,10 @@ test('Reviewer: a broken review queue shows an error instead of a white screen',
     route.fulfill({ status: 503, json: { detail: 'Review queue unavailable.' } }),
   );
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('Review queue unavailable.');
+  await page.getByRole('button', { name: 'Approvals', exact: true }).click();
+  await expect(
+    page.getByRole('region', { name: 'Approval requests' }).getByRole('alert'),
+  ).toContainText('Review queue unavailable.');
 });
 
 test('Supplier invitation: a broken answer shows a message instead of a white screen', async ({

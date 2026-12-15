@@ -63,6 +63,7 @@ export function ReviewerApprovalsPage({
   const showReviewerSafeHistory = showDecisionHistoryTable && profile.label !== 'Reviewer';
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [queueError, setQueueError] = useState('');
   const [historyRecords, setHistoryRecords] = useState<RequisitionRecord[]>([]);
   const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
   const [tab, setTab] = useState<ApprovalTab>('pending');
@@ -95,12 +96,12 @@ export function ReviewerApprovalsPage({
   useEffect(() => {
     const controller = new AbortController();
     void source.list(serverSearch, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) { setRecords(items); setLoadedKey({ source, search: serverSearch }); } })
+      .then((items) => { if (!controller.signal.aborted) { setRecords(items); setQueueError(''); setLoadedKey({ source, search: serverSearch }); } })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
           setRecords([]);
+          setQueueError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.');
           setLoadedKey({ source, search: serverSearch });
-          emitToast(reason instanceof Error ? reason.message : 'Approvals could not be loaded.', 'error');
         }
       });
     return () => controller.abort();
@@ -302,7 +303,7 @@ export function ReviewerApprovalsPage({
 
           <section className={`approval-table-card ${reviewerMode ? 'reviewer-approval-table' : ''}`} aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span>{!reviewerMode && <span>Amount</span>}<span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : queueError ? <div className="approval-modal-error" role="alert">{queueError}</div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
 
           {/* A div, not a footer: the shared app shell hides page footers. */}
