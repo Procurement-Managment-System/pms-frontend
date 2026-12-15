@@ -166,7 +166,17 @@ export interface RequisitionDraftItem {
 // Alias so any file still importing the old name keeps working.
 export type RequisitionItemRecord = RequisitionDraftItem;
 
+export interface WorkActivityEvent {
+  id: string;
+  actor_id: number | null;
+  actor_name: string;
+  action: string;
+  subject: string;
+  timestamp: string;
+}
+
 export interface RequisitionRecord {
+  work_activity?: WorkActivityEvent[];
   catalogue_workflow?: CatalogueWorkflowSummary | null;
   routing_mode?: 'legacy' | 'catalogue';
   is_archived?: boolean;

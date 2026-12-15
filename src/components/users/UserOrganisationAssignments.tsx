@@ -45,9 +45,11 @@ const emptyAssignment = () => ({
 
 export function UserOrganisationAssignments({
   user,
+  reviewerEligible,
   onSaved,
 }: {
   user: UserOrganisation;
+  reviewerEligible: boolean;
   onSaved: (record: UserOrganisation) => void;
 }) {
   const campuses = useApiCollection<Choice>('/api/organisation-structure/physical-campuses/');
@@ -136,7 +138,8 @@ export function UserOrganisationAssignments({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Choose a school and department together to make an assignment available on requisitions.
+        Add a school for school-wide placement. Add a department only when the person
+        needs a narrower scope. A default requisition assignment requires both.
       </p>
       <ApiFeedback {...campuses} />
       <ApiFeedback {...schools} />
@@ -278,6 +281,7 @@ export function UserOrganisationAssignments({
       </div>
       <ReviewerAssignments
         user={user.id}
+        reviewerEligible={reviewerEligible}
         schools={schools.records}
         departments={departments.records}
         sections={sections.records.map((section) => ({

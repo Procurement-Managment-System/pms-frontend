@@ -1,5 +1,5 @@
-﻿import { useId, useState, type FormEvent } from 'react';
-import { LuBuilding2, LuDownload, LuPencil, LuPlus } from 'react-icons/lu';
+import { useState } from 'react';
+import { LuBuilding2, LuDownload } from 'react-icons/lu';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import {
@@ -10,11 +10,9 @@ import { organisationLocations } from '../utils/organisationLocations.ts';
 import {
   Badge,
   Button,
-  Checkbox,
   DataTable,
   Dialog,
   IconButton,
-  Input,
   SearchInput,
   SearchableSelect,
 } from '../design-system/index.ts';
@@ -31,23 +29,19 @@ type User = {
   is_active: boolean;
   status: 'active' | 'pending' | 'inactive';
 };
-type Role = { id: number; name: string };
-
 const pageSize = 20;
 const statusLabels = { active: 'Active', pending: 'Pending', inactive: 'Inactive' };
 
 export default function UsersPermissionsPage() {
   const users = useApiCollection<User>('/api/users/');
-  const roles = useApiCollection<Role>('/api/roles/');
   const organisations = useApiCollection<UserOrganisation>('/api/user-organisation-assignments/');
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [requestedPage, setPage] = useState(1);
-  const [editing, setEditing] = useState<Partial<User> | null>(null);
   const [assignmentId, setAssignmentId] = useState<number | null>(null);
-  const formId = useId();
   const query = search.trim().toLowerCase();
+  const roles = [...new Set(users.records.flatMap((user) => user.roles ?? []))].sort();
   const filtered = users.records.filter(
     (user) =>
       (!roleFilter || (user.roles ?? []).includes(roleFilter)) &&
@@ -64,50 +58,6 @@ export default function UsersPermissionsPage() {
   const page = Math.min(requestedPage, pageCount);
   const assignmentUser = users.records.find((item) => item.id === assignmentId);
   const organisation = organisations.records.find((item) => item.id === assignmentId);
-
-  function openAccount(user: Partial<User>) {
-    users.setError('');
-    setEditing({ ...user, roles: user.roles ?? [], is_active: user.is_active ?? true });
-  }
-
-  function toggleRole(name: string) {
-    setEditing((draft) => {
-      if (!draft) return draft;
-      const selected = draft.roles ?? [];
-      return {
-        ...draft,
-        roles: selected.includes(name)
-          ? selected.filter((role) => role !== name)
-          : [...selected, name],
-      };
-    });
-  }
-
-  async function saveAccount(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editing) return;
-    const form = new FormData(event.currentTarget);
-    const password = String(form.get('password') ?? '');
-    const saved = await users.save(
-      { id: editing.id },
-      {
-        username: String(form.get('username') ?? '').trim(),
-        email: String(form.get('email') ?? '').trim(),
-        first_name: String(form.get('first_name') ?? '').trim(),
-        last_name: String(form.get('last_name') ?? '').trim(),
-        ...(password ? { password } : {}),
-        roles: editing.roles,
-        is_active: editing.is_active,
-      },
-    );
-    if (saved) {
-      setEditing(null);
-      if (!editing.id) {
-        organisations.reload();
-        setAssignmentId(saved.id);
-      }
-    }
-  }
 
   function exportCsv() {
     const rows = [
@@ -136,14 +86,18 @@ export default function UsersPermissionsPage() {
   return (
     <div className="space-y-4">
       <ApiFeedback {...organisations} />
+      <p className="text-sm text-muted">
+        Staff accounts, roles, and school assignments are managed in GreenHill Auth. This directory shows
+        the values PMS has synced. PMS-only shop and reviewer settings remain available under each user.
+      </p>
       <DataTable
-        label="Users"
-        title="Users"
+        label="Staff directory"
+        title="Staff directory"
         countLabel={`${filtered.length} users`}
         rows={filtered.slice((page - 1) * pageSize, page * pageSize)}
         rowKey={(user) => user.id}
         loading={users.loading}
-        error={editing ? null : users.error}
+        error={users.error}
         onRetry={users.reload}
         pagination={{ page, pageCount, onPageChange: setPage }}
         minWidthClass="min-w-190"
@@ -168,9 +122,9 @@ export default function UsersPermissionsPage() {
               }}
             >
               <option value="">All roles</option>
-              {roles.records.map((role) => (
-                <option key={role.id} value={role.name}>
-                  {role.name}
+              {roles.map((role) => (
+                <option key={role} value={role}>
+                  {role}
                 </option>
               ))}
             </SearchableSelect>
@@ -191,9 +145,6 @@ export default function UsersPermissionsPage() {
             </SearchableSelect>
             <Button type="button" variant="outline" iconStart={<LuDownload />} onClick={exportCsv}>
               Export CSV
-            </Button>
-            <Button type="button" iconStart={<LuPlus />} onClick={() => openAccount({})}>
-              Add user
             </Button>
           </div>
         }
@@ -251,131 +202,30 @@ export default function UsersPermissionsPage() {
           },
           {
             key: 'actions',
-            header: 'Actions',
+            header: 'PMS settings',
             cell: (user) => (
-              <div className="flex justify-center gap-1">
-                <IconButton
-                  size="sm"
-                  icon={<LuPencil />}
-                  title="Edit user and roles"
-                  aria-label={`Edit user and roles for ${user.full_name}`}
-                  onClick={() => openAccount(user)}
-                />
-                <IconButton
-                  size="sm"
-                  icon={<LuBuilding2 />}
-                  title="Manage organisation assignments"
-                  aria-label={`Manage organisation assignments for ${user.full_name}`}
-                  onClick={() => setAssignmentId(user.id)}
-                />
-              </div>
+              <IconButton
+                size="sm"
+                icon={<LuBuilding2 />}
+                title="Manage PMS assignments"
+                aria-label={`Manage PMS assignments for ${user.full_name}`}
+                onClick={() => setAssignmentId(user.id)}
+              />
             ),
           },
         ]}
       />
       <Dialog
-        open={editing !== null}
-        onClose={() => {
-          if (!users.busy) setEditing(null);
-        }}
-        title={editing?.id ? 'Edit user and roles' : 'Add user'}
-        size="lg"
-        footer={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={users.busy}
-              onClick={() => setEditing(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form={formId}
-              disabled={users.busy || roles.loading || Boolean(roles.error)}
-            >
-              Save user
-            </Button>
-          </>
-        }
-      >
-        {editing && (
-          <form id={formId} onSubmit={saveAccount} className="space-y-4">
-            <ApiFeedback {...users} />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="grid gap-1">
-                First name
-                <Input name="first_name" defaultValue={editing.first_name} />
-              </label>
-              <label className="grid gap-1">
-                Last name
-                <Input name="last_name" defaultValue={editing.last_name} />
-              </label>
-              <label className="grid gap-1">
-                Username
-                <Input
-                  name="username"
-                  defaultValue={editing.username}
-                  required
-                />
-              </label>
-              <label className="grid gap-1">
-                Email
-                <Input
-                  name="email"
-                  type="email"
-                  defaultValue={editing.email}
-                  required
-                />
-              </label>
-              {!editing.id && (
-                <label className="grid gap-1">
-                  Password{' '}
-                  <Input
-                    name="password"
-                    type="password"
-                    autoComplete="new-password"
-                  />
-                </label>
-              )}
-            </div>
-            <fieldset className="rounded-control border border-line p-3">
-              <legend className="px-1 font-semibold">Roles</legend>
-              <ApiFeedback {...roles} />
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {roles.records.map((role) => (
-                  <label key={role.id} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={editing.roles?.includes(role.name) ?? false}
-                      onChange={() => toggleRole(role.name)}
-                    />
-                    {role.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <label className="flex items-center gap-2">
-              <Checkbox
-                checked={editing.is_active}
-                onChange={(event) => setEditing({ ...editing, is_active: event.target.checked })}
-              />
-              Account active
-            </label>
-          </form>
-        )}
-      </Dialog>
-      <Dialog
         open={Boolean(assignmentUser)}
         onClose={() => setAssignmentId(null)}
         size="lg"
-        title={`Organisation assignments for ${assignmentUser?.full_name ?? ''}`}
+        title={`PMS assignments for ${assignmentUser?.full_name ?? ''}`}
       >
         {organisation ? (
           <UserOrganisationAssignments
             key={organisation.id}
             user={organisation}
+            reviewerEligible={Boolean(assignmentUser?.roles?.includes('Reviewer'))}
             onSaved={(entry) =>
               organisations.setRecords((current) =>
                 current.map((item) => (item.id === entry.id ? entry : item)),

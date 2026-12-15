@@ -1,3 +1,4 @@
+import { WorkActivitySummary, WorkActivityPanel, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { requestStatusGroup, requestStatusLabel, type RequestStatusGroup } from '../lib/budgetHolder/overview.ts';
 import { BudgetHolderApprovalHistory } from '../components/approvals/BudgetHolderApprovalHistory.tsx';
 import { ApprovalBlockedNote } from '../components/approvals/ApprovalBlockedReason.tsx';
@@ -48,6 +49,7 @@ export function RequestReviewPage({
   const initialDecisionOpened = useRef(false);
   const reviewRequest = useRef<AbortController | null>(null);
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const activity = useWorkActivityFilter(records);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -87,6 +89,7 @@ export function RequestReviewPage({
   }, [budgetHolder, reloadKey]);
 
   const filtered = useMemo(() => rows.filter((request) => {
+    if (!activity.matches(request.record)) return false;
     const matchesTab = activeTab === 'All Requests' || activeTab === 'All'
       || (activeTab === 'Approved' ? request.state === 'Verified' : request.state === activeTab);
     const matchesSearch = `${request.id} ${request.description} ${request.department} ${request.requester}`.toLowerCase().includes(search.toLowerCase());
@@ -97,7 +100,7 @@ export function RequestReviewPage({
     const matchesToDate = !toDate || (submittedDate !== '' && submittedDate <= toDate);
     const matchesStatus = !statusFilter || requestStatusGroup(request.record) === statusFilter;
     return matchesTab && matchesSearch && matchesDepartment && matchesBudget && matchesFromDate && matchesToDate && matchesStatus;
-  }), [activeTab, budgetStatus, department, fromDate, rows, search, statusFilter, toDate]);
+  }), [activity.matches, activeTab, budgetStatus, department, fromDate, rows, search, statusFilter, toDate]);
   const counts: Record<(typeof tabs)[number], number> = {
     'All Requests': rows.length,
     'In Review': rows.filter((row) => row.state === 'In Review').length,
@@ -298,6 +301,7 @@ export function RequestReviewPage({
     <div className={budgetHolder ? 'cfo-approval-tabs frr-approval-status-tabs' : 'frr-tabs'} role="tablist" aria-label="Request status">
       {visibleStatusTabs.map((tab) => <button key={tab.value} type="button" role="tab" aria-selected={activeTab === tab.value} className={budgetHolder ? 'cfo-approval-tab' : activeTab === tab.value ? 'is-active' : ''} onClick={() => setActiveTab(tab.value)}>{tab.label} ({loading ? '—' : tab.count})</button>)}
     </div>
+    <WorkActivityFilter filter={activity}/>
     {budgetHolder ? (
       <ListTable
         label="Budget Holder requests"
@@ -306,7 +310,7 @@ export function RequestReviewPage({
         loadingCountLabel="— requests"
         rows={filtered}
         rowKey={(row) => row.id}
-        columns={budgetHolderRequestColumns}
+        columns={[...budgetHolderRequestColumns, { key: 'activity', header: 'Latest activity', cell: row => <WorkActivitySummary record={row.record}/> }]}
         loading={loading && !records.length}
         error={error || null}
         onRetry={() => setReloadKey((value) => value + 1)}
@@ -352,7 +356,7 @@ export function RequestReviewPage({
           activeRow={{ activeKey: selected?.id, onActivate: (row) => void openRequest(row) }}
           empty={{ title: 'No Finance requests match this view.' }}
           summary={`Showing ${filtered.length ? 1 : 0}–${filtered.length} of ${filtered.length} requests`}
-          columns={financeRequestColumns}
+          columns={[...financeRequestColumns, { key: 'activity', header: 'Latest activity', cell: row => <WorkActivitySummary record={row.record}/> }]}
         />
       </div>
       </div>
@@ -372,6 +376,7 @@ export function RequestReviewPage({
           <section className="frr-detail-section"><header><h3>Supporting Documents ({documents.length})</h3></header>{budgetHolder && previews.length > 0 ? <AttachmentPreviewList files={previews} onDownload={downloadAttachment} /> : <ul className="frr-documents">{documents.map((document) => <li key={document.id}><button className="frr-document-open" type="button" onClick={() => setPreviewDocument(document)}><LuFileText size={15}/><span><strong>{document.original_name}</strong><small>{formatDate(document.uploaded_at)} · {document.original_name.split('.').pop()?.toUpperCase() || 'FILE'}</small></span></button><a className="frr-document-download" href={document.file} download={document.original_name} aria-label={`Download ${document.original_name}`}><LuArrowDownToLine size={13}/></a></li>)}{!documents.length && <li>No supporting documents attached.</li>}</ul>}
             {previewDocument && <div className="frr-document-preview"><header><strong>{previewDocument.original_name}</strong><button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}><LuX size={14}/></button></header>{/\.(pdf)$/i.test(previewDocument.original_name) ? <iframe title={`Preview ${previewDocument.original_name}`} src={previewDocument.file}/> : /\.(png|jpe?g|gif|webp)$/i.test(previewDocument.original_name) ? <img src={previewDocument.file} alt={previewDocument.original_name}/> : <div className="frr-document-preview-fallback">This file can be downloaded to view its contents. <a href={previewDocument.file} download={previewDocument.original_name}>Download file</a></div>}</div>}
           </section>
+          <WorkActivityPanel record={detail}/>
           {budgetHolder && <BudgetHolderApprovalHistory key={detail.id} requestId={detail.id} />}
           <div className="frr-actions"><button type="button" className="return" disabled={busy || isApproved || !(budgetHolder ? canReturn : detail.can_return)} onClick={() => setReasonDialog('return')}>Send back for changes</button>{!canRefer && <button type="button" className="verify" disabled={busy || approveUnavailable} title={blockedReason ?? undefined} aria-describedby={blockedReason ? 'frr-approval-blocked-reason' : undefined} onClick={() => setReasonDialog('approve')}><LuCheck size={13}/> {isApproved ? 'Approved' : busy ? 'Saving…' : budgetHolder ? 'Approve' : 'Verify & Approve'}</button>}<button type="button" className="clarify" disabled={busy || isApproved || !(budgetHolder ? canReject : detail.can_reject)} onClick={() => setReasonDialog('reject')}>Reject</button>
             {budgetHolder && canRefer && <button type="button" className="clarify" disabled={busy} onClick={() => setReasonDialog('exception')}>Request exception</button>}

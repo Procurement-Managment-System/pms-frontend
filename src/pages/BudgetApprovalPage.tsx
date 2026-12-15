@@ -1,4 +1,5 @@
 import { useRequestResult } from '../hooks/useRequestResult.ts';
+import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { download } from '../api/client.ts';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
@@ -112,6 +113,7 @@ export function BudgetApprovalPage({
   const { data: loadedRecords = [], loading, error: queueError } = useRequestResult(loadReviewQueue, 'Procurement requests could not be loaded.', true, revision);
   const [recordsOverride, setRecordsOverride] = useState<RequisitionRecord[] | null>(null);
   const records = recordsOverride ?? loadedRecords;
+  const activity = useWorkActivityFilter(records);
   const error = queueError;
   const [requestedFilter, setFilter] = useState<RequestFilter>('All');
   const [search, setSearch] = useState('');
@@ -305,18 +307,19 @@ export function BudgetApprovalPage({
   const displayed = useMemo(() => {
     const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Returned' ? returned : filter === 'Rejected' ? rejected : records;
     const matches = base.filter((record) =>
-      !departmentFilter || String(record.department ?? '') === departmentFilter,
+      activity.matches(record) && (!departmentFilter || String(record.department ?? '') === departmentFilter),
     );
     return matches.sort((left, right) => {
       const leftDate = new Date(left.submitted_at || left.created_at).getTime();
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned]);
+  }, [activity.matches, approved, departmentFilter, filter, oldestFirst, pending, records, rejected, returned]);
   const reviewDisplayed = useMemo(() => {
     const base = filter === 'Pending' ? pending : filter === 'Approved' ? approved : filter === 'Returned' ? returned : filter === 'Rejected' ? rejected : records;
     const query = search.trim().toLocaleLowerCase();
     const matches = base.filter((record) => {
+      if (!activity.matches(record)) return false;
       const recordText = [
         requestReference(record.id), record.title, record.requester_name,
         record.department_name, record.status_display, record.cost_centre,
@@ -329,7 +332,7 @@ export function BudgetApprovalPage({
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return reviewSort === 'oldest' ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [approved, departmentFilter, filter, pending, records, rejected, returned, reviewSort, search]);
+  }, [activity.matches, approved, departmentFilter, filter, pending, records, rejected, returned, reviewSort, search]);
   const reviewPageSize = 20;
   const reviewPageCount = Math.max(1, Math.ceil(reviewDisplayed.length / reviewPageSize));
   if (previousReviewScope.filter !== filter || previousReviewScope.search !== search ||
@@ -589,6 +592,7 @@ export function BudgetApprovalPage({
         </div>
 
         <div className="review-filter-row">
+          <WorkActivityFilter filter={{...activity, setSelection: value => {activity.setSelection(value); setReviewPage(1);}}}/>
           <div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search requests…" aria-label="Search requests" /></div>
           <label className="review-select-field">
             <span className="sr-only">Filter by department</span>
@@ -633,7 +637,7 @@ export function BudgetApprovalPage({
                         <td><button type="button" className="review-request-link" onClick={() => openApprovalDialog(reviewDetails[record.id] ?? record)}>{requestReference(record.id)}</button></td>
                         <td><span className="review-description">{itemDescription}</span>{record.required_date && <small className="review-due-date">Due {new Date(`${record.required_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>}</td>
                         <td>{record.department_name || '—'}</td>
-                        <td>{record.requester_name || '—'}</td>
+                        <td>{record.requester_name || '—'}<WorkActivitySummary record={record}/></td>
                         <td className="review-value-cell">{amountIsComplete(record) ? formatMoney(requestAmount(record)).replace('UGX', '').trim() : 'Price pending'}</td>
                         <td><span className={`review-status-badge ${budgetClass}`}>{budgetStatus.label}</span><small className="block mt-1">{budgetStatus.reason}</small></td>
                         <td><span className={`review-status-badge ${statusClass}`}>{statusLabel}</span></td>
@@ -986,7 +990,7 @@ export function BudgetApprovalPage({
                     const statusLabel = filter === 'All' ? (record.status === 'APPROVED' ? 'Approved' : record.status === 'REJECTED' ? 'Rejected' : record.status === 'RETURNED_FOR_REVISION' ? 'Returned' : record.status === 'SUBMITTED' ? 'Pending' : record.status_display || 'Pending') : filter;
                     const selectRecord = () => filter === 'Approved' ? setApprovedSelectedId(record.id) : filter === 'Returned' ? setReturnedSelectedId(record.id) : filter === 'Rejected' ? setRejectedSelectedId(record.id) : setAllSelectedId(record.id);
                     return <tr key={record.id} tabIndex={0} aria-selected={active} onClick={selectRecord} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectRecord(); } }} className={`cursor-pointer border-t border-line ${active ? 'bg-accent-soft/80' : 'hover:bg-surface'}`}>
-                      <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
+                      <td className="px-3 py-3"><strong className="block text-content">{record.title || 'Purchase request'}</strong><WorkActivitySummary record={record}/><span className="mt-1 block text-muted">{requestReference(record.id)} · {record.requester_name || 'Requester'}</span></td>
                       <td className="px-3 py-3">{record.department_name || '—'}</td>
                       <td className="px-3 py-3">{record.cost_centre || '—'}</td>
                       <td className="px-3 py-3 font-bold">{amountIsComplete(record) ? formatMoney(requestAmount(record)) : 'Price pending'}</td>
@@ -1037,7 +1041,7 @@ export function BudgetApprovalPage({
                   header: 'Request',
                   cell: (record) => (
                     <>
-                      <strong className="block text-content">{record.title || 'Purchase request'}</strong>
+                      <strong className="block text-content">{record.title || 'Purchase request'}</strong><WorkActivitySummary record={record}/>
                       <span className="mt-1 block text-muted">
                         {requestReference(record.id)} · {record.requester_name || 'Requester'}
                       </span>

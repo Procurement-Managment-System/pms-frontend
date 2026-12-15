@@ -31,6 +31,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 - Added a default reviewer category to catalogue categories. The mapping routes existing and future items in the category through the same reviewer team, while leaving historical request routing unchanged.
 
+### Clarify organisation and reviewer assignments
+
+- Clarified that department scope is optional for organisation placement; selecting a school and department is required only to make that pair the user's default requisition assignment.
+- Hid the manual reviewer-scope form unless the user has the Reviewer role, and added backend enforcement requiring a current GreenHill Auth review grant when PMS SSO is enabled.
+- Filtered reviewer routing against the current Auth review grant so an old manual reviewer assignment cannot keep routing work after the grant is removed.
+
 ### Reviewer workspace rename
 
 - Renamed the active workspace page, approvals, frame, sidebar, profile, reports, support, notification, hook and style identifiers from Department Head to Reviewer. Updated internal navigation and browser routes from `/department-head` to `/reviewer`.

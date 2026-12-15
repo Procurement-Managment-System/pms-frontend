@@ -2,7 +2,10 @@ import { request } from '../client.ts';
 
 export type DeliveryVerificationStatus = 'pending' | 'confirmed' | 'disputed';
 
+import type { WorkActivityEvent } from '../requisitions/requisitions.ts';
+
 export interface DeliveryRecord {
+  work_activity?: WorkActivityEvent[];
   id: number;
   requisition: number;
   requisition_title: string;
