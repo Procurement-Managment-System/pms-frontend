@@ -1,3 +1,4 @@
+import { WorkActivityPanel, WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -257,7 +258,7 @@ function ContractTable({
                 </button>
                 <small>
                   {row.reference} · {row.department_name}
-                </small>
+                </small><WorkActivitySummary record={row}/>
               </td>
               {!compact && <td>{row.supplier_name}</td>}
               <td className="whitespace-nowrap contract-value-cell">{formatMoney(row.value)}</td>
@@ -519,6 +520,7 @@ export function ContractOfficerWorkspace({
     }
   }
   const records = collection.records;
+  const activity = useWorkActivityFilter(records);
   const pending = records.filter((item) => item.status === 'PENDING');
   const expiring = records.filter((item) => item.display_status === 'Expiring soon');
   const approved = records.filter((item) => item.status === 'APPROVED');
@@ -526,7 +528,7 @@ export function ContractOfficerWorkspace({
   const statuses = Array.from(new Set(records.map((item) => item.display_status)));
   const filtered = records.filter(
     (item) =>
-      (status === 'All statuses' || item.display_status === status) &&
+      activity.matches(item) && (status === 'All statuses' || item.display_status === status) &&
       `${item.reference} ${item.title} ${item.supplier_name} ${item.added_by}`
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -806,6 +808,7 @@ export function ContractOfficerWorkspace({
                   </SearchableSelect>
                 </div>
               </div>
+              <WorkActivityFilter filter={activity}/>
               <ContractTable
                 records={filtered}
                 onOpen={(id) => open(id)}
@@ -860,6 +863,7 @@ export function ContractOfficerWorkspace({
               <p role="status">Loading contract...</p>
             ) : (
               <>
+                <WorkActivityPanel record={detail}/>
                 <section className="operations-contract-summary">
                   <Status value={detail.display_status} />
                   <span>

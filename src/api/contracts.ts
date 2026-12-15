@@ -1,6 +1,9 @@
 import { request } from './client.ts';
 
+import type { WorkActivityEvent } from './requisitions/requisitions.ts';
+
 export type ContractRecord = {
+  work_activity?: WorkActivityEvent[];
   pending_changes?: number;
   pending_evidence?: number;
   milestones?: ContractMilestone[];

@@ -5,6 +5,7 @@ import { requestCode } from '../../utils/recordCodes.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { requisitionAmount } from '../../lib/requisitions/index.ts';
 import { Badge } from '../../design-system/ui/index.ts';
+import { WorkActivityPanel } from '../../components/shared/WorkActivity.tsx';
 
 export function ProcurementRequisitionDetail({ record, solicitation, history, historyLoading = false, historyError = '', onBack, onAssign }: { record: RequisitionRecord; solicitation?: SolicitationRecord; history?: RequisitionApprovalHistory | null; historyLoading?: boolean; historyError?: string; onBack: () => void; onAssign: () => void }) {
   const total = requisitionAmount(record);
@@ -37,6 +38,7 @@ export function ProcurementRequisitionDetail({ record, solicitation, history, hi
       <h3 className="mb-0 mt-3 border-t border-line pt-3 text-[9px] font-bold">Technical specifications</h3>
       <p className="mb-0 mt-1 whitespace-pre-line text-[9px] leading-4 text-muted">{record.technical_specifications?.trim() || 'No technical specifications were provided.'}</p>
     </section>
+    <WorkActivityPanel record={record}/>
     <div className="grid gap-3 lg:grid-cols-3">
       <section className="rounded-xl border border-line bg-panel p-3"><h2 className="m-0 text-xs font-bold">Approval History</h2><ol className="mt-3 space-y-2">{historyLoading ? <li className="text-[9px] text-muted">Loading approval history…</li> : historyError ? <li role="alert" className="text-[9px] text-rose-600">{historyError}</li> : historyRows.length ? historyRows.map((entry) => <li key={entry.id} className="flex items-start gap-2.5"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-accent"><LuCheck size={10}/></span><span className="min-w-0 flex-1"><strong className="block text-[9px]">{entry.action.replaceAll('_', ' ')}</strong><small className="block text-[8px] text-muted">{entry.approver || entry.details || '—'}</small></span><small className="text-[8px] text-muted">{formatDate(entry.timestamp)}</small></li>) : <li className="text-[9px] text-muted">No approval history was returned.</li>}</ol></section>
       <section className="rounded-xl border border-line bg-panel p-3"><h2 className="m-0 text-xs font-bold">Supporting Documents</h2><ul className="mt-3 space-y-1.5">{record.attachments?.length ? record.attachments.map((file) => <li key={file.id} className="flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-2 text-[9px]"><LuFileText size={12} className="shrink-0 text-accent"/><span className="truncate">{file.original_name}</span></li>) : <li className="text-[9px] text-muted">Attachments are not shown on this page yet.</li>}</ul></section>

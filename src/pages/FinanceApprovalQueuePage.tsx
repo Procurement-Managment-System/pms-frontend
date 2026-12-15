@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { LuArrowDownToLine, LuCalendarDays, LuChevronDown, LuFileText, LuFilter, LuRefreshCw } from 'react-icons/lu';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -28,6 +29,7 @@ function serverOutcome(record: RequisitionRecord): FinanceOutcome | null {
 
 export function FinanceApprovalQueuePage() {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const activity = useWorkActivityFilter(records);
   const [reviewDetails, setReviewDetails] = useState<Record<number, RequisitionRecord>>({});
   const [budgetDetailErrors, setBudgetDetailErrors] = useState<Record<number, string>>({});
   const requestedBudgetDetails = useRef(new Set<number>());
@@ -135,6 +137,7 @@ export function FinanceApprovalQueuePage() {
   const displayed = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return records.filter((record) => {
+      if (!activity.matches(record)) return false;
       const outcome = getOutcome(record);
       const isPending = record.status === 'SUBMITTED' && !outcome;
       if (statusFilter === 'Pending' && !isPending) return false;
@@ -157,7 +160,7 @@ export function FinanceApprovalQueuePage() {
       const rightDate = new Date(right.submitted_at || right.created_at).getTime();
       return oldestFirst ? leftDate - rightDate : rightDate - leftDate;
     });
-  }, [records, getOutcome, statusFilter, departmentFilter, budgetFilter, receivedFrom, receivedTo, search, oldestFirst, getBudgetInfo]);
+  }, [activity.matches, records, getOutcome, statusFilter, departmentFilter, budgetFilter, receivedFrom, receivedTo, search, oldestFirst, getBudgetInfo]);
 
   if (detailId !== null) {
     return <DashboardPageLayout
@@ -219,6 +222,7 @@ export function FinanceApprovalQueuePage() {
   >
     {error && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>{error}</span><button type="button" className="font-semibold underline" onClick={refresh}>Retry</button></div></FinanceAlert>}
     {notice && <FinanceAlert tone="success">{notice}</FinanceAlert>}
+    <WorkActivityFilter filter={activity}/>
 
     <section className="faq-summary" aria-label="Finance approval summary">
       <span className="faq-summary-icon"><LuFileText size={22} aria-hidden="true" /></span>
@@ -316,6 +320,7 @@ export function FinanceApprovalQueuePage() {
                 <td>
                   <strong className="faq-cell-primary">{record.department_name || 'Department not set'}</strong>{record.section_name && <span>{record.section_name}</span>}
                   <span className="faq-cell-secondary">Requested by {record.requester_name || 'Requester unavailable'}</span>
+                  <WorkActivitySummary record={record}/>
                 </td>
                 <td className="is-amount">{total == null ? 'Price pending' : formatMoney(total)}</td>
                 <td>
