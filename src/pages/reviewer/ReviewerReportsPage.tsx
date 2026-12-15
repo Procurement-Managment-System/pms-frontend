@@ -269,7 +269,6 @@ export function ReviewerReportsPage({ dark, toggleTheme }: {
   >
         <section className="reviewer-reports-page-heading" aria-labelledby="department-reports-title">
           <div className="min-w-0">
-            <p className="reviewer-breadcrumb">Reviewer / Reports</p>
             <h1 id="department-reports-title">Reports</h1>
             <p>Assigned requests · {currentReportingPeriod} reporting period</p>
           </div>
