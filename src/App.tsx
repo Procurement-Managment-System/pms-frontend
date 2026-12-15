@@ -34,7 +34,7 @@ export default function App() {
 
   if (!session.checked) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-content">
+      <div className="min-h-screen flex items-center justify-center bg-[#1a2030] text-sm text-white">
         Checking your PMS session...
       </div>
     );
@@ -42,7 +42,7 @@ export default function App() {
 
   if (session.unavailable) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#1a2030] p-4 text-center text-white">
         <p role="alert">PMS could not check your session right now.</p>
         <button type="button" className="underline" onClick={session.retry}>Try again</button>
       </main>
