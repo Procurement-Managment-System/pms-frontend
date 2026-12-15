@@ -29,6 +29,7 @@ export interface ReviewerDashboardResponse {
   department: Department | null;
   total_requests: number;
   requests_by_status: Record<string, number>;
+  requests_by_type: Record<string, number>;
   requests: ReviewerDashboardRequest[];
   pending_approvals_count: number;
   pending_approvals: ReviewerDashboardRequest[];

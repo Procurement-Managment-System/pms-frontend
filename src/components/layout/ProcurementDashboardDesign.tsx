@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuWallet } from 'react-icons/lu';
+import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuClock3, LuWallet } from 'react-icons/lu';
 import { DepartmentSpendBars } from './DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
@@ -43,7 +43,7 @@ function paymentStatusLabel(value: string): string {
   return value.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onReviewRequest, onPendingApprovalsCount }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; /** Opens a request awaiting this approver where the decision is made. */ onReviewRequest?: (id: number) => void; onPendingApprovalsCount?: (count: number) => void }) {
+export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onReviewRequest, onPendingApprovalsCount, showHeader = true }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; /** Opens a request awaiting this approver where the decision is made. */ onReviewRequest?: (id: number) => void; onPendingApprovalsCount?: (count: number) => void; showHeader?: boolean }) {
   const [departmentRevision, setDepartmentRevision] = useState(0);
   const [financeRevision, setFinanceRevision] = useState(0);
   const finance = audience === 'finance';
@@ -78,9 +78,8 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, [finance]);
   const requestsByStatus = departmentData?.requests_by_status ?? {};
-  const rejectedReturnedRequests = (requestsByStatus.REJECTED ?? 0)
-    + (requestsByStatus.RETURNED_FOR_REVISION ?? 0)
-    + (requestsByStatus.RETURNED ?? 0);
+  const requestsByType = departmentData?.requests_by_type ?? {};
+  const pendingReviewCount = departmentData?.pending_approvals_count ?? 0;
   const recentRequests = departmentData?.requests ?? [];
   const awaitingIds = new Set((departmentData?.pending_approvals ?? []).map((row) => row.id));
   const openDepartmentRequest = (id: number) => (onReviewRequest && awaitingIds.has(id) ? onReviewRequest(id) : onOpenRequest?.(String(id)));
@@ -99,11 +98,16 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
   const financeAllocated = amountValue(financeBudget?.summary.allocated);
   const financeSpent = amountValue(financeBudget?.summary.spent);
   const utilizationPercent = financeAllocated > 0 ? roundPercent(Math.min(100, Math.max(0, (financeSpent / financeAllocated) * 100))) : null;
-  const departmentStatusItems = Object.entries(requestsByStatus).filter(([, value]) => value > 0).map(([name, value]) => ({
-    name: name.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
-    value,
-    colour: name === 'APPROVED' ? CHART_COLOURS.green : name === 'DRAFT' ? CHART_COLOURS.lilac : ['REJECTED', 'CANCELLED'].includes(name) ? CHART_COLOURS.coral : CHART_COLOURS.amber,
-  }));
+  const departmentStatusItems = departmentData ? [
+    { name: 'Pending reviews', value: pendingReviewCount, colour: CHART_COLOURS.amber },
+    ...Object.entries(requestsByStatus)
+      .filter(([name, value]) => name !== 'SUBMITTED' && value > 0)
+      .map(([name, value]) => ({
+        name: name.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        value,
+        colour: name === 'APPROVED' ? CHART_COLOURS.green : name === 'DRAFT' ? CHART_COLOURS.lilac : ['REJECTED', 'CANCELLED'].includes(name) ? CHART_COLOURS.coral : CHART_COLOURS.amber,
+      })),
+  ] : [];
   const retryDepartmentDashboard = () => setDepartmentRevision((value) => value + 1);
   return <RoleDashboardLayout
     eyebrow={finance ? 'Finance workspace' : 'Reviewer workspace'}
@@ -111,18 +115,19 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
     description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at assigned requests and approvals.'}
     className={`procurement-role-dashboard${finance ? ' finance-overview' : ''}`}
     actions={finance ? <></> : undefined}
+    showHeader={showHeader}
       metrics={[
-      { label: finance ? 'Requests for Finance' : 'Purchase Requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : 'Assigned requests', icon: LuShoppingCart, tone: 'green' },
-      { label: finance ? 'Confirmed payments' : 'Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Live payment records' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },
-      { label: finance ? 'Total paid' : 'Rejected/Returned', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : formatMoney(totalPaid) : departmentLoading ? '…' : departmentData ? rejectedReturnedRequests : '—', detail: finance ? 'Sum of confirmed payments' : 'Rejected or returned requests', icon: finance ? LuCoins : LuCircleAlert, tone: 'amber' },
-      { label: finance ? 'Budget remaining' : 'Pending Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Budget totals') ? '—' : formatMoney(amountValue(financeBudget?.summary.remaining)) : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Current all-years budget balance' : 'Awaiting your review', icon: finance ? LuWallet : LuClock3, tone: 'blue' },
+        { label: finance ? 'Requests for Finance' : 'Awaiting your review', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentError ? '—' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : 'Assigned requests in your queue', icon: LuShoppingCart, tone: 'green' },
+      { label: finance ? 'Confirmed payments' : 'Goods requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentError ? '—' : requestsByType.goods ?? 0, detail: finance ? 'Live payment records' : 'Currently awaiting review', icon: finance ? LuCircleCheck : LuShoppingCart, tone: 'violet' },
+      { label: finance ? 'Total paid' : 'Services requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : formatMoney(totalPaid) : departmentLoading ? '…' : departmentError ? '—' : requestsByType.services ?? 0, detail: finance ? 'Sum of confirmed payments' : 'Currently awaiting review', icon: finance ? LuCoins : LuClock3, tone: 'amber' },
+      { label: finance ? 'Budget remaining' : 'Goods & services', value: finance ? financeLoading ? '…' : financeErrors.includes('Budget totals') ? '—' : formatMoney(amountValue(financeBudget?.summary.remaining)) : departmentLoading ? '…' : departmentError ? '—' : requestsByType.mixed ?? 0, detail: finance ? 'Current all-years budget balance' : 'Currently awaiting review', icon: finance ? LuWallet : LuCircleCheck, tone: 'blue' },
     ]}
   >
     <div className="proc-dashboard-content">
       {finance && financeErrors.length > 0 && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>Could not load live Finance data for: {financeErrors.join(', ')}.</span><button type="button" className="font-semibold underline" onClick={() => setFinanceRevision((value) => value + 1)}>Retry</button></div></FinanceAlert>}
       <div className={`overview-charts grid grid-cols-1 gap-4${finance ? ' xl:grid-cols-3' : ''}`}>
-        <DashboardPanel title={finance ? 'Payment status' : 'Request Status'} description={finance ? 'Confirmed payments by status' : undefined} className={`min-h-[250px]${finance ? '' : ' xl:col-span-3'}`}>
-          {financeLoading && finance ? <p className="p-5 text-center text-xs text-muted" role="status">Loading payment status…</p> : !finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : finance && financeErrors.includes('Confirmed payments') ? <p className="p-5 text-center text-xs text-muted">Payment status is unavailable.</p> : <OverviewStatusChart label={finance ? 'Payment settlement status' : 'Request status distribution'} value={finance ? financePayments.length : departmentData?.total_requests ?? 0} caption={finance ? 'payments' : 'requests'} items={finance ? settlementItems : departmentStatusItems} />}
+        <DashboardPanel title={finance ? 'Payment status' : 'Review status'} description={finance ? 'Confirmed payments by status' : 'Requests assigned to your review'} className={`min-h-[250px]${finance ? '' : ' xl:col-span-3'}`}>
+          {financeLoading && finance ? <p className="p-5 text-center text-xs text-muted" role="status">Loading payment status…</p> : !finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading review status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : finance && financeErrors.includes('Confirmed payments') ? <p className="p-5 text-center text-xs text-muted">Payment status is unavailable.</p> : <OverviewStatusChart label={finance ? 'Payment settlement status' : 'Reviewer request status'} value={finance ? financePayments.length : departmentLoading || departmentError ? '—' : pendingReviewCount} caption={finance ? 'payments' : 'pending reviews'} items={finance ? settlementItems : departmentStatusItems} />}
         </DashboardPanel>
         {finance && <>
           <DashboardPanel title="Spend by department" description="Recorded spend by department" className="min-h-[250px] finance-spend-panel">

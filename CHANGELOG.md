@@ -2,6 +2,18 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-15
+
+### Reviewer overview restoration
+
+- Replaced the Reviewer Overview's standalone pending list with the existing dashboard layout: current review queue summary, request status, recent assigned requests, and review tasks.
+- Added a Reviewer-scoped request type breakdown so the summary cards show real goods, services, and mixed request counts. Budget, spend, and Purchase Order figures remain outside the Reviewer overview.
+- Kept request rows routed to the existing Reviewer review and request detail screens.
+- Restored a time-of-day greeting that displays the signed-in Reviewer's full name.
+- Removed the duplicate dashboard title above the summary and renamed the Reviewer sidebar item from "Reviews" to "Approvals".
+- Added the live pending review count to the Reviewer status donut.
+- Verification: `npm run typecheck` passed; backend Python syntax compilation and `git diff --check` passed. Automated tests were not run.
+
 ## 2026-12-14
 
 ### Reviewer budget visibility

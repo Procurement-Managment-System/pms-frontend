@@ -72,7 +72,9 @@ test('Reviewer overview shows request data without budget content or budget API 
   });
   const errors = await open(page, '/reviewer', 'light');
 
-  await expect(page.getByRole('heading', { name: 'Pending review' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Demo User/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review status' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText(/budget|allocation|available balance/i);
   expect(budgetRequests).toEqual([]);
   expect(errors).toEqual([]);

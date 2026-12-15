@@ -424,6 +424,8 @@ function ReviewerWorkspaceContent() {
         <ReviewerDashboardPage
           dark={dark}
           toggleTheme={toggleTheme}
+          onOpenRequests={() => navigateTo('approvals')}
+          onOpenRequest={(id) => openRequest(id)}
           onReviewRequest={openApprovalDetail}
         />
       ) : detailId ? (
@@ -445,6 +447,8 @@ function ReviewerWorkspaceContent() {
         <ReviewerDashboardPage
           dark={dark}
           toggleTheme={toggleTheme}
+          onOpenRequests={() => navigateTo('approvals')}
+          onOpenRequest={(id) => openRequest(id)}
           onReviewRequest={openApprovalDetail}
         />
       )}

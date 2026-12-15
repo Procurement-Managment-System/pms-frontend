@@ -49,7 +49,7 @@ const EMPTY_FINANCE_BUDGET = {
 
 const EMPTY_REVIEWER_DASHBOARD = {
   department: null,
-  total_requests: 0, requests_by_status: {}, requests: [],
+  total_requests: 0, requests_by_status: {}, requests_by_type: {}, requests: [],
   pending_approvals_count: 0, pending_approvals: [],
   recent_activity: [],
 } satisfies ReviewerDashboardResponse;
