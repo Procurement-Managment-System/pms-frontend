@@ -5,7 +5,9 @@ import { DashboardStats } from '../components/admin-dashboard/DashboardStats.tsx
 import { ActivityChart } from '../components/admin-dashboard/ActivityChart.tsx';
 import { AdminActivityCharts } from '../components/admin-dashboard/AdminActivityCharts.tsx';
 import { DashboardPanel } from '../components/dashboard/index.ts';
-import { formatMoney, kampalaDate } from '../lib/format/index.ts';
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { useCurrentTime } from '../hooks/useCurrentTime.ts';
+import { formatGreeting, formatMoney, kampalaDate } from '../lib/format/index.ts';
 import { DashboardFrame } from '../design-system/layout/index.ts';
 import type { Navigate } from '../types';
 import { REQUIRED_SUPPLIER_DOCUMENTS } from '../components/supplier/supplierDocumentTypes.ts';
@@ -57,15 +59,8 @@ function SummaryState({ message }: { message: string }) {
 
 export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
-  const [now, setNow] = useState(() => Date.now());
-  const hour = new Date(now).getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
+  const now = useCurrentTime();
+  const sessionUser = useCurrentSessionUser();
   const [data, setData] = useState<SupplierDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -164,7 +159,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
 
   return (
     <DashboardFrame
-      title={`${greeting}, ${data?.profile.name ?? (isLoading ? "Supplier" : "")}`}
+      title={formatGreeting(now, sessionUser?.name.trim() || data?.profile.contact_person)}
       // eyebrow={<span className="supplier-eyebrow"> <i /></span>}
       description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
       actions={<div className="supplier-dashboard-header-actions">{error && <span role="alert">{error}</span>}<button type="button" onClick={refreshDashboard} disabled={loading}><LuRefreshCw className={loading ? 'is-spinning' : ''} aria-hidden="true" />Refresh</button></div>}

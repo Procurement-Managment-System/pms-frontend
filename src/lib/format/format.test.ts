@@ -3,6 +3,7 @@ import {
   formatAmount,
   formatDate,
   formatDateTime,
+  formatGreeting,
   formatMoney,
   formatMoneyCompact,
   formatRelative,
@@ -101,4 +102,10 @@ describe('roundPercent', () => {
     expect(roundPercent(undefined)).toBeNull();
     expect(roundPercent(Number.NaN)).toBeNull();
   });
+});
+
+it('greets by first name and uses Kampala time for every dashboard', () => {
+  expect(formatGreeting('2026-11-18T08:59:00Z', '  Alphonsine Ishimwe ')).toBe('Good morning, Alphonsine');
+  expect(formatGreeting('2026-11-18T09:00:00Z', 'Alphonsine')).toBe('Good afternoon, Alphonsine');
+  expect(formatGreeting('2026-11-18T15:00:00Z', '   ')).toBe('Good evening');
 });

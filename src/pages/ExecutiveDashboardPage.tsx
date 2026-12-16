@@ -1,3 +1,4 @@
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { useEffect, useState } from 'react';
 import { LuClock3, LuClipboardList, LuRefreshCw, LuWallet } from 'react-icons/lu';
 import { budgetSubmissionsApi, type BudgetSubmission } from '../api/budgets/submissions.ts';
@@ -26,6 +27,7 @@ export function ExecutiveDashboardPage({
   onOpenBudget?: () => void;
   onOpenPurchaseOrders?: () => void;
 } = {}) {
+  const greeting = useDashboardGreeting();
   const [requests, setRequests] = useState<RequisitionRecord[] | null>(null);
   const [budgets, setBudgets] = useState<BudgetSubmission[] | null>(null);
   const [orders, setOrders] = useState<PurchaseOrderRecord[] | null>(null);
@@ -126,7 +128,7 @@ export function ExecutiveDashboardPage({
   return (
     <RoleDashboardLayout
       eyebrow="Home / Dashboard"
-      title="Overview"
+      title={greeting}
       description="Monitor budgets, approvals and purchase orders."
       actions={
         isCfo ? (

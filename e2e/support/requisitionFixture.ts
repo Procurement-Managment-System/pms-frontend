@@ -34,6 +34,7 @@ export const requisitionOverrides = {
     ] },
   '/api/requisitions/review/1042': rec,
   '/api/requisitions/1042': rec,
+  '/api/requisitions/catalogue-workflow/': [],
   '/api/requisitions/': { count: 1, next: null, previous: null, results: [rec] },
 };
 

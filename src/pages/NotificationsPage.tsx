@@ -8,6 +8,8 @@ import { request } from '../api/client.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
+import { notificationClarificationId } from '../api/activity/notificationsModel.ts';
+import { ClarificationDrawer } from '../components/Requests/ClarificationDrawer.tsx';
 import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import type { PreviewRoleId } from '../access/roleProfiles.ts';
 import {
@@ -213,6 +215,7 @@ export function ApiNotificationsList({
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadNotifications = api.records.filter((item) => !item.is_read);
+  const [clarificationId, setClarificationId] = useState<number | null>(null);
   async function mark(path: string) {
     const saved = await api.run(async () => {
       await request(path, { method: 'POST' });
@@ -260,6 +263,17 @@ export function ApiNotificationsList({
               <p>{item.message}</p>
               <small>{formatDateTime(item.created_at)}</small>
             </div>
+            {notificationClarificationId(item) !== null && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  if (!item.is_read) void mark(`/api/notifications/${item.id}/read/`);
+                  setClarificationId(notificationClarificationId(item));
+                }}
+              >
+                Open question
+              </button>
+            )}
             {notificationRelatedRequisitionId(item) !== null && (
               <button
                 className="text-button"
@@ -287,6 +301,13 @@ export function ApiNotificationsList({
           </article>
         ))}
       </div>
+      {clarificationId !== null && (
+        <ClarificationDrawer
+          key={clarificationId}
+          id={clarificationId}
+          onClose={() => setClarificationId(null)}
+        />
+      )}
     </>
   );
 }

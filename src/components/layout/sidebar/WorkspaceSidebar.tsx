@@ -1,15 +1,6 @@
-import { useContext, useEffect, useId, useState } from 'react';
-import { LuCircleHelp, LuLogOut, LuMoon, LuSettings } from 'react-icons/lu';
+import { useEffect, useId, useState } from 'react';
+import { LuCircleHelp } from 'react-icons/lu';
 import { BrandLogo } from '../../brand/BrandLogo.tsx';
-import { logout } from '../../../services/logout.ts';
-import { useCurrentSessionUser } from '../../../access/CurrentSessionContext.ts';
-import { roleProfiles, type PreviewRoleId } from '../../../access/roleProfiles.ts';
-import { AccessContext } from '../../../access/context.ts';
-import {
-  getProfileDisplayName,
-  readUserProfile,
-  subscribeToUserProfile,
-} from '../../../services/profileStore.ts';
 import { NavGroupToggle, NavItem } from './NavItem.tsx';
 import { SidebarCollapseControl } from './SidebarCollapseControl.tsx';
 import { useSidebarCollapse } from './useSidebarCollapse.ts';
@@ -32,11 +23,9 @@ const PANEL =
 export function WorkspaceSidebar({
   role,
   page,
-  dark,
   sidebar,
   navigate,
   setSidebar,
-  toggleTheme,
   items = [],
   requestItems = [],
   showDashboard = false,
@@ -44,20 +33,11 @@ export function WorkspaceSidebar({
   onCreateRequisition,
   onNeedHelp,
   showUserDirectory = false,
-  profileName,
-  profileRole,
-  preview,
   badges = {},
 }: SidebarProps) {
   const { collapsed, compact, toggleCollapsed, sidebarRef } = useSidebarCollapse(sidebar, () =>
     setSidebar(false),
   );
-  const access = useContext(AccessContext);
-  const showPersonalSettings = access
-    ? access.profile.pages.includes('Personal settings')
-    : role
-      ? roleProfiles[role as PreviewRoleId]?.pages.includes('Personal settings') === true
-      : true;
   const { overview, groups } = referenceSidebarMenu({
     role,
     items,
@@ -213,14 +193,6 @@ export function WorkspaceSidebar({
         })}
       </nav>
       <div className="sidebar-footer">
-        <SidebarAccount
-          dark={dark}
-          toggleTheme={toggleTheme}
-          onSettings={showPersonalSettings ? () => go('Personal settings') : undefined}
-          profileName={profileName}
-          profileRole={profileRole}
-          preview={preview}
-        />
         <button
           type="button"
           className="shell-help"
@@ -236,80 +208,5 @@ export function WorkspaceSidebar({
         </button>
       </div>
     </SidebarFrame>
-  );
-}
-
-function SidebarAccount({
-  dark,
-  toggleTheme,
-  onSettings,
-  profileName,
-  profileRole,
-  preview,
-}: Pick<SidebarProps, 'dark' | 'toggleTheme' | 'profileName' | 'profileRole' | 'preview'> & {
-  onSettings?: () => void;
-}) {
-  const sessionUser = useCurrentSessionUser();
-  const [profile, setProfile] = useState(readUserProfile);
-  useEffect(() => subscribeToUserProfile(() => setProfile(readUserProfile())), []);
-  const name =
-    sessionUser?.name ||
-    (onSettings && (profile.fullName || profile.username)
-      ? getProfileDisplayName(profile)
-      : profileName || 'User');
-  const [error, setError] = useState('');
-  const [loggingOut, setLoggingOut] = useState(false);
-  async function signOut() {
-    if (loggingOut) return;
-    setError('');
-    setLoggingOut(true);
-    try {
-      await logout();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
-    } finally {
-      setLoggingOut(false);
-    }
-  }
-  return (
-    <>
-      <details className="requester-sidebar-account">
-        <summary title="Account and appearance" aria-label="Account & appearance">
-          <LuSettings size={17} aria-hidden="true" />
-          <span>Account & appearance</span>
-        </summary>
-        <div className="requester-account-actions">
-          <div className="reference-account-identity">
-            <strong>{name}</strong>
-            {profileRole && <small>{profileRole}</small>}
-          </div>
-          {preview}
-          <button
-            type="button"
-            className="sidebar-theme-toggle"
-            onClick={toggleTheme}
-            aria-pressed={dark}
-          >
-            <LuMoon size={17} aria-hidden="true" />
-            {dark ? 'Light mode' : 'Dark mode'}
-          </button>
-          {onSettings && (
-            <button type="button" onClick={onSettings}>
-              <LuSettings size={17} aria-hidden="true" />
-              Personal settings
-            </button>
-          )}
-          <button type="button" disabled={loggingOut} onClick={() => void signOut()}>
-            <LuLogOut size={17} aria-hidden="true" />
-            {loggingOut ? 'Logging out…' : 'Log out'}
-          </button>
-        </div>
-      </details>
-      {error && (
-        <p role="alert" className="sidebar-action-error">
-          {error}
-        </p>
-      )}
-    </>
   );
 }

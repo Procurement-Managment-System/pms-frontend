@@ -15,7 +15,11 @@ import {
   LuClipboardList,
   LuSettings,
   LuTruck,
+  LuMoon,
+  LuSun,
+  LuLogOut,
 } from 'react-icons/lu';
+import { logout } from '../../services/logout.ts';
 import type { DashboardData, Navigate } from '../../types';
 import {
   getProfileDisplayName,
@@ -35,9 +39,11 @@ import {
   prepareNotificationSound,
 } from '../../services/notificationSound.ts';
 import {
+  notificationClarificationId,
   notificationIsEmergencyApproval,
   notificationRelatedConfigurationChangeId,
 } from '../../api/activity/notificationsModel.ts';
+import { ClarificationDrawer } from '../Requests/ClarificationDrawer.tsx';
 import { EmergencyDueChip } from '../approvals/EmergencyDueChip.tsx';
 import {
   notificationIsApprovalRequest,
@@ -66,6 +72,9 @@ interface HeaderProps {
   onOpenConfigurationChange: (id: string) => void;
   action?: ReactNode;
   previewAction?: ReactNode;
+  /** Current theme and its toggle, shown in the profile menu. */
+  dark?: boolean;
+  toggleTheme?: () => void;
 }
 
 export function Header({
@@ -80,6 +89,8 @@ export function Header({
   onOpenConfigurationChange,
   action,
   previewAction,
+  dark = false,
+  toggleTheme,
   requesterDashboardSearch = false,
   navigationDestinations = [],
 }: HeaderProps) {
@@ -91,6 +102,21 @@ export function Header({
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function signOut() {
+    if (loggingOut) return;
+    setLogoutError('');
+    setLoggingOut(true);
+    try {
+      await logout();
+    } catch (reason) {
+      setLogoutError(reason instanceof Error ? reason.message : 'Unable to sign out. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+  const [clarificationId, setClarificationId] = useState<number | null>(null);
   const [notificationActionError, setNotificationActionError] = useState('');
   const [savedProfile, setSavedProfile] = useState(readUserProfile);
   const [failedPhoto, setFailedPhoto] = useState('');
@@ -165,7 +191,9 @@ export function Header({
     const requisitionId = notificationRelatedRequisitionId(item);
     const configurationChangeId = notificationRelatedConfigurationChangeId(item);
     const auditIssueId = notificationAuditIssueId(item);
-    if (
+    const clarification = notificationClarificationId(item);
+    if (clarification !== null) setClarificationId(clarification);
+    else if (
       auditIssueId !== null &&
       accessProfile.pages.includes('Audit issues') &&
       accessProfile.id !== 'internal-auditor'
@@ -316,6 +344,9 @@ export function Header({
                 >
                   {profileName}
                 </p>
+                {!(sessionWorkspaces && sessionWorkspaces.profiles.length > 1) && (
+                  <p className="truncate text-xs text-muted">{accessProfile.label}</p>
+                )}
               </div>
 
               <button
@@ -386,6 +417,36 @@ export function Header({
                 </button>
               </>
             )}
+
+            <div className="my-4 border-t border-line" />
+            <div className="grid gap-1">
+              {operational && previewAction}
+              {toggleTheme && (
+                <button
+                  type="button"
+                  aria-pressed={dark}
+                  onClick={toggleTheme}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-content transition-colors hover:bg-table"
+                >
+                  {dark ? <LuSun size={17} aria-hidden="true" /> : <LuMoon size={17} aria-hidden="true" />}
+                  {dark ? 'Light mode' : 'Dark mode'}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => void signOut()}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-content transition-colors hover:bg-table disabled:opacity-60"
+              >
+                <LuLogOut size={17} aria-hidden="true" />
+                {loggingOut ? 'Logging out…' : 'Log out'}
+              </button>
+              {logoutError && (
+                <p role="alert" className="px-2 text-xs text-danger-text">
+                  {logoutError}
+                </p>
+              )}
+            </div>
           </div>
         )}
 
@@ -507,6 +568,13 @@ export function Header({
           </>
         )}
       </div>
+      {clarificationId !== null && (
+        <ClarificationDrawer
+          key={clarificationId}
+          id={clarificationId}
+          onClose={() => setClarificationId(null)}
+        />
+      )}
     </header>
   );
 }

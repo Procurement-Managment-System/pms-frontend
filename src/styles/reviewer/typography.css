@@ -8,13 +8,11 @@
   font-family: Montserrat, Arial, sans-serif;
   font-size: var(--reviewer-font-body);
 }
-
 /* Keep feedback colors consistent across Reviewer routes. */
 .reviewer-screen [role="alert"],
 .reviewer-screen [role="alert"] :is(strong, span, p, small) {
   color: #b42332 !important;
 }
-
 .reviewer-screen.theme-dark [role="alert"],
 .reviewer-screen.theme-dark [role="alert"] :is(strong, span, p, small) {
   color: #ffaaaa !important;
@@ -93,5 +91,3 @@
 .reviewer-screen.reviewer-request-details-shell .request-details-page :is(.text-2xl, .text-3xl, .text-4xl) {
   font-size: 20px !important;
 }
-
-

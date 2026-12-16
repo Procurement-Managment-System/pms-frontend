@@ -1,4 +1,4 @@
-import { useCurrentTime } from '../hooks/useCurrentTime.ts';
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { DashboardFeedback } from '../components/admin-dashboard/DashboardFeedback.tsx';
 import { DashboardEmptyState } from '../components/admin-dashboard/DashboardEmptyState.tsx';
 import type { Navigate } from '../types';
@@ -10,7 +10,6 @@ import {
 } from '../components/dashboard/index.ts';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import {
   LuArrowRight,
   LuArrowUpRight,
@@ -290,11 +289,10 @@ export function RequesterDashboardPage({
   onViewRequest?: (id: number) => void;
   profileName?: string;
 }) {
-  const now = useCurrentTime();
+  const greeting = useDashboardGreeting(profileName);
   const [appliedFilters] = useState(defaultDashboardFilters);
   const [query, setQuery] = useState('');
   const searchHost = useSyncExternalStore(subscribeToHeaderSearch, getHeaderSearch, getServerHeaderSearch);
-  const sessionUser = useCurrentSessionUser();
   const { requests, catalogueItems, categories, loading, error, notice, retry } =
     useRequesterDashboardData();
   const periodSummary = useMemo(
@@ -332,15 +330,6 @@ export function RequesterDashboardPage({
         Date.parse(b.submitted_at || b.created_at) - Date.parse(a.submitted_at || a.created_at),
     );
   const maxItem = Math.max(1, ...periodSummary.items.map((item) => item.quantity));
-  const firstName = (sessionUser?.name || profileName)?.trim().split(/\s+/)[0];
-  const hour = Number(
-    new Intl.DateTimeFormat('en', {
-      timeZone: 'Africa/Kampala',
-      hour: 'numeric',
-      hourCycle: 'h23',
-    }).format(new Date(now)),
-  );
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const searchControl = (
     <SearchInput className="requester-search requester-top-search" aria-label="Search requests" value={query} onValueChange={setQuery} placeholder="Search your requests…" />
   );
@@ -383,10 +372,7 @@ export function RequesterDashboardPage({
       <header className="requester-dashboard-header">
         <div>
           <p className="requester-eyebrow">MY WORKSPACE</p>
-          <h1>
-            {greeting}
-            {firstName ? `, ${firstName}` : ''}
-          </h1>
+          <h1>{greeting}</h1>
           <p className="requester-dashboard-subtitle">
             Create a requisition or check the progress of a request.
           </p>

@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import test from 'node:test';
 import { createServer } from 'vite';
 
-test('Reviewer sidebar uses the authenticated account without a saved profile', async () => {
+test('Reviewer sidebar leaves account actions to the header', async () => {
   const httpServer = createHttpServer();
   const server = await createServer({
     configFile: 'vite.config.ts',
@@ -27,10 +27,8 @@ test('Reviewer sidebar uses the authenticated account without a saved profile', 
       profileName: 'User', profileRole: 'Reviewer',
       showCreateRequisition: false, onCreateRequisition: () => {}, onNeedHelp: () => {},
     })));
-    assert.match(markup, /<strong>anitah<\/strong>/);
-    assert.match(markup, /reference-account-identity/);
-    assert.match(markup, /<small>Reviewer<\/small>/);
-    assert.doesNotMatch(markup, /<strong>User<\/strong>/);
+    assert.doesNotMatch(markup, /reference-account-identity|requester-sidebar-account/);
+    assert.match(markup, /Help &amp; support/);
   } finally {
     await server.close();
     httpServer.removeAllListeners();

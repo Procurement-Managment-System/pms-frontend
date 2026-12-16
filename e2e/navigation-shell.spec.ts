@@ -36,7 +36,9 @@ for (const profile of Object.values(roleProfiles)) {
     const sidebar = page.locator('#workspace-sidebar');
     await expect(sidebar).toBeVisible();
     await page.waitForLoadState('networkidle');
-    const headings = await page.locator('main h1').allTextContents();
+    const mainHeadings = page.locator('main h1');
+    await expect(mainHeadings.first()).toBeVisible();
+    const headings = await mainHeadings.allTextContents();
     const address = page.url();
     const shortcut = page.getByRole('button', { name: 'Create new request', exact: true });
     await expect(shortcut).toHaveCount(profile.capabilities.includes('createRequisition') ? 1 : 0);
@@ -113,19 +115,10 @@ for (const [role, theme] of [
     await expect(link).toHaveCSS('font-size', '13px');
     await expect(link.locator(':scope > span')).toHaveCSS('font-size', '13px');
 
-    const account = page.locator('.requester-sidebar-account');
-    await account.locator('summary').click();
-    await expect(account.getByRole('button', { name: /^(Dark|Light) mode$/ })).toHaveCSS(
-      'font-size',
-      '13px',
-    );
-    await expect(account.getByRole('button', { name: 'Log out' })).toHaveCSS('font-size', '13px');
-    if (role === 'General User') {
-      await expect(account.getByRole('button', { name: 'Personal settings' })).toHaveCSS(
-        'font-size',
-        '13px',
-      );
-    }
+    await page.getByRole('button', { name: 'Open user profile' }).click();
+    await expect(page.getByRole('button', { name: /^(Dark|Light) mode$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    await expect(page.locator('.requester-sidebar-account')).toHaveCount(0);
   });
 }
 
@@ -160,10 +153,9 @@ for (const [role, searchLabel] of [
       await expect(search).toHaveValue('');
     }
 
-    await page.locator('.requester-sidebar-account > summary').click();
+    await page.getByRole('button', { name: 'Open user profile' }).click();
     const toggle = page.getByRole('button', { name: 'Light mode', exact: true });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveCSS('color', 'rgb(168, 217, 188)');
     await toggle.click();
     await expect(page.getByRole('button', { name: 'Dark mode', exact: true })).toHaveAttribute(
       'aria-pressed',
@@ -241,7 +233,7 @@ test('mobile drawer, desktop preference and dark icon rail stay usable', async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
   await expect(sidebar).toHaveCSS('width', '72px');
-  await page.locator('.requester-sidebar-account summary').click();
-  await expect(sidebar.getByRole('button', { name: 'Light mode' })).toBeVisible();
-  await expect(sidebar.getByRole('button', { name: 'Log out' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open user profile' }).click();
+  await expect(page.getByRole('button', { name: 'Light mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
 });

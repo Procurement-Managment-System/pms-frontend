@@ -8,7 +8,7 @@ async function openOverview(page: Page, width: number, overrides: Record<string,
   await page.setViewportSize({ width, height: 1000 });
   await mockApi(page, { roles: ['Budget Holder'], overrides });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
 }
 
 async function expectNoSidewaysScroll(page: Page, width: number) {

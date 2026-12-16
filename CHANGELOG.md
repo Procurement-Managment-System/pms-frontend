@@ -2,6 +2,33 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-16
+
+### Workspace sent with API requests
+
+- Signed-in API requests and downloads now send the active workspace as `X-PMS-Workspace`. With the matching backend change, Auditor limits no longer apply while the person works in another workspace they hold. Store Managers keep a single workspace.
+- Verification: TypeScript and Node API client tests; Users and Organisations endpoints checked per workspace.
+
+### Account menu in the header
+
+- Moved the theme toggle and Log out from the sidebar's Account & appearance menu to the header profile menu, and removed the sidebar menu. View profile opens Personal settings as before. The role name shows there when the account has a single workspace.
+- Verification: TypeScript, the Node suite and the layout Vitest tests. The updated Playwright navigation checks were not run.
+
+### General User request flow
+
+- "Request clarification" now saves the draft and sends the question to the chosen team. They answer from their notification, and the reply appears in the request form. It moved from the Justification step to Items & services. Needs backend migration `requisitions.0061_requisition_clarifications`.
+- A goods line now needs a specification before submission, as a service line already did. The backend enforces this for catalogue requests, including corrected ones.
+- Requesters see "Returned for revision", and the request under "Action needed", while any part of a catalogue request waits for their correction.
+- Follow-on requests created on approval are folded into the original request in the requester's dashboard and list, so each request is counted once. The request page links to them.
+- Verification: full flow run in Chrome against an isolated database; TypeScript and the Node and Vitest suites.
+
+### Catalogue review and approval screens
+
+- Reviewers, Approvers, the CFO, Finance and Board members can now act on catalogue requests. Their approval pages list requests waiting for them, with a drawer to claim a review and to approve, send back or reject.
+- The same controls appear on the request details page, and that page now loads catalogue requests for people who can read them but do not own them.
+- Available actions come from the server's action flags. Review decisions show no amounts. If someone else acted first, the latest version is loaded instead.
+- The panel is hidden when nothing is waiting. Dashboard and sidebar counts do not include catalogue requests yet.
+
 ## 2026-12-15
 
 ### Reviewer overview restoration

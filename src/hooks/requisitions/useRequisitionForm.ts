@@ -18,6 +18,8 @@ import {
   requisitionsApi,
   type RequisitionAttachment,
 } from '../../api/requisitions/requisitions.ts';
+import { clarificationsApi } from '../../api/requisitions/clarifications.ts';
+import { useClarifications } from './useClarifications.ts';
 import { RequisitionMapper } from '../../api/requisitions/RequisitionMapper.ts';
 import {
   requisitionService,
@@ -33,18 +35,12 @@ import {
   validateApiRules,
 } from '../../types/requisition.ts';
 
-type ClarificationRequest = Pick<
-  RequisitionPayload,
-  'title' | 'clarificationRecipient' | 'clarificationMessage'
->;
-
 interface Options {
   initialForm?: RequisitionPayload;
   service?: RequisitionService;
   draftId?: number;
   onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
-  onRequestClarification?: (data: ClarificationRequest) => void;
 }
 
 /** Owns the form state and the save/submit workflow; the modal only renders. */
@@ -54,7 +50,6 @@ export function useRequisitionForm({
   draftId: initialDraftId,
   onSubmitted,
   onDraftSaved,
-  onRequestClarification,
 }: Options = {}) {
   const [formState, setForm] = useState<RequisitionPayload>(() =>
     initialDraftId === undefined && initialForm ? initialForm : createEmptyForm(),
@@ -80,6 +75,7 @@ export function useRequisitionForm({
   const draftLoadError = draftLoadResult?.key === draftLoadKey ? draftLoadResult.error : '';
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const [clarifications, setClarifications] = useClarifications(draftId);
 
   useEffect(() => {
     if (draftId === undefined) return;
@@ -332,17 +328,24 @@ export function useRequisitionForm({
     }, 'Your requisition could not be submitted. Please try again.');
   };
 
+  /** Saves the draft first, so the people asked can see what is being requested. */
   const sendClarification = () => {
-    if (!form.clarificationRecipient) return setNotice('Select a team or person.');
-    if (!form.clarificationMessage.trim()) {
-      return setNotice('Describe the specification you need help with.');
-    }
-    onRequestClarification?.({
-      title: form.title.trim(),
-      clarificationRecipient: form.clarificationRecipient,
-      clarificationMessage: form.clarificationMessage.trim(),
-    });
-    setNotice(onRequestClarification ? 'Clarification request sent.' : 'wait for response.');
+    const team = form.clarificationRecipient;
+    const message = form.clarificationMessage.trim();
+    if (!team || !message) return;
+    setNotice('');
+    setIssues([]);
+
+    return run(async () => {
+      const saved = await persistDraft();
+      await uploadPendingAttachments(saved.id);
+      const asked = await clarificationsApi.ask(saved.id, team, message);
+      setClarifications((current) => [...current, asked]);
+      setForm((current) => ({ ...current, clarificationRecipient: '', clarificationMessage: '' }));
+      setNotice(
+        `Sent to the ${asked.team_name}. Your draft is saved, and we'll notify you when they reply.`,
+      );
+    }, 'Your question could not be sent. Please try again.');
   };
 
   const resetForm = () => {
@@ -352,6 +355,7 @@ export function useRequisitionForm({
     setActionError('');
     setDocumentError('');
     setDraftId(undefined);
+    setClarifications([]);
     setIsReturned(false);
   };
 
@@ -382,6 +386,7 @@ export function useRequisitionForm({
     validateStep,
     submit,
     sendClarification,
+    clarifications,
     resetForm,
     retryDraftLoad: () => setLoadRevision((value) => value + 1),
   };
