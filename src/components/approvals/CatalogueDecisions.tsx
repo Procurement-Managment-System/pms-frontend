@@ -1,0 +1,185 @@
+import { useRef, useState } from 'react';
+import { ApiError } from '../../api/client.ts';
+import {
+  claimCatalogueReview,
+  decideCatalogueWork,
+  type CatalogueDecision,
+} from '../../api/requisitions/catalogueWorkflow.ts';
+import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { Button, Card } from '../../design-system/index.ts';
+import { emitToast } from '../../hooks/useToast.ts';
+import { formatMoney } from '../../lib/format/index.ts';
+import { catalogueWorkItems, type CatalogueWorkItem } from '../../utils/catalogueDecisions.ts';
+import { RequestDecisionDialog } from './RequestDecisionDialog.tsx';
+
+const CHANGED = 'This request has changed. Check the latest version before deciding.';
+const saved: Record<CatalogueDecision, string> = {
+  approve: 'Approval saved.',
+  return: 'Items sent back for changes.',
+  reject: 'Items rejected.',
+};
+
+function confirmation(item: CatalogueWorkItem) {
+  if (item.kind === 'review') return 'Confirm that these items are correct and complete.';
+  if (item.kind === 'group') return 'Confirm that you want to approve these items.';
+  return 'Confirm that you want to approve the whole request.';
+}
+
+function reasonText(item: CatalogueWorkItem, decision: CatalogueDecision) {
+  const scope = item.kind === 'higher' ? 'This applies to every item still in this request. ' : '';
+  return decision === 'return'
+    ? `${scope}Explain what the requester needs to change.`
+    : `${scope}Explain why. A rejection is final.`;
+}
+
+/** Claim, approve, return and reject controls for catalogue requests. Empty when there is nothing to do. */
+export function CatalogueDecisions({
+  record,
+  onChanged,
+}: {
+  record: RequisitionRecord;
+  onChanged?: () => void;
+}) {
+  const [target, setTarget] = useState<{
+    item: CatalogueWorkItem;
+    decision: CatalogueDecision;
+  } | null>(null);
+  const [claiming, setClaiming] = useState('');
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const items = catalogueWorkItems(record.catalogue_workflow);
+  if (!items.length) return null;
+
+  async function claim(item: CatalogueWorkItem) {
+    if (pending.current) return;
+    pending.current = true;
+    setClaiming(item.key);
+    setError('');
+    try {
+      await claimCatalogueReview(item.id);
+      emitToast('Review claimed. You can now decide it.');
+      onChanged?.();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not claim this review.');
+      if (reason instanceof ApiError && reason.status === 409) onChanged?.();
+    } finally {
+      pending.current = false;
+      setClaiming('');
+    }
+  }
+
+  async function decide(reason: string) {
+    if (!target) return;
+    const { item, decision } = target;
+    try {
+      await decideCatalogueWork(item.kind, item.id, item.revision, decision, reason);
+      emitToast(saved[decision]);
+    } catch (cause) {
+      // Someone else acted first: show the current state instead of retrying an old decision.
+      if (!(cause instanceof ApiError && cause.status === 409)) throw cause;
+      emitToast(CHANGED, 'error');
+    }
+    onChanged?.();
+  }
+
+  return (
+    <Card as="section" padding="sm" aria-label="Your decision">
+      <h2 className="m-0 text-lg font-semibold">Your decision</h2>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-danger-text">
+          {error}
+        </p>
+      )}
+      <div className="mt-3 grid gap-3">
+        {items.map((item) => (
+          <article key={item.key} className="rounded-lg border border-line p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="m-0 font-semibold">{item.title}</h3>
+              {item.kind !== 'review' && (
+                <strong className="text-sm">
+                  {formatMoney(item.amount ?? record.estimated_total)}
+                </strong>
+              )}
+            </div>
+            <ul className="mt-2 list-disc pl-5 text-sm">
+              {record.items
+                .filter((line) => !item.lineIds || item.lineIds.includes(line.id))
+                .map((line) => (
+                  <li key={line.id}>
+                    {line.item_name || line.catalogue_item_name} · {line.quantity} {line.unit}
+                    {line.purpose && <span className="block">Intended use: {line.purpose}</span>}
+                    {line.notes && (
+                      <span className="block whitespace-pre-wrap text-muted">{line.notes}</span>
+                    )}
+                  </li>
+                ))}
+            </ul>
+            {item.requiredApprovals > 1 && (
+              <p className="mt-2 text-sm text-muted">
+                {item.requiredApprovals} approvals are needed at this stage.
+              </p>
+            )}
+            {item.needsClaim ? (
+              <>
+                <p className="mt-2 text-sm text-muted">
+                  Claim this review first so other reviewers know you are handling it.
+                </p>
+                <Button
+                  className="mt-3"
+                  size="sm"
+                  disabled={Boolean(claiming)}
+                  onClick={() => void claim(item)}
+                >
+                  {claiming === item.key ? 'Claiming…' : 'Claim review'}
+                </Button>
+              </>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => setTarget({ item, decision: 'approve' })}>
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setTarget({ item, decision: 'return' })}
+                >
+                  Send back
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setTarget({ item, decision: 'reject' })}
+                >
+                  Reject
+                </Button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      {target && (
+        <RequestDecisionDialog
+          decision={target.decision}
+          title={
+            { approve: 'Approve', return: 'Send back for changes', reject: 'Reject' }[
+              target.decision
+            ]
+          }
+          confirmationText={confirmation(target.item)}
+          reasonOptions={
+            target.decision === 'approve'
+              ? undefined
+              : {
+                  label: 'Reason',
+                  minLength: 1,
+                  maxLength: 10000,
+                  description: reasonText(target.item, target.decision),
+                }
+          }
+          onClose={() => setTarget(null)}
+          onConfirm={decide}
+        />
+      )}
+    </Card>
+  );
+}

@@ -51,3 +51,44 @@ export function correctCatalogueGroup(id: number, revision: number, items: unkno
     },
   );
 }
+
+export interface CatalogueQueueEntry extends CatalogueWorkflowSummary {
+  id: number;
+  title: string;
+  requester: number;
+  status: string;
+}
+
+export type CatalogueDecision = 'approve' | 'return' | 'reject';
+
+/** The three kinds of work in this workflow, in the order they happen. */
+export type CatalogueDecisionKind = 'review' | 'group' | 'higher';
+
+/** Requests the signed-in person may read. The action flags say what they can do now. */
+export const CATALOGUE_QUEUE_PATH = '/api/requisitions/catalogue-workflow/';
+
+export function claimCatalogueReview(taskId: number) {
+  return request<CatalogueWorkflowSummary>(
+    `/api/requisitions/catalogue-review-tasks/${taskId}/claim/`,
+    { method: 'POST' },
+  );
+}
+
+const decisionPaths: Record<CatalogueDecisionKind, string> = {
+  review: 'catalogue-review-tasks',
+  group: 'catalogue-approval-groups',
+  higher: 'catalogue-escalations',
+};
+
+export function decideCatalogueWork(
+  kind: CatalogueDecisionKind,
+  id: number,
+  revision: number,
+  action: CatalogueDecision,
+  reason = '',
+) {
+  return request<CatalogueWorkflowSummary>(
+    `/api/requisitions/${decisionPaths[kind]}/${id}/decision/`,
+    { method: 'POST', body: JSON.stringify({ action, reason, revision }) },
+  );
+}

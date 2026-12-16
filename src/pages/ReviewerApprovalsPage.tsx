@@ -16,6 +16,7 @@ import {
 } from 'react-icons/lu';
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { CatalogueDecisionQueue } from '../components/approvals/CatalogueDecisionQueue.tsx';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
   reviewerApprovalLabels, reviewerApprovalSource, emptyApprovalFilters, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
@@ -268,6 +269,7 @@ export function ReviewerApprovalsPage({
             <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
+          <CatalogueDecisionQueue />
 
           <nav className="approval-tabs" aria-label="Approval status">
             {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}

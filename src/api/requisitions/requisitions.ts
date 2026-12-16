@@ -2,6 +2,7 @@ import type { LineKind, RequestKind } from '../../types';
 import { request, requestWithoutAuth } from '../client.ts';
 import { getDepartmentDashboard } from '../department/departmentDashboardApi.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
+import { requisitionStatus } from '../../lib/status/index.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
 import type { RequisitionContractSummary, RequisitionPurchaseOrderSummary } from './fulfilment.ts';
 import type { CatalogueWorkflowSummary } from './catalogueWorkflow.ts';
@@ -170,6 +171,8 @@ export type RequisitionItemRecord = RequisitionDraftItem;
 export interface RequisitionRecord {
   catalogue_workflow?: CatalogueWorkflowSummary | null;
   routing_mode?: 'legacy' | 'catalogue';
+  /** Set on a follow-on request created when part of a catalogue request is approved. */
+  catalogue_parent?: number | null;
   is_archived?: boolean;
   id: number;
   requester: number;
@@ -671,11 +674,49 @@ export const requisitionsApi = {
   }).then(normalizeRequisition),
 };
 
-/** Resolve legacy rejected/returned records that the API still stores as drafts. */
+/**
+ * A catalogue request keeps one status while its groups move separately. The requester needs to
+ * know when a group came back to them, and what happened to the follow-on requests once approved.
+ */
+export function requesterCatalogueStatus(
+  record: RequisitionRecord,
+  followOns: RequisitionRecord[] = [],
+): RequisitionStatus {
+  if (record.catalogue_workflow?.groups.some((group) => group.can_correct))
+    return 'RETURNED_FOR_REVISION';
+  if (record.routing_mode !== 'catalogue' || record.status !== 'COMPLETED') return record.status;
+  const statuses = followOns.map((request) => request.status);
+  if (statuses.includes('DISPUTED')) return 'DISPUTED';
+  if (statuses.length && statuses.every((status) => status === 'VERIFIED')) return 'VERIFIED';
+  if (statuses.length && statuses.every((status) => ['DELIVERED', 'VERIFIED'].includes(status)))
+    return 'DELIVERED';
+  return 'APPROVED';
+}
+
+/** Show each catalogue request once, standing for the follow-on requests it created. */
+export function foldCatalogueRequests(records: RequisitionRecord[]): RequisitionRecord[] {
+  const ids = new Set(records.map((record) => record.id));
+  const followOns = new Map<number, RequisitionRecord[]>();
+  const shown = records.filter((record) => {
+    const parent = record.catalogue_parent;
+    if (parent == null || !ids.has(parent)) return true;
+    followOns.set(parent, [...(followOns.get(parent) ?? []), record]);
+    return false;
+  });
+  return shown.map((record) => {
+    const status = requesterCatalogueStatus(record, followOns.get(record.id));
+    return status === record.status
+      ? record
+      : { ...record, status, status_display: requisitionStatus(status).label };
+  });
+}
+
+/** The requester's list: catalogue requests folded, and legacy decisions stored as drafts resolved. */
 export async function resolveRequesterVisibleStatuses(
-  records: RequisitionRecord[],
+  allRecords: RequisitionRecord[],
   signal?: AbortSignal,
 ): Promise<RequisitionRecord[]> {
+  const records = foldCatalogueRequests(allRecords);
   const candidates = records.filter((record) =>
     record.status === 'DRAFT' && Boolean(record.return_reason?.trim() || record.returned_at),
   );
