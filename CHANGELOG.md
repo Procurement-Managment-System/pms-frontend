@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-16
 
+### Workspace sent with API requests
+
+- Signed-in API requests and downloads now send the active workspace as `X-PMS-Workspace`. With the matching backend change, Auditor limits no longer apply while the person works in another workspace they hold. Store Managers keep a single workspace.
+- Verification: TypeScript and Node API client tests; Users and Organisations endpoints checked per workspace.
+
 ### Account menu in the header
 
 - Moved the theme toggle and Log out from the sidebar's Account & appearance menu to the header profile menu, and removed the sidebar menu. View profile opens Personal settings as before. The role name shows there when the account has a single workspace.

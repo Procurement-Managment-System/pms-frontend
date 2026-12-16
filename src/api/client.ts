@@ -23,6 +23,19 @@ export const SESSION_EXPIRED_MESSAGE = 'Your session ended. Sign in again.';
 
 let sessionCsrfToken = '';
 
+/** The workspace the person is working in, sent so the backend applies that workspace's rules. */
+let activeWorkspace = '';
+
+export function setActiveWorkspace(workspaceId: string) {
+  activeWorkspace = workspaceId;
+}
+
+function withWorkspace(headers: Headers) {
+  if (activeWorkspace) headers.set('X-PMS-Workspace', activeWorkspace);
+  else headers.delete('X-PMS-Workspace');
+  return headers;
+}
+
 export function clearSessionCsrfToken() {
   sessionCsrfToken = '';
 }
@@ -153,6 +166,8 @@ async function sendRequest<T>(
     await request<{ csrfToken: string }>('/api/auth/session/');
   }
 
+  if (!skipAuth) withWorkspace(headers);
+
   const csrf = skipAuth ? '' : csrfToken();
 
   if (unsafe && csrf) {
@@ -260,9 +275,11 @@ export async function fetchFile(path: string, withoutAuth = false, signal?: Abor
       {
         credentials: skipAuth ? 'omit' : 'include',
         signal,
-        headers: previewUserId
-          ? { 'X-PMS-Preview-User': previewUserId }
-          : undefined,
+        headers: skipAuth
+          ? previewUserId
+            ? { 'X-PMS-Preview-User': previewUserId }
+            : undefined
+          : withWorkspace(new Headers()),
       },
     );
   } catch (reason) {
