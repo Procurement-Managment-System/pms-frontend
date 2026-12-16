@@ -3,7 +3,7 @@ import test from 'node:test';
 import { ApiError, request, requestWithoutAuth, resolveApiIdentity } from '../src/api/client.ts';
 import { loadFinanceBudgetDashboard } from '../src/api/budgets/financeDashboard.ts';
 import { BudgetService } from '../src/api/budgets/BudgetService.ts';
-import { getDepartmentDashboard } from '../src/api/department/departmentDashboardApi.ts';
+import { getReviewerDashboard } from '../src/api/reviewerDashboardApi.ts';
 import { reportsApi } from '../src/api/reports/reports.ts';
 import { requisitionsApi } from '../src/api/requisitions/requisitions.ts';
 
@@ -40,7 +40,7 @@ test('disabled preview ignores a stored identity and keeps Django session creden
     else Object.defineProperty(globalThis, 'window', { configurable: true, value: originalWindow });
   });
 
-  await request('/api/department/dashboard/?limit=10', {
+  await request('/api/reviewer/dashboard/?limit=10', {
     headers: { 'X-PMS-Preview-User': '42' },
   });
 
@@ -77,7 +77,7 @@ test('service requests use the current backend paths', async (context) => {
     calls.push({ url, init });
     if (url.endsWith('/api/reports/types/')) return json([]);
     if (url.includes('/api/finance/budget-dashboard/')) return json({});
-    if (url.includes('/api/department/dashboard/')) return json({});
+    if (url.includes('/api/reviewer/dashboard/')) return json({});
     if (url.endsWith('/api/requisitions/budget/')) {
       return json({
         department: { id: 17, name: 'Procurement', code: 'PROC' },
@@ -92,7 +92,7 @@ test('service requests use the current backend paths', async (context) => {
 
   await loadFinanceBudgetDashboard({});
   await requisitionsApi.list();
-  await getDepartmentDashboard();
+  await getReviewerDashboard();
   await new BudgetService().getDepartmentBudget();
   await requisitionsApi.listReview();
   await reportsApi.types('finance');
@@ -101,7 +101,7 @@ test('service requests use the current backend paths', async (context) => {
   for (const path of [
     '/backend/api/finance/budget-dashboard/',
     '/backend/api/requisitions/my/',
-    '/backend/api/department/dashboard/',
+    '/backend/api/reviewer/dashboard/',
     '/backend/api/requisitions/budget/',
     '/backend/api/requisitions/review/',
     '/backend/api/reports/types/',

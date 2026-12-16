@@ -15,6 +15,7 @@ import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { requestAmount } from '../utils/approvalQueue.ts';
 import RequestDetailsPage from './RequestDetailsPage.tsx';
+import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 
 type QueueTab = 'Awaiting decision' | 'Exceptions' | 'Approved' | 'Returned' | 'Rejected' | 'All';
 const tabs: QueueTab[] = [
@@ -47,6 +48,7 @@ export function CfoApprovalQueuePage({
   onBackToApproval?: () => void;
 } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const activity = useWorkActivityFilter(records);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -117,6 +119,7 @@ export function CfoApprovalQueuePage({
   const visible = useMemo(
     () =>
       records.filter((record) => {
+        if (!activity.matches(record)) return false;
         const status = !record.department_budget?.has_budget
           ? 'Budget check unavailable'
           : record.department_budget.exceeds_available
@@ -142,7 +145,7 @@ export function CfoApprovalQueuePage({
           (!search.trim() || text.includes(search.trim().toLowerCase()))
         );
       }),
-    [records, tab, department, budgetStatus, search],
+    [activity.matches, records, tab, department, budgetStatus, search],
   );
 
   if (exceptionDetailId !== null) {
@@ -261,6 +264,7 @@ export function CfoApprovalQueuePage({
         requests={emergencyAwaiting}
         onReview={(record) => setDetailId(record.id)}
       />
+      <WorkActivityFilter filter={activity}/>
       <UnderlineTabs<QueueTab>
         label="Executive approval queue status"
         value={tab}
@@ -334,6 +338,7 @@ export function CfoApprovalQueuePage({
             cell: (record) => (
               <>
                 <span className="block line-clamp-2">{record.title || 'Purchase request'}</span>
+                <WorkActivitySummary record={record}/>
                 {record.is_emergency && (
                   <span className="mt-1 inline-flex rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-700">
                     Emergency request

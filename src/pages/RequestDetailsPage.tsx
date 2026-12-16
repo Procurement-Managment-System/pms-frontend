@@ -1,6 +1,7 @@
 import { ApiError } from '../api/client.ts';
 import { CatalogueDecisions } from '../components/approvals/CatalogueDecisions.tsx';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
+import { WorkActivityPanel } from '../components/shared/WorkActivity.tsx';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuMessageSquare, LuX } from 'react-icons/lu';
@@ -462,13 +463,13 @@ export default function RequestDetailsPage({
     .join(' · ');
 
   if (requesterView) {
-    return <RequesterRequisitionDetails request={request} status={status} total={total}
+    return <><RequesterRequisitionDetails request={request} status={status} total={total}
       stages={trackerStages} currentLabel={trackerCurrentLabel} tone={trackerTone}
       reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
       previews={attachmentPreviews} onDownload={downloadAttachment}
       onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest}
       onOpenRequest={onOpenRequest}
-      onChanged={() => setRevision((value) => value + 1)} />;
+      onChanged={() => setRevision((value) => value + 1)} /><WorkActivityPanel record={request}/></>;
   }
 
   if (approvalReviewDesign) {
@@ -495,6 +496,7 @@ export default function RequestDetailsPage({
 
         <RequisitionSummaryCard request={request} status={status} total={total} />
         <RequisitionItemsCard request={request} total={total} />
+        <WorkActivityPanel record={request}/>
 
         {!hideBudgetInformation && <section className="finance-review-card">
           <h2>Item budget details</h2>
@@ -551,6 +553,7 @@ export default function RequestDetailsPage({
   return (
     <div className="request-details-page text-content">
       {header(`REQ-${String(request.id).padStart(4, '0')} / ${request.title || 'Untitled requisition'}`)}
+      <WorkActivityPanel record={request}/>
 
       {success && (
         <p

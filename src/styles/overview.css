@@ -357,11 +357,11 @@
 .shared-overview .overview-chart-centre {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   gap: 4px;
+  text-align: center;
   pointer-events: none;
 }
 .shared-overview .overview-chart-centre--neutral {

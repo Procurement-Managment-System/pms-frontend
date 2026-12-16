@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import type { MyBoardInvitations } from '../../src/api/board/boardInvitations.ts';
 import type { FinanceBudgetDashboard } from '../../src/api/budgets/financeDashboard.ts';
-import type { DepartmentDashboardResponse } from '../../src/api/department/departmentDashboardApi.ts';
+import type { ReviewerDashboardResponse } from '../../src/api/reviewerDashboardApi.ts';
 import type { AdminWorkspace } from '../../src/api/settings/systemSettings.ts';
 import { emptyDashboard } from '../../src/data/admin-dashboard/emptyDashboard.ts';
 import { THEME_STORAGE_KEY } from '../../src/app/preferences/useThemePreference.ts';
@@ -47,16 +47,12 @@ const EMPTY_FINANCE_BUDGET = {
   monthly_spend: [], department_budgets: [],
 } satisfies FinanceBudgetDashboard;
 
-const EMPTY_DEPARTMENT_DASHBOARD = {
-  department: { id: 1, name: 'Demo Department', code: 'DEMO' },
-  total_requests: 0, requests_by_status: {}, requests: [],
+const EMPTY_REVIEWER_DASHBOARD = {
+  department: null,
+  total_requests: 0, requests_by_status: {}, requests_by_type: {}, requests: [],
   pending_approvals_count: 0, pending_approvals: [],
-  budget: {
-    department_id: 1, available: true, status: 'available',
-    allocated: '0', spent: '0', remaining: '0', reason: '',
-  },
   recent_activity: [],
-} satisfies DepartmentDashboardResponse;
+} satisfies ReviewerDashboardResponse;
 
 const EMPTY_ADMIN_WORKSPACE = {
   records: {}, schools: [], changes: [], financial_year: null,
@@ -95,7 +91,7 @@ export async function mockApi(
     if (path.startsWith('/api/frontend/dashboard')) return route.fulfill({ json: emptyDashboard });
     if (path === '/api/evaluations/board/my-invitations/') return route.fulfill({ json: EMPTY_BOARD_INVITATIONS });
     if (path === '/api/finance/budget-dashboard/') return route.fulfill({ json: EMPTY_FINANCE_BUDGET });
-    if (path === '/api/department/dashboard/') return route.fulfill({ json: EMPTY_DEPARTMENT_DASHBOARD });
+    if (path === '/api/reviewer/dashboard/') return route.fulfill({ json: EMPTY_REVIEWER_DASHBOARD });
     if (path === '/api/configuration/workspace/') return route.fulfill({ json: EMPTY_ADMIN_WORKSPACE });
     if (path === '/api/admin/dashboard/summary/') return route.fulfill({ json: EMPTY_ADMIN_SUMMARY });
     if (path.startsWith('/api/users/me')) return route.fulfill({ json: {

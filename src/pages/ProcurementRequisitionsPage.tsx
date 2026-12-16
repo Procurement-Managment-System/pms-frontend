@@ -1,4 +1,5 @@
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
+import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuEye, LuFilter, LuRotateCcw } from 'react-icons/lu';
 import type { ProcurementRuleRecord } from '../api/configuration/procurementRules.ts';
@@ -43,6 +44,7 @@ function matchesRule(value: number | null, rule: ProcurementRuleRecord) {
 
 export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initialWorkflowStage }: { onNavigate?: Navigate; onNavigateStage?: (stage: string) => void; initialWorkflowStage?: string } = {}) {
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const activity = useWorkActivityFilter(records);
   const [rules, setRules] = useState<ProcurementRuleRecord[]>([]);
   const [solicitations, setSolicitations] = useState<SolicitationRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,6 +137,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return records.filter((record) => {
+      if (!activity.matches(record)) return false;
       const amount = requisitionAmount(record);
       const matchingRule = rules.find((rule) => matchesRule(amount, rule));
       const valueMatches = valueFilter === 'all' || String(matchingRule?.id ?? '') === valueFilter;
@@ -149,7 +152,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       const receivedDifference = Date.parse(rightReceived ?? '') - Date.parse(leftReceived ?? '');
       return (Number.isNaN(receivedDifference) ? 0 : receivedDifference) || right.id - left.id;
     });
-  }, [departmentFilter, records, rules, search, valueFilter]);
+  }, [activity.matches, departmentFilter, records, rules, search, valueFilter]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const activePage = Math.min(page, pageCount);
@@ -296,6 +299,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       loading={loading && !visible.length}
       toolbar={<div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 min-w-[190px] flex-1"><SearchInput value={search} onValueChange={(value) => {setSearch(value);setPage(1);}} placeholder="Search by reference, description…" aria-label="Search requisitions" /></div>
+        <WorkActivityFilter filter={{...activity, setSelection: value => { activity.setSelection(value); setPage(1); }}}/>
         <label className="sr-only" htmlFor="requisition-department-filter">Department</label><Select id="requisition-department-filter" value={departmentFilter} onChange={(event) => {setDepartmentFilter(event.target.value);setPage(1);}} className="min-w-[180px]"><option value="all">All Departments</option>{departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
         <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-muted hover:text-content"><LuFilter size={13}/>Filters</button>
         {filtersOpen && <>
@@ -309,6 +313,7 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
       summary={`Showing ${filtered.length ? (activePage - 1) * PAGE_SIZE + 1 : 0}–${Math.min(activePage * PAGE_SIZE, filtered.length)} of ${filtered.length} requisitions`}
       pagination={{ page: activePage, pageCount, onPageChange: setPage }}
       columns={[
+        { key: 'activity', header: 'Latest activity', cell: record => <WorkActivitySummary record={record}/> },
         { key: 'request', header: 'Request #', className: 'whitespace-nowrap', cell: (record) => <button type="button" className="font-semibold text-content hover:text-accent" onClick={() => setDetailRecordId(record.id)}>{requestCode(record.id)}</button> },
         { key: 'description', header: 'Item / Description', className: 'max-w-65', cell: (record) => <><span className="block truncate font-medium text-content" title={record.title}>{record.items[0]?.item_name || record.items[0]?.catalogue_item_name || record.items[0]?.custom_name || record.title || 'Purchase requisition'}</span>{record.items.length > 1 && <span className="mt-0.5 block text-[10px] text-muted">+ {record.items.length - 1} more item{record.items.length === 2 ? '' : 's'}</span>}</> },
         { key: 'amount', header: 'Amount', align: 'end', className: 'whitespace-nowrap font-medium', cell: (record) => { const amount = requisitionAmount(record); return amount == null ? '—' : formatMoney(amount); } },

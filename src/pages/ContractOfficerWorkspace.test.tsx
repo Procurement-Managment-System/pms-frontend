@@ -61,23 +61,51 @@ describe('Contract Officer workspace', () => {
     await waitFor(() => expect(request).toHaveBeenCalled());
   });
 
-  it('previews one Comments column against the real contract list without adding sample rows', async () => {
+  it('shows one Comments column on the live contract list without adding sample rows', async () => {
     vi.mocked(request).mockResolvedValue([]);
     render(
       <ContractOfficerWorkspace
         page="Contracts"
         navigate={vi.fn()}
         readOnly
-        commentsPreview
+        showComments
       />,
     );
-    expect(screen.getByText(/live contracts; comments are not saved/)).toHaveAttribute('role', 'note');
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Contract', 'Supplier', 'Value', 'End date', 'Next milestone', 'Status', 'Comments',
     ]);
     expect(screen.getByText('No contracts match your search or selected status.')).toBeInTheDocument();
     expect(screen.queryByText(/CT-2026-/)).not.toBeInTheDocument();
     await waitFor(() => expect(request).toHaveBeenCalledWith('/api/contracts/?page=1', expect.anything()));
+  });
+
+  it('saves Comments through the contract comments API', async () => {
+    const record = {
+      id: 12, reference: 'CT-2026-00012', title: 'Maintenance agreement', supplier: 1,
+      supplier_name: 'Service supplier', department: 1, department_name: 'Operations',
+      kind: 'SERVICES', value: '250000.00', currency: 'UGX', start_date: '2026-12-01',
+      end_date: '2027-01-01', notice_days: 30, description: '', obligations: '',
+      status: 'PENDING', display_status: 'Pending approval', added_by: 'admin',
+      created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', comments: '',
+    };
+    vi.mocked(request).mockImplementation(async (url: string) => {
+      if (url === '/api/contracts/?page=1') return [record];
+      if (url === '/api/contracts/12/comments/')
+        return { id: 3, action: 'COMMENT_ADDED', reason: 'Please confirm the renewal date.' };
+      return [];
+    });
+    render(<ContractOfficerWorkspace page="Contracts" navigate={vi.fn()} readOnly showComments />);
+
+    const comment = await screen.findByRole('textbox', { name: 'Comments for CT-2026-00012' });
+    fireEvent.change(comment, { target: { value: 'Please confirm the renewal date.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }));
+
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith('/api/contracts/12/comments/', {
+        method: 'POST',
+        body: JSON.stringify({ comment: 'Please confirm the renewal date.' }),
+      }),
+    );
   });
 
   it('asks which milestone service evidence covers on a contract prepared from a request', async () => {

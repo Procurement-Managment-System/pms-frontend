@@ -407,7 +407,7 @@ function ReviewerWorkspaceContent() {
             page="Contracts"
             navigate={() => undefined}
             readOnly
-            commentsPreview={new URLSearchParams(window.location.search).get('commentsPreview') === '1'}
+            showComments
           />
         </ReviewerFrame>
       ) : view === 'profile' ? (
@@ -424,6 +424,8 @@ function ReviewerWorkspaceContent() {
         <ReviewerDashboardPage
           dark={dark}
           toggleTheme={toggleTheme}
+          onOpenRequests={() => navigateTo('approvals')}
+          onOpenRequest={(id) => openRequest(id)}
           onReviewRequest={openApprovalDetail}
         />
       ) : detailId ? (
@@ -446,6 +448,8 @@ function ReviewerWorkspaceContent() {
         <ReviewerDashboardPage
           dark={dark}
           toggleTheme={toggleTheme}
+          onOpenRequests={() => navigateTo('approvals')}
+          onOpenRequest={(id) => openRequest(id)}
           onReviewRequest={openApprovalDetail}
         />
       )}

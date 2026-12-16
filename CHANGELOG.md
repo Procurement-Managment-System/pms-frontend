@@ -29,6 +29,18 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Available actions come from the server's action flags. Review decisions show no amounts. If someone else acted first, the latest version is loaded instead.
 - The panel is hidden when nothing is waiting. Dashboard and sidebar counts do not include catalogue requests yet.
 
+## 2026-12-15
+
+### Reviewer overview restoration
+
+- Replaced the Reviewer Overview's standalone pending list with the existing dashboard layout: current review queue summary, request status, recent assigned requests, and review tasks.
+- Added a Reviewer-scoped request type breakdown so the summary cards show real goods, services, and mixed request counts. Budget, spend, and Purchase Order figures remain outside the Reviewer overview.
+- Kept request rows routed to the existing Reviewer review and request detail screens.
+- Restored a time-of-day greeting that displays the signed-in Reviewer's full name.
+- Removed the duplicate dashboard title above the summary and renamed the Reviewer sidebar item from "Reviews" to "Approvals".
+- Added the live pending review count to the Reviewer status donut.
+- Verification: `npm run typecheck` passed; backend Python syntax compilation and `git diff --check` passed. Automated tests were not run.
+
 ## 2026-12-14
 
 ### Reviewer budget visibility
@@ -45,6 +57,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Category-level reviewer routing
 
 - Added a default reviewer category to catalogue categories. The mapping routes existing and future items in the category through the same reviewer team, while leaving historical request routing unchanged.
+
+### Clarify organisation and reviewer assignments
+
+- Clarified that department scope is optional for organisation placement; selecting a school and department is required only to make that pair the user's default requisition assignment.
+- Hid the manual reviewer-scope form unless the user has the Reviewer role, and added backend enforcement requiring a current GreenHill Auth review grant when PMS SSO is enabled.
+- Filtered reviewer routing against the current Auth review grant so an old manual reviewer assignment cannot keep routing work after the grant is removed.
 
 ### Reviewer workspace rename
 

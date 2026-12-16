@@ -1,13 +1,12 @@
 import { useDashboardGreeting } from '../../hooks/useDashboardGreeting.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuCircleAlert, LuClock3, LuWallet } from 'react-icons/lu';
+import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuClock3, LuWallet } from 'react-icons/lu';
 import { DepartmentSpendBars } from './DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from './OverviewCharts.tsx';
 import { FinanceStatusBadge } from '../finance/FinanceStatusBadge.tsx';
 import { DashboardPanel, PanelLink } from '../dashboard/index.ts';
 import { RoleDashboardLayout } from './RoleDashboardLayout.tsx';
-import { useDepartmentBudget } from '../../hooks/budgets/useDepartmentBudget.ts';
-import { getDepartmentDashboard, type DepartmentDashboardResponse } from '../../api/department/departmentDashboardApi.ts';
+import { getReviewerDashboard, type ReviewerDashboardResponse } from '../../api/reviewerDashboardApi.ts';
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard } from '../../api/budgets/financeDashboard.ts';
 import { listConfirmedPayments, type PaymentRecord } from '../../api/finance/payments.ts';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
@@ -20,7 +19,7 @@ import { CHART_COLOURS } from '../../lib/chart/colours.ts';
 import { DataTable } from '../data/index.ts';
 import { useRequestResult } from '../../hooks/useRequestResult.ts';
 
-const loadDepartmentDashboard = (signal: AbortSignal) => getDepartmentDashboard(10, signal);
+const loadReviewerDashboard = (signal: AbortSignal) => getReviewerDashboard(10, signal);
 const emptyPayments: PaymentRecord[] = [];
 async function loadFinanceDashboardData(signal: AbortSignal) {
   const [budget, payments, reviews] = await Promise.allSettled([
@@ -45,46 +44,13 @@ function paymentStatusLabel(value: string): string {
   return value.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function DepartmentSpendChart({ departmentId }: { departmentId: number }) {
-  const { data, loading, error, reload } = useDepartmentBudget(undefined, false, departmentId);
-  if (loading) return <p className="m-0 p-5 text-center text-xs text-muted" role="status">Loading department spend…</p>;
-  if (error) return <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 p-4 text-center text-xs text-muted" role="alert"><span>{error.message}</span><button type="button" onClick={reload} className="rounded-md border border-line px-3 py-1.5 font-semibold text-content hover:bg-table">Retry</button></div>;
-  if (!data || data.allocation == null || data.spent == null) return <p className="m-0 p-5 text-center text-xs text-muted">Department spend figures are unavailable.</p>;
-
-  const maxAmount = Math.max(data.allocation, data.spent, 1);
-  const bars = [
-    { name: 'Spent', amount: data.spent },
-    { name: 'Allocated', amount: data.allocation },
-  ];
-  return <div className="proc-bar-chart"><div className="axis"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0</span></div>{bars.map(({ name, amount }, index) => <div className="proc-bar-wrap" key={name}><div className="proc-bar" style={{ height: `${Math.max((amount / maxAmount) * 100, 1)}%`, backgroundColor: name === 'Spent' ? CHART_COLOURS.coral : CHART_COLOURS.blue }} tabIndex={0} aria-label={`${name}: ${formatMoney(amount)}`} aria-describedby={`department-spend-tooltip-${index}`}><span className="proc-bar-tooltip" id={`department-spend-tooltip-${index}`} role="tooltip"><strong>{name}</strong><small>{formatMoney(amount)}</small></span></div><small>{name}</small></div>)}</div>;
-}
-
-function DepartmentBudgetGauge({ departmentId }: { departmentId: number }) {
-  const { data, loading, error, reload } = useDepartmentBudget(undefined, false, departmentId);
-  if (loading) return <p className="m-0 p-5 text-center text-xs text-muted" role="status">Loading department budget…</p>;
-  if (error) return <div className="flex min-h-[180px] flex-col items-center justify-center gap-3 p-4 text-center text-xs text-muted" role="alert"><span>{error.message}</span><button type="button" onClick={reload} className="rounded-md border border-line px-3 py-1.5 font-semibold text-content hover:bg-table">Retry</button></div>;
-  if (!data) return <p className="m-0 p-5 text-center text-xs text-muted">Department budget is unavailable.</p>;
-
-  return <div>
-    <OverviewGauge
-      percent={data.utilizationPercent ?? null}
-      caption="Utilized"
-      left={{ value: formatMoney(data.spent ?? null), label: 'Spent' }}
-      right={{ value: formatMoney(data.allocation), label: 'Allocated' }}
-      description={`${data.department.name}${data.financialYear ? ` · ${data.financialYear.name}` : ''}`}
-    />
-    {data.allocationUnavailableReason && <p className="mb-0 mt-2 text-center text-[10px] text-muted">{data.allocationUnavailableReason}</p>}
-    {data.available != null && <p className="mb-0 mt-2 text-center text-[10px] text-muted">Available balance: {formatMoney(data.available)}</p>}
-  </div>;
-}
-
-export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onReviewRequest, onPendingApprovalsCount }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; /** Opens a request awaiting this approver where the decision is made. */ onReviewRequest?: (id: number) => void; onPendingApprovalsCount?: (count: number) => void }) {
+export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onReviewRequest, onPendingApprovalsCount, showHeader = true }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; /** Opens a request awaiting this approver where the decision is made. */ onReviewRequest?: (id: number) => void; onPendingApprovalsCount?: (count: number) => void; showHeader?: boolean }) {
   const greeting = useDashboardGreeting();
   const [departmentRevision, setDepartmentRevision] = useState(0);
   const [financeRevision, setFinanceRevision] = useState(0);
   const finance = audience === 'finance';
-  const departmentResult = useRequestResult(loadDepartmentDashboard, 'Department dashboard could not be loaded.', !finance, departmentRevision);
-  const departmentData: DepartmentDashboardResponse | null = departmentResult.data ?? null;
+  const departmentResult = useRequestResult(loadReviewerDashboard, 'Reviewer dashboard could not be loaded.', !finance, departmentRevision);
+  const departmentData: ReviewerDashboardResponse | null = departmentResult.data ?? null;
   const departmentLoading = departmentResult.loading;
   const departmentError = departmentResult.error;
   const financeResult = useRequestResult(loadFinanceDashboardData, 'Finance dashboard could not be loaded.', finance, financeRevision);
@@ -114,9 +80,8 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
     return () => window.removeEventListener('greenhill:records-changed', changed);
   }, [finance]);
   const requestsByStatus = departmentData?.requests_by_status ?? {};
-  const rejectedReturnedRequests = (requestsByStatus.REJECTED ?? 0)
-    + (requestsByStatus.RETURNED_FOR_REVISION ?? 0)
-    + (requestsByStatus.RETURNED ?? 0);
+  const requestsByType = departmentData?.requests_by_type ?? {};
+  const pendingReviewCount = departmentData?.pending_approvals_count ?? 0;
   const recentRequests = departmentData?.requests ?? [];
   const awaitingIds = new Set((departmentData?.pending_approvals ?? []).map((row) => row.id));
   const openDepartmentRequest = (id: number) => (onReviewRequest && awaitingIds.has(id) ? onReviewRequest(id) : onOpenRequest?.(String(id)));
@@ -135,11 +100,16 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
   const financeAllocated = amountValue(financeBudget?.summary.allocated);
   const financeSpent = amountValue(financeBudget?.summary.spent);
   const utilizationPercent = financeAllocated > 0 ? roundPercent(Math.min(100, Math.max(0, (financeSpent / financeAllocated) * 100))) : null;
-  const departmentStatusItems = Object.entries(requestsByStatus).filter(([, value]) => value > 0).map(([name, value]) => ({
-    name: name.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
-    value,
-    colour: name === 'APPROVED' ? CHART_COLOURS.green : name === 'DRAFT' ? CHART_COLOURS.lilac : ['REJECTED', 'CANCELLED'].includes(name) ? CHART_COLOURS.coral : CHART_COLOURS.amber,
-  }));
+  const departmentStatusItems = departmentData ? [
+    { name: 'Pending reviews', value: pendingReviewCount, colour: CHART_COLOURS.amber },
+    ...Object.entries(requestsByStatus)
+      .filter(([name, value]) => name !== 'SUBMITTED' && value > 0)
+      .map(([name, value]) => ({
+        name: name.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        value,
+        colour: name === 'APPROVED' ? CHART_COLOURS.green : name === 'DRAFT' ? CHART_COLOURS.lilac : ['REJECTED', 'CANCELLED'].includes(name) ? CHART_COLOURS.coral : CHART_COLOURS.amber,
+      })),
+  ] : [];
   const retryDepartmentDashboard = () => setDepartmentRevision((value) => value + 1);
   return <RoleDashboardLayout
     eyebrow={finance ? 'Finance workspace' : 'Reviewer workspace'}
@@ -147,27 +117,28 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
     description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at assigned requests and approvals.'}
     className={`procurement-role-dashboard${finance ? ' finance-overview' : ''}`}
     actions={finance ? <></> : undefined}
+    showHeader={showHeader}
       metrics={[
-      { label: finance ? 'Requests for Finance' : 'Purchase Requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : departmentData?.department.name ?? (departmentError ? 'Unavailable' : 'Department requests'), icon: LuShoppingCart, tone: 'green' },
-      { label: finance ? 'Confirmed payments' : 'Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Live payment records' : 'Awaiting your review', icon: LuCircleCheck, tone: 'violet' },
-      { label: finance ? 'Total paid' : 'Rejected/Returned', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : formatMoney(totalPaid) : departmentLoading ? '…' : departmentData ? rejectedReturnedRequests : '—', detail: finance ? 'Sum of confirmed payments' : 'Rejected or returned requests', icon: finance ? LuCoins : LuCircleAlert, tone: 'amber' },
-      { label: finance ? 'Budget remaining' : 'Pending Approvals', value: finance ? financeLoading ? '…' : financeErrors.includes('Budget totals') ? '—' : formatMoney(amountValue(financeBudget?.summary.remaining)) : departmentLoading ? '…' : departmentData?.pending_approvals_count ?? '—', detail: finance ? 'Current all-years budget balance' : 'Awaiting your review', icon: finance ? LuWallet : LuClock3, tone: 'blue' },
+        { label: finance ? 'Requests for Finance' : 'Awaiting your review', value: finance ? financeLoading ? '…' : financeErrors.includes('Finance review queue') ? '—' : financeReviews.length : departmentLoading ? '…' : departmentError ? '—' : departmentData?.total_requests ?? '—', detail: finance ? 'Awaiting Finance review' : 'Assigned requests in your queue', icon: LuShoppingCart, tone: 'green' },
+      { label: finance ? 'Confirmed payments' : 'Goods requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : financePayments.length : departmentLoading ? '…' : departmentError ? '—' : requestsByType.goods ?? 0, detail: finance ? 'Live payment records' : 'Currently awaiting review', icon: finance ? LuCircleCheck : LuShoppingCart, tone: 'violet' },
+      { label: finance ? 'Total paid' : 'Services requests', value: finance ? financeLoading ? '…' : financeErrors.includes('Confirmed payments') ? '—' : formatMoney(totalPaid) : departmentLoading ? '…' : departmentError ? '—' : requestsByType.services ?? 0, detail: finance ? 'Sum of confirmed payments' : 'Currently awaiting review', icon: finance ? LuCoins : LuClock3, tone: 'amber' },
+      { label: finance ? 'Budget remaining' : 'Goods & services', value: finance ? financeLoading ? '…' : financeErrors.includes('Budget totals') ? '—' : formatMoney(amountValue(financeBudget?.summary.remaining)) : departmentLoading ? '…' : departmentError ? '—' : requestsByType.mixed ?? 0, detail: finance ? 'Current all-years budget balance' : 'Currently awaiting review', icon: finance ? LuWallet : LuCircleCheck, tone: 'blue' },
     ]}
   >
     <div className="proc-dashboard-content">
       {finance && financeErrors.length > 0 && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>Could not load live Finance data for: {financeErrors.join(', ')}.</span><button type="button" className="font-semibold underline" onClick={() => setFinanceRevision((value) => value + 1)}>Retry</button></div></FinanceAlert>}
-      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <DashboardPanel title={finance ? 'Payment status' : 'Request Status'} description={finance ? 'Confirmed payments by status' : undefined} className="min-h-[250px]">
-          {financeLoading && finance ? <p className="p-5 text-center text-xs text-muted" role="status">Loading payment status…</p> : !finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading request status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : finance && financeErrors.includes('Confirmed payments') ? <p className="p-5 text-center text-xs text-muted">Payment status is unavailable.</p> : <OverviewStatusChart label={finance ? 'Payment settlement status' : 'Request status distribution'} value={finance ? financePayments.length : departmentData?.total_requests ?? 0} caption={finance ? 'payments' : 'requests'} items={finance ? settlementItems : departmentStatusItems} />}
+      <div className={`overview-charts grid grid-cols-1 gap-4${finance ? ' xl:grid-cols-3' : ''}`}>
+        <DashboardPanel title={finance ? 'Payment status' : 'Review status'} description={finance ? 'Confirmed payments by status' : 'Requests assigned to your review'} className={`min-h-[250px]${finance ? '' : ' xl:col-span-3'}`}>
+          {financeLoading && finance ? <p className="p-5 text-center text-xs text-muted" role="status">Loading payment status…</p> : !finance && departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading review status…</p> : !finance && departmentError ? <div className="p-5 text-center text-xs text-muted" role="alert">{departmentError}<button type="button" className="ml-2 font-semibold underline" onClick={retryDepartmentDashboard}>Retry</button></div> : finance && financeErrors.includes('Confirmed payments') ? <p className="p-5 text-center text-xs text-muted">Payment status is unavailable.</p> : <OverviewStatusChart label={finance ? 'Payment settlement status' : 'Reviewer request status'} value={finance ? financePayments.length : departmentLoading || departmentError ? '—' : pendingReviewCount} caption={finance ? 'payments' : 'pending reviews'} items={finance ? settlementItems : departmentStatusItems} />}
         </DashboardPanel>
-        <DashboardPanel title={finance ? 'Spend by department' : 'Department Spend'} description={finance ? 'Recorded spend by department' : undefined} className={`min-h-[250px]${finance ? ' finance-spend-panel' : ''}`}>
-          {finance ? financeLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> : financeErrors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Department spend is unavailable.</p> : departmentSpend.length ? <DepartmentSpendBars departments={departmentSpend.map(({ id, name, spent }) => ({ id, name, spent: amountValue(spent) }))} /> : <p className="p-5 text-center text-xs text-muted">No department budget data is available.</p> : departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> : departmentError ? <p className="p-5 text-center text-xs text-muted">Department spend is unavailable.</p> : departmentData ? <DepartmentSpendChart departmentId={departmentData.department.id} /> : <p className="p-5 text-center text-xs text-muted">Department information is unavailable.</p>}
-        </DashboardPanel>
-        <DashboardPanel title={finance ? 'Budget utilization' : 'Budget Utilization'} description={finance ? 'All-years allocation' : undefined} className="min-h-[250px]">
-          {finance
-            ? financeLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilization…</p> : financeErrors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Budget utilization is unavailable.</p> : <OverviewGauge percent={utilizationPercent} caption="Utilized" left={{ value: formatMoney(financeSpent), label: 'Spent' }} right={{ value: formatMoney(financeAllocated), label: 'Allocated' }} description={financeBudget?.calculation_basis} />
-            : departmentLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department budget…</p> : departmentError ? <p className="p-5 text-center text-xs text-muted">Department budget is unavailable.</p> : departmentData ? <DepartmentBudgetGauge departmentId={departmentData.department.id} /> : <p className="p-5 text-center text-xs text-muted">Department information is unavailable.</p>}
-        </DashboardPanel>
+        {finance && <>
+          <DashboardPanel title="Spend by department" description="Recorded spend by department" className="min-h-[250px] finance-spend-panel">
+            {financeLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading department spend…</p> : financeErrors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Department spend is unavailable.</p> : departmentSpend.length ? <DepartmentSpendBars departments={departmentSpend.map(({ id, name, spent }) => ({ id, name, spent: amountValue(spent) }))} /> : <p className="p-5 text-center text-xs text-muted">No department budget data is available.</p>}
+          </DashboardPanel>
+          <DashboardPanel title="Budget utilization" description="All-years allocation" className="min-h-[250px]">
+            {financeLoading ? <p className="p-5 text-center text-xs text-muted" role="status">Loading budget utilization…</p> : financeErrors.includes('Budget totals') ? <p className="p-5 text-center text-xs text-muted">Budget utilization is unavailable.</p> : <OverviewGauge percent={utilizationPercent} caption="Utilized" left={{ value: formatMoney(financeSpent), label: 'Spent' }} right={{ value: formatMoney(financeAllocated), label: 'Allocated' }} description={financeBudget?.calculation_basis} />}
+          </DashboardPanel>
+        </>}
       </div>
       <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
         <DashboardPanel title={finance ? 'Recent payments' : 'Recent Requests'} className={finance ? 'finance-recent-payments xl:row-span-2' : ''} action={<PanelLink onClick={finance ? onPurchaseOrders : onRequests} />}>

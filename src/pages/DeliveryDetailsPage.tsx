@@ -1,3 +1,4 @@
+import { WorkActivityPanel } from '../components/shared/WorkActivity.tsx';
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuCheck, LuCircleAlert, LuPackageCheck, LuTruck } from 'react-icons/lu';
 import { deliveriesApi, type DeliveryRecord } from '../api/requests/deliveries.ts';
@@ -233,6 +234,7 @@ export function DeliveryDetailsPage({
             )}
           </section>
 
+          <WorkActivityPanel record={activeDelivery}/>
           {activeDelivery.verification === 'disputed' && activeDelivery.problem_report && (
             <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
               <h2 className="font-semibold">Reported problem</h2>

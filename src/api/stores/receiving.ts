@@ -46,7 +46,10 @@ export interface ReceiptInput {
   lines: ReceiptLineInput[];
 }
 
+import type { WorkActivityEvent } from '../requisitions/requisitions.ts';
+
 export interface GoodsReceipt extends ReceiptInput {
+  work_activity?: WorkActivityEvent[];
   id: number;
   number: string;
   purchase_order_number: string;

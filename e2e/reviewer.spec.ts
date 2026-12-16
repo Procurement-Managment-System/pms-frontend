@@ -64,6 +64,22 @@ test.describe('Reviewer menu on a phone', () => {
   }
 });
 
+test('Reviewer overview shows request data without budget content or budget API calls', async ({ page }) => {
+  const budgetRequests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/budget|allocation/i.test(path)) budgetRequests.push(path);
+  });
+  const errors = await open(page, '/reviewer', 'light');
+
+  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Demo User/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review status' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(/budget|allocation|available balance/i);
+  expect(budgetRequests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('Reviewer reports keep all non-budget request reports and omit budget reports', async ({ page }) => {
   await open(page, '/reviewer/reports', 'light');
   const sidebarText = await page.locator('#workspace-sidebar').textContent();
@@ -124,7 +140,7 @@ test('Reviewer sidebar keeps Contracts under Works and omits orders and delivery
   await expect(page).toHaveURL(/\/reviewer\/contracts$/);
 });
 
-test.describe('contract comments preview', () => {
+test.describe('contract comments column', () => {
   for (const [role, path] of [
     ['Reviewer', '/reviewer/contracts?commentsPreview=1'],
     ['CFO', '/contracts?commentsPreview=1'],
@@ -135,7 +151,7 @@ test.describe('contract comments preview', () => {
         'Contract', 'Supplier', 'Value', 'End date', 'Next milestone', 'Status', 'Comments',
       ]);
       await expect(page.getByText(/CT-2026-/)).toHaveCount(0);
-      await expect(page.getByText(/comments are not saved/i)).toBeVisible();
+      await expect(page.getByText('No contracts match your search or selected status.')).toBeVisible();
       expect(errors).toEqual([]);
       await capture(page, `contract-comments-preview-${role.toLowerCase()}`);
     });

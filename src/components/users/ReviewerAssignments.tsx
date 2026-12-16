@@ -20,11 +20,13 @@ const endpoint = '/api/organisation-structure/reviewers/';
 
 export function ReviewerAssignments({
   user,
+  reviewerEligible,
   schools,
   sections,
   departments,
 }: {
   user: number;
+  reviewerEligible: boolean;
   schools: Scope[];
   sections: Scope[];
   departments: Scope[];
@@ -91,35 +93,41 @@ export function ReviewerAssignments({
             </Button>
           </div>
         ))}
-      <form onSubmit={add} className="flex flex-wrap items-end gap-3 pt-3">
-        <label>
-          Reviewer title <Input name="title" required maxLength={120} />
-        </label>
-        {scopes.map(({ label, name, options }) => (
-          <label key={name}>
-            {label}{' '}
-            <Select name={name} defaultValue="">
-              <option value="">Any {label.toLowerCase()}</option>
-              {options.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
+      {reviewerEligible ? (
+        <form onSubmit={add} className="flex flex-wrap items-end gap-3 pt-3">
+          <label>
+            Reviewer title <Input name="title" required maxLength={120} />
+          </label>
+          {scopes.map(({ label, name, options }) => (
+            <label key={name}>
+              {label}{' '}
+              <Select name={name} defaultValue="">
+                <option value="">Any {label.toLowerCase()}</option>
+                {options.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ))}
+          <label>
+            Request type{' '}
+            <Select name="request_type" defaultValue="any">
+              <option value="any">Any request type</option>
+              <option value="goods">Goods</option>
+              <option value="services">Services</option>
             </Select>
           </label>
-        ))}
-        <label>
-          Request type{' '}
-          <Select name="request_type" defaultValue="any">
-            <option value="any">Any request type</option>
-            <option value="goods">Goods</option>
-            <option value="services">Services</option>
-          </Select>
-        </label>
-        <Button type="submit" disabled={reviewers.busy}>
-          Add reviewer assignment
-        </Button>
-      </form>
+          <Button type="submit" disabled={reviewers.busy}>
+            Add reviewer assignment
+          </Button>
+        </form>
+      ) : (
+        <p className="pt-3 text-sm text-muted">
+          Reviewer scope can be assigned after this user is given the Reviewer role in GreenHill Auth.
+        </p>
+      )}
     </div>
   );
 }

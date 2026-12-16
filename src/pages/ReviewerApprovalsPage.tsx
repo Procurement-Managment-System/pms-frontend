@@ -16,6 +16,7 @@ import {
 } from 'react-icons/lu';
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { CatalogueDecisionQueue } from '../components/approvals/CatalogueDecisionQueue.tsx';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
@@ -63,6 +64,7 @@ export function ReviewerApprovalsPage({
   const showReviewerSafeHistory = showDecisionHistoryTable && profile.label !== 'Reviewer';
   const now = useCurrentTime();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
+  const [queueError, setQueueError] = useState('');
   const [historyRecords, setHistoryRecords] = useState<RequisitionRecord[]>([]);
   const [loadedKey, setLoadedKey] = useState<{ source: ApprovalQueueSource; search: string } | null>(null);
   const [tab, setTab] = useState<ApprovalTab>('pending');
@@ -95,12 +97,12 @@ export function ReviewerApprovalsPage({
   useEffect(() => {
     const controller = new AbortController();
     void source.list(serverSearch, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) { setRecords(items); setLoadedKey({ source, search: serverSearch }); } })
+      .then((items) => { if (!controller.signal.aborted) { setRecords(items); setQueueError(''); setLoadedKey({ source, search: serverSearch }); } })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
           setRecords([]);
+          setQueueError(reason instanceof Error ? reason.message : 'Approvals could not be loaded.');
           setLoadedKey({ source, search: serverSearch });
-          emitToast(reason instanceof Error ? reason.message : 'Approvals could not be loaded.', 'error');
         }
       });
     return () => controller.abort();
@@ -138,10 +140,12 @@ export function ReviewerApprovalsPage({
   const rejected = useMemo(() => allRecords.filter((record) => record.status === 'REJECTED'), [allRecords]);
   const returned = useMemo(() => allRecords.filter((record) => record.status === 'RETURNED_FOR_REVISION' || record.status === 'RETURNED'), [allRecords]);
   const displayedBase = tab === 'all' ? allRecords : tab === 'pending' ? pending : tab === 'approved' ? approved : tab === 'rejected' ? rejected : returned;
+  const activity = useWorkActivityFilter(allRecords);
   const departments = useMemo(() => [...new Set(pending.map((record) => record.department_name).filter((name): name is string => Boolean(name)))].sort(), [pending]);
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     const matches = displayedBase.filter((record) => {
+      if (!activity.matches(record)) return false;
       const searchable = [requestCode(record.id), record.title, itemTitle(record), record.requester_name, record.department_name, record.category, record.request_type_display].join(' ').toLowerCase();
       return (!query || searchable.includes(query))
         && (!filters.department || record.department_name === filters.department)
@@ -162,7 +166,7 @@ export function ReviewerApprovalsPage({
       const dateOrder = new Date(requestDate(a)).getTime() - new Date(requestDate(b)).getTime();
       return sort === 'newest' ? -dateOrder : dateOrder;
     });
-  }, [displayedBase, filterNow, filters, search, sort]);
+  }, [activity.matches, displayedBase, filterNow, filters, search, sort]);
   const allCount = allRecords.length;
   const completedQueueUnavailable = ['approved', 'rejected', 'returned'].includes(tab) && displayedBase.length === 0;
 
@@ -249,7 +253,7 @@ export function ReviewerApprovalsPage({
   const renderRequest = (record: RequisitionRecord, compact = false) => (
     <div className={`approval-row ${compact ? 'approval-row-compact' : ''}`} key={record.id}>
       <div className="approval-request-id"><button className="approval-request-link" type="button" onClick={() => review(record)}>{requestCode(record.id)}</button></div>
-      <div className="approval-request-info"><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}{record.status === 'SUBMITTED' && (record.can_review === false || sessionDecidedIds.includes(record.id)) && <span className="approval-status status-pending">{record.current_level_name || (sessionDecidedIds.includes(record.id) ? 'Decision recorded this session' : 'In progress')}</span>}</div>
+      <div className="approval-request-info"><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span><WorkActivitySummary record={record}/>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}{record.status === 'SUBMITTED' && (record.can_review === false || sessionDecidedIds.includes(record.id)) && <span className="approval-status status-pending">{record.current_level_name || (sessionDecidedIds.includes(record.id) ? 'Decision recorded this session' : 'In progress')}</span>}</div>
       {!compact && <span className="approval-department">{[record.department_name || 'Department not set', record.section_name].filter(Boolean).join(' / ')}</span>}
       {!reviewerMode && <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>}
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
@@ -274,6 +278,7 @@ export function ReviewerApprovalsPage({
           <nav className="approval-tabs" aria-label="Approval status">
             {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}
           </nav>
+          <WorkActivityFilter filter={activity}/>
 
           <section className="approval-summary-grid" aria-label="Approval summary">
             <article className="approval-summary-card approval-metric-pending"><span className="approval-metric-icon"><LuFileText size={18} /></span><div><h2>Pending</h2><strong>{pending.length}</strong></div></article>
@@ -300,7 +305,7 @@ export function ReviewerApprovalsPage({
 
           <section className={`approval-table-card ${reviewerMode ? 'reviewer-approval-table' : ''}`} aria-label="Approval requests">
             <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span>{!reviewerMode && <span>Amount</span>}<span>Priority</span><span>Submitted</span><span>Actions</span></div>
-            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
+            {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : queueError ? <div className="approval-modal-error" role="alert">{queueError}</div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
 
           {/* A div, not a footer: the shared app shell hides page footers. */}

@@ -21,6 +21,7 @@ export function RoleDashboardLayout({
   actions,
   children,
   className = '',
+  showHeader = true,
 }: {
   eyebrow: string;
   title: string;
@@ -29,6 +30,7 @@ export function RoleDashboardLayout({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  showHeader?: boolean;
 }) {
   return (
     <DashboardPageLayout
@@ -37,6 +39,7 @@ export function RoleDashboardLayout({
       description={description}
       controls={actions}
       className={`shared-overview role-dashboard ${className}`}
+      showHeader={showHeader}
     >
       {metrics.length > 0 && (
         <section

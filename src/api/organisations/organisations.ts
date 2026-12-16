@@ -89,8 +89,8 @@ export const organisationsApi = {
     return records.map((record) => mapDepartment(record));
   },
 
-  async loadDepartmentHeadCandidates(signal?: AbortSignal) {
-    const people = await loadAllPages<ApiPerson>('/api/department-head-candidates/', signal);
+  async loadReviewerCandidates(signal?: AbortSignal) {
+    const people = await loadAllPages<ApiPerson>('/api/reviewer-candidates/', signal);
     return people.map(mapCandidate);
   },
 

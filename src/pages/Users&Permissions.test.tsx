@@ -5,7 +5,7 @@ import UsersPermissionsPage from './Users&Permissions.tsx';
 
 vi.mock('../api/client.ts', () => ({ request: vi.fn() }));
 
-test('edits several roles and saves multiple organisation assignments for a user', async () => {
+test('shows Auth-managed staff details and preserves PMS assignment settings', async () => {
   const person = {
     id: 1,
     username: 'amina',
@@ -30,9 +30,6 @@ test('edits several roles and saves multiple organisation assignments for a user
     is_primary: true,
   };
   vi.mocked(request).mockImplementation(async (path, options) => {
-    if (options?.method === 'PATCH' && path.includes('/api/users/')) {
-      return { ...person, roles: JSON.parse(String(options.body)).roles };
-    }
     if (options?.method === 'PATCH') {
       return {
         id: 1,
@@ -68,18 +65,15 @@ test('edits several roles and saves multiple organisation assignments for a user
   });
 
   render(<UsersPermissionsPage />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit user and roles for Amina' }));
-  const account = screen.getByRole('dialog', { name: 'Edit user and roles' });
-  fireEvent.click(await within(account).findByRole('checkbox', { name: 'Finance Officer' }));
-  fireEvent.click(within(account).getByRole('button', { name: 'Save user' }));
-  expect(
-    await screen.findByRole('row', { name: /Amina.*General User.*Finance Officer/ }),
-  ).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Staff directory' })).toBeVisible();
+  expect(screen.getByText(/managed in GreenHill Auth/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Edit user and roles/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add user' })).not.toBeInTheDocument();
 
   fireEvent.click(
-    screen.getByRole('button', { name: 'Manage organisation assignments for Amina' }),
+    screen.getByRole('button', { name: 'Manage PMS assignments for Amina' }),
   );
-  const dialog = screen.getByRole('dialog', { name: 'Organisation assignments for Amina' });
+  const dialog = screen.getByRole('dialog', { name: 'PMS assignments for Amina' });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Add assignment' }));
   const second = within(dialog).getByRole('group', { name: 'Assignment 2' });
   await within(second).findByRole('option', { name: 'Bwate' });
