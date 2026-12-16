@@ -32,6 +32,7 @@ interface Props {
   backLabel?: string;
   onEdit: (id: number) => void;
   onNewRequest?: () => void;
+  onOpenRequest?: (id: number) => void;
   /** Reloads the request, e.g. after the requester confirms a service milestone. */
   onChanged?: () => void;
 }
@@ -53,6 +54,7 @@ export function RequesterRequisitionDetails({
   backLabel = 'My requests',
   onEdit,
   onNewRequest,
+  onOpenRequest,
   onChanged,
 }: Props) {
   const [reviewing, setReviewing] = useState<ServiceMilestone | null>(null);
@@ -83,7 +85,7 @@ export function RequesterRequisitionDetails({
     >
       <RequisitionSummaryCard request={request} status={status} total={total} />
       <CatalogueDecisions record={request} onChanged={onChanged} />
-      <CatalogueGroupProgress record={request} onChanged={onChanged} />
+      <CatalogueGroupProgress record={request} onChanged={onChanged} onOpenRequest={onOpenRequest} />
       {request.routing_mode !== 'catalogue' && <ProgressTracker
         title="Approval progress"
         stages={stages}

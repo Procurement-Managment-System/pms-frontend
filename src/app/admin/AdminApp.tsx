@@ -864,6 +864,7 @@ export function AdminApp({
                     requestId={String(selectedRequestId)}
                     onBack={returnToRequests}
                     onEditReturned={openReturnedRequisition}
+                    onOpenRequest={openRequest}
                     onNewRequest={
                       can(access, 'createRequisition')
                         ? () => {

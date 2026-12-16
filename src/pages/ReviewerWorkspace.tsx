@@ -437,6 +437,7 @@ function ReviewerWorkspaceContent() {
           activeRequestItem="my-requests"
           backLabel="My requests"
           onBack={closeRequestDetails}
+          onOpenRequest={(id) => openRequest(String(id))}
           onEditReturned={(id) => openCreateRequest(id)}
           onNewRequest={() => openCreateRequest()}
           toggleTheme={toggleTheme}

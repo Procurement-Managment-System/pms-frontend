@@ -10,6 +10,7 @@ import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.
 import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequisitionAttachmentPreviews.ts';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import {
+  requesterCatalogueStatus,
   requisitionsApi,
   type RequisitionRecord,
   type RequisitionReviewEvent,
@@ -35,6 +36,8 @@ interface Props {
   onBack: () => void;
   onEditReturned: (requisitionId: number) => void;
   onNewRequest?: () => void;
+  /** Opens another of the requester's requests, such as a follow-on request. */
+  onOpenRequest?: (requisitionId: number) => void;
   canReview?: boolean;
   canReturn?: boolean;
   headerAddon?: ReactNode;
@@ -113,6 +116,7 @@ export default function RequestDetailsPage({
   requestId,
   onBack,
   onEditReturned,
+  onOpenRequest,
   onNewRequest,
   canReview = false,
   canReturn = false,
@@ -425,7 +429,9 @@ export default function RequestDetailsPage({
     request.status === 'RETURNED_FOR_REVISION' ||
     (request.status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
-  const status = requisitionStatus(statusKey);
+  const status = requisitionStatus(
+    requesterView && !isRejected && !isReturned ? requesterCatalogueStatus(request) : statusKey,
+  );
 
   const rejectionEvent =
     [...history].reverse().find((e) => e.action === (isRejected ? 'REJECTED' : 'RETURNED')) ??
@@ -461,6 +467,7 @@ export default function RequestDetailsPage({
       reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
       previews={attachmentPreviews} onDownload={downloadAttachment}
       onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest}
+      onOpenRequest={onOpenRequest}
       onChanged={() => setRevision((value) => value + 1)} />;
   }
 

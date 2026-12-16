@@ -39,9 +39,11 @@ import {
   prepareNotificationSound,
 } from '../../services/notificationSound.ts';
 import {
+  notificationClarificationId,
   notificationIsEmergencyApproval,
   notificationRelatedConfigurationChangeId,
 } from '../../api/activity/notificationsModel.ts';
+import { ClarificationDrawer } from '../Requests/ClarificationDrawer.tsx';
 import { EmergencyDueChip } from '../approvals/EmergencyDueChip.tsx';
 import {
   notificationIsApprovalRequest,
@@ -114,6 +116,7 @@ export function Header({
       setLoggingOut(false);
     }
   }
+  const [clarificationId, setClarificationId] = useState<number | null>(null);
   const [notificationActionError, setNotificationActionError] = useState('');
   const [savedProfile, setSavedProfile] = useState(readUserProfile);
   const [failedPhoto, setFailedPhoto] = useState('');
@@ -188,7 +191,9 @@ export function Header({
     const requisitionId = notificationRelatedRequisitionId(item);
     const configurationChangeId = notificationRelatedConfigurationChangeId(item);
     const auditIssueId = notificationAuditIssueId(item);
-    if (
+    const clarification = notificationClarificationId(item);
+    if (clarification !== null) setClarificationId(clarification);
+    else if (
       auditIssueId !== null &&
       accessProfile.pages.includes('Audit issues') &&
       accessProfile.id !== 'internal-auditor'
@@ -563,6 +568,13 @@ export function Header({
           </>
         )}
       </div>
+      {clarificationId !== null && (
+        <ClarificationDrawer
+          key={clarificationId}
+          id={clarificationId}
+          onClose={() => setClarificationId(null)}
+        />
+      )}
     </header>
   );
 }

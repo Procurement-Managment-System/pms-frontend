@@ -31,8 +31,8 @@ export function ClarificationPanel({
           Request specification help
         </h4>
         <p className="mt-1 text-xs leading-5 text-content dark:text-slate-300">
-          Select the responsible team and explain what you need clarified. You can save the
-          requisition as a draft while waiting for an answer.
+          Select the responsible team and explain what you need clarified. Sending saves this
+          request as a draft, and the answer appears here.
         </p>
       </div>
 
