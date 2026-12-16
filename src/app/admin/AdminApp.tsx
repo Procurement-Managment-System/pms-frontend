@@ -3,6 +3,7 @@ import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
  * The signed-in app for every role except the Reviewer workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
  */
+import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
 import { emptyDashboard } from '../../data/admin-dashboard/emptyDashboard.ts';
@@ -58,6 +59,9 @@ const ContractOfficerWorkspace = lazy(() =>
 );
 const ProcurementOfficerDashboard = lazy(() =>
   import('../../pages/ProcurementOfficerDashboard.tsx').then(({ ProcurementOfficerDashboard }) => ({ default: ProcurementOfficerDashboard })),
+);
+const CatalogueDecisionQueue = lazy(() =>
+  import('../../components/approvals/CatalogueDecisionQueue.tsx').then(({ CatalogueDecisionQueue }) => ({ default: CatalogueDecisionQueue })),
 );
 const OrganisationApprovalRequests = lazy(() =>
   import('../../pages/NotificationsPage.tsx').then(({ OrganisationApprovalRequests }) => ({ default: OrganisationApprovalRequests })),
@@ -573,6 +577,7 @@ export function AdminApp({
                       </button>
                     </nav>
                   )}
+                {!selectedRequestId && hasCatalogueDecisions(access.id, page) && <CatalogueDecisionQueue />}
                 {page === 'Approval queue' && access.id === 'budget-holder' && (
                   <OrganisationApprovalRequests excludeDepartments />
                 )}

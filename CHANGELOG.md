@@ -14,6 +14,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Moved the theme toggle and Log out from the sidebar's Account & appearance menu to the header profile menu, and removed the sidebar menu. View profile opens Personal settings as before. The role name shows there when the account has a single workspace.
 - Verification: TypeScript, the Node suite and the layout Vitest tests. The updated Playwright navigation checks were not run.
 
+### Catalogue review and approval screens
+
+- Reviewers, Approvers, the CFO, Finance and Board members can now act on catalogue requests. Their approval pages list requests waiting for them, with a drawer to claim a review and to approve, send back or reject.
+- The same controls appear on the request details page, and that page now loads catalogue requests for people who can read them but do not own them.
+- Available actions come from the server's action flags. Review decisions show no amounts. If someone else acted first, the latest version is loaded instead.
+- The panel is hidden when nothing is waiting. Dashboard and sidebar counts do not include catalogue requests yet.
+
 ## 2026-12-14
 
 ### Reviewer budget visibility

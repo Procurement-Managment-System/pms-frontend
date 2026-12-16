@@ -1,3 +1,5 @@
+import { ApiError } from '../api/client.ts';
+import { CatalogueDecisions } from '../components/approvals/CatalogueDecisions.tsx';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -194,6 +196,15 @@ export default function RequestDetailsPage({
         ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
         : requisitionsApi.get(id, controller.signal, withoutAuth);
     requisitionRequest
+      .catch(async (reason: unknown) => {
+        // The owner and legacy review endpoints refuse catalogue reviewers and approvers.
+        if (!(reason instanceof ApiError) || ![403, 404].includes(reason.status ?? 0)) throw reason;
+        const record = await requisitionsApi
+          .getVisible(id, controller.signal, withoutAuth)
+          .catch(() => null);
+        if (record?.routing_mode !== 'catalogue') throw reason;
+        return record;
+      })
       .then((record) => {
         if (controller.signal.aborted) return;
         setRequest(record);
@@ -471,6 +482,8 @@ export default function RequestDetailsPage({
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
         {!hideBudgetInformation && canAct && !decisionOverride && request.can_approve === false && request.approval_blocked_reason && <p role="status" className="finance-review-alert is-error">{request.approval_blocked_reason}</p>}
 
+        <CatalogueDecisions record={request} onChanged={() => setRevision((value) => value + 1)} />
+
         {!hideBudgetInformation && <ExceptionAuthorizationNotice {...request} />}
 
         <RequisitionSummaryCard request={request} status={status} total={total} />
@@ -548,6 +561,8 @@ export default function RequestDetailsPage({
           {error}
         </p>
       )}
+
+      <CatalogueDecisions record={request} onChanged={() => setRevision((value) => value + 1)} />
 
       {/* 1. Overview card */}
       <section className="request-overview-card">
