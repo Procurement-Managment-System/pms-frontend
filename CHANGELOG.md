@@ -2,6 +2,17 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-16
+
+### Reviewer approvals toolbar alignment
+
+- Expanded the approvals search to use the available left-side space and aligned sort and filter controls to the right, following the Configuration Rules toolbar reference.
+- Kept existing search, sorting, and filter behavior and added green-token focus feedback for the controls.
+- Capped the search width at 520px, set a 40px height, and made the sort list use the searchable dropdown panel to match the reference.
+- Verification: source diff reviewed; automated tests were not run.
+
+Project changes are recorded here so dashboard and design-system work stays reviewable.
+
 ## 2026-12-15
 
 ### Reviewer overview restoration
