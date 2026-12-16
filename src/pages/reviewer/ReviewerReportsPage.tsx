@@ -146,12 +146,12 @@ export function ReviewerReportsPage({ dark, toggleTheme }: {
     const query = reportSearch.trim().toLowerCase();
     return history.filter((item) => {
       const scope = reportScope(item);
-      const matchesSearch = !query || 
-      [item.title, 
-        item.report_type_label, 
+      const matchesSearch = !query ||
+      [item.title,
+        item.report_type_label,
         item.status, scope,
          ...Object.values(item.filters)].some((value) => String(value).toLowerCase().includes(query));
-      const reportDepartment = 
+      const reportDepartment =
       item.filters.department_name || item.filters.department || '';
       const matchesDepartment = departmentFilter === 'all' || reportDepartment === departmentFilter;
       const matchesCategory = categoryFilter === 'all' || item.filters.category === categoryFilter;

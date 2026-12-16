@@ -131,6 +131,12 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
 
     const kind = data.requestKind ? lineKind(item, data.requestKind) : null;
     if (kind === 'goods') {
+      if (!item.specification.trim()) {
+        addIssue(
+          `${prefix}.specification`,
+          'Describe the specification, or request clarification below if you are not sure.',
+        );
+      }
       if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
         addIssue(`${prefix}.quantity`, 'Enter a quantity greater than zero.');
       }

@@ -268,8 +268,9 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
   if (names.has('approver') || names.has('budget holder')) return roleProfiles['budget-holder'];
   if (names.has('reviewer'))
     return roleProfiles.reviewer;
-  if (['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name)))
-    return roleProfiles['general-user'];
+  const generalUser = ['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name));
+  const procurement = ['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name));
+  if (generalUser && !procurement) return roleProfiles['general-user'];
   if (
     ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some(
       (name) => names.has(name),
@@ -278,8 +279,7 @@ export function accessProfileForRoles(roles: readonly string[]): AccessProfile |
     return roleProfiles.reviewer;
   if (['budget holder', 'budget_holder', 'budget-holder', 'approver'].some((name) => names.has(name)))
     return roleProfiles['budget-holder'];
-  if (['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name)))
-    return roleProfiles['procurement-officer'];
+  if (procurement) return roleProfiles['procurement-officer'];
   if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
     return roleProfiles.supplier;
   if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))

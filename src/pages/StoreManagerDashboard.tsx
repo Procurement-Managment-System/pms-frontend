@@ -1,3 +1,4 @@
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { useEffect, useState } from 'react';
 import { LuArrowUpRight, LuBoxes, LuClipboardList, LuPackageCheck, LuTruck } from 'react-icons/lu';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -58,6 +59,7 @@ function receiptMonths(receipts: GoodsReceipt[]) {
 }
 
 export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
+  const greeting = useDashboardGreeting();
   const [data, setData] = useState<DashboardData>(emptyData);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<string[]>([]);
@@ -166,7 +168,7 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
   return (
     <RoleDashboardLayout
       eyebrow="Stores"
-      title="Overview"
+      title={greeting}
       description="Monitor stock, deliveries and receiving activity."
       className="store-manager-dashboard"
       metrics={metrics}

@@ -1,3 +1,4 @@
+import { ReviewerRolePreview } from '../reviewer/ReviewerRolePreview.tsx';
 import { useState, type ReactNode } from 'react';
 import { cx } from '../../lib/cx.ts';
 import './reviewerFrame.css';
@@ -123,6 +124,9 @@ export function ReviewerFrame({
             onOpenDelivery={topBar.openRequest}
             onOpenConfigurationChange={() => topBar.openPage('Notifications')}
             onCheckoutCart={topBar.checkoutCart}
+            dark={dark}
+            toggleTheme={toggleTheme}
+            previewAction={<ReviewerRolePreview />}
           />
           <main className={cx('workspace-main', mainClassName)}>{children}</main>
         </div>

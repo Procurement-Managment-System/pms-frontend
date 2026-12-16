@@ -1,5 +1,5 @@
 import { lazy, useState } from 'react';
-import { SESSION_EXPIRED_MESSAGE } from './api/client.ts';
+import { SESSION_EXPIRED_MESSAGE, setActiveWorkspace } from './api/client.ts';
 import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
 import { pathForPage } from './app/routes/pagePaths.ts';
@@ -50,6 +50,7 @@ export default function App() {
   }
 
   if (!session.user) {
+    setActiveWorkspace('');
     const path = window.location.pathname.replace(/\/$/, '') || '/';
     const supplierSignIn = path === '/supplier/sign-in';
     if (session.ssoEnabled && !supplierSignIn) {
@@ -80,6 +81,8 @@ export default function App() {
     window.history.replaceState({}, '', pathForPage(profile.landingPage) ?? '/');
     setWorkspace({ userId: user.id, profileId });
   };
+  // Every API call from here on carries this workspace, so the backend applies its rules.
+  setActiveWorkspace(access?.id ?? '');
   if (!access) return <AccessNotConfigured />;
 
   if (!canOpenWorkspaceAddress(access, window.location.pathname)) {

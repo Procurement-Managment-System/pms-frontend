@@ -18,6 +18,7 @@ import {
   requisitionsApi,
   type RequisitionAttachment,
 } from '../../api/requisitions/requisitions.ts';
+import { clarificationsApi, type Clarification } from '../../api/requisitions/clarifications.ts';
 import { RequisitionMapper } from '../../api/requisitions/RequisitionMapper.ts';
 import {
   requisitionService,
@@ -33,18 +34,12 @@ import {
   validateApiRules,
 } from '../../types/requisition.ts';
 
-type ClarificationRequest = Pick<
-  RequisitionPayload,
-  'title' | 'clarificationRecipient' | 'clarificationMessage'
->;
-
 interface Options {
   initialForm?: RequisitionPayload;
   service?: RequisitionService;
   draftId?: number;
   onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
-  onRequestClarification?: (data: ClarificationRequest) => void;
 }
 
 /** Owns the form state and the save/submit workflow; the modal only renders. */
@@ -54,7 +49,6 @@ export function useRequisitionForm({
   draftId: initialDraftId,
   onSubmitted,
   onDraftSaved,
-  onRequestClarification,
 }: Options = {}) {
   const [formState, setForm] = useState<RequisitionPayload>(() =>
     initialDraftId === undefined && initialForm ? initialForm : createEmptyForm(),
@@ -65,6 +59,7 @@ export function useRequisitionForm({
   };
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
+  const [clarifications, setClarifications] = useState<Clarification[]>([]);
   const [savedDocuments, setSavedDocuments] = useState<RequisitionAttachment[]>([]);
   const [actionError, setActionError] = useState('');
   const [draftLoadResult, setDraftLoadResult] = useState<{
@@ -80,6 +75,20 @@ export function useRequisitionForm({
   const draftLoadError = draftLoadResult?.key === draftLoadKey ? draftLoadResult.error : '';
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (draftId === undefined) return;
+    const controller = new AbortController();
+    clarificationsApi
+      .list(draftId, controller.signal)
+      .then((threads) => {
+        if (!controller.signal.aborted) setClarifications(threads);
+      })
+      .catch(() => {
+        /* The draft stays editable; replies are also in the requester's notifications. */
+      });
+    return () => controller.abort();
+  }, [draftId]);
 
   useEffect(() => {
     if (draftId === undefined) return;
@@ -332,17 +341,24 @@ export function useRequisitionForm({
     }, 'Your requisition could not be submitted. Please try again.');
   };
 
+  /** Saves the draft first, so the people asked can see what is being requested. */
   const sendClarification = () => {
-    if (!form.clarificationRecipient) return setNotice('Select a team or person.');
-    if (!form.clarificationMessage.trim()) {
-      return setNotice('Describe the specification you need help with.');
-    }
-    onRequestClarification?.({
-      title: form.title.trim(),
-      clarificationRecipient: form.clarificationRecipient,
-      clarificationMessage: form.clarificationMessage.trim(),
-    });
-    setNotice(onRequestClarification ? 'Clarification request sent.' : 'wait for response.');
+    const team = form.clarificationRecipient;
+    const message = form.clarificationMessage.trim();
+    if (!team || !message) return;
+    setNotice('');
+    setIssues([]);
+
+    return run(async () => {
+      const saved = await persistDraft();
+      await uploadPendingAttachments(saved.id);
+      const asked = await clarificationsApi.ask(saved.id, team, message);
+      setClarifications((current) => [...current, asked]);
+      setForm((current) => ({ ...current, clarificationRecipient: '', clarificationMessage: '' }));
+      setNotice(
+        `Sent to the ${asked.team_name}. Your draft is saved, and we'll notify you when they reply.`,
+      );
+    }, 'Your question could not be sent. Please try again.');
   };
 
   const resetForm = () => {
@@ -352,6 +368,7 @@ export function useRequisitionForm({
     setActionError('');
     setDocumentError('');
     setDraftId(undefined);
+    setClarifications([]);
     setIsReturned(false);
   };
 
@@ -382,6 +399,7 @@ export function useRequisitionForm({
     validateStep,
     submit,
     sendClarification,
+    clarifications,
     resetForm,
     retryDraftLoad: () => setLoadRevision((value) => value + 1),
   };

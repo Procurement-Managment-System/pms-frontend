@@ -1,3 +1,4 @@
+import { useDashboardGreeting } from '../../hooks/useDashboardGreeting.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { LuArrowUpRight, LuCoins, LuShoppingCart, LuCircleCheck, LuClock3, LuWallet } from 'react-icons/lu';
 import { DepartmentSpendBars } from './DepartmentSpendBars.tsx';
@@ -44,6 +45,7 @@ function paymentStatusLabel(value: string): string {
 }
 
 export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOrders, onRequests, onOpenRequest, onReviewRequest, onPendingApprovalsCount, showHeader = true }: { audience: 'department' | 'finance'; onNewRequest?: () => void; onApprovals?: () => void; onPurchaseOrders?: () => void; onRequests?: () => void; onOpenRequest?: (id: string) => void; /** Opens a request awaiting this approver where the decision is made. */ onReviewRequest?: (id: number) => void; onPendingApprovalsCount?: (count: number) => void; showHeader?: boolean }) {
+  const greeting = useDashboardGreeting();
   const [departmentRevision, setDepartmentRevision] = useState(0);
   const [financeRevision, setFinanceRevision] = useState(0);
   const finance = audience === 'finance';
@@ -111,7 +113,7 @@ export function ProcurementDashboardDesign({ audience, onApprovals, onPurchaseOr
   const retryDepartmentDashboard = () => setDepartmentRevision((value) => value + 1);
   return <RoleDashboardLayout
     eyebrow={finance ? 'Finance workspace' : 'Reviewer workspace'}
-    title="Overview"
+    title={greeting}
     description={finance ? 'A quick look at finance requests, approvals and spend.' : 'A quick look at assigned requests and approvals.'}
     className={`procurement-role-dashboard${finance ? ' finance-overview' : ''}`}
     actions={finance ? <></> : undefined}

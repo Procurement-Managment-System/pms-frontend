@@ -12,6 +12,7 @@ export function ReviewerRequestDetailsPage({
   onBack,
   onEditReturned = () => {},
   onNewRequest,
+  onOpenRequest,
   canReview = false,
   canReturn = false,
   activeNavPage = 'requests',
@@ -24,6 +25,7 @@ export function ReviewerRequestDetailsPage({
   onBack: () => void;
   onEditReturned?: (id: number) => void;
   onNewRequest?: () => void;
+  onOpenRequest?: (id: number) => void;
   canReview?: boolean;
   canReturn?: boolean;
   activeNavPage?: ReviewerNavPage;
@@ -47,6 +49,7 @@ export function ReviewerRequestDetailsPage({
             onBack={onBack}
             onEditReturned={onEditReturned}
             onNewRequest={onNewRequest}
+            onOpenRequest={onOpenRequest}
             canReview={canReview}
             canReturn={canReturn}
             reviewMode={canReview}
