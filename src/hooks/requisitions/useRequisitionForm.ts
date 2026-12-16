@@ -18,7 +18,8 @@ import {
   requisitionsApi,
   type RequisitionAttachment,
 } from '../../api/requisitions/requisitions.ts';
-import { clarificationsApi, type Clarification } from '../../api/requisitions/clarifications.ts';
+import { clarificationsApi } from '../../api/requisitions/clarifications.ts';
+import { useClarifications } from './useClarifications.ts';
 import { RequisitionMapper } from '../../api/requisitions/RequisitionMapper.ts';
 import {
   requisitionService,
@@ -59,7 +60,6 @@ export function useRequisitionForm({
   };
   const [issues, setIssues] = useState<RequisitionValidationIssue[]>([]);
   const [notice, setNotice] = useState('');
-  const [clarifications, setClarifications] = useState<Clarification[]>([]);
   const [savedDocuments, setSavedDocuments] = useState<RequisitionAttachment[]>([]);
   const [actionError, setActionError] = useState('');
   const [draftLoadResult, setDraftLoadResult] = useState<{
@@ -75,20 +75,7 @@ export function useRequisitionForm({
   const draftLoadError = draftLoadResult?.key === draftLoadKey ? draftLoadResult.error : '';
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
-
-  useEffect(() => {
-    if (draftId === undefined) return;
-    const controller = new AbortController();
-    clarificationsApi
-      .list(draftId, controller.signal)
-      .then((threads) => {
-        if (!controller.signal.aborted) setClarifications(threads);
-      })
-      .catch(() => {
-        /* The draft stays editable; replies are also in the requester's notifications. */
-      });
-    return () => controller.abort();
-  }, [draftId]);
+  const [clarifications, setClarifications] = useClarifications(draftId);
 
   useEffect(() => {
     if (draftId === undefined) return;
