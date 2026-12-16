@@ -2,6 +2,13 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-16
+
+### Account menu in the header
+
+- Moved the theme toggle and Log out from the sidebar's Account & appearance menu to the header profile menu, and removed the sidebar menu. View profile opens Personal settings as before. The role name shows there when the account has a single workspace.
+- Verification: TypeScript, the Node suite and the layout Vitest tests. The updated Playwright navigation checks were not run.
+
 ## 2026-12-14
 
 ### Reviewer budget visibility
