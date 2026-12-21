@@ -740,3 +740,16 @@
 .reviewer-approval-confirmation .approval-confirmation-dialog dl .text-xs { font-size: 13px; }
 
 
+
+/* Align the approvals search and controls like the Configuration Rules toolbar. */
+.approvals-workspace .approval-toolbar { width: 100%; gap: 12px; }
+.approvals-workspace .approval-search { width: 100%; max-width: 520px; height: 40px; flex: 1 1 420px; background: var(--approval-panel, #fff); }
+.approvals-workspace .approval-sort { min-width: 0; margin-left: auto; border-color: var(--approval-border); background: var(--approval-panel, #fff); }
+.approvals-workspace .approval-sort select { width: 210px; max-width: 210px; min-width: 0; }
+.approvals-workspace .approval-filter-button { min-height: 36px; border-radius: 7px; background: var(--approval-panel, #fff); }
+.approvals-workspace .approval-filter-button:hover, .approvals-workspace .approval-sort:focus-within, .approvals-workspace .approval-search:focus-within { border-color: var(--accent-indicator, #16834a); }
+@media (max-width: 760px) {
+  .approvals-workspace .approval-search { max-width: none; }
+  .approvals-workspace .approval-sort { margin-left: 0; }
+  .approvals-workspace .approval-sort select { width: auto; max-width: 140px; }
+}

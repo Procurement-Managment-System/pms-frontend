@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-16
 
+### Reviewer approvals toolbar alignment
+
+- Expanded the approvals search to use the available left-side space and aligned sort and filter controls to the right, following the Configuration Rules toolbar reference.
+- Kept existing search, sorting, and filter behavior and added green-token focus feedback for the controls.
+- Capped the search width at 520px, set a 40px height, and made the sort list use the searchable dropdown panel to match the reference.
+- Verification: source diff reviewed; automated tests were not run.
+
 ### Workspace sent with API requests
 
 - Signed-in API requests and downloads now send the active workspace as `X-PMS-Workspace`. With the matching backend change, Auditor limits no longer apply while the person works in another workspace they hold. Store Managers keep a single workspace.

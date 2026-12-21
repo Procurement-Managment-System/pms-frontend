@@ -23,6 +23,8 @@ export interface SearchableSelectProps extends ComponentPropsWithRef<'select'> {
   enableSearch?: boolean;
   /** Lists longer than this get the search panel. Default 8. */
   searchThreshold?: number;
+  /** Size the results panel to a marked control containing this select. */
+  panelMatchAnchor?: boolean;
   searchPlaceholder?: string;
 }
 
@@ -67,8 +69,9 @@ function fieldLabel(select: HTMLSelectElement) {
   return copy.textContent?.replace(/\s+/g, ' ').replace(/\*/g, '').trim() || 'options';
 }
 
-function measure(select: HTMLSelectElement, host: HTMLElement): PanelPosition {
-  const rect = select.getBoundingClientRect();
+function measure(select: HTMLSelectElement, host: HTMLElement, matchAnchor = false): PanelPosition {
+  const anchor = matchAnchor ? select.closest<HTMLElement>('[data-searchable-select-anchor]') : null;
+  const rect = (anchor ?? select).getBoundingClientRect();
   // A transformed host (such as a centred dialog) makes "fixed" relative to itself, not the window.
   const offset = host !== document.body && getComputedStyle(host).transform !== 'none' ? host.getBoundingClientRect() : { left: 0, top: 0 };
   const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
@@ -92,6 +95,7 @@ function measure(select: HTMLSelectElement, host: HTMLElement): PanelPosition {
 export function SearchableSelect({
   enableSearch = true,
   searchThreshold = SEARCH_THRESHOLD,
+  panelMatchAnchor = false,
   searchPlaceholder = 'Type to search…',
   ref,
   onMouseDown,
@@ -145,7 +149,7 @@ export function SearchableSelect({
     setQuery(initialQuery);
     setActive(current >= 0 && !initialQuery ? current : shown.findIndex((option) => !option.disabled));
     setHost(nextHost);
-    setPosition(measure(select, nextHost));
+    setPosition(measure(select, nextHost, panelMatchAnchor));
     setOpen(true);
   }
 
@@ -225,7 +229,7 @@ export function SearchableSelect({
     const reposition = (event: Event) => {
       if (event.type === 'scroll' && panelRef.current?.contains(event.target as Node)) return;
       const select = selectRef.current;
-      if (select && host) setPosition(measure(select, host));
+      if (select && host) setPosition(measure(select, host, panelMatchAnchor));
     };
     document.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('resize', reposition);
