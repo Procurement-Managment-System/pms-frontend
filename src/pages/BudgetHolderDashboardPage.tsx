@@ -1,3 +1,4 @@
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { LuChevronRight, LuCircleCheck, LuClock3, LuCoins, LuTriangleAlert, LuWallet } from 'react-icons/lu';
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
@@ -124,6 +125,7 @@ function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
 }
 
 export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenApprovalQueue, onOpenRequest, onViewRequest, onOpenNotifications }: DashboardProps) {
+  const greeting = useDashboardGreeting();
   const overview = useSource<BudgetHolderOverview>(loadOverview, budgetChanged);
   const requests = useSource<RequisitionRecord[]>(loadRequests, requestsChanged);
   const alerts = useSource<NotificationRecord[]>(loadAlerts, alertsChanged);
@@ -152,7 +154,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenApprovalQueue, 
   return (
     <RoleDashboardLayout
       eyebrow="Budget Holder workspace"
-      title="Overview"
+      title={greeting}
       description="Review budgets and purchase requests for your assigned departments."
       className="procurement-role-dashboard budget-holder-overview"
       metrics={[

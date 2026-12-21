@@ -1,3 +1,4 @@
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
@@ -73,6 +74,7 @@ const stepTone: Record<ProcurementNextStep['tone'], string> = {
 };
 
 export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigate: Navigate; onOpenStage?: (stage: string, requisitionId?: number) => void }) {
+  const greeting = useDashboardGreeting();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [orders, setOrders] = useState<PurchaseOrderRecord[]>([]);
@@ -189,7 +191,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
   return (
     <RoleDashboardLayout
       eyebrow="Procurement workspace"
-      title="Overview"
+      title={greeting}
       description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
       className="procurement-role-dashboard procurement-officer-dashboard"
       metrics={[

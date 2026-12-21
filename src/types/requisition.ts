@@ -94,8 +94,8 @@ export const uniqueByField = (issues: RequisitionValidationIssue[]) =>
 
 /** Match validation errors to the shared purchase-request wizard step. */
 export function requisitionStepForField(field: string): number {
-  if (field === 'items' || field.startsWith('items.')) return 2;
-  if (field === 'justification' || field.startsWith('clarification')) return 3;
+  if (field === 'items' || field.startsWith('items.') || field.startsWith('clarification')) return 2;
+  if (field === 'justification') return 3;
   if (['supportingDocuments', 'comments'].includes(field)) return 4;
   return 1;
 }

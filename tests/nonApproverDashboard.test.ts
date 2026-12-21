@@ -338,11 +338,11 @@ test('procurement uses the shared grouped sidebar and preserves its request acti
     'Orders &amp; delivery',
     'Reports &amp; activity',
     'My requests',
-    'requester-sidebar-account',
-    'Personal settings',
   ]) {
     assert.ok(dashboardHtml.includes(label), label);
   }
+  // Account actions live in the header profile menu, not the sidebar.
+  assert.ok(!dashboardHtml.includes('requester-sidebar-account'));
   assert.ok(dashboardHtml.includes('shell-help'));
   const requestHtml = renderSidebar('Requests');
   for (const label of ['New request', 'My requests', 'My drafts', 'Item Categorization']) {

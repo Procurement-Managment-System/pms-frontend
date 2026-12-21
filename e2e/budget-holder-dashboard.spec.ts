@@ -25,7 +25,7 @@ for (const width of [360, 768, 1280]) {
       },
     });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
     const main = page.getByRole('main');
     await expect(main.getByLabel(/^Sciences: committed UGX .*, spent UGX /)).toBeVisible();
     await expect(main.getByText('Sciences budget alert', { exact: true })).toBeVisible();

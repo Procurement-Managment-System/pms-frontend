@@ -94,6 +94,15 @@ test('a catalogue category is an optional filter and use-dependent lines require
   assert.ok(issues.some((issue) => issue.field === 'items.line-1.specification'));
 });
 
+test('a goods line needs a specification', () => {
+  assert.deepEqual(
+    validateRequisition({ ...requisition, items: [{ ...item, specification: '  ' }] }).map(
+      (issue) => issue.field,
+    ),
+    ['items.line-1.specification'],
+  );
+});
+
 test('validates service specifications and duration while accepting complete goods and services', () => {
   assert.deepEqual(validateRequisition(requisition), []);
 

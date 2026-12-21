@@ -5,12 +5,13 @@ import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
 import { useCatalogueCart } from '../procurement/useCatalogueCart.ts';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import { LuMessageCircle, LuPlus } from 'react-icons/lu';
-import type { LineKind, RequisitionPayload } from '../../types';
+import type { LineKind } from '../../types';
 import { lineKind } from '../../utils/requisitionFormUtils.ts';
 import { requestKindLabel } from '../../types/requisition.ts';
 import { NonCatalogueRequestForm } from '../reviewer/NonCatalogueRequestForm.tsx';
 import { CatalogueSuggestionForm } from './CatalogueSuggestionForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
+import { ClarificationMessages } from '../Requests/ClarificationThread.tsx';
 import { FormField, SectionCard } from './formPrimitives.tsx';
 import { ItemRow } from './ItemRow.tsx';
 import { CatalogueLineDetails } from './CatalogueLineDetails.tsx';
@@ -52,9 +53,6 @@ interface CreateRequisitionFormProps {
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
   /** Called after the requisition was saved and submitted. */
   onSubmitted?: (requestId?: number) => void;
-  onRequestClarification?: (
-    data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,
-  ) => void;
 }
 
 export function CreateRequisitionForm({
@@ -67,7 +65,6 @@ export function CreateRequisitionForm({
   startAtReview = false,
   onDraftSaved,
   onSubmitted,
-  onRequestClarification,
 }: CreateRequisitionFormProps) {
   const sessionUser = useCurrentSessionUser();
   const cart = useCatalogueCart();
@@ -118,6 +115,7 @@ export function CreateRequisitionForm({
     retryDraftLoad,
     submit,
     sendClarification,
+    clarifications,
     resetForm,
   } = useRequisitionForm({
     service: ownerScoped ? myRequisitionService : undefined,
@@ -131,7 +129,6 @@ export function CreateRequisitionForm({
       setSubmittedRequestId(requestId ?? 0);
     },
     onDraftSaved: handleDraftSaved,
-    onRequestClarification,
   });
   useEffect(() => {
     const applyCheckout = (event: Event) => {
@@ -656,6 +653,37 @@ export function CreateRequisitionForm({
                       ))}
                     </div>
                   )}
+                  {clarifications.length > 0 && (
+                    <section className="mt-4" aria-label="Clarification requests">
+                      <h4 className="mb-2 text-sm font-semibold">Clarification requests</h4>
+                      <div className="grid gap-4">
+                        {clarifications.map((thread) => (
+                          <ClarificationMessages key={thread.id} thread={thread} />
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowClarification((open) => !open)}
+                      className={secondaryButtonClass}
+                    >
+                      <LuMessageCircle size={16} />
+                      {showClarification ? 'Hide clarification' : 'Request clarification'}
+                    </button>
+                  </div>
+
+                  {showClarification && (
+                    <ClarificationPanel
+                      recipient={form.clarificationRecipient}
+                      message={form.clarificationMessage}
+                      sending={submitting}
+                      onRecipientChange={(value) => setField('clarificationRecipient', value)}
+                      onMessageChange={(value) => setField('clarificationMessage', value)}
+                      onSend={() => void sendClarification()}
+                    />
+                  )}
                 </SectionCard>
               )}
 
@@ -682,28 +710,6 @@ export function CreateRequisitionForm({
                       />
                     )}
                   </FormField>
-
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowClarification((open) => !open)}
-                      className={secondaryButtonClass}
-                    >
-                      <LuMessageCircle size={16} />
-                      {showClarification ? 'Hide clarification' : 'Request clarification'}
-                    </button>
-                  </div>
-
-                  {showClarification && (
-                    <ClarificationPanel
-                      recipient={form.clarificationRecipient}
-                      message={form.clarificationMessage}
-                      // sending={clarificationSending}
-                      onRecipientChange={(value) => setField('clarificationRecipient', value)}
-                      onMessageChange={(value) => setField('clarificationMessage', value)}
-                      onSend={sendClarification}
-                    />
-                  )}
                 </SectionCard>
               )}
 
@@ -878,14 +884,6 @@ export function CreateRequisitionForm({
                         </button>
                       </div>
                       <p className="whitespace-pre-wrap break-words">{form.justification.trim() || 'No justification provided.'}</p>
-                      {(form.clarificationRecipient || form.clarificationMessage) && (
-                        <dl className="mt-3 grid gap-2">
-                          <dt className="text-sm text-muted">Clarification</dt>
-                          <dd className="whitespace-pre-wrap break-words">
-                            {form.clarificationRecipient}: {form.clarificationMessage}
-                          </dd>
-                        </dl>
-                      )}
                     </section>
                     <section className="rounded-xl border border-line p-4">
                       <div className="requisition-review-heading">

@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   preview: vi.fn(),
   upload: vi.fn(),
+  ask: vi.fn(),
+  clarifications: vi.fn(),
   basket: [],
   setBasket: vi.fn(),
   organisation: {
@@ -61,8 +63,13 @@ vi.mock('../../api/requisitions/requisitions.ts', () => ({
   requisitionsApi: { uploadAttachment: mocks.upload },
 }));
 
+vi.mock('../../api/requisitions/clarifications.ts', () => ({
+  clarificationsApi: { list: mocks.clarifications, ask: mocks.ask },
+}));
+
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.clarifications.mockResolvedValue([]);
   mocks.organisation.routing_mode = undefined;
   mocks.organisation.school = undefined;
   mocks.organisation.department = '7';
@@ -445,4 +452,26 @@ it('edits and submits a saved draft whose optional justification is blank', asyn
   await screen.findByRole('heading', { name: 'Requisition submitted' });
   expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({ justification: '' }), 42);
   expect(mocks.submit).toHaveBeenCalledWith(42);
+});
+
+it('saves the draft and sends a clarification from the items step', async () => {
+  mocks.get.mockResolvedValue(completeDraft());
+  mocks.ask.mockResolvedValue({
+    id: 3, author: 1, author_name: 'General Tester', body: 'Which tape?', created_at: '2030-01-01T08:00:00Z',
+    team: 'technical', team_name: 'Technical Team', requisition: 42, requisition_title: 'Saved clinic supplies',
+    items: [], replies: [],
+  });
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Edit items & services' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Request clarification' }));
+  fireEvent.change(screen.getByLabelText('Send to *'), { target: { value: 'technical' } });
+  await userEvent.type(screen.getByLabelText('Message *'), 'Which tape?');
+  await userEvent.click(screen.getByRole('button', { name: 'Send clarification' }));
+
+  expect(await screen.findByText(/Sent to the Technical Team/)).toBeVisible();
+  expect(mocks.save).toHaveBeenCalledTimes(1);
+  expect(mocks.ask).toHaveBeenCalledWith(42, 'technical', 'Which tape?');
+  expect(screen.getByRole('region', { name: 'Clarification requests' })).toHaveTextContent('Which tape?');
+  expect(screen.getByLabelText('Message *')).toHaveValue('');
 });

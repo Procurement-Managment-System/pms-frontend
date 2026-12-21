@@ -55,6 +55,8 @@ export function AppShell({ dark, sidebar, header, children, overlays }: AppShell
       <div className="app-shell-content min-w-0">
         <Header
           {...header}
+          dark={dark}
+          toggleTheme={sidebar.toggleTheme}
           requesterDashboardSearch={profile.id === 'general-user' && sidebar.page === 'Dashboard'}
           navigationDestinations={destinations}
           action={

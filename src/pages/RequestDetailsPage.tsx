@@ -1,3 +1,5 @@
+import { ApiError } from '../api/client.ts';
+import { CatalogueDecisions } from '../components/approvals/CatalogueDecisions.tsx';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
 import { WorkActivityPanel } from '../components/shared/WorkActivity.tsx';
 import type { ReactNode } from 'react';
@@ -9,6 +11,7 @@ import { AttachmentPreviewList } from '../components/Requests/AttachmentPreview.
 import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequisitionAttachmentPreviews.ts';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import {
+  requesterCatalogueStatus,
   requisitionsApi,
   type RequisitionRecord,
   type RequisitionReviewEvent,
@@ -34,6 +37,8 @@ interface Props {
   onBack: () => void;
   onEditReturned: (requisitionId: number) => void;
   onNewRequest?: () => void;
+  /** Opens another of the requester's requests, such as a follow-on request. */
+  onOpenRequest?: (requisitionId: number) => void;
   canReview?: boolean;
   canReturn?: boolean;
   headerAddon?: ReactNode;
@@ -112,6 +117,7 @@ export default function RequestDetailsPage({
   requestId,
   onBack,
   onEditReturned,
+  onOpenRequest,
   onNewRequest,
   canReview = false,
   canReturn = false,
@@ -195,6 +201,15 @@ export default function RequestDetailsPage({
         ? requisitionsApi.getVisible(id, controller.signal, withoutAuth)
         : requisitionsApi.get(id, controller.signal, withoutAuth);
     requisitionRequest
+      .catch(async (reason: unknown) => {
+        // The owner and legacy review endpoints refuse catalogue reviewers and approvers.
+        if (!(reason instanceof ApiError) || ![403, 404].includes(reason.status ?? 0)) throw reason;
+        const record = await requisitionsApi
+          .getVisible(id, controller.signal, withoutAuth)
+          .catch(() => null);
+        if (record?.routing_mode !== 'catalogue') throw reason;
+        return record;
+      })
       .then((record) => {
         if (controller.signal.aborted) return;
         setRequest(record);
@@ -415,7 +430,9 @@ export default function RequestDetailsPage({
     request.status === 'RETURNED_FOR_REVISION' ||
     (request.status === 'DRAFT' && Boolean(tracking?.needs_changes)));
   const statusKey = isRejected ? 'REJECTED' : isReturned ? 'RETURNED_FOR_REVISION' : request.status;
-  const status = requisitionStatus(statusKey);
+  const status = requisitionStatus(
+    requesterView && !isRejected && !isReturned ? requesterCatalogueStatus(request) : statusKey,
+  );
 
   const rejectionEvent =
     [...history].reverse().find((e) => e.action === (isRejected ? 'REJECTED' : 'RETURNED')) ??
@@ -451,6 +468,7 @@ export default function RequestDetailsPage({
       reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
       previews={attachmentPreviews} onDownload={downloadAttachment}
       onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest}
+      onOpenRequest={onOpenRequest}
       onChanged={() => setRevision((value) => value + 1)} /><WorkActivityPanel record={request}/></>;
   }
 
@@ -471,6 +489,8 @@ export default function RequestDetailsPage({
         </header>
         {(success || error || actionError) && <p role={success ? 'status' : 'alert'} className={`finance-review-alert ${success ? 'is-success' : 'is-error'}`}>{success || error || actionError}</p>}
         {!hideBudgetInformation && canAct && !decisionOverride && request.can_approve === false && request.approval_blocked_reason && <p role="status" className="finance-review-alert is-error">{request.approval_blocked_reason}</p>}
+
+        <CatalogueDecisions record={request} onChanged={() => setRevision((value) => value + 1)} />
 
         {!hideBudgetInformation && <ExceptionAuthorizationNotice {...request} />}
 
@@ -551,6 +571,8 @@ export default function RequestDetailsPage({
           {error}
         </p>
       )}
+
+      <CatalogueDecisions record={request} onChanged={() => setRevision((value) => value + 1)} />
 
       {/* 1. Overview card */}
       <section className="request-overview-card">

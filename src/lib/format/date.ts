@@ -77,11 +77,12 @@ export function formatTime(value: DateValue, { missing = MISSING }: DateOptions 
 }
 
 /** A time-of-day greeting based on Kampala local time. */
-export function formatGreeting(value: DateValue): string {
+export function formatGreeting(value: DateValue, name?: string): string {
   const date = toDate(value);
-  if (!date) return 'Good morning';
-  const hour = Number(greetingHour.format(date));
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const hour = date ? Number(greetingHour.format(date)) : 0;
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const firstName = name?.trim().split(/\s+/)[0];
+  return firstName ? `${greeting}, ${firstName}` : greeting;
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

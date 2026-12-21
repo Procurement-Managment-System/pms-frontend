@@ -26,6 +26,16 @@ export function notificationRelatedRequisitionId(notification: NotificationRecor
     : null;
 }
 
+/** A question about a request being prepared, or a reply to one. */
+export function notificationClarificationId(notification: NotificationRecord): number | null {
+  const id = Number(notification.related_id);
+  return notification.related_type.trim().toLowerCase() === 'requisitions.requisitionmessage' &&
+    Number.isSafeInteger(id) &&
+    id > 0
+    ? id
+    : null;
+}
+
 export function notificationIsDelivery(notification: NotificationRecord): boolean {
   return notification.event.trim().toLowerCase() === 'delivered';
 }

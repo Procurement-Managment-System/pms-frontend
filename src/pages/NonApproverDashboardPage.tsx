@@ -1,6 +1,5 @@
-import { useCurrentTime } from '../hooks/useCurrentTime.ts';
+import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { LuClock3 } from 'react-icons/lu';
-import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { useAccess } from '../access/useAccess.ts';
 import { DashboardLayout } from '../components/admin-dashboard/DashboardLayout.tsx';
 import { DashboardFilters } from '../components/admin-dashboard/DashboardFilters.tsx';
@@ -16,19 +15,8 @@ type Props = Omit<DashboardPageProps, 'procurementView'> & { onViewRequest?: (id
 
 /** New non-approving roles inherit the same frame until their live content is wired. */
 export function NonApproverDashboardPage(props: Props) {
-  const now = useCurrentTime();
   const { profile } = useAccess();
-  const sessionUser = useCurrentSessionUser();
-  const firstName = (sessionUser?.name || props.data.profile.name || '').trim().split(/\s+/)[0];
-  const hour = Number(
-    new Intl.DateTimeFormat('en', {
-      timeZone: 'Africa/Kampala',
-      hour: 'numeric',
-      hourCycle: 'h23',
-    }).format(new Date(now)),
-  );
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const dashboardTitle = `${greeting}${firstName ? `, ${firstName}` : ''}`;
+  const dashboardTitle = useDashboardGreeting(props.data.profile.name);
   switch (profile.id) {
     case 'system-admin':
       return (

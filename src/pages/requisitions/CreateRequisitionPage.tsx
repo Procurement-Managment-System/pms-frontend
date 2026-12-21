@@ -1,7 +1,6 @@
 import { CreateRequisitionForm } from '../../components/requisitions/CreateRequisitionModal.tsx';
 import { ReviewerFrame } from '../../components/layout/ReviewerFrame.tsx';
 import type { ReviewerNavPage } from '../../components/layout/ReviewerSidebar.tsx';
-import type { RequisitionPayload } from '../../types';
 import type { SavedRequisition } from '../../api/requisitions/RequisitionService.ts';
 
 interface CreateRequisitionPageProps {
@@ -13,9 +12,6 @@ interface CreateRequisitionPageProps {
   confirmationBackLabel?: string;
   onSubmitted?: (requestId?: number) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
-  onRequestClarification?: (
-    data: Pick<RequisitionPayload, 'title' | 'clarificationRecipient' | 'clarificationMessage'>,
-  ) => void;
   reviewerLayout?: boolean;
   ownerScoped?: boolean;
   onDepartmentNavigate?: (page: ReviewerNavPage) => void;
@@ -31,7 +27,6 @@ export function CreateRequisitionPage({
   confirmationBackLabel,
   onSubmitted,
   onDraftSaved,
-  onRequestClarification,
   reviewerLayout = false,
   ownerScoped = false,
   onDepartmentNavigate,
@@ -49,7 +44,6 @@ export function CreateRequisitionPage({
         confirmationBackLabel={confirmationBackLabel}
         onSubmitted={onSubmitted}
         onDraftSaved={onDraftSaved}
-        onRequestClarification={onRequestClarification}
       />
     </div>
   );

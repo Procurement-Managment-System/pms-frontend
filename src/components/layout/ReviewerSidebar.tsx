@@ -8,7 +8,6 @@ import {
   LuListChecks,
 } from 'react-icons/lu';
 import { Sidebar } from './sidebar/index.ts';
-import { ReviewerRolePreview } from '../reviewer/ReviewerRolePreview.tsx';
 import { useEffect } from 'react';
 export type ReviewerNavPage =
   'overview' | 'approvals' | 'requests' | 'contracts' | 'reports' | 'profile' | 'help';
@@ -86,7 +85,6 @@ export function ReviewerSidebar(props: ReviewerSidebarProps) {
           );
       }}
       profileRole={props.profileRole || 'Reviewer'}
-      preview={<ReviewerRolePreview />}
       showCreateRequisition={false}
       onCreateRequisition={() => open('/reviewer', 'create')}
       onNeedHelp={() => props.onNavigate('help')}

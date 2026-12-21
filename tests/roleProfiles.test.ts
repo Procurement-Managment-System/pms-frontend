@@ -205,3 +205,12 @@ test('Budget Holder can open the configuration changes assigned to them', () => 
   // Cost centre and budget line changes wait for the owning budget holder's approval.
   assert.ok(roleProfiles['budget-holder'].pages.includes('Configuration approvals'));
 });
+
+test('default workspace is Procurement when Auth also grants request creation', () => {
+  const roles = ['General User', 'Procurement Officer'];
+  assert.equal(accessProfileForRoles(roles)?.id, 'procurement-officer');
+  assert.deepEqual(assignedWorkspaceProfiles(roles).map(({ id }) => id), [
+    'procurement-officer',
+    'general-user',
+  ]);
+});

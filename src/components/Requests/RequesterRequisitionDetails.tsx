@@ -12,6 +12,7 @@ import { AttachmentPreviewList } from './AttachmentPreview.tsx';
 import { type PreviewFile } from './attachmentPreviews.ts';
 import ProgressTracker from './ProgressTracker.tsx';
 import { RequisitionItemsCard, RequisitionSummaryCard } from './RequisitionDetailCards.tsx';
+import { CatalogueDecisions } from '../approvals/CatalogueDecisions.tsx';
 import { CatalogueGroupProgress } from './CatalogueGroupProgress.tsx';
 import './requesterRequisitionDetails.css';
 
@@ -31,6 +32,7 @@ interface Props {
   backLabel?: string;
   onEdit: (id: number) => void;
   onNewRequest?: () => void;
+  onOpenRequest?: (id: number) => void;
   /** Reloads the request, e.g. after the requester confirms a service milestone. */
   onChanged?: () => void;
 }
@@ -52,6 +54,7 @@ export function RequesterRequisitionDetails({
   backLabel = 'My requests',
   onEdit,
   onNewRequest,
+  onOpenRequest,
   onChanged,
 }: Props) {
   const [reviewing, setReviewing] = useState<ServiceMilestone | null>(null);
@@ -81,7 +84,8 @@ export function RequesterRequisitionDetails({
       className="requester-requisition-details"
     >
       <RequisitionSummaryCard request={request} status={status} total={total} />
-      <CatalogueGroupProgress record={request} onChanged={onChanged} />
+      <CatalogueDecisions record={request} onChanged={onChanged} />
+      <CatalogueGroupProgress record={request} onChanged={onChanged} onOpenRequest={onOpenRequest} />
       {request.routing_mode !== 'catalogue' && <ProgressTracker
         title="Approval progress"
         stages={stages}

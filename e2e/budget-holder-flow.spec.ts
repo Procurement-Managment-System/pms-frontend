@@ -24,7 +24,7 @@ async function expectNoSidewaysScroll(page: Page, width: number) {
 }
 
 const mainPages: { path: string; heading: string | RegExp }[] = [
-  { path: '/', heading: 'Overview' },
+  { path: '/', heading: /^Good (morning|afternoon|evening)/ },
   { path: '/approval-queue', heading: /approval/i },
   { path: '/budget-availability', heading: /budget/i },
   { path: '/purchase-orders', heading: 'Purchase orders' },

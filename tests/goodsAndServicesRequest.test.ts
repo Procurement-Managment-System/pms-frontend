@@ -24,7 +24,7 @@ const mixedForm = (): RequisitionPayload => ({
   requestKind: 'mixed',
   requiredDate: '2099-12-31',
   items: [
-    { ...createItem(), id: 'g', itemKind: 'goods', catalogueItemId: 41, name: 'Bench', quantity: 3, duration: 1, unit: 'each', unitPrice: 100 },
+    { ...createItem(), id: 'g', itemKind: 'goods', catalogueItemId: 41, name: 'Bench', specification: 'Oak, 1.8 m', quantity: 3, duration: 1, unit: 'each', unitPrice: 100 },
     { ...createItem(), id: 's', itemKind: 'services', isCustom: true, name: 'Rewiring', specification: 'Benches 1–6', quantity: 1, duration: 10, unit: 'days', unitPrice: 50 },
   ],
 });

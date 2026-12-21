@@ -147,6 +147,7 @@ for (const [id, roleName] of ROLES) {
         await page.setViewportSize({ width, height });
         const errors = await openAs(page, roleName);
         await checkScreen(page, errors, `${id} landing ${widthName}`);
+        await expect(page.getByRole('heading', { level: 1, name: 'Good morning, Demo' })).toBeVisible();
         await capture(page, `${id}--landing--${widthName}-light`);
       });
     }

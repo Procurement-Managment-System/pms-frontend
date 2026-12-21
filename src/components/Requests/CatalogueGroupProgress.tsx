@@ -5,14 +5,18 @@ import {
   type CatalogueApprovalGroup,
 } from '../../api/requisitions/catalogueWorkflow.ts';
 import { Button, Card, Drawer, Input, Textarea } from '../../design-system/index.ts';
+import { requestCode } from '../../utils/recordCodes.ts';
 import { classificationLabel } from '../../utils/catalogueRouting.ts';
 
 export function CatalogueGroupProgress({
   record,
   onChanged,
+  onOpenRequest,
 }: {
   record: RequisitionRecord;
   onChanged?: () => void;
+  /** Opens the follow-on request, where its order and delivery are tracked. */
+  onOpenRequest?: (id: number) => void;
 }) {
   const [editing, setEditing] = useState<CatalogueApprovalGroup | null>(null);
   const [lines, setLines] = useState<RequisitionRecord['items']>([]);
@@ -78,9 +82,19 @@ export function CatalogueGroupProgress({
                 ))}
               {group.reason && <p className="mt-2 whitespace-pre-wrap text-sm">{group.reason}</p>}
               {group.fulfilment_request && (
-                <p className="mt-2 text-sm">
-                  Ready for procurement · REQ-{String(group.fulfilment_request).padStart(4, '0')}
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                  <span>Ready for procurement · {requestCode(group.fulfilment_request)}</span>
+                  {onOpenRequest && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Track ${requestCode(group.fulfilment_request)}`}
+                      onClick={() => onOpenRequest(group.fulfilment_request!)}
+                    >
+                      Track order
+                    </Button>
+                  )}
+                </div>
               )}
               {group.can_correct && (
                 <Button
@@ -167,6 +181,7 @@ export function CatalogueGroupProgress({
                   <Textarea
                     rows={3}
                     maxLength={10000}
+                    required
                     value={line.notes ?? ''}
                     onChange={(event) =>
                       setLines((current) =>

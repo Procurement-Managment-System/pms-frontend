@@ -43,30 +43,3 @@
 		}
 	}
 }
-
-# Separate HTTPS host for the dev frontend. Keep production routing above intact.
-{$DEV_SITE_ADDRESS} {
-	encode gzip zstd
-
-	header {
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-		Referrer-Policy strict-origin-when-cross-origin
-		Content-Security-Policy-Report-Only "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'sha256-NAKHp96VO/FEwtEmM3mexWRegyzHlus3hLok2hNY5Ck='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; form-action 'self'"
-	}
-
-	@backend_with_prefix path /backend/*
-	handle @backend_with_prefix {
-		uri strip_prefix /backend
-		reverse_proxy pms-backend-dev:8001
-	}
-
-	@backend path /api/* /auth/* /admin/* /static/*
-	handle @backend {
-		reverse_proxy pms-backend-dev:8001
-	}
-
-	handle {
-		reverse_proxy pms-frontend-dev:8081
-	}
-}

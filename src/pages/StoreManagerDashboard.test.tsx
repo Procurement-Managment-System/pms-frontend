@@ -82,7 +82,7 @@ describe('Store Manager overview', () => {
 
     render(<StoreManagerDashboard navigate={navigate} />);
 
-    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeInTheDocument();
     expect(await screen.findByText('PO-1042')).toBeInTheDocument();
     expect(screen.getByText('Delivery status')).toBeInTheDocument();
     expect(screen.getByText('Inventory health')).toBeInTheDocument();

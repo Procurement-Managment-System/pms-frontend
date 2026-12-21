@@ -127,8 +127,6 @@ test('sidebar reserves a non-scrolling footer below menu content', async () => {
   const markup = await renderSidebar('Dashboard');
   const sidebarIndex = markup.indexOf('grid-rows-[auto_minmax(0,1fr)_auto]');
   const footerIndex = markup.indexOf('class="sidebar-footer"');
-  const settingsIndex = markup.indexOf('Personal settings');
-  const logoutIndex = markup.indexOf('Log out');
   const helpIndex = markup.indexOf('Help &amp; support');
   const adminGroupIndex = markup.indexOf('Organisation &amp; users');
   const dashboardIndex = markup.indexOf('<span>Dashboard</span>');
@@ -137,9 +135,9 @@ test('sidebar reserves a non-scrolling footer below menu content', async () => {
   assert.notEqual(sidebarIndex, -1);
   assert.match(markup, /overflow-hidden/);
   assert.doesNotMatch(markup, /overflow-y-auto|overflow-x-auto/);
-  assert.ok(footerIndex < settingsIndex);
-  assert.ok(settingsIndex < logoutIndex);
-  assert.ok(logoutIndex < helpIndex);
+  assert.ok(footerIndex >= 0 && footerIndex < helpIndex);
+  // Account actions moved to the header profile menu.
+  assert.equal(markup.indexOf('Log out'), -1);
   assert.ok(dashboardIndex >= 0 && dashboardIndex < adminGroupIndex);
   assert.ok(dashboardIndex < requestsGroupIndex);
 });
