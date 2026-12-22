@@ -23,8 +23,9 @@ export interface CatalogueWorkflowSummary {
     group: number;
     revision: number;
     status: string;
-    reviewer_category: number;
-    department: number;
+    /** Both null on a general review of items without a reviewer category. */
+    reviewer_category: number | null;
+    department: number | null;
     line_ids: number[];
     claimed_by: number | null;
     claimed_by_name: string | null;
