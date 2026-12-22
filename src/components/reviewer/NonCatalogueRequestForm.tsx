@@ -32,6 +32,8 @@ type FormValues = {
   quantity: string;
   unit: string;
   unitCost: string;
+  /** How the item is used; decides which school approver it goes to. Not asked for shops. */
+  use: '' | 'academic' | 'non_academic';
   businessNeed: string;
   sendTo: string;
   clarification: string;
@@ -67,6 +69,7 @@ const emptyForm: FormValues = {
   quantity: '1',
   unit: '',
   unitCost: '',
+  use: '',
   businessNeed: '',
   sendTo: '',
   clarification: '',
@@ -122,11 +125,14 @@ function OpenNonCatalogueRequestForm({
   const [clarificationSent, setClarificationSent] = useState(false);
   const [clarificationNotice, setClarificationNotice] = useState('');
   const [delegateError, setDelegateError] = useState('');
-  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation(open, 'legacy');
+  const { organisation, error: organisationError, assignments = [], selectedIndex, selectAssignment } = useRequesterOrganisation(open, 'catalogue');
+  // Every requisition goes through the catalogue workflow: it belongs to a school or shop.
+  const destinationName = organisation?.shop ? organisation.shop_name ?? '' : organisation?.campus ?? '';
+  const hasDestination = Boolean(organisation?.school || organisation?.shop);
+  const forShop = Boolean(organisation?.shop);
   const values: FormValues = {
     ...formValues,
-    campus: organisation?.campus ?? formValues.campus,
-    department: organisation?.department ?? formValues.department,
+    campus: destinationName || formValues.campus,
     priority: urgencyForDate(formValues.requiredBy) === 'emergency' ? 'Emergency' : 'Normal',
   };
   const users = useApiCollection<UserOption>('/api/requisition-lookups/people/', open);
@@ -192,6 +198,7 @@ function OpenNonCatalogueRequestForm({
                       ? Number(values.quantity) || item.quantity
                       : item.quantity,
                   unit: index === customItemIndex ? values.unit : '',
+                  ...(forShop || !values.use ? {} : { requested_classification: values.use }),
                   unit_price:
                     (index === customItemIndex
                       ? Number(values.unitCost) || item.unitCost
@@ -219,6 +226,7 @@ function OpenNonCatalogueRequestForm({
               custom_details: values.details,
               quantity: Number(values.quantity) || 1,
               unit: values.unit,
+              ...(forShop || !values.use ? {} : { requested_classification: values.use }),
               unit_price: Number(values.unitCost) || null,
               notes: values.comments,
             },
@@ -228,11 +236,10 @@ function OpenNonCatalogueRequestForm({
       values.itemType === 'Services' ? 'services' : mixed ? 'mixed' : 'goods';
     return {
       title: values.title.trim(),
-      campus: values.campus,
-      ...(organisation?.shop || assignments.length ? { shop: organisation?.shop ?? null } : {}),
-      ...(organisation?.section || assignments.length ? { section: organisation?.section ?? null } : {}),
-      department: Number(organisation?.department) || null,
-      cost_centre: values.costCentre,
+      routing_mode: 'catalogue',
+      school: organisation?.shop ? null : organisation?.school ?? null,
+      shop: organisation?.shop ?? null,
+      section: organisation?.section ?? null,
       category: 'Other',
       justification: values.businessNeed,
       comments: values.comments,
@@ -304,20 +311,20 @@ function OpenNonCatalogueRequestForm({
     setDelegateError('');
     inFlight.current = true;
     setSubmissionState('submitting');
-    setNotice('Submitting requisition to Finance');
+    setNotice('Submitting requisition for review');
     setNoticeKind('info');
     try {
       if (
         !values.title.trim() ||
-        !values.department ||
-        !values.campus ||
+        !hasDestination ||
         !values.itemType ||
+        (!forShop && !values.use) ||
         (values.priority === 'Emergency' && !values.businessNeed.trim())
       ) {
         setNotice(
           values.priority === 'Emergency'
-            ? 'Complete the title, campus, department, request type, and business need before submitting.'
-            : 'Complete the title, campus, department, and request type before submitting.',
+            ? 'Complete the title, school or shop, request type, how the item is used, and business need before submitting.'
+            : 'Complete the title, school or shop, request type, and how the item is used before submitting.',
         );
         setNoticeKind('error');
         setSubmissionState('error');
@@ -333,7 +340,7 @@ function OpenNonCatalogueRequestForm({
         await requisitionsApi.delegateDraft(saved.id, delegate.id, values.delegateNote.trim());
         setDelegationStatus('Awaiting specifications');
         setNotice(
-          `Draft REQ-${saved.id} saved. It will be sent to Finance after the delegate returns specifications.`,
+          `Draft REQ-${saved.id} saved. It will be sent for review after the delegate returns specifications.`,
         );
         setNoticeKind('success');
         setSubmissionState('idle');
@@ -345,7 +352,7 @@ function OpenNonCatalogueRequestForm({
           detail: { path: '/api/requisitions/' },
         }),
       );
-      setNotice(`Request REQ-${saved.id} was submitted to Finance for catalogue review.`);
+      setNotice(`Request REQ-${saved.id} was submitted. A reviewer checks it, then it goes to the ${forShop ? 'shop' : 'school'} approver.`);
       setNoticeKind('success');
       setSubmissionState('submitted');
     } catch (reason) {
@@ -385,12 +392,11 @@ function OpenNonCatalogueRequestForm({
     if (
       candidate === 1 &&
       (!values.title.trim() ||
-        !values.campus ||
-        !values.department ||
+        !hasDestination ||
         !values.category ||
         !values.itemType)
     )
-      message = 'Complete the title, school, department, category and request type.';
+      message = 'Complete the title, school or shop, category and request type.';
     if (
       candidate === 2 &&
       (!values.itemName.trim() ||
@@ -400,6 +406,8 @@ function OpenNonCatalogueRequestForm({
         Number(values.quantity) <= 0)
     )
       message = 'Enter the item name, specifications, a quantity greater than zero and its unit.';
+    else if (candidate === 2 && !forShop && !values.use)
+      message = 'Choose whether the item is for academic or non-academic use.';
     if (
       // Business need is optional, except as the justification for an emergency request.
       candidate === 3 &&
@@ -466,7 +474,7 @@ function OpenNonCatalogueRequestForm({
         <div className="requisition-dialog-heading">
           <PageHeader
             title="Create requisition"
-            description="Non-catalogue request · Finance review"
+            description="Item not in the catalogue · reviewed, then approved by your school or shop"
             className="requisition-page-heading"
           />
           <Button variant="ghost" size="sm" aria-label="Close form" onClick={requestClose}>
@@ -529,7 +537,7 @@ function OpenNonCatalogueRequestForm({
                       >
                         {assignments.map((entry, index) => (
                           <option key={index} value={index}>
-                            {[entry.shop_name, entry.campus, entry.section_name, entry.department_name]
+                            {[entry.shop_name ? `${entry.shop_name} (shop)` : entry.campus, entry.section_name]
                               .filter(Boolean)
                               .join(' / ')}
                           </option>
@@ -539,7 +547,7 @@ function OpenNonCatalogueRequestForm({
                   )}
                   <label className="purchase-field">
                     <span>
-                      School <b>*</b>
+                      {forShop ? 'Shop' : 'School'} <b>*</b>
                     </span>
                     <input
                       data-ds=""
@@ -553,18 +561,6 @@ function OpenNonCatalogueRequestForm({
                         {organisationError}
                       </small>
                     )}
-                  </label>
-                  <label className="purchase-field">
-                    <span>
-                      Department <b>*</b>
-                    </span>
-                    <input
-                      data-ds=""
-                      required
-                      readOnly
-                      value={organisation?.department_name || ''}
-                      placeholder={organisation ? 'Not assigned' : 'Loading your department…'}
-                    />
                   </label>
 
                   {organisation?.section_name && (
@@ -675,6 +671,36 @@ function OpenNonCatalogueRequestForm({
                       value={values.unit}
                       onChange={(e) => update('unit', e.target.value)}
                       placeholder="e.g. pieces, boxes, hours"
+                    />
+                  </label>
+                  {!forShop && (
+                    <label className="purchase-field">
+                      <span>
+                        How is it used? <b>*</b>
+                      </span>
+                      <SearchableSelect
+                        enableSearch={false}
+                        data-ds=""
+                        required
+                        value={values.use}
+                        onChange={(event) => update('use', event.target.value as FormValues['use'])}
+                      >
+                        <option value="">Choose academic or non-academic</option>
+                        <option value="academic">Academic (teaching and learning)</option>
+                        <option value="non_academic">Non-academic (administration and operations)</option>
+                      </SearchableSelect>
+                    </label>
+                  )}
+                  <label className="purchase-field">
+                    <span>Estimated unit cost (UGX)</span>
+                    <input
+                      data-ds=""
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={values.unitCost}
+                      onChange={(e) => update('unitCost', e.target.value)}
+                      placeholder="Optional"
                     />
                   </label>
                 </div>
@@ -863,15 +889,6 @@ function OpenNonCatalogueRequestForm({
                 hidden={step !== 4}
               >
                 <div className="non-catalogue-fields">
-                  <label className="purchase-field">
-                    <span>Cost centre</span>
-                    <input
-                      data-ds=""
-                      value={values.costCentre}
-                      onChange={(e) => update('costCentre', e.target.value)}
-                      placeholder="Enter cost centre code or name"
-                    />
-                  </label>
                   <label className="purchase-field non-catalogue-field-wide">
                     <span>
                       Supporting documents{' '}
@@ -937,7 +954,7 @@ function OpenNonCatalogueRequestForm({
               <SectionCard
                 step={5}
                 title="Review & Submit"
-                description="Check the request before sending it to Finance."
+                description="Check the request before sending it for review."
                 hidden={step !== 5}
               >
                 {[
@@ -946,8 +963,7 @@ function OpenNonCatalogueRequestForm({
                     target: 1,
                     entries: [
                       ['Title', values.title],
-                      ['School', values.campus],
-                      ['Department', organisation?.department_name || values.department],
+                      [forShop ? 'Shop' : 'School', values.campus],
                       ...(organisation?.section_name ? [['Section', organisation.section_name]] : []),
                       ['Category', values.category],
                       ['Priority', values.priority],
@@ -961,6 +977,8 @@ function OpenNonCatalogueRequestForm({
                       ['Item or service', values.itemName],
                       ['Specifications', values.details],
                       ['Quantity', `${values.quantity} ${values.unit}`],
+                      ...(forShop ? [] : [['Use', values.use === 'academic' ? 'Academic' : values.use === 'non_academic' ? 'Non-academic' : 'Not chosen']]),
+                      ...(values.unitCost ? [['Estimated unit cost', `UGX ${values.unitCost}`]] : []),
                     ],
                   },
                   {
@@ -985,7 +1003,6 @@ function OpenNonCatalogueRequestForm({
                     target: 4,
                     entries: [
                       ['Required date', values.requiredBy || 'Not specified'],
-                      ['Cost centre', values.costCentre || 'Not specified'],
                       ['Comments', values.comments || 'None'],
                       [
                         'Documents',
@@ -1056,7 +1073,7 @@ function OpenNonCatalogueRequestForm({
                   savingDraft ||
                   submissionState === 'submitting' ||
                   submissionState === 'submitted' ||
-                  !organisation?.department ||
+                  !hasDestination ||
                   Boolean(organisationError)
                 }
               >
@@ -1081,7 +1098,7 @@ function OpenNonCatalogueRequestForm({
                   disabled={
                     savingDraft ||
                     submissionState === 'submitting' ||
-                    !organisation?.department ||
+                    !hasDestination ||
                     Boolean(organisationError)
                   }
                 >
@@ -1093,7 +1110,7 @@ function OpenNonCatalogueRequestForm({
                         : 'Next'
                       : values.delegateTechnicalSpecifications
                         ? 'Save and delegate'
-                        : 'Submit to Finance'}
+                        : 'Submit for review'}
                 </Button>
               )}
             </div>

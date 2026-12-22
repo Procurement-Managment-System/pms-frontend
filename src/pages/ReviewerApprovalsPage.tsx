@@ -17,7 +17,7 @@ import {
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
-import { CatalogueDecisionQueue } from '../components/approvals/CatalogueDecisionQueue.tsx';
+import { CatalogueApprovalsSection } from '../components/approvals/CatalogueApprovalsSection.tsx';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
   reviewerApprovalLabels, reviewerApprovalSource, emptyApprovalFilters, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
@@ -52,12 +52,14 @@ interface ReviewerApprovalsPageProps {
   showApprovalHistory?: boolean;
   /** Hide the breadcrumb when the surrounding workspace already establishes the role. */
   showBreadcrumb?: boolean;
+  /** One catalogue Requisitions table; the role's own queue then shows only while it has requests. */
+  catalogueTable?: boolean;
 }
 
 export function ReviewerApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = reviewerApprovalSource,
   labels = reviewerApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
-  showApprovalHistory = true, showBreadcrumb = true,
+  showApprovalHistory = true, showBreadcrumb = true, catalogueTable = false,
 }: ReviewerApprovalsPageProps) {
   const { profile } = useAccess();
   const reviewerMode = labels.breadcrumb.startsWith('Reviewer');
@@ -128,6 +130,8 @@ export function ReviewerApprovalsPage({
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
   }, [historyRecords, records, source.history]);
+  // With the catalogue table, the older queue appears only once it has requests (no loading flash).
+  const showOlderQueue = !catalogueTable || allRecords.length > 0;
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
@@ -255,7 +259,7 @@ export function ReviewerApprovalsPage({
       <div className="approval-request-id"><button className="approval-request-link" type="button" onClick={() => review(record)}>{requestCode(record.id)}</button></div>
       <div className="approval-request-info"><span className="approval-request-title">{record.title || itemTitle(record) || 'Untitled request'}</span><WorkActivitySummary record={record}/>{record.is_emergency && <span className="approval-urgent-badge">Emergency</span>}{statusOf(record) !== 'pending' && <span className={`approval-status status-${statusOf(record)}`}>{record.status_display || record.status.replaceAll('_', ' ')}</span>}{record.status === 'SUBMITTED' && (record.can_review === false || sessionDecidedIds.includes(record.id)) && <span className="approval-status status-pending">{record.current_level_name || (sessionDecidedIds.includes(record.id) ? 'Decision recorded this session' : 'In progress')}</span>}</div>
       {!compact && <span className="approval-department">{[record.department_name || 'Department not set', record.section_name].filter(Boolean).join(' / ')}</span>}
-      {!reviewerMode && <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Budget price unavailable' })}</span>}
+      <span className="approval-amount">{formatMoney(requestAmount(record), { missing: 'Price not set' })}</span>
       <span className={`approval-priority priority-${urgency(record).toLowerCase()}`}>{urgency(record)}</span>
       {!compact && <span className="approval-submitted">{submittedLabel(record)}</span>}
       {record.status === 'SUBMITTED' && record.can_review === true && !sessionDecidedIds.includes(record.id) && <ApprovalRowActions className="approval-actions" reference={requestCode(record.id)} approveLabel={labels.breadcrumb.startsWith('Reviewer') ? 'Forward to Approver' : 'Approve'}
@@ -273,8 +277,10 @@ export function ReviewerApprovalsPage({
             <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
-          <CatalogueDecisionQueue />
+          <CatalogueApprovalsSection table={catalogueTable} />
 
+          {showOlderQueue && <>
+          {catalogueTable && <h2 className="mb-2 mt-2 text-lg font-semibold">Department requests (older workflow)</h2>}
           <nav className="approval-tabs" aria-label="Approval status">
             {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}
           </nav>
@@ -289,7 +295,7 @@ export function ReviewerApprovalsPage({
 
           <section className="approval-toolbar" aria-label="Search, sort, and filter requests">
             <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by request ID, title, supplier..." /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
-            <label className="approval-sort" data-searchable-select-anchor><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect searchThreshold={0} panelMatchAnchor value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option>{!reviewerMode && <><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option></>}<option value="priority">Highest Priority</option></SearchableSelect></label>
+            <label className="approval-sort" data-searchable-select-anchor><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect searchThreshold={0} panelMatchAnchor value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
             <div className="approval-filter-wrap"><button className={`approval-filter-button ${Object.values(filters).some(Boolean) ? 'has-filter' : ''}`} type="button" aria-expanded={filterOpen} onClick={() => { setDraftFilters(filters); setFilterOpen((open) => !open); }}><LuFilter size={16} />Filter{Object.values(filters).filter(Boolean).length > 0 && <span>{Object.values(filters).filter(Boolean).length}</span>}</button>
               {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
                 <label>Department<SearchableSelect value={draftFilters.department} onChange={(event) => setDraftFilters({ ...draftFilters, department: event.target.value })}><option value="">All departments</option>{departments.map((department) => <option key={department}>{department}</option>)}</SearchableSelect></label>
@@ -304,9 +310,10 @@ export function ReviewerApprovalsPage({
           </section>
 
           <section className={`approval-table-card ${reviewerMode ? 'reviewer-approval-table' : ''}`} aria-label="Approval requests">
-            <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span>{!reviewerMode && <span>Amount</span>}<span>Priority</span><span>Submitted</span><span>Actions</span></div>
+            <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span><span>Amount</span><span>Priority</span><span>Submitted</span><span>Actions</span></div>
             {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : queueError ? <div className="approval-modal-error" role="alert">{queueError}</div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
+          </>}
 
           {/* A div, not a footer: the shared app shell hides page footers. */}
           <div className="approval-footer"><span>{labels.footerTitle}</span><span>{labels.footerNote}</span></div>

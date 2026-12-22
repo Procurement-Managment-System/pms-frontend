@@ -47,6 +47,8 @@ test('shows Auth-managed staff details and preserves PMS assignment settings', a
         ],
       };
     }
+    if (path === '/api/users/management/')
+      return { managed_by: 'greenhill_auth', roles: [{ id: 3, name: 'General User' }] };
     if (path.includes('/api/users/')) return [person];
     if (path.includes('/api/roles/'))
       return [
@@ -66,9 +68,10 @@ test('shows Auth-managed staff details and preserves PMS assignment settings', a
 
   render(<UsersPermissionsPage />);
   expect(await screen.findByRole('heading', { name: 'Staff directory' })).toBeVisible();
-  expect(screen.getByText(/managed in GreenHill Auth/)).toBeVisible();
-  expect(screen.queryByRole('button', { name: /Edit user and roles/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Add user' })).not.toBeInTheDocument();
+  expect(await screen.findByText(/Accounts live in GreenHill Auth/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Add user' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Edit user and roles for Amina' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Delete|Deactivate/ })).not.toBeInTheDocument();
 
   fireEvent.click(
     screen.getByRole('button', { name: 'Manage PMS assignments for Amina' }),

@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/format/index.ts';
 import './itemRow.css';
 import { useEffect } from 'react';
 import { LuPackage, LuWrench, LuTrash2 } from 'react-icons/lu';
@@ -38,6 +39,8 @@ interface ItemRowProps {
   canRemove: boolean;
   destination?: 'school' | 'shop';
   catalogueWorkflow?: boolean;
+  /** Set when the selected school or shop may not order this catalogue item. */
+  unavailable?: string;
   getError: (field: string) => string | undefined;
   onChange: (id: string, patch: Partial<RequisitionItem>) => void;
   onRemove: (id: string) => void;
@@ -54,6 +57,7 @@ export function ItemRow({
   onRemove,
   destination = 'school',
   catalogueWorkflow = false,
+  unavailable,
 }: ItemRowProps) {
   const copy = COPY[kind === 'services' ? 'services' : 'goods'];
   const amountKey = amountKeyFor(kind);
@@ -65,12 +69,19 @@ export function ItemRow({
     ? undefined
     : catalogue.find((option) => String(option.id) === String(item.catalogueItemId));
   const catalogueUnit = selectedOption?.unit;
+  // Like the unit, a catalogue item's price comes from the catalogue.
+  const cataloguePrice = Number(selectedOption?.unit_price) || 0;
   const details = selectedOption ? catalogueRoutingFields(selectedOption) : item.catalogue;
   useEffect(() => {
     if (!item.isCustom && catalogueUnit && item.unit !== catalogueUnit) {
       onChange(item.id, { unit: catalogueUnit });
     }
   }, [item.id, item.isCustom, item.unit, catalogueUnit, onChange]);
+  useEffect(() => {
+    if (!item.isCustom && cataloguePrice > 0 && item.unitPrice !== cataloguePrice) {
+      onChange(item.id, { unitPrice: cataloguePrice });
+    }
+  }, [item.id, item.isCustom, item.unitPrice, cataloguePrice, onChange]);
 
   const selectCatalogueItem = (value: string) => {
     if (value === 'other') {
@@ -111,6 +122,12 @@ export function ItemRow({
           <span>Remove</span>
         </button>
       </div>
+
+      {unavailable && (
+        <p role="alert" className="m-0 mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          {unavailable}
+        </p>
+      )}
 
       <div className="requisition-line-body">
         <div className="requisition-line-details">
@@ -228,6 +245,24 @@ export function ItemRow({
               />
             )}
           </FormField>
+
+          {!item.isCustom && item.catalogueItemId != null && (
+            <FormField id={idFor('unit-price')} label="Unit price (UGX)">
+              {(control) => (
+                <input
+                  {...control}
+                  readOnly
+                  value={item.unitPrice > 0 ? formatMoney(item.unitPrice) : 'Not set in the catalogue'}
+                  aria-describedby={idFor('line-total')}
+                />
+              )}
+            </FormField>
+          )}
+          {!item.isCustom && item.unitPrice > 0 && (
+            <p id={idFor('line-total')} className="m-0 self-end text-sm text-muted">
+              Line total: <strong className="text-content">{formatMoney(item.unitPrice * Number(item[amountKey] || 0))}</strong>
+            </p>
+          )}
         </div>
       </div>
     </div>

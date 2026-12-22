@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import {
+  claimCatalogueApproval,
   claimCatalogueReview,
   decideCatalogueWork,
   type CatalogueDecision,
@@ -9,6 +10,7 @@ import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { Button, Card } from '../../design-system/index.ts';
 import { emitToast } from '../../hooks/useToast.ts';
 import { formatMoney } from '../../lib/format/index.ts';
+import { lineAmountText, requisitionLinesTotal } from '../../utils/requisitionAmounts.ts';
 import { catalogueWorkItems, type CatalogueWorkItem } from '../../utils/catalogueDecisions.ts';
 import { RequestDecisionDialog } from './RequestDecisionDialog.tsx';
 
@@ -56,11 +58,12 @@ export function CatalogueDecisions({
     setClaiming(item.key);
     setError('');
     try {
-      await claimCatalogueReview(item.id);
-      emitToast('Review claimed. You can now decide it.');
+      if (item.kind === 'group') await claimCatalogueApproval(item.id);
+      else await claimCatalogueReview(item.id);
+      emitToast(`${item.kind === 'group' ? 'Approval' : 'Review'} claimed. You can now decide it.`);
       onChanged?.();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not claim this review.');
+      setError(reason instanceof Error ? reason.message : `Could not claim this ${item.kind === 'group' ? 'approval' : 'review'}.`);
       if (reason instanceof ApiError && reason.status === 409) onChanged?.();
     } finally {
       pending.current = false;
@@ -91,22 +94,21 @@ export function CatalogueDecisions({
         </p>
       )}
       <div className="mt-3 grid gap-3">
-        {items.map((item) => (
+        {items.map((item) => {
+          const lines = record.items.filter((line) => !item.lineIds || item.lineIds.includes(line.id));
+          const total = requisitionLinesTotal(lines);
+          return (
           <article key={item.key} className="rounded-lg border border-line p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="m-0 font-semibold">{item.title}</h3>
-              {item.kind !== 'review' && (
-                <strong className="text-sm">
-                  {formatMoney(item.amount ?? record.estimated_total)}
-                </strong>
-              )}
+              {/* The value of these lines, whether or not a budget reserved it. */}
+              <strong className="text-sm">{total == null ? 'Value not set' : formatMoney(total)}</strong>
             </div>
             <ul className="mt-2 list-disc pl-5 text-sm">
-              {record.items
-                .filter((line) => !item.lineIds || item.lineIds.includes(line.id))
+              {lines
                 .map((line) => (
                   <li key={line.id}>
-                    {line.item_name || line.catalogue_item_name} · {line.quantity} {line.unit}
+                    {line.item_name || line.catalogue_item_name} · {line.quantity} {line.unit} · {lineAmountText(line)}
                     {line.purpose && <span className="block">Intended use: {line.purpose}</span>}
                     {line.notes && (
                       <span className="block whitespace-pre-wrap text-muted">{line.notes}</span>
@@ -122,7 +124,9 @@ export function CatalogueDecisions({
             {item.needsClaim ? (
               <>
                 <p className="mt-2 text-sm text-muted">
-                  Claim this review first so other reviewers know you are handling it.
+                  {item.kind === 'group'
+                    ? 'Claim this approval first so other approvers know you are handling it.'
+                    : 'Claim this review first so other reviewers know you are handling it.'}
                 </p>
                 <Button
                   className="mt-3"
@@ -130,7 +134,7 @@ export function CatalogueDecisions({
                   disabled={Boolean(claiming)}
                   onClick={() => void claim(item)}
                 >
-                  {claiming === item.key ? 'Claiming…' : 'Claim review'}
+                  {claiming === item.key ? 'Claiming…' : item.kind === 'group' ? 'Claim approval' : 'Claim review'}
                 </Button>
               </>
             ) : (
@@ -155,7 +159,8 @@ export function CatalogueDecisions({
               </div>
             )}
           </article>
-        ))}
+          );
+        })}
       </div>
       {target && (
         <RequestDecisionDialog

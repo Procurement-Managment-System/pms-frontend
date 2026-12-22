@@ -18,9 +18,9 @@ const classLabels: Record<ProcurementClass, string> = {
 };
 
 const approverLabels: Record<ProcurementClass, string> = {
-  academic: 'Head of School',
-  non_academic: 'Head of Admin',
-  shop_services: 'General Manager',
+  academic: 'School approvers',
+  non_academic: 'School approvers',
+  shop_services: 'Shop approvers',
 };
 
 function routeClass(item: RequisitionItem): ProcurementClass | undefined {
@@ -39,7 +39,7 @@ function buildGroups(items: RequisitionItem[]): RoutingGroup[] {
     const classification = routeClass(item);
     const reviewer = item.catalogue.reviewer_category_name ||
       item.catalogue.reviewer_category_label ||
-      (item.catalogue.reviewer_category ? `Reviewer category #${item.catalogue.reviewer_category}` : 'Reviewer category not configured');
+      (item.catalogue.reviewer_category ? `Reviewer category #${item.catalogue.reviewer_category}` : 'General review by a reviewer for this school or shop');
     const className = classification ? classLabels[classification] : 'Classification not set';
     const approver = classification ? approverLabels[classification] : 'Approver not determined';
     const key = `${classification ?? 'unclassified'}:${reviewer}`;

@@ -145,7 +145,7 @@ it('lists only actionable requests and updates after a decision', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   const dialogs = screen.getAllByRole('dialog');
   fireEvent.click(within(dialogs[dialogs.length - 1]).getByRole('button', { name: 'Approve' }));
-  expect(await screen.findByText('You have nothing left to decide on this request.')).toBeInTheDocument();
+  expect(await screen.findByText(/You have nothing to decide on this request\./)).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: 'Open REQ-0007' })).not.toBeInTheDocument(),
   );
@@ -154,5 +154,6 @@ it('lists only actionable requests and updates after a decision', async () => {
 it('adds the queue to approval pages only', () => {
   expect(hasCatalogueDecisions('cfo', 'Approval')).toBe(true);
   expect(hasCatalogueDecisions('budget-holder', 'Approval queue')).toBe(true);
+  expect(hasCatalogueDecisions('budget-holder', 'Dashboard')).toBe(true);
   expect(hasCatalogueDecisions('general-user', 'Dashboard')).toBe(false);
 });

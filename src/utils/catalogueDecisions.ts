@@ -41,14 +41,14 @@ export function catalogueWorkItems(workflow?: CatalogueWorkflowSummary | null): 
         requiredApprovals: 1,
       })),
     ...workflow.groups
-      .filter((group) => group.can_decide)
+      .filter((group) => group.can_claim || group.can_decide)
       .map((group) => ({
         key: `group-${group.id}`,
         kind: 'group' as const,
         id: group.id,
         revision: group.revision,
         title: `${groupLabel(group.id)} items: approval`,
-        needsClaim: false,
+        needsClaim: !group.can_decide,
         lineIds: group.line_ids,
         amount: group.reserved_amount,
         requiredApprovals: 1,
@@ -70,7 +70,8 @@ export function catalogueWorkItems(workflow?: CatalogueWorkflowSummary | null): 
 }
 
 const queuePages: Record<string, readonly string[]> = {
-  'budget-holder': ['Approval queue'],
+  // Approvers also see what is waiting for them as soon as they sign in.
+  'budget-holder': ['Dashboard', 'Approval queue'],
   cfo: ['Approval', 'Approval queue'],
   finance: ['Approval queue'],
   'board-member': ['Board approvals'],

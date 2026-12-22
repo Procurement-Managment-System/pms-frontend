@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { CampusAndSectionSettings } from './CampusAndSectionSettings.tsx';
-import { ApiError, request } from '../../api/client.ts';
+import { request } from '../../api/client.ts';
 
 vi.mock('../../api/client.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client.ts')>()),
@@ -64,56 +64,13 @@ test('opens school sections from the table and limits parents to that school', a
   });
 });
 
-test('asks for confirmation before deleting a school', async () => {
-  const refresh = vi.fn();
-  vi.mocked(request).mockImplementation(async (path, options) => {
-    if (options?.method === 'DELETE') return undefined as never;
-    return [] as never;
-  });
-  vi.mocked(request).mockClear();
-
-  render(<CampusAndSectionSettings schools={[kibuliSchool]} onSchoolDeleted={refresh} />);
+test('offers no way to edit or delete a school, since schools come from GreenHill Auth', async () => {
+  vi.mocked(request).mockResolvedValue([]);
+  render(<CampusAndSectionSettings schools={[kibuliSchool]} />);
   const actions = await screen.findByRole('group', { name: 'Actions for Kibuli Primary' });
-  const deleteButton = within(actions).getByRole('button', {
-    name: 'Delete school Kibuli Primary',
-  });
-  expect(deleteButton.textContent).toBe('');
-  fireEvent.click(deleteButton);
-  const dialog = screen.getByRole('dialog', { name: 'Delete Kibuli Primary?' });
-  expect(request).not.toHaveBeenCalledWith('/api/organisation-structure/schools/3/', {
-    method: 'DELETE',
-  });
-
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete school', exact: true }));
-  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-  expect(screen.queryByRole('row', { name: /Kibuli Primary/ })).toBeNull();
-  expect(request).toHaveBeenCalledWith('/api/organisation-structure/schools/3/', {
-    method: 'DELETE',
-  });
-});
-
-test('offers safe deactivation when linked records prevent permanent school deletion', async () => {
-  const refresh = vi.fn();
-  vi.mocked(request).mockImplementation(async (path, options) => {
-    if (options?.method === 'DELETE' && path.startsWith('/api/organisation-structure/schools/')) {
-      throw new ApiError('This school is in use.', 409, { detail: 'This school is in use.' });
-    }
-    return [] as never;
-  });
-
-  render(<CampusAndSectionSettings schools={[kibuliSchool]} onSchoolDeleted={refresh} />);
-  const actions = await screen.findByRole('group', { name: 'Actions for Kibuli Primary' });
-  fireEvent.click(within(actions).getByRole('button', { name: 'Delete school Kibuli Primary' }));
-  const dialog = screen.getByRole('dialog', { name: 'Delete Kibuli Primary?' });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete school', exact: true }));
-
-  const deactivate = await within(dialog).findByRole('button', { name: 'Deactivate and keep history' });
-  expect(screen.getByRole('alert')).toHaveTextContent('This school is in use.');
-  fireEvent.click(deactivate);
-
-  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-  expect(request).toHaveBeenCalledWith('/api/campuses/3/', { method: 'DELETE' });
-  expect(screen.queryByRole('row', { name: /Kibuli Primary/ })).toBeNull();
+  expect(within(actions).queryByRole('button', { name: /Delete school/ })).toBeNull();
+  expect(within(actions).queryByRole('button', { name: /Edit school/ })).toBeNull();
+  expect(within(actions).getByRole('button', { name: 'View approvers for Kibuli Primary' })).toBeVisible();
 });
 
 test('paginates the school directory in 20-row pages', () => {

@@ -6,11 +6,16 @@ export interface CatalogueApprovalGroup {
   procurement_class: 'academic' | 'non_academic' | 'shop_services';
   status: string;
   line_ids: number[];
-  approver: number;
+  /** Who decided the group; null until an approver acts. */
+  approver: number | null;
   reason: string;
   reserved_amount: string;
   fulfilment_request: number | null;
   can_correct: boolean;
+  /** An approver must claim the group before deciding it. */
+  can_claim: boolean;
+  claimed_by: number | null;
+  claimed_by_name: string | null;
   can_decide: boolean;
 }
 
@@ -22,8 +27,9 @@ export interface CatalogueWorkflowSummary {
     group: number;
     revision: number;
     status: string;
-    reviewer_category: number;
-    department: number;
+    /** Both null on a general review of items without a reviewer category. */
+    reviewer_category: number | null;
+    department: number | null;
     line_ids: number[];
     claimed_by: number | null;
     claimed_by_name: string | null;
@@ -57,6 +63,13 @@ export interface CatalogueQueueEntry extends CatalogueWorkflowSummary {
   title: string;
   requester: number;
   status: string;
+  requester_name?: string;
+  /** The school or shop the request is for. */
+  destination?: string;
+  required_date?: string | null;
+  submitted_at?: string | null;
+  /** Sum of the lines' estimates; lines without one count as zero. */
+  total?: string;
 }
 
 export type CatalogueDecision = 'approve' | 'return' | 'reject';
@@ -66,6 +79,13 @@ export type CatalogueDecisionKind = 'review' | 'group' | 'higher';
 
 /** Requests the signed-in person may read. The action flags say what they can do now. */
 export const CATALOGUE_QUEUE_PATH = '/api/requisitions/catalogue-workflow/';
+
+export function claimCatalogueApproval(groupId: number) {
+  return request<CatalogueWorkflowSummary>(
+    `/api/requisitions/catalogue-approval-groups/${groupId}/claim/`,
+    { method: 'POST' },
+  );
+}
 
 export function claimCatalogueReview(taskId: number) {
   return request<CatalogueWorkflowSummary>(

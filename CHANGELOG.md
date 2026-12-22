@@ -2,7 +2,39 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
-## 2026-12-16
+## 2026-12-22
+
+### CI checks pass again
+
+- The supplier reset form and the "Forgot password?" link use the design system's `Input`, `Button` and accent tokens instead of inline styles and raw inputs.
+- The user Add/Edit dialog moved to `components/users/UserAccountDialog.tsx`, with design-system checkboxes for roles. The catalogue section of the approvals page moved to `components/approvals/CatalogueApprovalsSection.tsx`. No change on screen; this keeps `Users&Permissions.tsx` and `ReviewerApprovalsPage.tsx` under 400 lines.
+- An unused `hideWhenEmpty` option was removed from the department review page.
+- Tests: the draft payload now includes `selected_category`; the Personal Settings "Manage account in Green Hill" link is tested both with and without somewhere to manage access.
+- Verification: lint, `check:ui`, `check:boundaries`, Node tests (303), Vitest (678), build and Storybook build.
+
+### Supplier password reset
+
+- "Forgot password?" on the supplier sign-in form emails a 6-digit code to the supplier's registered address; the supplier enters it with a new password (twice) and is returned to sign-in with their email filled in. Only supplier accounts get a code; staff and unknown addresses get the same answer and no email. Requests share the registration limit (5 per hour), and a new password ends the supplier's other sessions. Needs the backend's `suppliers/password-reset/request-code/` and `suppliers/password-reset/confirm/`.
+- Verification: TypeScript; sign-in and reset Vitest tests; backend `suppliers` reset tests.
+
+### Always show requisition amounts
+
+- Review and approval cards and the read-only request panel show each line's unit price and line total and the requisition's total, from the line prices rather than the budget reservation (which is zero without a budget). Lines without a price say so.
+- Reviewers see the Amount column and can sort by amount in the review list again.
+- Verification: TypeScript; approvals, pages and utils Vitest suites.
+
+### Add and edit users from the staff directory
+
+- System Admin can add users again and edit their roles from Users & permissions; nobody can be deleted (the user API no longer accepts DELETE).
+- With GreenHill sign-in, the account is saved in GreenHill Auth with its PMS roles (at least one) and an optional school, and PMS applies Auth's answer at once, so the next access sync agrees. The email is fixed once created, no password is set, and roles in other systems are untouched. Suspended Auth accounts are refused. Needs the Auth backend's `systems/<scope>/roles/` and `systems/<scope>/users/` endpoints and the PMS backend's `users/management/`.
+- With local sign-in, PMS accounts keep the username, password and active switch.
+- Verification: TypeScript; Users & permissions and pages Vitest suites; backend `shared_auth`, `users` and `audit` tests; Auth `test_system_users`. Not yet tried against a running Auth server.
+
+### Catalogue requisition review and approval (21–22 Dec)
+
+- One requisitions table for reviewers and approvers (waiting for you with the claim, in review, approved, returned, rejected); approvers claim before deciding; every requisition is reviewed before approval, including items not in the catalogue (Other requests now go through the catalogue workflow); the school dropdown and item lists follow the requester's schools and shops; catalogue items carry a unit price used on request lines; draft category filters are kept.
+- Verification: TypeScript on every commit; the full Vitest suite (673 tests).
+
 
 ### Reviewer approvals toolbar alignment
 

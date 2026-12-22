@@ -71,6 +71,8 @@ export function useRequisitionForm({
   const [isReturned, setIsReturned] = useState(false);
   const [loadRevision, setLoadRevision] = useState(0);
   const draftLoadKey = `${draftId ?? ''}:${loadRevision}`;
+  // Draft this form just saved: it is not reloaded, which would reset the category filter.
+  const ownSavedDraftId = useRef<number | undefined>(undefined);
   const formLoading = draftId !== undefined && draftLoadResult?.key !== draftLoadKey;
   const draftLoadError = draftLoadResult?.key === draftLoadKey ? draftLoadResult.error : '';
   const [submitting, setSubmitting] = useState(false);
@@ -79,6 +81,10 @@ export function useRequisitionForm({
 
   useEffect(() => {
     if (draftId === undefined) return;
+    if (ownSavedDraftId.current === draftId && loadRevision === 0) {
+      setDraftLoadResult({ key: draftLoadKey, error: '' });
+      return;
+    }
     let active = true;
     let loadError = '';
     service
@@ -265,6 +271,7 @@ export function useRequisitionForm({
       throw new Error(`The requisition was saved with unexpected status "${saved.status}".`);
     }
 
+    if (saved.id !== draftId) ownSavedDraftId.current = saved.id;
     setDraftId(saved.id);
     setIsReturned(saved.status === 'RETURNED_FOR_REVISION');
 

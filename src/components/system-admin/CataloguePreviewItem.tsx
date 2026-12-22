@@ -27,6 +27,8 @@ export type CataloguePreviewRow = {
   description: string;
   code: string;
   unit?: string;
+  /** Price per unit in UGX; requisition lines take it as their estimate. */
+  unit_price?: string | number | null;
   school_types?: string[];
   availability?: CatalogueAssignment[];
   procurement_class?: 'academic' | 'non_academic' | 'shop_services' | '';
@@ -180,6 +182,19 @@ export function CataloguePreviewItem({
                 maxLength={50}
                 placeholder="e.g. Box, kg, Day"
                 onChange={(event) => onChange({ unit: event.target.value })}
+              />
+            </label>
+            <label className="grid min-w-0 gap-1 text-sm">
+              Unit price (UGX)
+              <input
+                className={inputClass}
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={row.unit_price ?? ''}
+                placeholder="e.g. 25000"
+                onChange={(event) => onChange({ unit_price: event.target.value })}
               />
             </label>
             <CatalogueSchoolTypes

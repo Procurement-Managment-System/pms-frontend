@@ -20,6 +20,7 @@ export interface RequisitionRequest {
   campus?: string;
   cost_centre: string;
   category: string;
+  selected_category: string;
   justification: string;
   required_date: string | null;
   comments: string;
@@ -90,6 +91,7 @@ export class RequisitionMapper {
       ...(form.section === undefined ? {} : { section: form.section }),
       cost_centre: form.costCentre,
       category: form.category,
+      selected_category: form.category,
       justification: form.justification,
       required_date: form.requiredDate || null,
       comments: form.comments,
@@ -139,7 +141,10 @@ export class RequisitionMapper {
       ...(record.section == null ? {} : { section: record.section }),
       department: record.department == null ? '' : String(record.department),
       costCentre: record.cost_centre ?? '',
-      category: record.category ?? '',
+      // Reopen on the category the requester chose. Older drafts have none:
+      // fall back to the items' categories, and several ("A, B") open as "All categories".
+      category: record.selected_category ||
+        ((record.category ?? '').includes(', ') ? '' : record.category ?? ''),
       requestKind: record.request_type ?? '',
       priority: record.is_emergency ? 'emergency' : 'normal',
       emergencyJustification: record.emergency_justification ?? '',

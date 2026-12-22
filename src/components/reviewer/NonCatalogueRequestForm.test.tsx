@@ -9,10 +9,13 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   upload: vi.fn(),
   delegate: vi.fn(),
+  // A catalogue destination: the requester's school (no department).
   organisation: {
+    routing_mode: 'catalogue',
+    school: 6,
     campus: 'GreenHill Academy',
-    department: '7',
-    department_name: 'Health Department',
+    department: '',
+    department_name: '',
     section: 5,
     section_name: 'Lower Primary',
     message: '',
@@ -74,6 +77,7 @@ function setup(ownerScoped = false, delegated = false, businessNeed = 'Support t
         details: 'A trolley with lockable wheels',
         quantity: '2',
         unit: 'Each',
+        use: 'non_academic',
         businessNeed,
         delegateTechnicalSpecifications: delegated,
         delegate: delegated ? '9' : '',
@@ -125,10 +129,14 @@ it.each([false, true])(
     await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
     expect(screen.getByRole('heading', { name: 'Review & Submit' })).toBeVisible();
     expect(screen.getByText('Lower Primary')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Submit to Finance' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(42, false, ownerScoped));
     expect(mocks.create).toHaveBeenCalledWith(
-      expect.objectContaining({ is_non_catalogue: true, title: 'Custom clinic trolley', section: 5 }),
+      expect.objectContaining({
+        is_non_catalogue: true, routing_mode: 'catalogue', school: 6, shop: null,
+        title: 'Custom clinic trolley', section: 5,
+        items: [expect.objectContaining({ custom_name: 'Clinic trolley', requested_classification: 'non_academic' })],
+      }),
       false,
       ownerScoped,
     );
@@ -153,7 +161,7 @@ it('retains technical delegation as a draft instead of sending the request to Fi
   await review();
   await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
   await userEvent.click(screen.getByRole('button', { name: 'Save and delegate' }));
-  await screen.findByText(/It will be sent to Finance after the delegate returns specifications/);
+  await screen.findByText(/It will be sent for review after the delegate returns specifications/);
   expect(mocks.delegate).toHaveBeenCalledWith(42, 9, 'Confirm the wheel dimensions.');
   expect(mocks.submit).not.toHaveBeenCalled();
 });
@@ -171,6 +179,20 @@ it('blocks incomplete steps and keeps values when navigating back from review', 
   expect(mocks.submit).not.toHaveBeenCalled();
 });
 
+it('asks how the item is used before leaving the item step', async () => {
+  render(
+    <NonCatalogueRequestForm open dark={false} onClose={vi.fn()}
+      initialValues={{ title: 'Custom clinic trolley', requiredBy: '2030-01-10', itemType: 'Goods', itemName: 'Clinic trolley',
+        details: 'A trolley with lockable wheels', quantity: '2', unit: 'Each' }} />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Choose whether the item is for academic or non-academic use.');
+  await userEvent.selectOptions(screen.getByLabelText(/How is it used/), 'academic');
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByLabelText(/Business need/)).toBeVisible();
+});
+
 it('submits a normal request without a business need, which is optional', async () => {
   setup(false, false, '');
   await userEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -179,7 +201,7 @@ it('submits a normal request without a business need, which is optional', async 
   await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByRole('heading', { name: 'Additional details' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Submit to Finance' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
   await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith(42, false, false));
   expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ justification: '' }), false, false);
 });
