@@ -17,9 +17,7 @@ import {
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
-import { CatalogueRequisitionsTable } from '../components/approvals/CatalogueRequisitionsTable.tsx';
-import { CatalogueDecisionHistory } from '../components/approvals/CatalogueDecisionHistory.tsx';
-import { CatalogueDecisionQueue } from '../components/approvals/CatalogueDecisionQueue.tsx';
+import { CatalogueApprovalsSection } from '../components/approvals/CatalogueApprovalsSection.tsx';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
   reviewerApprovalLabels, reviewerApprovalSource, emptyApprovalFilters, itemTitle, requestAmount, requestCode, requestDate, statusOf, submittedLabel, urgency,
@@ -54,10 +52,7 @@ interface ReviewerApprovalsPageProps {
   showApprovalHistory?: boolean;
   /** Hide the breadcrumb when the surrounding workspace already establishes the role. */
   showBreadcrumb?: boolean;
-  /**
-   * Show all catalogue requisitions in one table above the role's own queue, which then
-   * appears only while it has requests (the Reviewer workspace).
-   */
+  /** One catalogue Requisitions table; the role's own queue then shows only while it has requests. */
   catalogueTable?: boolean;
 }
 
@@ -135,7 +130,6 @@ export function ReviewerApprovalsPage({
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
   }, [historyRecords, records, source.history]);
-  // The older department queue is shown only while it still has requests.
   // With the catalogue table, the older queue appears only once it has requests (no loading flash).
   const showOlderQueue = !catalogueTable || allRecords.length > 0;
 
@@ -283,15 +277,7 @@ export function ReviewerApprovalsPage({
             <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
-          {catalogueTable ? (
-            // Every requisition goes through the catalogue workflow: one table for the reviewer.
-            <CatalogueRequisitionsTable title="Requisitions" />
-          ) : (
-            <>
-              <CatalogueDecisionQueue showFollowing />
-              <CatalogueDecisionHistory />
-            </>
-          )}
+          <CatalogueApprovalsSection table={catalogueTable} />
 
           {showOlderQueue && <>
           {catalogueTable && <h2 className="mb-2 mt-2 text-lg font-semibold">Department requests (older workflow)</h2>}

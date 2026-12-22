@@ -264,8 +264,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
                     setNotice('');
                     setResetting(true);
                   }}
-                  className="text-xs font-semibold"
-                  style={{ color: '#2AA4DD' }}
+                  className="text-xs font-semibold text-accent underline-offset-2 hover:underline"
                 >
                   {ssoEnabled ? 'Forgot password?' : 'Supplier? Forgot password'}
                 </button>

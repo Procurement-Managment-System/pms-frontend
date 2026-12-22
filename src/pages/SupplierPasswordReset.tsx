@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { request } from '../api/client.ts';
+import { Button, Input } from '../design-system/index.ts';
 
-const fieldClass = 'w-full rounded-lg border px-4 py-3.5 text-sm outline-none transition focus:ring-2';
-const fieldStyle = { borderColor: '#D3D4D6', color: '#203468', backgroundColor: '#FFFFFF' };
-const labelClass = 'mb-2 block text-sm font-semibold';
-const submitClass =
-  'w-full rounded-lg bg-brand-500 px-5 py-4 text-sm font-bold tracking-wide text-white shadow-md transition enabled:hover:bg-brand-600 enabled:active:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
+const labelClass = 'mb-2 block text-sm font-semibold text-sign-in-ink';
+const linkClass = 'text-sm font-semibold text-accent underline-offset-2 hover:underline disabled:opacity-60';
 
 /**
  * A supplier chooses a new password with a code emailed to them. Only supplier
@@ -72,10 +70,8 @@ export function SupplierPasswordReset({
   return (
     <section aria-label="Reset your supplier password" className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold" style={{ color: '#203468' }}>Reset your password</h3>
-        <p className="mt-1 text-sm" style={{ color: 'var(--content, var(--gh-light-content))' }}>
-          For supplier accounts. Greenhill staff sign in through GreenHill Auth.
-        </p>
+        <h3 className="text-lg font-semibold text-sign-in-ink">Reset your password</h3>
+        <p className="mt-1 text-sm text-muted">For supplier accounts. Greenhill staff sign in through GreenHill Auth.</p>
       </div>
       {error && (
         <div role="alert" className="rounded-lg border border-sign-in-alert bg-sign-in-alert-bg p-4 text-sm text-sign-in-alert">
@@ -88,38 +84,36 @@ export function SupplierPasswordReset({
       {step === 'email' ? (
         <form onSubmit={sendCode} className="space-y-6">
           <div>
-            <label htmlFor="reset-email" className={labelClass} style={{ color: '#203468' }}>Supplier email address</label>
-            <input id="reset-email" type="email" autoComplete="email" required value={email}
-              onChange={(event) => setEmail(event.target.value)} placeholder="The email you registered with"
-              className={fieldClass} style={fieldStyle} />
+            <label htmlFor="reset-email" className={labelClass}>Supplier email address</label>
+            <Input id="reset-email" type="email" autoComplete="email" required value={email}
+              onChange={(event) => setEmail(event.target.value)} placeholder="The email you registered with" />
           </div>
-          <button type="submit" disabled={busy} className={submitClass}>{busy ? 'Sending…' : 'Send reset code'}</button>
+          <Button type="submit" fullWidth disabled={busy}>{busy ? 'Sending…' : 'Send reset code'}</Button>
         </form>
       ) : (
         <form onSubmit={resetPassword} className="space-y-6">
           <div>
-            <label htmlFor="reset-code" className={labelClass} style={{ color: '#203468' }}>6-digit code</label>
-            <input id="reset-code" inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6}" maxLength={6}
-              value={code} onChange={(event) => setCode(event.target.value)} className={fieldClass} style={fieldStyle} />
+            <label htmlFor="reset-code" className={labelClass}>6-digit code</label>
+            <Input id="reset-code" inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6}" maxLength={6}
+              value={code} onChange={(event) => setCode(event.target.value)} />
           </div>
           <div>
-            <label htmlFor="reset-password" className={labelClass} style={{ color: '#203468' }}>New password</label>
-            <input id="reset-password" type="password" autoComplete="new-password" required value={password}
-              onChange={(event) => setPassword(event.target.value)} className={fieldClass} style={fieldStyle} />
+            <label htmlFor="reset-password" className={labelClass}>New password</label>
+            <Input id="reset-password" type="password" autoComplete="new-password" required value={password}
+              onChange={(event) => setPassword(event.target.value)} />
           </div>
           <div>
-            <label htmlFor="reset-password-confirm" className={labelClass} style={{ color: '#203468' }}>Confirm new password</label>
-            <input id="reset-password-confirm" type="password" autoComplete="new-password" required value={passwordConfirm}
-              onChange={(event) => setPasswordConfirm(event.target.value)} className={fieldClass} style={fieldStyle} />
+            <label htmlFor="reset-password-confirm" className={labelClass}>Confirm new password</label>
+            <Input id="reset-password-confirm" type="password" autoComplete="new-password" required value={passwordConfirm}
+              onChange={(event) => setPasswordConfirm(event.target.value)} />
           </div>
-          <button type="submit" disabled={busy} className={submitClass}>{busy ? 'Saving…' : 'Set new password'}</button>
-          <button type="button" disabled={busy} onClick={() => void sendCode()} className="text-sm font-semibold underline"
-            style={{ color: '#2AA4DD' }}>
+          <Button type="submit" fullWidth disabled={busy}>{busy ? 'Saving…' : 'Set new password'}</Button>
+          <button type="button" disabled={busy} onClick={() => void sendCode()} className={linkClass}>
             Send a new code
           </button>
         </form>
       )}
-      <button type="button" onClick={onCancel} className="text-sm font-semibold" style={{ color: '#2AA4DD' }}>
+      <button type="button" onClick={onCancel} className={linkClass}>
         Back to sign in
       </button>
     </section>

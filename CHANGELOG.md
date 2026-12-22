@@ -4,6 +4,14 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-22
 
+### CI checks pass again
+
+- The supplier reset form and the "Forgot password?" link use the design system's `Input`, `Button` and accent tokens instead of inline styles and raw inputs.
+- The user Add/Edit dialog moved to `components/users/UserAccountDialog.tsx`, with design-system checkboxes for roles. The catalogue section of the approvals page moved to `components/approvals/CatalogueApprovalsSection.tsx`. No change on screen; this keeps `Users&Permissions.tsx` and `ReviewerApprovalsPage.tsx` under 400 lines.
+- An unused `hideWhenEmpty` option was removed from the department review page.
+- Tests: the draft payload now includes `selected_category`; the Personal Settings "Manage account in Green Hill" link is tested both with and without somewhere to manage access.
+- Verification: lint, `check:ui`, `check:boundaries`, Node tests (303), Vitest (678), build and Storybook build.
+
 ### Supplier password reset
 
 - "Forgot password?" on the supplier sign-in form emails a 6-digit code to the supplier's registered address; the supplier enters it with a new password (twice) and is returned to sign-in with their email filled in. Only supplier accounts get a code; staff and unknown addresses get the same answer and no email. Requests share the registration limit (5 per hour), and a new password ends the supplier's other sessions. Needs the backend's `suppliers/password-reset/request-code/` and `suppliers/password-reset/confirm/`.

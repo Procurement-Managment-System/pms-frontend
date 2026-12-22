@@ -33,10 +33,7 @@ export function RequestReviewPage({
   statusFilter = null,
   onClearStatusFilter,
   onExportActionChange,
-  hideWhenEmpty = false,
 }: {
-  /** Render nothing once loaded with no requests (the older department queue, now rarely used). */
-  hideWhenEmpty?: boolean;
   budgetHolder?: boolean;
   focusRequestId?: number | null;
   openFirstPending?: boolean;
@@ -291,7 +288,6 @@ export function RequestReviewPage({
     onExportActionChange(exportReport);
     return () => onExportActionChange(null);
   }, [budgetHolder, exportReport, onExportActionChange]);
-  if (hideWhenEmpty && !loading && !error && !records.length) return null;
   return <DashboardPageLayout eyebrow={budgetHolder ? 'Budget Holder' : 'Finance'} title={title}
     description={budgetHolder ? 'Review purchase requests, budget impact and supporting documents.' : 'Review approved requisitions, verify financial details, budget impact and supporting documents before payment.'} className="finance-request-review-page" showHeader={!budgetHolder} controls={!budgetHolder ? <button type="button" className="frr-export" onClick={exportReport}><LuArrowDownToLine size={14}/> Export</button> : undefined}>
     {error && <div className="frr-message frr-message-error" role="alert">{error}</div>}

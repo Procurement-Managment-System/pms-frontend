@@ -71,9 +71,7 @@ export function useRequisitionForm({
   const [isReturned, setIsReturned] = useState(false);
   const [loadRevision, setLoadRevision] = useState(0);
   const draftLoadKey = `${draftId ?? ''}:${loadRevision}`;
-  // The draft id this form just got by saving: the form already holds that
-  // draft, so it is not reloaded (a reload would reset the category filter,
-  // which the server only derives from the items).
+  // Draft this form just saved: it is not reloaded, which would reset the category filter.
   const ownSavedDraftId = useRef<number | undefined>(undefined);
   const formLoading = draftId !== undefined && draftLoadResult?.key !== draftLoadKey;
   const draftLoadError = draftLoadResult?.key === draftLoadKey ? draftLoadResult.error : '';

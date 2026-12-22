@@ -38,6 +38,7 @@ test('saving creates a backend draft and never submits it', async () => {
     school: null,
     cost_centre: '',
     category: '',
+    selected_category: '',
     justification: '',
     required_date: null,
     comments: '',
