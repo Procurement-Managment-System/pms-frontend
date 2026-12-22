@@ -178,6 +178,8 @@ export interface WorkActivityEvent {
 
 export interface RequisitionRecord {
   work_activity?: WorkActivityEvent[];
+  /** The category the requester chose to browse by, saved with the draft. */
+  selected_category?: string;
   catalogue_workflow?: CatalogueWorkflowSummary | null;
   routing_mode?: 'legacy' | 'catalogue';
   /** Set on a follow-on request created when part of a catalogue request is approved. */
@@ -405,6 +407,7 @@ export function normalizeRequisition(raw: RawRequisition): RequisitionRecord {
     cost_centre: raw.cost_centre ?? '',
     budget_line_name: raw.budget_line_name ?? '',
     category: raw.category ?? '',
+    selected_category: raw.selected_category ?? '',
     justification: raw.justification ?? '',
     required_date: raw.required_date ?? null,
     comments: raw.comments ?? '',
