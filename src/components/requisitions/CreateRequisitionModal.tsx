@@ -152,7 +152,8 @@ export function CreateRequisitionForm({
     catalogue,
     error: lookupError,
     loading: lookupsLoading,
-  } = useLookups(form.requestKind, form.campus, form.department, form.category);
+  } = useLookups(form.requestKind, form.campus, form.department, form.category, undefined,
+    form.routingMode === 'catalogue' ? { school: form.school, shop: form.shop } : {});
   // Saved drafts do not yet include routing display fields. Refresh their
   // catalogue facts even when opening directly on the review step.
   useEffect(() => {
@@ -678,6 +679,12 @@ export function CreateRequisitionForm({
                           canRemove={form.items.length > 1}
                           catalogueWorkflow={form.routingMode === 'catalogue'}
                           destination={form.shop ? 'shop' : 'school'}
+                          unavailable={
+                            form.routingMode === 'catalogue' && !lookupsLoading && !lookupError &&
+                            item.catalogueItemId !== null && !catalogue.some((option) => option.id === item.catalogueItemId)
+                              ? `${item.name || 'This item'} is not available for ${destinations.find((entry) => entry.key === currentDestination)?.label || 'the selected school or shop'}. Replace or remove it, or choose another school.`
+                              : undefined
+                          }
                           getError={getFieldError}
                           onChange={handleItemChange}
                           onRemove={removeItem}

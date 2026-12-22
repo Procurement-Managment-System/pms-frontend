@@ -38,6 +38,8 @@ interface ItemRowProps {
   canRemove: boolean;
   destination?: 'school' | 'shop';
   catalogueWorkflow?: boolean;
+  /** Set when the selected school or shop may not order this catalogue item. */
+  unavailable?: string;
   getError: (field: string) => string | undefined;
   onChange: (id: string, patch: Partial<RequisitionItem>) => void;
   onRemove: (id: string) => void;
@@ -54,6 +56,7 @@ export function ItemRow({
   onRemove,
   destination = 'school',
   catalogueWorkflow = false,
+  unavailable,
 }: ItemRowProps) {
   const copy = COPY[kind === 'services' ? 'services' : 'goods'];
   const amountKey = amountKeyFor(kind);
@@ -111,6 +114,12 @@ export function ItemRow({
           <span>Remove</span>
         </button>
       </div>
+
+      {unavailable && (
+        <p role="alert" className="m-0 mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+          {unavailable}
+        </p>
+      )}
 
       <div className="requisition-line-body">
         <div className="requisition-line-details">

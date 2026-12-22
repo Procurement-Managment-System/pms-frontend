@@ -45,6 +45,18 @@ export interface RequesterOrganisation extends RequesterAssignment {
   assignments?: RequesterAssignment[];
 }
 
+/** The school or shop a request is for; the catalogue then lists only what it may order. */
+export interface RequestDestination {
+  school?: number | null;
+  shop?: number | null;
+}
+
+function destinationQuery({ school, shop }: RequestDestination): string {
+  if (shop) return `shop=${shop}`;
+  if (school) return `school=${school}`;
+  return '';
+}
+
 /** Reads organisation records and approved catalogue items for the requisition form. */
 export class LookupService {
   private readonly client: ApiClient;
@@ -83,11 +95,12 @@ export class LookupService {
     return records.filter((costCenter) => costCenter.is_active !== false);
   }
 
-  async categories(): Promise<LookupCategory[]> {
-    return this.all<LookupCategory>('/api/frontend/categories/?for_request=true');
+  async categories(destination: RequestDestination = {}): Promise<LookupCategory[]> {
+    const query = destinationQuery(destination);
+    return this.all<LookupCategory>(`/api/frontend/categories/?for_request=true${query ? `&${query}` : ''}`);
   }
 
-  async catalogue(kind: LineKind, category = ''): Promise<LookupOption[]> {
+  async catalogue(kind: LineKind, category = '', destination: RequestDestination = {}): Promise<LookupOption[]> {
     const query = new URLSearchParams({
       type: kind,
       is_active: 'true',
@@ -95,6 +108,7 @@ export class LookupService {
       page_size: '100',
     });
     if (category && category !== 'Other') query.set('category', category);
+    new URLSearchParams(destinationQuery(destination)).forEach((value, key) => query.set(key, value));
     const options: LookupOption[] = [];
     for (let page = 1; ; page += 1) {
       const result = await this.client.get<Listing<LookupOption>>(
