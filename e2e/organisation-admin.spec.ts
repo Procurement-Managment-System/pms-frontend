@@ -145,7 +145,7 @@ test('System Admin configures campus records and reviewer categories from overla
   await page.getByRole('button', { name: 'Edit IT and software' }).click();
   const drawer = page.getByRole('dialog', { name: 'Edit reviewer category' });
   await expect(
-    drawer.getByText(/Everyone with the Reviewer role in this shared department can review this category\./),
+    drawer.getByText(/Members of this shared department who have a current Reviewer grant in GreenHill Auth can/),
   ).toBeVisible();
   await expect(drawer.getByRole('button', { name: 'Save category' })).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath('reviewer-drawer.png') });

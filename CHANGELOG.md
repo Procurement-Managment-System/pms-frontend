@@ -11,6 +11,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - An unused `hideWhenEmpty` option was removed from the department review page.
 - Tests: the draft payload now includes `selected_category`; the Personal Settings "Manage account in Green Hill" link is tested both with and without somewhere to manage access.
 - Verification: lint, `check:ui`, `check:boundaries`, Node tests (303), Vitest (678), build and Storybook build.
+- Browser tests follow the new approval screens: the Budget Holder Approval queue is checked through the Requisitions table (the older department review flow tests are removed with that queue), the Reviewer error test uses the requisitions table, and the reviewer category test uses the GreenHill Auth wording.
 
 ### Supplier password reset
 
