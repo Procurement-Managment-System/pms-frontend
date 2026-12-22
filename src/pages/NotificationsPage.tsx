@@ -37,6 +37,13 @@ import {
 import { formatDateTime } from '../lib/format/index.ts';
 import { Input } from '../design-system/ui/index.ts';
 
+/** What a reviewer's decision did, in words: approval may still await other approvers. */
+function decisionMessage(name: string, action: 'approve' | 'reject', status: string) {
+  if (action === 'reject') return `"${name}" was rejected. The proposer has been told why.`;
+  if (status === 'Approved') return `"${name}" was approved and is now live.`;
+  return `Your approval of "${name}" is recorded. It is waiting for the other assigned approvers.`;
+}
+
 export function OrganisationApprovalRequests({
   catalogueOnly = false,
   financeVariant = false,
@@ -57,11 +64,15 @@ export function OrganisationApprovalRequests({
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNotice, setBulkNotice] = useState('');
+  const [decisionNotice, setDecisionNotice] = useState('');
   async function review(id: string, action: 'approve' | 'reject') {
+    const name = api.records.find((change) => change.id === id)?.record.name || 'This change';
+    setDecisionNotice('');
     const saved = await api.run(() =>
       adminConfigurationApi.reviewChange(id, action, notes[id] || ''),
     );
     if (saved) {
+      setDecisionNotice(decisionMessage(name, action, saved.status));
       api.reload();
       notifyNotificationsChanged();
       if (catalogueOnly) {
@@ -130,6 +141,9 @@ export function OrganisationApprovalRequests({
         </button>
       )}
       {bulkNotice && <p role="status" className="mt-3 text-sm">{bulkNotice}</p>}
+      {decisionNotice && !api.busy && (financeVariant
+        ? <FinanceAlert tone="success">{decisionNotice}</FinanceAlert>
+        : <p role="status" className="mt-3 text-sm">{decisionNotice}</p>)}
       {financeVariant ? <>
         {(api.loading || api.busy) && <FinanceAlert tone="info">{api.loading ? 'Loading approval records…' : 'Saving approval…'}</FinanceAlert>}
         {api.error && <FinanceAlert tone="error">{api.error} <button type="button" className="ml-2 underline" onClick={api.reload}>Retry loading</button></FinanceAlert>}
