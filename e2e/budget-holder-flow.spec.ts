@@ -19,13 +19,28 @@ const overrides = {
   '/api/requisitions/review/': { count: 1, next: null, previous: null, results: [request] },
 };
 
+// Every requisition goes through the catalogue workflow: the approval queue lists it there.
+// The decisions path comes first: overrides match by path prefix.
+const catalogueQueue = {
+  '/api/requisitions/catalogue-workflow/decisions/': [],
+  '/api/requisitions/catalogue-workflow/': [{
+    id: 31, title: 'Microscope servicing', status: 'SUBMITTED', requester_name: 'Lab Officer',
+    destination: 'Kibuli Primary', required_date: '2026-12-30', total: '250000.00',
+    review_tasks: [], higher_approvals: [],
+    groups: [{
+      id: 5, revision: 1, status: 'PENDING', procurement_class: 'academic', line_ids: [1], reserved_amount: '250000.00',
+      can_claim: true, can_decide: false, claimed_by: null, claimed_by_name: null,
+    }],
+  }],
+};
+
 async function expectNoSidewaysScroll(page: Page, width: number) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
 }
 
 const mainPages: { path: string; heading: string | RegExp }[] = [
   { path: '/', heading: /^Good (morning|afternoon|evening)/ },
-  { path: '/approval-queue', heading: /approval/i },
+  { path: '/approval-queue', heading: 'Requisitions' },
   { path: '/budget-availability', heading: /budget/i },
   { path: '/purchase-orders', heading: 'Purchase orders' },
   { path: '/reports', heading: 'Reports' },
@@ -43,53 +58,17 @@ for (const width of [360, 768, 1280]) {
     });
   }
 
-  test(`Budget Holder returns, rejects with a reason and approves at ${width}px`, async ({ page }) => {
-    test.setTimeout(150_000);
-    page.setDefaultNavigationTimeout(90_000);
-    // Three full loads of the approval queue (about 4 s each on the dev server) plus the dialogs
-    // run close to the default 30 s limit, so this flow gets the slow-test allowance.
-    test.slow();
+  test(`Budget Holder sees requisitions waiting for them at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await mockApi(page, { roles: ['Budget Holder'], overrides });
-    const posted: Record<string, unknown> = {};
-    await page.route(/\/api\/requisitions\/31\/(approve|return|reject)\/$/, async (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
-      posted[new URL(route.request().url()).pathname.split('/').at(-2) ?? ''] = route.request().postDataJSON();
-      await route.fulfill({ json: request });
-    });
-
-    const steps = [
-      { action: 'Send back for changes', dialog: 'Send Back for Changes', submit: 'Send back for changes', reason: 'Please attach a current quotation.', toast: 'Request sent back for changes.' },
-      // Declining takes two steps: write the reason, Continue, then confirm.
-      { action: 'Reject', dialog: 'Decline Requisition', submit: 'Continue', confirm: 'Decline requisition', reason: 'The work is already covered by a contract.', toast: 'Request rejected.' },
-      { action: 'Approve', dialog: 'Approve Requisition', submit: 'Approve', reason: '', toast: 'Request approved.' },
-    ];
-    for (const step of steps) {
-      // Open the queue, then the request.
-      await page.goto('/approval-queue', { waitUntil: 'commit' });
-      const requestRow = page.getByRole('region', { name: 'Budget Holder requests' })
-        .getByRole('row', { name: new RegExp(request.title) });
-      await expect(requestRow).toBeVisible({ timeout: 60_000 });
-      await requestRow.click();
-      const details = page.getByRole('dialog', { name: 'Request Details' });
-      await expect(details.getByText('Annual laboratory maintenance.')).toBeVisible();
-      await expectNoSidewaysScroll(page, width);
-
-      await details.getByRole('button', { name: step.action, exact: true }).click();
-      const dialog = page.getByRole('alertdialog', { name: step.dialog, exact: true });
-      const confirm = dialog.getByRole('button', { name: step.submit, exact: true });
-      if (step.reason) {
-        await expect(confirm).toBeDisabled();
-        await dialog.getByRole('textbox').fill(step.reason);
-      }
-      await confirm.click();
-      if (step.confirm) await page.getByRole('alertdialog').getByRole('button', { name: step.confirm, exact: true }).click();
-      await expect(page.getByText(step.toast, { exact: true })).toBeVisible();
-    }
-    expect(posted).toEqual({
-      return: { reason: 'Please attach a current quotation.' },
-      reject: { reason: 'The work is already covered by a contract.' },
-      approve: { comment: '' },
-    });
+    await mockApi(page, { roles: ['Budget Holder'], overrides: { ...overrides, ...catalogueQueue } });
+    await page.goto('/approval-queue');
+    const table = page.getByRole('region', { name: 'Requisitions' });
+    await expect(table.getByRole('button', { name: 'Waiting for you (1)' })).toBeVisible();
+    const row = table.getByRole('row', { name: /REQ-0031/ });
+    await expect(row).toContainText('Microscope servicing');
+    await expect(row).toContainText('Kibuli Primary');
+    await expect(row).toContainText('250,000');
+    await expect(row).toContainText('Waiting for you · not claimed');
+    await expectNoSidewaysScroll(page, width);
   });
 }

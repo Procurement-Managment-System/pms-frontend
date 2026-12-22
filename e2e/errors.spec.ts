@@ -65,13 +65,13 @@ test('Reviewer: a broken review queue shows an error instead of a white screen',
   await freezeTime(page);
   await setTheme(page, 'light');
   await mockApi(page, { roles: ['Reviewer'] });
-  await page.route('**/api/requisitions/review/**', (route) =>
+  await page.route(/\/api\/requisitions\/catalogue-workflow\/(\?.*)?$/, (route) =>
     route.fulfill({ status: 503, json: { detail: 'Review queue unavailable.' } }),
   );
   await page.goto('/');
   await page.getByRole('button', { name: 'Approvals', exact: true }).click();
   await expect(
-    page.getByRole('region', { name: 'Approval requests' }).getByRole('alert'),
+    page.getByRole('region', { name: 'Requisitions' }).getByRole('alert'),
   ).toContainText('Review queue unavailable.');
 });
 
