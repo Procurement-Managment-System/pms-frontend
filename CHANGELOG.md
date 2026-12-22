@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-22
 
+### Supplier password reset
+
+- "Forgot password?" on the supplier sign-in form emails a 6-digit code to the supplier's registered address; the supplier enters it with a new password (twice) and is returned to sign-in with their email filled in. Only supplier accounts get a code; staff and unknown addresses get the same answer and no email. Requests share the registration limit (5 per hour), and a new password ends the supplier's other sessions. Needs the backend's `suppliers/password-reset/request-code/` and `suppliers/password-reset/confirm/`.
+- Verification: TypeScript; sign-in and reset Vitest tests; backend `suppliers` reset tests.
+
 ### Always show requisition amounts
 
 - Review and approval cards and the read-only request panel show each line's unit price and line total and the requisition's total, from the line prices rather than the budget reservation (which is zero without a budget). Lines without a price say so.
