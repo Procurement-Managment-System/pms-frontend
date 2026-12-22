@@ -320,11 +320,17 @@ export interface DraftItemInput {
   quantity: number;
   unit?: string;
   unit_price?: number | string | null;
+  /** For items not in the catalogue: how the item is used. */
+  requested_classification?: 'academic' | 'non_academic' | 'shop_services';
   notes?: string;
 }
 
 export interface DraftPayload {
   title?: string;
+  routing_mode?: 'legacy' | 'catalogue';
+  school?: number | null;
+  shop?: number | null;
+  section?: number | null;
   campus?: string;
   cost_centre?: string;
   budget_line_name?: string;
@@ -459,6 +465,9 @@ function draftPayload(payload: DraftPayload | Partial<DraftPayload>) {
               unit: item.unit ?? '',
               quantity: item.quantity,
               notes: item.notes ?? '',
+              // The price typed in is the line's estimate; without it the line counts as zero.
+              ...(item.unit_price != null && item.unit_price !== '' ? { estimated_unit_cost: String(item.unit_price) } : {}),
+              ...(item.requested_classification ? { requested_classification: item.requested_classification } : {}),
             };
           }),
         }
