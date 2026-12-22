@@ -21,6 +21,8 @@ test('reviewer categories inherit staff from their shared department', async () 
         name: 'Digital Transformation',
         reviewer_staff: [7],
         reviewer_names: { 7: 'Mina Reviewer' },
+        // Mina from PMS reviewer staff, Otieno from a GreenHill Auth placement.
+        eligible_reviewer_names: { 7: 'Mina Reviewer', 9: 'Otieno Placed' },
       }];
     }
     if (path.startsWith('/api/organisation-structure/reviewer-categories/')) {
@@ -44,6 +46,7 @@ test('reviewer categories inherit staff from their shared department', async () 
   fireEvent.change(within(drawer).getByLabelText('Shared department'), { target: { value: '3' } });
 
   expect(await within(drawer).findByText('Mina Reviewer')).toBeVisible();
+  expect(within(drawer).getByText('Otieno Placed')).toBeVisible();
   expect(within(drawer).queryByLabelText('Add reviewer')).not.toBeInTheDocument();
   fireEvent.click(within(drawer).getByRole('button', { name: 'Save category' }));
 
