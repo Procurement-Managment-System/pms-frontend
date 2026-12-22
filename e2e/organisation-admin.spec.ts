@@ -56,13 +56,18 @@ test('System Admin configures campus records and reviewer categories from overla
         { id: 8, name: 'Buwaate Campus' },
       ],
       [structure + 'sections/']: [{ id: 4, name: 'Lower Primary', school: 1, parent: null }],
-      [structure + 'schools/1/approvers/']: { academic_approver: 9, non_academic_approver: null },
-      [structure + 'shops/3/approvers/']: { services_approver: 9 },
+      [structure + 'schools/1/approvers/']: [{ id: 9, name: 'Jamie N.' }],
+      [structure + 'shops/3/approvers/']: [{ id: 9, name: 'Jamie N.' }],
       [structure + 'schools/']: [
-        { id: 1, name: 'Kibuli Primary', academic_approver_name: 'Jamie N.' },
+        { id: 1, name: 'Kibuli Primary', approvers: [{ id: 9, name: 'Jamie N.' }] },
       ],
       [structure + 'shops/']: [
-        { id: 3, name: 'Uniform Shop', physical_campus: 7, services_approver_name: 'Jamie N.' },
+        {
+          id: 3,
+          name: 'Uniform Shop',
+          physical_campus: 7,
+          approvers: [{ id: 9, name: 'Jamie N.' }],
+        },
         { id: 5, name: 'Book Shop', physical_campus: 8 },
       ],
       [structure + 'shared-departments/']: [
@@ -87,7 +92,6 @@ test('System Admin configures campus records and reviewer categories from overla
         },
       ],
       [structure + 'reviewer-candidates/']: [{ id: 9, name: 'Jamie N.' }],
-      [structure + 'approver-candidates/']: [{ id: 9, name: 'Jamie N.' }],
       '/api/requisition-lookups/departments/': [{ id: 5, name: 'IT' }],
     },
   });
@@ -109,23 +113,18 @@ test('System Admin configures campus records and reviewer categories from overla
   await page.screenshot({ path: testInfo.outputPath('sections.png') });
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 
-  for (const [name, label] of [
-    ['Kibuli Primary', 'Academic approver'],
-    ['Uniform Shop', 'Shop services approver'],
-  ]) {
-    await page.getByRole('button', { name: `Manage approvers for ${name}` }).click();
-    await expect(
-      page
-        .getByRole('dialog', { name: 'Manage approvers' })
-        .getByRole('combobox', { name: label, exact: true }),
-    ).toHaveValue('9');
-    await expect(page.getByRole('button', { name: 'Save approvers' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Delete school|Edit school/ })).toHaveCount(0);
+  for (const name of ['Kibuli Primary', 'Uniform Shop']) {
+    await page.getByRole('button', { name: `View approvers for ${name}` }).click();
+    const approvers = page.getByRole('list', { name: `Approvers for ${name}` });
+    await expect(approvers.getByText('Jamie N.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save approvers' })).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath(
         name === 'Uniform Shop' ? 'shop-approvers.png' : 'school-approvers.png',
       ),
     });
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Close', exact: true }).last().click();
   }
   await page.getByRole('tab', { name: 'Shared departments' }).click();
   await page.getByRole('button', { name: 'Edit shared department IT' }).click();

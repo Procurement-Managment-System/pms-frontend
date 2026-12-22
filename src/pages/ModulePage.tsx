@@ -1,4 +1,5 @@
 import { ApiNotificationsList } from './NotificationsPage.tsx';
+import { authPortalUrl } from '../config/authPortal.ts';
 import { LuArrowRight } from 'react-icons/lu';
 import type { DashboardData, Navigate } from '../types';
 import { SupportActivity } from '../components/activity/SupportActivity.tsx';
@@ -90,9 +91,11 @@ export function ModulePage({
         <>
           <h2>Sign out</h2>
           <p>Account sign-out is managed through the GreenHill portal.</p>
-          <a className="primary-button" href="https://greenhill-auth-frontend2.onrender.com/">
-            Open GreenHill portal
-          </a>
+          {authPortalUrl && (
+            <a className="primary-button" href={authPortalUrl}>
+              Open GreenHill portal
+            </a>
+          )}
         </>
       ) : page === 'Deliveries' || page === 'Contracts' ? (
         <section className="space-y-4">

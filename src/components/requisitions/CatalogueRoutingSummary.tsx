@@ -18,9 +18,9 @@ const classLabels: Record<ProcurementClass, string> = {
 };
 
 const approverLabels: Record<ProcurementClass, string> = {
-  academic: 'Head of School',
-  non_academic: 'Head of Admin',
-  shop_services: 'General Manager',
+  academic: 'School approvers',
+  non_academic: 'School approvers',
+  shop_services: 'Shop approvers',
 };
 
 function routeClass(item: RequisitionItem): ProcurementClass | undefined {

@@ -1,4 +1,5 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
+import { authPortalUrl } from '../../config/authPortal.ts';
 /**
  * The signed-in app for every role except the Reviewer workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
@@ -1269,11 +1270,8 @@ export function AdminApp({
                       fullName: data.profile.name,
                       role: access.id === 'supplier' ? access.label : undefined,
                     }}
-                    onManageAccess={() =>
-                      window.location.assign(
-                        import.meta.env.VITE_AUTH_PORTAL_URL?.trim() ||
-                          'https://greenhill-auth-frontend2.onrender.com',
-                      )
+                    onManageAccess={
+                      authPortalUrl ? () => window.location.assign(authPortalUrl) : undefined
                     }
                   />
                 ) : (

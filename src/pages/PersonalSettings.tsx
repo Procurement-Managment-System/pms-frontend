@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
   LuBell,
@@ -40,16 +39,10 @@ type Props = {
   language: Language;
   onLanguageChange: (language: Language) => void;
   currentUser?: Partial<Profile>;
-   onManageAccess?: () => void;
+  onManageAccess?: () => void;
 };
 
-type NotificationKey =
-  | 'email'
-  | 'app'
-  | 'approvals'
-  | 'budget'
-  | 'procurement'
-  | 'security';
+type NotificationKey = 'email' | 'app' | 'approvals' | 'budget' | 'procurement' | 'security';
 
 type Copy = {
   [key: string]: string;
@@ -224,9 +217,7 @@ const translations: Record<Language, Copy> = {
   },
 };
 
-const readStoredProfile = (
-  currentUser?: Partial<Profile>,
-): Profile => {
+const readStoredProfile = (currentUser?: Partial<Profile>): Profile => {
   const fallback: Profile = {
     username: currentUser?.username ?? '',
     fullName: currentUser?.fullName ?? '',
@@ -260,13 +251,11 @@ export function PersonalSettingsPage({
   language,
   onLanguageChange,
   currentUser,
-   onManageAccess,
+  onManageAccess,
 }: Props) {
   const t = translations[language];
 
-  const [profile, setProfile] = useState<Profile>(() =>
-    readStoredProfile(currentUser),
-  );
+  const [profile, setProfile] = useState<Profile>(() => readStoredProfile(currentUser));
   const [editingProfile, setEditingProfile] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -291,7 +280,15 @@ export function PersonalSettingsPage({
 
   useEffect(() => {
     let active = true;
-    request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string; photo_url: string }>('/api/users/me/')
+    request<{
+      username: string;
+      email: string;
+      first_name: string;
+      last_name: string;
+      full_name: string;
+      phone: string;
+      photo_url: string;
+    }>('/api/users/me/')
       .then((user) => {
         if (!active) return;
         const serverProfile = {
@@ -307,16 +304,20 @@ export function PersonalSettingsPage({
         setEditValues(serverProfile);
       })
       .catch((reason: unknown) => {
-        if (active) setSavedMessage(reason instanceof Error ? `Could not load profile: ${reason.message}` : 'Could not load profile from the server.');
+        if (active)
+          setSavedMessage(
+            reason instanceof Error
+              ? `Could not load profile: ${reason.message}`
+              : 'Could not load profile from the server.',
+          );
       });
-    return () => { active = false; };
-  // Initial local profile is used until the server profile arrives.
- 
+    return () => {
+      active = false;
+    };
+    // Initial local profile is used until the server profile arrives.
   }, []);
 
-  const pageBg = dark
-    ? 'bg-[#171B2B] text-white'
-    : 'bg-white text-content';
+  const pageBg = dark ? 'bg-[#171B2B] text-white' : 'bg-white text-content';
 
   const cardBg = 'border-line bg-panel';
 
@@ -387,7 +388,15 @@ export function PersonalSettingsPage({
     setSavingProfile(true);
     try {
       const nameParts = updatedProfile.fullName.trim().split(/\s+/).filter(Boolean);
-      const user = await request<{ username: string; email: string; first_name: string; last_name: string; full_name: string; phone: string; photo_url: string }>('/api/users/me/', {
+      const user = await request<{
+        username: string;
+        email: string;
+        first_name: string;
+        last_name: string;
+        full_name: string;
+        phone: string;
+        photo_url: string;
+      }>('/api/users/me/', {
         method: 'PATCH',
         body: JSON.stringify({
           username: updatedProfile.username.trim(),
@@ -412,7 +421,11 @@ export function PersonalSettingsPage({
       setEditingProfile(false);
       setSavedMessage(t.saved);
     } catch (reason) {
-      setSavedMessage(reason instanceof Error ? `Could not save profile: ${reason.message}` : 'Could not save profile to the server.');
+      setSavedMessage(
+        reason instanceof Error
+          ? `Could not save profile: ${reason.message}`
+          : 'Could not save profile to the server.',
+      );
     } finally {
       setSavingProfile(false);
     }
@@ -428,10 +441,7 @@ export function PersonalSettingsPage({
 
   const saveChanges = () => {
     try {
-      localStorage.setItem(
-        'gh-notification-preferences',
-        JSON.stringify(notifications),
-      );
+      localStorage.setItem('gh-notification-preferences', JSON.stringify(notifications));
       localStorage.setItem('gh-language', language);
       localStorage.setItem('gh-profile', JSON.stringify(profile));
       setSavedMessage(t.saved);
@@ -469,13 +479,11 @@ export function PersonalSettingsPage({
                   <div className={iconBox}>
                     <LuUserRound size={20} />
                   </div>
-                  <h2 className={`text-base font-bold ${heading}`}>
-                    {t.profile}
-                  </h2>
+                  <h2 className={`text-base font-bold ${heading}`}>{t.profile}</h2>
                 </div>
 
                 {!editingProfile && (
-                                  <button
+                  <button
                     type="button"
                     onClick={startEditing}
                     className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold ${
@@ -493,21 +501,50 @@ export function PersonalSettingsPage({
               {editingProfile ? (
                 <form onSubmit={saveProfile} className="space-y-4">
                   <div className="flex flex-wrap items-center gap-4">
-                    {editValues.photoUrl && <img src={editValues.photoUrl} alt="New profile photo preview" className="h-20 w-20 rounded-full object-cover" />}
+                    {editValues.photoUrl && (
+                      <img
+                        src={editValues.photoUrl}
+                        alt="New profile photo preview"
+                        className="h-20 w-20 rounded-full object-cover"
+                      />
+                    )}
                     <label className="flex flex-col gap-2">
                       {t.photo}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy || savingProfile} onChange={async (event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = '';
-                        if (!file) return;
-                        setPhotoBusy(true);
-                        try { updateProfileField('photoUrl', await prepareProfilePhoto(file)); }
-                        catch (reason) { setSavedMessage(reason instanceof Error ? reason.message : 'Could not read this photo.'); }
-                        finally { setPhotoBusy(false); }
-                      }} />
-                      <small>JPG, PNG or WebP, up to 10 MB. Preview the photo, then save changes.</small>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={photoBusy || savingProfile}
+                        onChange={async (event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = '';
+                          if (!file) return;
+                          setPhotoBusy(true);
+                          try {
+                            updateProfileField('photoUrl', await prepareProfilePhoto(file));
+                          } catch (reason) {
+                            setSavedMessage(
+                              reason instanceof Error
+                                ? reason.message
+                                : 'Could not read this photo.',
+                            );
+                          } finally {
+                            setPhotoBusy(false);
+                          }
+                        }}
+                      />
+                      <small>
+                        JPG, PNG or WebP, up to 10 MB. Preview the photo, then save changes.
+                      </small>
                     </label>
-                    {editValues.photoUrl && <button type="button" disabled={photoBusy || savingProfile} onClick={() => updateProfileField('photoUrl', '')}>Remove photo</button>}
+                    {editValues.photoUrl && (
+                      <button
+                        type="button"
+                        disabled={photoBusy || savingProfile}
+                        onClick={() => updateProfileField('photoUrl', '')}
+                      >
+                        Remove photo
+                      </button>
+                    )}
                     {photoBusy && <span role="status">Preparing photo…</span>}
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -523,9 +560,7 @@ export function PersonalSettingsPage({
                           id={`profile-${field.key}`}
                           type={field.key === 'email' ? 'email' : 'text'}
                           value={editValues[field.key] ?? ''}
-                          onChange={(event) =>
-                            updateProfileField(field.key, event.target.value)
-                          }
+                          onChange={(event) => updateProfileField(field.key, event.target.value)}
                           required={field.key === 'fullName' || field.key === 'email'}
                           className={`w-full rounded-md border px-3 py-2.5 text-sm outline-none focus:border-slate-500 ${fieldBg}`}
                         />
@@ -575,12 +610,13 @@ export function PersonalSettingsPage({
                             : 'border-slate-200 bg-white text-content'
                         }`}
                       >
-                        {getProfileInitials({ ...profile, fullName: profile.fullName || profile.username || 'User' })}
+                        {getProfileInitials({
+                          ...profile,
+                          fullName: profile.fullName || profile.username || 'User',
+                        })}
                       </div>
                     )}
-                    <span className={`text-center text-[10px] ${muted}`}>
-                      {t.photo}
-                    </span>
+                    <span className={`text-center text-[10px] ${muted}`}>{t.photo}</span>
                   </div>
 
                   <div className="min-w-0 space-y-3">
@@ -589,9 +625,7 @@ export function PersonalSettingsPage({
                         key={field.key}
                         className="grid grid-cols-1 gap-1 sm:grid-cols-[105px_minmax(0,1fr)] sm:items-center sm:gap-3"
                       >
-                        <span className={`text-xs font-medium ${muted}`}>
-                          {field.label}
-                        </span>
+                        <span className={`text-xs font-medium ${muted}`}>{field.label}</span>
                         <div
                           className={`min-w-0 break-words rounded-md border px-3 py-2.5 text-xs ${fieldBg}`}
                         >
@@ -610,14 +644,10 @@ export function PersonalSettingsPage({
                 <div className={iconBox}>
                   <LuBell size={20} />
                 </div>
-                <h2 className={`text-base font-bold ${heading}`}>
-                  {t.notifications}
-                </h2>
+                <h2 className={`text-base font-bold ${heading}`}>{t.notifications}</h2>
               </div>
 
-              <p className={`mb-3 text-xs ${muted}`}>
-                {t.notificationInfo}
-              </p>
+              <p className={`mb-3 text-xs ${muted}`}>{t.notificationInfo}</p>
 
               <div className="divide-y divide-slate-200 dark:divide-[#394158]">
                 {notificationItems.map((item) => {
@@ -625,41 +655,30 @@ export function PersonalSettingsPage({
                   const enabled = notifications[item.key];
 
                   return (
-                    <div
-                      key={item.key}
-                      className="flex items-center gap-3 py-3"
-                    >
+                    <div key={item.key} className="flex items-center gap-3 py-3">
                       <ItemIcon size={17} className={muted} />
 
                       <div className="min-w-0 flex-1">
-                        <p className={`text-xs font-semibold ${heading}`}>
-                          {item.title}
-                        </p>
-                        <p className={`mt-1 text-[11px] ${muted}`}>
-                          {item.description}
-                        </p>
+                        <p className={`text-xs font-semibold ${heading}`}>{item.title}</p>
+                        <p className={`mt-1 text-[11px] ${muted}`}>{item.description}</p>
                       </div>
 
-                     <button
-                      type="button"
-                      role="switch"
-                      aria-checked={enabled}
-                      aria-label={item.title}
-                      onClick={() => updateNotification(item.key)}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
-                        enabled
-                          ? 'bg-[#203468]'
-                          : dark
-                            ? 'bg-[#51596D]'
-                            : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none block h-4 w-4 shrink-0 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                          enabled ? 'translate-x-4' : 'translate-x-0'
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        aria-label={item.title}
+                        onClick={() => updateNotification(item.key)}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${
+                          enabled ? 'bg-[#203468]' : dark ? 'bg-[#51596D]' : 'bg-slate-300'
                         }`}
-                      />
-                    </button>
+                      >
+                        <span
+                          className={`pointer-events-none block h-4 w-4 shrink-0 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                            enabled ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
                     </div>
                   );
                 })}
@@ -687,9 +706,7 @@ export function PersonalSettingsPage({
                   <div className={iconBox}>
                     <LuShieldCheck size={20} />
                   </div>
-                  <h2 className={`text-base font-bold ${heading}`}>
-                    {t.administrator}
-                  </h2>
+                  <h2 className={`text-base font-bold ${heading}`}>{t.administrator}</h2>
                 </div>
 
                 {profile.role.toLowerCase().includes('admin') && (
@@ -699,50 +716,45 @@ export function PersonalSettingsPage({
                 )}
               </div>
 
-              <p className={`mb-4 text-xs leading-5 ${muted}`}>
-                {t.adminInfo}
-              </p>
-  
-                        <div
-            role="alert"
-            className={`mt-4 flex items-start gap-2 rounded-md border px-3 py-3 text-xs ${
-              dark
-                ? 'border-red-800 bg-red-950/40 text-red-300'
-                : 'border-red-200 bg-red-50 text-red-700'
-            }`}
-          >
-            <LuShieldCheck size={16} className="mt-0.5 shrink-0" />
-            <p className="leading-5">{t.warning}</p>
-          </div>
-                                    <button
-                type="button"
-                onClick={onManageAccess}
-                className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#203468] px-4 py-2 text-xs font-semibold text-white hover:bg-[#182852]"
-              >
-                <LuShieldCheck size={15} />
-                Manage account in Green Hill
-              </button>
+              <p className={`mb-4 text-xs leading-5 ${muted}`}>{t.adminInfo}</p>
 
+              <div
+                role="alert"
+                className={`mt-4 flex items-start gap-2 rounded-md border px-3 py-3 text-xs ${
+                  dark
+                    ? 'border-red-800 bg-red-950/40 text-red-300'
+                    : 'border-red-200 bg-red-50 text-red-700'
+                }`}
+              >
+                <LuShieldCheck size={16} className="mt-0.5 shrink-0" />
+                <p className="leading-5">{t.warning}</p>
+              </div>
+              {onManageAccess && (
+                <button
+                  type="button"
+                  onClick={onManageAccess}
+                  className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#203468] px-4 py-2 text-xs font-semibold text-white hover:bg-[#182852]"
+                >
+                  <LuShieldCheck size={15} />
+                  Manage account in Green Hill
+                </button>
+              )}
             </section>
 
             {/* Appearance */}
             <section className={card}>
               <div className="mb-2 flex items-center gap-3">
-                <div className={iconBox}>
-                  {dark ? <LuMoon size={20} /> : <LuSun size={20} />}
-                </div>
-                <h2 className={`text-base font-bold ${heading}`}>
-                  {t.appearance}
-                </h2>
+                <div className={iconBox}>{dark ? <LuMoon size={20} /> : <LuSun size={20} />}</div>
+                <h2 className={`text-base font-bold ${heading}`}>{t.appearance}</h2>
               </div>
 
-              <p className={`mb-3 text-xs ${muted}`}>
-                {t.appearanceInfo}
-              </p>
+              <p className={`mb-3 text-xs ${muted}`}>{t.appearanceInfo}</p>
 
-              <div className={`grid grid-cols-2 gap-2 rounded-md border p-1 ${
-                dark ? 'border-[#394158]' : 'border-slate-200'
-              }`}>
+              <div
+                className={`grid grid-cols-2 gap-2 rounded-md border p-1 ${
+                  dark ? 'border-[#394158]' : 'border-slate-200'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -781,14 +793,10 @@ export function PersonalSettingsPage({
                 <div className={iconBox}>
                   <LuLanguages size={20} />
                 </div>
-                <h2 className={`text-base font-bold ${heading}`}>
-                  {t.languages}
-                </h2>
+                <h2 className={`text-base font-bold ${heading}`}>{t.languages}</h2>
               </div>
 
-              <p className={`mb-4 text-xs ${muted}`}>
-                {t.languageInfo}
-              </p>
+              <p className={`mb-4 text-xs ${muted}`}>{t.languageInfo}</p>
 
               <label
                 htmlFor="system-language"
@@ -798,21 +806,21 @@ export function PersonalSettingsPage({
               </label>
 
               <SearchableSelect
-  id="system-language"
-  value={language}
-  onChange={(event) => {
-    onLanguageChange(event.target.value as Language);
-  }}
-  className={`w-full min-w-0 rounded-md border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-400 ${
-    dark
-      ? 'border-[#394158] bg-[#252C40] text-white'
-      : 'border-slate-300 bg-white text-content'
-  }`}
->
-  <option value="en">{t.english}</option>
-  <option value="lg">{t.luganda}</option>
-  <option value="sw">{t.swahili}</option>
-</SearchableSelect>
+                id="system-language"
+                value={language}
+                onChange={(event) => {
+                  onLanguageChange(event.target.value as Language);
+                }}
+                className={`w-full min-w-0 rounded-md border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-400 ${
+                  dark
+                    ? 'border-[#394158] bg-[#252C40] text-white'
+                    : 'border-slate-300 bg-white text-content'
+                }`}
+              >
+                <option value="en">{t.english}</option>
+                <option value="lg">{t.luganda}</option>
+                <option value="sw">{t.swahili}</option>
+              </SearchableSelect>
             </section>
 
             {/* Draft management */}
@@ -821,17 +829,11 @@ export function PersonalSettingsPage({
                 <div className={iconBox}>
                   <LuFileText size={20} />
                 </div>
-                <h2 className={`text-base font-bold ${heading}`}>
-                  {t.drafts}
-                </h2>
+                <h2 className={`text-base font-bold ${heading}`}>{t.drafts}</h2>
               </div>
 
-              <p className={`text-xs font-semibold ${heading}`}>
-                {t.draftsInfo}
-              </p>
-              <p className={`mt-1 text-xs ${muted}`}>
-                {t.draftsDesc}
-              </p>
+              <p className={`text-xs font-semibold ${heading}`}>{t.draftsInfo}</p>
+              <p className={`mt-1 text-xs ${muted}`}>{t.draftsDesc}</p>
 
               <button
                 type="button"

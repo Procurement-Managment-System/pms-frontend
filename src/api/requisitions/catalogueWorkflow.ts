@@ -6,7 +6,8 @@ export interface CatalogueApprovalGroup {
   procurement_class: 'academic' | 'non_academic' | 'shop_services';
   status: string;
   line_ids: number[];
-  approver: number;
+  /** Who decided the group; null until an approver acts. */
+  approver: number | null;
   reason: string;
   reserved_amount: string;
   fulfilment_request: number | null;

@@ -1,9 +1,8 @@
-﻿import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { LuPencil, LuPlus } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   Button,
-  Checkbox,
   DataTable,
   Dialog,
   IconButton,
@@ -18,21 +17,19 @@ import {
 } from './CampusAndSectionSettings.tsx';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { OrganisationApproversDrawer } from './OrganisationApproversDrawer.tsx';
+import { approverSummary, type OrganisationApprover } from './organisationApprovers.ts';
 
 type Shop = {
   id: number;
   name: string;
   physical_campus: number | null;
-  reviewers?: number[];
-  services_approver_name?: string | null;
+  reviewers?: OrganisationApprover[];
+  approvers?: OrganisationApprover[];
 };
-type Staff = { id: number; full_name: string; is_active: boolean; roles: string[] };
 
 export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFilter }) {
   const shops = useApiCollection<Shop>('/api/organisation-structure/shops/');
   const campuses = useApiCollection<CampusOption>(campusDirectoryEndpoint);
-  const staff = useApiCollection<Staff>('/api/users/');
-  const staffById = new Map(staff.records.map((user) => [user.id, user.full_name]));
   const page = useOrganisationPagination(
     shops.records.filter(
       (shop) =>
@@ -57,7 +54,6 @@ export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFi
       id: editing.id,
       name: String(form.get('name') || '').trim(),
       physical_campus: editing.physical_campus ?? null,
-      ...(editing.reviewers ? { reviewers: editing.reviewers } : {}),
     });
     if (saved) setEditing(null);
   }
@@ -104,17 +100,13 @@ export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFi
           {
             key: 'reviewers',
             header: 'Reviewers',
-            cell: (shop) =>
-              shop.reviewers
-                ?.map((id) => staffById.get(id))
-                .filter(Boolean)
-                .join(', ') || 'Unassigned',
+            cell: (shop) => approverSummary(shop.reviewers),
           },
           {
             key: 'approver',
-            header: 'Shop services approver',
+            header: 'Approvers',
             align: 'start',
-            cell: (shop) => shop.services_approver_name || 'Unassigned',
+            cell: (shop) => approverSummary(shop.approvers),
           },
           {
             key: 'actions',
@@ -125,7 +117,7 @@ export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFi
                   size="sm"
                   variant="outline"
                   onClick={() => setApprovalShop(shop)}
-                  aria-label={`Manage approvers for ${shop.name}`}
+                  aria-label={`View approvers for ${shop.name}`}
                 >
                   Approvers
                 </Button>
@@ -146,7 +138,6 @@ export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFi
         <OrganisationApproversDrawer
           target={{ id: approvalShop.id, name: approvalShop.name, kind: 'shops' }}
           onClose={() => setApprovalShop(null)}
-          onSaved={shops.reload}
         />
       )}
       <Dialog
@@ -197,37 +188,10 @@ export function ShopDirectory({ campusFilter = null }: { campusFilter?: CampusFi
                 ))}
               </SearchableSelect>
             </label>
-            <fieldset className="rounded-control border border-line p-3">
-              <legend className="px-1 font-semibold">Shop reviewers</legend>
-              <ApiFeedback {...staff} />
-              <div className="grid max-h-52 gap-2 overflow-auto sm:grid-cols-2">
-                {staff.records
-                  .filter(
-                    (user) =>
-                      user.is_active &&
-                      !(user.roles ?? []).some((role) =>
-                        /^(supplier|store manager|auditor|internal auditor)$/i.test(role),
-                      ),
-                  )
-                  .map((user) => (
-                    <label key={user.id} className="flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={editing.reviewers?.includes(user.id) ?? false}
-                        onChange={(event) => {
-                          const reviewers = editing.reviewers ?? [];
-                          setEditing({
-                            ...editing,
-                            reviewers: event.target.checked
-                              ? [...reviewers, user.id]
-                              : reviewers.filter((id) => id !== user.id),
-                          });
-                        }}
-                      />
-                      {user.full_name}
-                    </label>
-                  ))}
-              </div>
-            </fieldset>
+            <p className="m-0 text-sm text-muted">
+              Reviewers and approvers come from GreenHill Auth: anyone with the Reviewer or Approver
+              role who has been granted this shop there.
+            </p>
             <ApiFeedback {...campuses} />
             {shops.error && <p role="alert">{shops.error}</p>}
           </form>

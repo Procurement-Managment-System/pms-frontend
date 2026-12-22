@@ -806,7 +806,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                         <Surface title="Schools">
                           <CampusAndSectionSettings
                             key={schools.map((item) => item.record_id).join(',')}
-                            onSchoolDeleted={reload}
                             campusFilter={campusFilter}
                             onCampusChange={setCampusFilter}
                             onAddSchool={() => addOrganisationRecord('Schools & departments', 'School')}
@@ -820,10 +819,6 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                                 status: record?.status || '',
                               };
                             })}
-                            onEditSchool={(id) => {
-                              const record = organisationRows.find((entry) => entry.id === `campus:${id}`);
-                              if (record) void edit(record, true, 'Schools & departments');
-                            }}
                           />
                         </Surface>
                         <Surface title="Shops">
