@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-22
 
+### Always show requisition amounts
+
+- Review and approval cards and the read-only request panel show each line's unit price and line total and the requisition's total, from the line prices rather than the budget reservation (which is zero without a budget). Lines without a price say so.
+- Reviewers see the Amount column and can sort by amount in the review list again.
+- Verification: TypeScript; approvals, pages and utils Vitest suites.
+
 ### Add and edit users from the staff directory
 
 - System Admin can add users again and edit their roles from Users & permissions; nobody can be deleted (the user API no longer accepts DELETE).

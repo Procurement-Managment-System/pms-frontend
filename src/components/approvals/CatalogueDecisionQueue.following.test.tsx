@@ -20,7 +20,7 @@ vi.mock('../../api/requisitions/requisitions.ts', () => ({
     getVisible: vi.fn().mockResolvedValue({
       id: 1, title: 'Fridge', requester_name: 'General User', campus: 'Greenhill International',
       required_date: '2026-12-31', justification: 'Kitchen', attachments: [],
-      items: [{ id: 5, item_name: 'Accounts Printer Cartridges', catalogue_item_name: 'Accounts Printer Cartridges', quantity: 2, unit: 'Each', notes: 'Black' }],
+      items: [{ id: 5, item_name: 'Accounts Printer Cartridges', catalogue_item_name: 'Accounts Printer Cartridges', quantity: 2, unit: 'Each', unit_price: '45000.00', notes: 'Black' }],
       catalogue_workflow: { revision: 1, groups: [{ id: 1, status: 'PENDING', procurement_class: 'non_academic', can_decide: false }], review_tasks: [], higher_approvals: [] },
     }),
   },
@@ -49,5 +49,7 @@ it('shows the items and where the request is when the reviewer only follows it',
   const items = await screen.findByRole('region', { name: 'Items' });
   expect(within(items).getByText('Accounts Printer Cartridges')).toBeVisible();
   expect(within(items).getByText('Black')).toBeVisible();
+  expect(within(items).getByText(/45,000.*each.*90,000/)).toBeVisible();
+  expect(within(items).getByText(/Total:.*90,000/)).toBeVisible();
   expect(screen.getByText(/Waiting for the school or shop approver\. You have nothing to decide/)).toBeVisible();
 });

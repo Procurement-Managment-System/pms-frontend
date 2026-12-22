@@ -6,8 +6,9 @@ import {
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { Badge, Button, Card, Drawer } from '../../design-system/index.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
-import { formatDate } from '../../lib/format/index.ts';
+import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { catalogueWorkItems } from '../../utils/catalogueDecisions.ts';
+import { lineAmountText, requisitionLinesTotal } from '../../utils/requisitionAmounts.ts';
 import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
 import { useRequisitionAttachmentPreviews } from '../Requests/useRequisitionAttachmentPreviews.ts';
 import { CatalogueDecisions } from './CatalogueDecisions.tsx';
@@ -131,11 +132,14 @@ export function RequestDrawer({
                       {record.items.map((line, index) => (
                         <li key={line.id ?? index} className="rounded-lg border border-line p-3">
                           <strong>{line.item_name || line.catalogue_item_name || 'Item'}</strong>
-                          {' · '}{line.quantity} {line.unit}
+                          {' · '}{line.quantity} {line.unit} · {lineAmountText(line)}
                           {line.notes && <span className="block whitespace-pre-wrap text-muted">{line.notes}</span>}
                         </li>
                       ))}
                     </ul>
+                    <p className="m-0 mt-2 text-sm font-semibold">
+                      Total: {requisitionLinesTotal(record.items) == null ? 'Value not set' : formatMoney(requisitionLinesTotal(record.items) ?? 0)}
+                    </p>
                   </section>
                 )}
                 <p role="status" className="m-0 text-sm text-muted">
