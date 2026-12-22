@@ -199,7 +199,13 @@ export function Header({
       accessProfile.id !== 'internal-auditor'
     )
       openOversightIssue(navigate, auditIssueId);
-    else if (configurationChangeId !== null) onOpenConfigurationChange(configurationChangeId);
+    else if (configurationChangeId !== null) {
+      // Open the change where this role can decide it: Finance approves
+      // category changes under Catalogue approvals, not Configuration approvals.
+      if (accessProfile.pages.includes('Configuration approvals')) onOpenConfigurationChange(configurationChangeId);
+      else if (accessProfile.pages.includes('Catalogue approvals')) navigate('Catalogue approvals');
+      else navigate('Notifications');
+    }
     else if (requisitionId !== null && notificationIsDelivery(item)) onOpenDelivery(requisitionId);
     else if (requisitionId !== null && notificationIsApprovalRequest(item))
       onOpenApprovalRequest(requisitionId);
