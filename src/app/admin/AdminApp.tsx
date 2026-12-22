@@ -4,6 +4,8 @@ import { authPortalUrl } from '../../config/authPortal.ts';
  * The signed-in app for every role except the Reviewer workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
  */
+import { CatalogueRequisitionsTable } from '../../components/approvals/CatalogueRequisitionsTable.tsx';
+import { CatalogueDecisionHistory } from '../../components/approvals/CatalogueDecisionHistory.tsx';
 import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
@@ -573,12 +575,22 @@ export function AdminApp({
                           {label}
                         </button>
                       ))}
-                      <button type="button" className="secondary-button ml-auto my-1 inline-flex items-center gap-2" disabled={!budgetHolderApprovalExport} onClick={() => budgetHolderApprovalExport?.()}>
-                        <LuDownload aria-hidden="true" size={14} /> Export
-                      </button>
+                      {page !== 'Approval queue' && (
+                        <button type="button" className="secondary-button ml-auto my-1 inline-flex items-center gap-2" disabled={!budgetHolderApprovalExport} onClick={() => budgetHolderApprovalExport?.()}>
+                          <LuDownload aria-hidden="true" size={14} /> Export
+                        </button>
+                      )}
                     </nav>
                   )}
-                {!selectedRequestId && hasCatalogueDecisions(access.id, page) && <CatalogueDecisionQueue />}
+                {!selectedRequestId && access.id === 'budget-holder' && page === 'Approval queue' ? (
+                  // Every requisition goes through the catalogue workflow: one table for the approver.
+                  <CatalogueRequisitionsTable title="Requisitions" />
+                ) : (
+                  <>
+                    {!selectedRequestId && hasCatalogueDecisions(access.id, page) && <CatalogueDecisionQueue />}
+                    {!selectedRequestId && hasCatalogueDecisions(access.id, page) && page !== 'Dashboard' && <CatalogueDecisionHistory />}
+                  </>
+                )}
                 {page === 'Approval queue' && access.id === 'budget-holder' && (
                   <OrganisationApprovalRequests excludeDepartments />
                 )}
@@ -1093,12 +1105,8 @@ export function AdminApp({
                 ) : access.id === 'cfo' && page === 'Approval queue' ? (
                   <CfoApprovalQueuePage onBackToApproval={() => navigate('Approval')} />
                 ) : access.id === 'budget-holder' && page === 'Approval queue' ? (
-                  <RequestReviewPage
-                    budgetHolder
-                    focusRequestId={approvalRequestId}
-                    title="Approvals"
-                    onExportActionChange={registerBudgetHolderApprovalExport}
-                  />
+                  // Requisitions are listed above, in the catalogue Requisitions table.
+                  null
                 ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
                   <RequestReviewPage budgetHolder title="Incoming requests" />
                 ) : access.id === 'budget-holder' && page === 'Review request' ? (

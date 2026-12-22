@@ -17,6 +17,8 @@ import {
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { requisitionsApi, type RequisitionApprovalHistory, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
+import { CatalogueRequisitionsTable } from '../components/approvals/CatalogueRequisitionsTable.tsx';
+import { CatalogueDecisionHistory } from '../components/approvals/CatalogueDecisionHistory.tsx';
 import { CatalogueDecisionQueue } from '../components/approvals/CatalogueDecisionQueue.tsx';
 import { ApprovalRowActions } from '../components/approvals/ApprovalRowActions.tsx';
 import {
@@ -52,12 +54,17 @@ interface ReviewerApprovalsPageProps {
   showApprovalHistory?: boolean;
   /** Hide the breadcrumb when the surrounding workspace already establishes the role. */
   showBreadcrumb?: boolean;
+  /**
+   * Show all catalogue requisitions in one table above the role's own queue, which then
+   * appears only while it has requests (the Reviewer workspace).
+   */
+  catalogueTable?: boolean;
 }
 
 export function ReviewerApprovalsPage({
   dark = false, toggleTheme = () => {}, onReviewRequest, source = reviewerApprovalSource,
   labels = reviewerApprovalLabels, renderFrame, returnUnavailableHint, showDecisionHistoryTable = true,
-  showApprovalHistory = true, showBreadcrumb = true,
+  showApprovalHistory = true, showBreadcrumb = true, catalogueTable = false,
 }: ReviewerApprovalsPageProps) {
   const { profile } = useAccess();
   const reviewerMode = labels.breadcrumb.startsWith('Reviewer');
@@ -128,6 +135,9 @@ export function ReviewerApprovalsPage({
     for (const record of records) byId.set(record.id, record);
     return [...byId.values()];
   }, [historyRecords, records, source.history]);
+  // The older department queue is shown only while it still has requests.
+  // With the catalogue table, the older queue appears only once it has requests (no loading flash).
+  const showOlderQueue = !catalogueTable || allRecords.length > 0;
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
@@ -273,8 +283,18 @@ export function ReviewerApprovalsPage({
             <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
-          <CatalogueDecisionQueue />
+          {catalogueTable ? (
+            // Every requisition goes through the catalogue workflow: one table for the reviewer.
+            <CatalogueRequisitionsTable title="Requisitions" />
+          ) : (
+            <>
+              <CatalogueDecisionQueue showFollowing />
+              <CatalogueDecisionHistory />
+            </>
+          )}
 
+          {showOlderQueue && <>
+          {catalogueTable && <h2 className="mb-2 mt-2 text-lg font-semibold">Department requests (older workflow)</h2>}
           <nav className="approval-tabs" aria-label="Approval status">
             {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}
           </nav>
@@ -307,6 +327,7 @@ export function ReviewerApprovalsPage({
             <div className="approval-table-heading"><span>Request ID</span><span>Request Details</span><span>Department</span>{!reviewerMode && <span>Amount</span>}<span>Priority</span><span>Submitted</span><span>Actions</span></div>
             {loading ? <div className="approval-empty" role="status"><span className="approval-loading-indicator" aria-hidden="true" /><strong>Loading approvals…</strong></div> : queueError ? <div className="approval-modal-error" role="alert">{queueError}</div> : filtered.length ? filtered.map((record) => renderRequest(record)) : <div className="approval-empty"><LuFileText size={22} /><strong>{completedQueueUnavailable ? `No ${tab} records are available from the review queue.` : search || Object.values(filters).some(Boolean) ? 'No matching requests' : 'No approvals'}</strong><span>{completedQueueUnavailable ? 'Completed approvals are not available here yet.' : search || Object.values(filters).some(Boolean) ? 'Try changing your search or filters.' : 'Requests will appear here when they are available in your approval queue.'}</span></div>}
           </section>
+          </>}
 
           {/* A div, not a footer: the shared app shell hides page footers. */}
           <div className="approval-footer"><span>{labels.footerTitle}</span><span>{labels.footerNote}</span></div>

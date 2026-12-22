@@ -70,7 +70,8 @@ export function catalogueWorkItems(workflow?: CatalogueWorkflowSummary | null): 
 }
 
 const queuePages: Record<string, readonly string[]> = {
-  'budget-holder': ['Approval queue'],
+  // Approvers also see what is waiting for them as soon as they sign in.
+  'budget-holder': ['Dashboard', 'Approval queue'],
   cfo: ['Approval', 'Approval queue'],
   finance: ['Approval queue'],
   'board-member': ['Board approvals'],

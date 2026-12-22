@@ -1,7 +1,7 @@
 .approvals-workspace { --approval-navy: #203b64; --approval-text: #142b49; --approval-muted: #65758a; --approval-border: #dce4ed; --approval-green: #16845b; }
 .approvals-workspace .approval-main { display: grid; align-content: start; gap: 18px; min-width: 0; }
 .approvals-workspace .approval-main { width:100%; max-width:none; }
-#root .app.app-shell .approvals-workspace main.approval-main > :is(.approval-page-heading,.approval-tabs,.approval-summary-grid,.approval-toolbar,.approval-table-card,.approval-footer) {
+#root .app.app-shell .approvals-workspace main.approval-main > :is(.catalogue-requisitions-table,.approval-page-heading,.approval-tabs,.approval-summary-grid,.approval-toolbar,.approval-table-card,.approval-footer) {
   width:100%;
   max-width:none;
   margin-inline:0;

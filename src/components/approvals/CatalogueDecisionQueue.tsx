@@ -11,10 +11,22 @@ import { catalogueWorkItems } from '../../utils/catalogueDecisions.ts';
 import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
 import { useRequisitionAttachmentPreviews } from '../Requests/useRequisitionAttachmentPreviews.ts';
 import { CatalogueDecisions } from './CatalogueDecisions.tsx';
+import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 
 const reference = (id: number) => `REQ-${String(id).padStart(4, '0')}`;
 
-function RequestDrawer({
+/** Where the request's groups are, in words, for someone only following it. */
+function stageText(workflow: RequisitionRecord['catalogue_workflow']) {
+  const statuses = new Set((workflow?.groups ?? []).map((group) => group.status));
+  if (statuses.has('REVIEW')) return 'Some items are in review.';
+  if (statuses.has('PENDING')) return 'Waiting for the school or shop approver.';
+  if (statuses.has('RETURNED')) return 'Returned to the requester for correction.';
+  if (statuses.size && [...statuses].every((status) => status === 'APPROVED' || status === 'REJECTED'))
+    return statuses.has('APPROVED') ? 'Approved.' : 'Rejected.';
+  return '';
+}
+
+export function RequestDrawer({
   id,
   onClose,
   onChanged,
@@ -110,9 +122,26 @@ function RequestDrawer({
               }}
             />
             {!catalogueWorkItems(record.catalogue_workflow).length && (
-              <p role="status" className="text-sm text-muted">
-                You have nothing left to decide on this request.
-              </p>
+              <>
+                {/* With nothing to decide, the decision cards (which list their lines) are absent. */}
+                {record.items.length > 0 && (
+                  <section aria-label="Items">
+                    <h3 className="m-0 text-sm font-semibold">Items</h3>
+                    <ul className="m-0 mt-2 grid list-none gap-2 p-0 text-sm">
+                      {record.items.map((line, index) => (
+                        <li key={line.id ?? index} className="rounded-lg border border-line p-3">
+                          <strong>{line.item_name || line.catalogue_item_name || 'Item'}</strong>
+                          {' · '}{line.quantity} {line.unit}
+                          {line.notes && <span className="block whitespace-pre-wrap text-muted">{line.notes}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <p role="status" className="m-0 text-sm text-muted">
+                  {stageText(record.catalogue_workflow)} You have nothing to decide on this request.
+                </p>
+              </>
             )}
           </>
         )}
@@ -121,21 +150,32 @@ function RequestDrawer({
   );
 }
 
-/** Catalogue requests waiting for the signed-in person. Hidden when there are none. */
-export function CatalogueDecisionQueue() {
+/**
+ * Catalogue requests waiting for the signed-in person. Hidden when there are none.
+ * With `showFollowing`, also lists other people's requests they can only follow
+ * (for a reviewer: requests in their scope that need no review from them).
+ */
+export function CatalogueDecisionQueue({ showFollowing = false }: { showFollowing?: boolean } = {}) {
   const { records, loading, error, reload } =
     useApiCollection<CatalogueQueueEntry>(CATALOGUE_QUEUE_PATH);
+  const session = useCurrentSessionUser();
   const [openId, setOpenId] = useState<number | null>(null);
-  const waiting = records
-    .map((entry) => ({ entry, work: catalogueWorkItems(entry) }))
-    .filter(({ work }) => work.length);
-  if (!error && !waiting.length && openId === null) return null;
+  const entries = records.map((entry) => ({ entry, work: catalogueWorkItems(entry) }));
+  const waiting = entries.filter(({ work }) => work.length);
+  const following = showFollowing
+    ? entries.filter(({ entry, work }) => !work.length && String(entry.requester) !== session?.id)
+    : [];
+  if (!error && !waiting.length && !following.length && openId === null) return null;
 
   return (
     <>
       {(error || waiting.length > 0) && (
-        <Card as="section" padding="sm" className="mb-5" aria-label="Catalogue requests for you">
-          <h2 className="m-0 text-lg font-semibold">Catalogue requests waiting for you</h2>
+        <Card as="section" padding="sm" className="mb-5" aria-label="Pending requisition approvals">
+          <h2 className="m-0 flex items-center gap-2 text-lg font-semibold">
+            Pending requisition approvals
+            {waiting.length > 0 && <Badge>{waiting.length}</Badge>}
+          </h2>
+          <p className="m-0 mt-1 text-sm text-muted">Requisitions waiting for your review or approval.</p>
           {error && (
             <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-danger-text">
               {error}
@@ -166,6 +206,39 @@ export function CatalogueDecisionQueue() {
                   onClick={() => setOpenId(entry.id)}
                 >
                   Open
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {following.length > 0 && (
+        <Card as="section" padding="sm" className="mb-5" aria-label="Catalogue requests you can follow">
+          <h2 className="m-0 text-lg font-semibold">Catalogue requests you can follow</h2>
+          <p className="m-0 mt-1 text-sm text-muted">
+            In your school or shop, with nothing for you to decide right now.
+          </p>
+          <ul className="m-0 mt-3 grid list-none gap-2 p-0">
+            {following.map(({ entry }) => (
+              <li
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3"
+              >
+                <div className="min-w-0">
+                  <strong>
+                    {reference(entry.id)} · {entry.title || 'Untitled request'}
+                  </strong>
+                  <div className="mt-1">
+                    <Badge>{entry.status.replaceAll('_', ' ').toLowerCase()}</Badge>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label={`View ${reference(entry.id)}`}
+                  onClick={() => setOpenId(entry.id)}
+                >
+                  View
                 </Button>
               </li>
             ))}

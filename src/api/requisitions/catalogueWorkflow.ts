@@ -63,6 +63,13 @@ export interface CatalogueQueueEntry extends CatalogueWorkflowSummary {
   title: string;
   requester: number;
   status: string;
+  requester_name?: string;
+  /** The school or shop the request is for. */
+  destination?: string;
+  required_date?: string | null;
+  submitted_at?: string | null;
+  /** Sum of the lines' estimates; lines without one count as zero. */
+  total?: string;
 }
 
 export type CatalogueDecision = 'approve' | 'return' | 'reject';

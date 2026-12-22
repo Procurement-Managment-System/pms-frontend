@@ -122,7 +122,8 @@ export function OrganisationApprovalRequests({
       window.dispatchEvent(new CustomEvent('greenhill:records-changed', { detail: { path } }));
     }
   }
-  if (!catalogueOnly && !departmentOnly && !api.loading && !api.error && !records.length && !bulkNotice) return null;
+  // Appears only once it has something to show, so it does not flash while loading.
+  if (!catalogueOnly && !departmentOnly && !api.error && !records.length && !bulkNotice) return null;
   return (
     <section
       className={`mb-6 rounded-xl border border-line bg-panel p-4 ${financeVariant ? 'finance-organisation-approvals' : ''}`}
