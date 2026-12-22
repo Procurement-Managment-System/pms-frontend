@@ -9,6 +9,8 @@ export interface LookupOption extends CatalogueRoutingFields {
   categories?: string[];
   description?: string;
   unit?: string;
+  /** The catalogue item's price per unit (UGX), when the catalogue sets one. */
+  unit_price?: string | number | null;
   code?: string;
   campus?: string;
   department_id?: number;

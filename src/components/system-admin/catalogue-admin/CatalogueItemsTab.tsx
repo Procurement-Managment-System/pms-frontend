@@ -1,3 +1,4 @@
+import { formatMoney } from '../../../lib/format/index.ts';
 import { useMemo, useState } from 'react';
 import { LuCircleCheck, LuClock, LuPencil, LuTrash2 } from 'react-icons/lu';
 import {
@@ -164,6 +165,16 @@ export function CatalogueItemsTab({
       hideBelow: 'md',
       className: 'whitespace-nowrap',
       cell: (item) => item.unit || <span className="text-muted">Not set</span>,
+    },
+    {
+      key: 'unit_price',
+      header: 'Unit price',
+      hideBelow: 'md',
+      className: 'whitespace-nowrap',
+      cell: (item) =>
+        item.unit_price != null && item.unit_price !== ''
+          ? formatMoney(item.unit_price)
+          : <span className="text-muted">Not set</span>,
     },
     {
       key: 'schools',
