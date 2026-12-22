@@ -2,7 +2,20 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
-## 2026-12-16
+## 2026-12-22
+
+### Add and edit users from the staff directory
+
+- System Admin can add users again and edit their roles from Users & permissions; nobody can be deleted (the user API no longer accepts DELETE).
+- With GreenHill sign-in, the account is saved in GreenHill Auth with its PMS roles (at least one) and an optional school, and PMS applies Auth's answer at once, so the next access sync agrees. The email is fixed once created, no password is set, and roles in other systems are untouched. Suspended Auth accounts are refused. Needs the Auth backend's `systems/<scope>/roles/` and `systems/<scope>/users/` endpoints and the PMS backend's `users/management/`.
+- With local sign-in, PMS accounts keep the username, password and active switch.
+- Verification: TypeScript; Users & permissions and pages Vitest suites; backend `shared_auth`, `users` and `audit` tests; Auth `test_system_users`. Not yet tried against a running Auth server.
+
+### Catalogue requisition review and approval (21–22 Dec)
+
+- One requisitions table for reviewers and approvers (waiting for you with the claim, in review, approved, returned, rejected); approvers claim before deciding; every requisition is reviewed before approval, including items not in the catalogue (Other requests now go through the catalogue workflow); the school dropdown and item lists follow the requester's schools and shops; catalogue items carry a unit price used on request lines; draft category filters are kept.
+- Verification: TypeScript on every commit; the full Vitest suite (673 tests).
+
 
 ### Reviewer approvals toolbar alignment
 
