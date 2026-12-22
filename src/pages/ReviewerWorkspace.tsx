@@ -336,6 +336,7 @@ function ReviewerWorkspaceContent() {
         />
       ) : view === 'approvals' ? (
         <ReviewerApprovalsPage
+          catalogueTable
           dark={dark}
           toggleTheme={toggleTheme}
           onReviewRequest={openApprovalDetail}

@@ -152,7 +152,8 @@ export function CreateRequisitionForm({
     catalogue,
     error: lookupError,
     loading: lookupsLoading,
-  } = useLookups(form.requestKind, form.campus, form.department, form.category);
+  } = useLookups(form.requestKind, form.campus, form.department, form.category, undefined,
+    form.routingMode === 'catalogue' ? { school: form.school, shop: form.shop } : {});
   // Saved drafts do not yet include routing display fields. Refresh their
   // catalogue facts even when opening directly on the review step.
   useEffect(() => {
@@ -174,6 +175,22 @@ export function CreateRequisitionForm({
   const draftAssignment = useDraftAssignment ? assignments.find((entry) =>
     entry.campus === form.campus && (form.routingMode === 'catalogue' || entry.department === form.department) && (entry.school ?? null) === (form.school ?? null) && (entry.section ?? null) === (form.section ?? null) && (entry.shop ?? null) === (form.shop ?? null),
   ) : null;
+  // Each school or shop the requester belongs to, once; sections of the same
+  // school are then chosen in the assignment field below.
+  const destinationKey = (entry: { school?: number | null; shop?: number | null }) =>
+    entry.shop ? `shop:${entry.shop}` : entry.school ? `school:${entry.school}` : '';
+  const currentAssignment = useDraftAssignment ? draftAssignment : assignments[selectedIndex ?? 0];
+  const currentDestination = currentAssignment ? destinationKey(currentAssignment) : '';
+  const destinations = assignments.reduce<{ key: string; label: string; index: number }[]>((list, entry, index) => {
+    const key = destinationKey(entry);
+    if (key && !list.some((item) => item.key === key)) {
+      list.push({ key, index, label: entry.shop ? `${entry.shop_name} (shop)` : entry.campus });
+    }
+    return list;
+  }, []);
+  const destinationAssignments = assignments
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => destinationKey(entry) === currentDestination);
   const sectionName = useDraftAssignment
     ? draftAssignment?.section_name ?? (form.section ? String(form.section) : '')
     : organisation?.section_name;
@@ -394,7 +411,7 @@ export function CreateRequisitionForm({
                       )}
                     </FormField>
 
-                    {assignments.length > 1 && (
+                    {destinationAssignments.length > 1 && (
                       <FormField id="organisation-assignment" label="Organisation assignment" className="requisition-field-wide">
                         {(control) => (
                           <SearchableSelect
@@ -407,8 +424,8 @@ export function CreateRequisitionForm({
                             }}
                           >
                             {useDraftAssignment && !draftAssignment && <option value="">Choose an assignment</option>}
-                            {assignments.map((entry, index) => <option key={index} value={index}>
-                              {[entry.shop_name, entry.campus, entry.section_name, entry.department_name].filter(Boolean).join(' / ')}
+                            {destinationAssignments.map(({ entry, index }) => <option key={index} value={index}>
+                              {[entry.shop_name, entry.campus, entry.section_name || (entry.school && !entry.shop ? 'Whole school' : ''), entry.department_name].filter(Boolean).join(' / ')}
                             </option>)}
                           </SearchableSelect>
                         )}
@@ -416,10 +433,26 @@ export function CreateRequisitionForm({
                     )}
                     <FormField
                       id="campus"
-                      label={form.routingMode === 'catalogue' && form.shop ? 'Campus' : 'School'}
+                      label={!destinations.length && form.routingMode === 'catalogue' && form.shop ? 'Campus' : 'School'}
                       error={getFieldError('school') || getFieldError('campus') || organisationError}
                     >
-                      {(control) => (
+                      {(control) => destinations.length > 0 ? (
+                        <SearchableSelect
+                          {...control}
+                          value={currentDestination}
+                          onChange={(event) => {
+                            const destination = destinations.find((item) => item.key === event.target.value);
+                            if (!destination) return;
+                            setChangedAssignment(true);
+                            selectAssignment?.(destination.index);
+                          }}
+                        >
+                          {!currentDestination && <option value="">Choose your school</option>}
+                          {destinations.map((item) => (
+                            <option key={item.key} value={item.key}>{item.label}</option>
+                          ))}
+                        </SearchableSelect>
+                      ) : (
                         <input
                           {...control}
                           value={form.routingMode === 'catalogue' && form.shop ? (draftAssignment?.physical_campus_name || organisation?.physical_campus_name || '') : form.campus}
@@ -646,6 +679,12 @@ export function CreateRequisitionForm({
                           canRemove={form.items.length > 1}
                           catalogueWorkflow={form.routingMode === 'catalogue'}
                           destination={form.shop ? 'shop' : 'school'}
+                          unavailable={
+                            form.routingMode === 'catalogue' && !lookupsLoading && !lookupError &&
+                            item.catalogueItemId !== null && !catalogue.some((option) => option.id === item.catalogueItemId)
+                              ? `${item.name || 'This item'} is not available for ${destinations.find((entry) => entry.key === currentDestination)?.label || 'the selected school or shop'}. Replace or remove it, or choose another school.`
+                              : undefined
+                          }
                           getError={getFieldError}
                           onChange={handleItemChange}
                           onRemove={removeItem}

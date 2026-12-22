@@ -2,6 +2,7 @@ import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useState, type FormEvent } from 'react';
 import { request } from '../api/client.ts';
 import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { SupplierPasswordReset } from './SupplierPasswordReset.tsx';
 
 type Props = {
   onLogin: (user: CurrentSessionUser) => void;
@@ -16,10 +17,13 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [notice, setNotice] = useState('');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
+    setNotice('');
     setLoading(true);
 
     try {
@@ -200,6 +204,23 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
             </div>
           )}
 
+          {notice && !resetting && (
+            <p role="status" className="mb-6 rounded-lg bg-surface p-4 text-sm text-sign-in-ink">{notice}</p>
+          )}
+
+          {resetting ? (
+            <SupplierPasswordReset
+              initialEmail={identifier}
+              onCancel={() => setResetting(false)}
+              onDone={(email) => {
+                setResetting(false);
+                setIdentifier(email);
+                setPassword('');
+                setError('');
+                setNotice('Your password has been changed. Sign in with your new password.');
+              }}
+            />
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label
@@ -236,6 +257,17 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
                 >
                   Password
                 </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setNotice('');
+                    setResetting(true);
+                  }}
+                  className="text-xs font-semibold text-accent underline-offset-2 hover:underline"
+                >
+                  {ssoEnabled ? 'Forgot password?' : 'Supplier? Forgot password'}
+                </button>
               </div>
 
               <div className="relative">
@@ -282,6 +314,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
               <div className="h-px flex-1" style={{ backgroundColor: '#D3D4D6' }} />
             </div>
           </form>
+          )}
 
           <p className="mt-10 text-center text-xs leading-6" style={{ color: 'var(--content, var(--gh-light-content))' }}>
             {ssoEnabled

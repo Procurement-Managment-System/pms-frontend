@@ -9,7 +9,7 @@ export function CatalogueLineDetails({ details }: { details?: CatalogueRoutingFi
     ? `Reviewer category #${details.reviewer_category}`
     : details.reviewer_category_label
       ? `${details.reviewer_category_label} (needs mapping)`
-      : 'Not configured');
+      : 'None (general review)');
   return (
     <dl className="my-2 grid gap-2 text-xs sm:grid-cols-3">
       {[

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { LuBuilding2, LuDownload } from 'react-icons/lu';
+import { useEffect, useState } from 'react';
+import { LuBuilding2, LuDownload, LuPencil, LuPlus } from 'react-icons/lu';
+import { request } from '../api/client.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
 import { ApiFeedback } from '../components/ui/ApiFeedback.tsx';
 import {
@@ -17,6 +18,12 @@ import {
   SearchableSelect,
 } from '../design-system/index.ts';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
+import {
+  UserAccountDialog,
+  accountDraft,
+  type UserAccountDraft,
+  type UserManagement,
+} from '../components/users/UserAccountDialog.tsx';
 
 type User = {
   id: number;
@@ -40,6 +47,26 @@ export default function UsersPermissionsPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [requestedPage, setPage] = useState(1);
   const [assignmentId, setAssignmentId] = useState<number | null>(null);
+  const [management, setManagement] = useState<UserManagement | null>(null);
+  const [managementError, setManagementError] = useState('');
+  const [editing, setEditing] = useState<UserAccountDraft | null>(null);
+  const byAuth = management?.managed_by === 'greenhill_auth';
+  useEffect(() => {
+    let active = true;
+    request<UserManagement>('/api/users/management/')
+      .then((value) => {
+        if (!active) return;
+        const roles = Array.isArray(value?.roles) ? value.roles : [];
+        setManagement({ managed_by: value?.managed_by === 'greenhill_auth' ? 'greenhill_auth' : 'pms', roles });
+        setManagementError(value?.detail ?? '');
+      })
+      .catch((reason: unknown) => {
+        if (active) setManagementError(reason instanceof Error ? reason.message : 'The roles could not be loaded.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const query = search.trim().toLowerCase();
   const roles = [...new Set(users.records.flatMap((user) => user.roles ?? []))].sort();
   const filtered = users.records.filter(
@@ -58,6 +85,21 @@ export default function UsersPermissionsPage() {
   const page = Math.min(requestedPage, pageCount);
   const assignmentUser = users.records.find((item) => item.id === assignmentId);
   const organisation = organisations.records.find((item) => item.id === assignmentId);
+
+  function openAccount(user?: User) {
+    if (!management) return;
+    users.setError('');
+    setEditing(accountDraft(management, user));
+  }
+
+  async function saveAccount(id: number | undefined, payload: Record<string, unknown>) {
+    const saved = await users.save({ id }, payload);
+    if (saved) {
+      setEditing(null);
+      organisations.reload();
+      if (!id) setAssignmentId(saved.id);
+    }
+  }
 
   function exportCsv() {
     const rows = [
@@ -87,9 +129,15 @@ export default function UsersPermissionsPage() {
     <div className="space-y-4">
       <ApiFeedback {...organisations} />
       <p className="text-sm text-muted">
-        Staff accounts, roles, and school assignments are managed in GreenHill Auth. This directory shows
-        the values PMS has synced. PMS-only shop and reviewer settings remain available under each user.
+        {byAuth
+          ? 'Accounts live in GreenHill Auth: people you add or edit here are saved there with their PMS roles, and sign in with their GreenHill Google account. Roles in other systems are not changed. Users cannot be deleted.'
+          : 'Add and edit PMS accounts and their roles here. Users cannot be deleted; switch an account off instead.'}
       </p>
+      {managementError && (
+        <p role="alert" className="text-sm text-danger-text">
+          {managementError}
+        </p>
+      )}
       <DataTable
         label="Staff directory"
         title="Staff directory"
@@ -97,7 +145,7 @@ export default function UsersPermissionsPage() {
         rows={filtered.slice((page - 1) * pageSize, page * pageSize)}
         rowKey={(user) => user.id}
         loading={users.loading}
-        error={users.error}
+        error={editing ? null : users.error}
         onRetry={users.reload}
         pagination={{ page, pageCount, onPageChange: setPage }}
         minWidthClass="min-w-190"
@@ -145,6 +193,9 @@ export default function UsersPermissionsPage() {
             </SearchableSelect>
             <Button type="button" variant="outline" iconStart={<LuDownload />} onClick={exportCsv}>
               Export CSV
+            </Button>
+            <Button type="button" iconStart={<LuPlus />} disabled={!management} onClick={() => openAccount()}>
+              Add user
             </Button>
           </div>
         }
@@ -202,19 +253,41 @@ export default function UsersPermissionsPage() {
           },
           {
             key: 'actions',
-            header: 'PMS settings',
+            header: 'Actions',
             cell: (user) => (
-              <IconButton
-                size="sm"
-                icon={<LuBuilding2 />}
-                title="Manage PMS assignments"
-                aria-label={`Manage PMS assignments for ${user.full_name}`}
-                onClick={() => setAssignmentId(user.id)}
-              />
+              <div className="flex justify-center gap-1">
+                <IconButton
+                  size="sm"
+                  icon={<LuPencil />}
+                  title="Edit user and roles"
+                  aria-label={`Edit user and roles for ${user.full_name}`}
+                  disabled={!management}
+                  onClick={() => openAccount(user)}
+                />
+                <IconButton
+                  size="sm"
+                  icon={<LuBuilding2 />}
+                  title="Manage PMS assignments"
+                  aria-label={`Manage PMS assignments for ${user.full_name}`}
+                  onClick={() => setAssignmentId(user.id)}
+                />
+              </div>
             ),
           },
         ]}
       />
+      {editing && management && (
+        <UserAccountDialog
+          key={editing.id ?? 'new'}
+          draft={editing}
+          management={management}
+          busy={users.busy}
+          error={users.error}
+          onError={users.setError}
+          onClose={() => setEditing(null)}
+          onSave={saveAccount}
+        />
+      )}
       <Dialog
         open={Boolean(assignmentUser)}
         onClose={() => setAssignmentId(null)}

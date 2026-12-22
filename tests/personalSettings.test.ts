@@ -60,10 +60,17 @@ test('renders translated profile, notification, language, and draft settings', a
 });
 
 test('renders dark appearance controls and administrator access warning', async () => {
-  const markup = await render({ dark: true });
+  const markup = await render({ dark: true, onManageAccess: () => {} });
 
   assert.match(markup, /bg-\[#171B2B\] text-white/);
   assert.match(markup, /bg-\[#30374D\] text-white ring-1 ring-\[#515D7C\]/);
   assert.match(markup, /role="alert"/);
   assert.match(markup, /Manage account in Green Hill/);
+});
+
+test('hides the Green Hill account link when there is nowhere to manage access', async () => {
+  const markup = await render({ dark: true });
+
+  assert.match(markup, /role="alert"/);
+  assert.doesNotMatch(markup, /Manage account in Green Hill/);
 });

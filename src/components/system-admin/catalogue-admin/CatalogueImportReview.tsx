@@ -159,6 +159,23 @@ export function CatalogueImportReview({
       ),
     },
     {
+      key: 'unit_price',
+      header: 'Unit price (UGX)',
+      hideBelow: 'md',
+      cell: ({ row, index }) => (
+        <Input
+          size="sm"
+          type="number"
+          min="0"
+          step="0.01"
+          aria-label={`Unit price, row ${index + 1}`}
+          value={row.unit_price ?? ''}
+          placeholder="Not set"
+          onChange={(event) => onChange(index, { unit_price: event.target.value })}
+        />
+      ),
+    },
+    {
       key: 'check',
       header: 'Check',
       cell: ({ check }) => (

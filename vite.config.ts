@@ -10,7 +10,10 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       host: '127.0.0.1',
+      // Fixed port: GreenHill Auth's frontend uses 5174, and the SSO callback
+      // (http://localhost:5173/auth/callback) is registered for this one.
       port: 5173,
+      strictPort: true,
       proxy: {
         '^/auth/callback(?:\\?|$)': {
           target: backendOrigin,

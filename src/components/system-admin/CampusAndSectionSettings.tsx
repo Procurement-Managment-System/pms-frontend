@@ -1,19 +1,17 @@
 import { useId, useState, type FormEvent } from 'react';
-import { LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu';
-import { ApiError, request } from '../../api/client.ts';
+import { LuPlus } from 'react-icons/lu';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import {
   Badge,
   Button,
   DataTable,
-  IconButton,
   Select,
 } from '../../design-system/index.ts';
 import { useOrganisationPagination } from './useOrganisationPagination.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { OrganisationApproversDrawer } from './OrganisationApproversDrawer.tsx';
+import { approverSummary, type OrganisationApprover } from './organisationApprovers.ts';
 import { AddCampusDialog } from './AddCampusDialog.tsx';
-import { DeleteSchoolDialog } from './DeleteSchoolDialog.tsx';
 import { SchoolSectionsDrawer } from './SchoolSectionsDrawer.tsx';
 
 export const campusDirectoryEndpoint = '/api/organisation-structure/physical-campuses/';
@@ -25,22 +23,19 @@ export type School = CampusOption & {
 };
 export type Section = CampusOption & { school: number; parent: number | null };
 export type CampusFilter = number | 'unassigned' | null;
-type SchoolApprovers = CampusOption & {
-  academic_approver_name?: string | null;
-  non_academic_approver_name?: string | null;
-};
+type SchoolApprovers = CampusOption & { approvers?: OrganisationApprover[] };
 
+/**
+ * School directory. Schools come from GreenHill Auth, so PMS does not edit or
+ * delete them here, and their approvers are view-only (Auth decides them).
+ */
 export function CampusAndSectionSettings({
   schools,
-  onEditSchool,
-  onSchoolDeleted,
   campusFilter = null,
   onCampusChange,
   onAddSchool,
 }: {
   schools: School[];
-  onEditSchool?: (id: number) => void;
-  onSchoolDeleted?: () => void;
   campusFilter?: CampusFilter;
   onCampusChange?: (campus: CampusFilter) => void;
   onAddSchool?: () => void;
@@ -54,18 +49,12 @@ export function CampusAndSectionSettings({
   const campusForm = useId();
   const [addingCampus, setAddingCampus] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [schoolToDelete, setSchoolToDelete] = useState<School | null>(null);
   const [approvalSchool, setApprovalSchool] = useState<School | null>(null);
-  const [deletedSchools, setDeletedSchools] = useState<number[]>([]);
-  const [deleting, setDeleting] = useState(false);
-  const [canDeactivate, setCanDeactivate] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
   const page = useOrganisationPagination(
     schools.filter(
       (school) =>
-        !deletedSchools.includes(school.id) &&
-        (campusFilter === null ||
-          school.campusId === (campusFilter === 'unassigned' ? null : campusFilter)),
+        campusFilter === null ||
+        school.campusId === (campusFilter === 'unassigned' ? null : campusFilter),
     ),
     20,
   );
@@ -89,48 +78,6 @@ export function CampusAndSectionSettings({
       page.pagination.onPageChange(1);
       onCampusChange?.(saved.id);
       setAddingCampus(false);
-    }
-  }
-
-  function closeDelete() {
-    setDeleteError('');
-    setCanDeactivate(false);
-    setSchoolToDelete(null);
-  }
-
-  function removeSchoolFromDirectory(id: number) {
-    setDeletedSchools((ids) => (ids.includes(id) ? ids : [...ids, id]));
-    if (selectedId === id) setSelectedId(null);
-    closeDelete();
-    onSchoolDeleted?.();
-  }
-
-  async function deleteSchool() {
-    if (!schoolToDelete || deleting) return;
-    setDeleting(true);
-    try {
-      await request(`/api/organisation-structure/schools/${schoolToDelete.id}/`, {
-        method: 'DELETE',
-      });
-      removeSchoolFromDirectory(schoolToDelete.id);
-    } catch (error) {
-      setCanDeactivate(error instanceof ApiError && error.status === 409);
-      setDeleteError(error instanceof Error ? error.message : 'Unable to delete school.');
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  async function deactivateSchool() {
-    if (!schoolToDelete || deleting) return;
-    setDeleting(true);
-    try {
-      await request(`/api/campuses/${schoolToDelete.id}/`, { method: 'DELETE' });
-      removeSchoolFromDirectory(schoolToDelete.id);
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'Unable to deactivate school.');
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -233,20 +180,11 @@ export function CampusAndSectionSettings({
             ),
           },
           {
-            key: 'academic-approver',
-            header: 'Academic approver',
+            key: 'approvers',
+            header: 'Approvers',
             align: 'start',
             hideBelow: 'xl',
-            cell: (school) =>
-              approversBySchool.get(school.id)?.academic_approver_name || 'Unassigned',
-          },
-          {
-            key: 'non-academic-approver',
-            header: 'Non-academic approver',
-            align: 'start',
-            hideBelow: 'xl',
-            cell: (school) =>
-              approversBySchool.get(school.id)?.non_academic_approver_name || 'Unassigned',
+            cell: (school) => approverSummary(approversBySchool.get(school.id)?.approvers),
           },
           {
             key: 'actions',
@@ -277,33 +215,11 @@ export function CampusAndSectionSettings({
                       event.stopPropagation();
                       setApprovalSchool(school);
                     }}
-                    aria-label={`Manage approvers for ${school.name}`}
+                    aria-label={`View approvers for ${school.name}`}
                   >
                     Approvers
                   </Button>
                 )}
-                {onEditSchool && (
-                  <IconButton
-                    title="Edit school"
-                    size="sm"
-                    icon={<LuPencil />}
-                    aria-label={`Edit school ${school.name}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onEditSchool(school.id);
-                    }}
-                  />
-                )}
-                <IconButton
-                  title="Delete school"
-                  size="sm"
-                  icon={<LuTrash2 />}
-                  aria-label={`Delete school ${school.name}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setSchoolToDelete(school);
-                  }}
-                />
               </div>
             ),
           },
@@ -324,7 +240,6 @@ export function CampusAndSectionSettings({
         <OrganisationApproversDrawer
           target={{ id: approvalSchool.id, name: approvalSchool.name, kind: 'schools' }}
           onClose={() => setApprovalSchool(null)}
-          onSaved={approvers.reload}
         />
       )}
       {selected && (
@@ -334,15 +249,6 @@ export function CampusAndSectionSettings({
           onSaved={sections.reload}
         />
       )}
-      <DeleteSchoolDialog
-        school={schoolToDelete}
-        deleting={deleting}
-        canDeactivate={canDeactivate}
-        error={deleteError}
-        onClose={closeDelete}
-        onDeactivate={() => void deactivateSchool()}
-        onDelete={() => void deleteSchool()}
-      />
     </div>
   );
 }
