@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client.ts';
 import {
+  claimCatalogueApproval,
   claimCatalogueReview,
   decideCatalogueWork,
   type CatalogueDecision,
@@ -56,11 +57,12 @@ export function CatalogueDecisions({
     setClaiming(item.key);
     setError('');
     try {
-      await claimCatalogueReview(item.id);
-      emitToast('Review claimed. You can now decide it.');
+      if (item.kind === 'group') await claimCatalogueApproval(item.id);
+      else await claimCatalogueReview(item.id);
+      emitToast(`${item.kind === 'group' ? 'Approval' : 'Review'} claimed. You can now decide it.`);
       onChanged?.();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not claim this review.');
+      setError(reason instanceof Error ? reason.message : `Could not claim this ${item.kind === 'group' ? 'approval' : 'review'}.`);
       if (reason instanceof ApiError && reason.status === 409) onChanged?.();
     } finally {
       pending.current = false;
@@ -122,7 +124,9 @@ export function CatalogueDecisions({
             {item.needsClaim ? (
               <>
                 <p className="mt-2 text-sm text-muted">
-                  Claim this review first so other reviewers know you are handling it.
+                  {item.kind === 'group'
+                    ? 'Claim this approval first so other approvers know you are handling it.'
+                    : 'Claim this review first so other reviewers know you are handling it.'}
                 </p>
                 <Button
                   className="mt-3"
@@ -130,7 +134,7 @@ export function CatalogueDecisions({
                   disabled={Boolean(claiming)}
                   onClick={() => void claim(item)}
                 >
-                  {claiming === item.key ? 'Claiming…' : 'Claim review'}
+                  {claiming === item.key ? 'Claiming…' : item.kind === 'group' ? 'Claim approval' : 'Claim review'}
                 </Button>
               </>
             ) : (

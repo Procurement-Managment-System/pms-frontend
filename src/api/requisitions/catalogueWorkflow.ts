@@ -12,6 +12,10 @@ export interface CatalogueApprovalGroup {
   reserved_amount: string;
   fulfilment_request: number | null;
   can_correct: boolean;
+  /** An approver must claim the group before deciding it. */
+  can_claim: boolean;
+  claimed_by: number | null;
+  claimed_by_name: string | null;
   can_decide: boolean;
 }
 
@@ -68,6 +72,13 @@ export type CatalogueDecisionKind = 'review' | 'group' | 'higher';
 
 /** Requests the signed-in person may read. The action flags say what they can do now. */
 export const CATALOGUE_QUEUE_PATH = '/api/requisitions/catalogue-workflow/';
+
+export function claimCatalogueApproval(groupId: number) {
+  return request<CatalogueWorkflowSummary>(
+    `/api/requisitions/catalogue-approval-groups/${groupId}/claim/`,
+    { method: 'POST' },
+  );
+}
 
 export function claimCatalogueReview(taskId: number) {
   return request<CatalogueWorkflowSummary>(

@@ -41,14 +41,14 @@ export function catalogueWorkItems(workflow?: CatalogueWorkflowSummary | null): 
         requiredApprovals: 1,
       })),
     ...workflow.groups
-      .filter((group) => group.can_decide)
+      .filter((group) => group.can_claim || group.can_decide)
       .map((group) => ({
         key: `group-${group.id}`,
         kind: 'group' as const,
         id: group.id,
         revision: group.revision,
         title: `${groupLabel(group.id)} items: approval`,
-        needsClaim: false,
+        needsClaim: !group.can_decide,
         lineIds: group.line_ids,
         amount: group.reserved_amount,
         requiredApprovals: 1,
