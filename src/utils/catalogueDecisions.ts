@@ -74,6 +74,8 @@ const queuePages: Record<string, readonly string[]> = {
   'budget-holder': ['Dashboard', 'Approval queue'],
   cfo: ['Approval', 'Approval queue'],
   finance: ['Approval queue'],
+  // The Procurement stage of a catalogue request is approved by procurement staff.
+  'procurement-officer': ['Dashboard', 'Requisitions'],
   'board-member': ['Board approvals'],
 };
 

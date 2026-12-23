@@ -37,7 +37,7 @@ it('warns when the selected school may not order the item', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('A4 City Books is not available for Greenhill International.');
 });
 
-it('takes the price from the catalogue item, like its unit, and shows the line total', () => {
+it('takes the price from the catalogue item, like its unit, without showing it', () => {
   const onChange = vi.fn();
   const item = { ...createItem(), catalogueItemId: 7, name: 'Tape', unit: 'Each', quantity: 3 };
   const { rerender } = render(<ItemRow item={item} index={0} kind="goods" catalogue={[{ id: 7, name: 'Tape', unit: 'Each', unit_price: '2500.00' }]}
@@ -45,6 +45,7 @@ it('takes the price from the catalogue item, like its unit, and shows the line t
   expect(onChange).toHaveBeenCalledWith(item.id, { unitPrice: 2500 });
   rerender(<ItemRow item={{ ...item, unitPrice: 2500 }} index={0} kind="goods" catalogue={[{ id: 7, name: 'Tape', unit: 'Each', unit_price: '2500.00' }]}
     canRemove={false} getError={() => undefined} onChange={onChange} onRemove={() => {}} />);
-  expect(screen.getByLabelText('Unit price (UGX)')).toHaveAttribute('readonly');
-  expect(screen.getByText(/Line total:/)).toHaveTextContent('7,500');
+  expect(screen.queryByLabelText('Unit price (UGX)')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Line total:/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/2,500|7,500/)).not.toBeInTheDocument();
 });

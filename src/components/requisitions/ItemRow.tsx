@@ -1,4 +1,3 @@
-import { formatMoney } from '../../lib/format/index.ts';
 import './itemRow.css';
 import { useEffect } from 'react';
 import { LuPackage, LuWrench, LuTrash2 } from 'react-icons/lu';
@@ -69,7 +68,8 @@ export function ItemRow({
     ? undefined
     : catalogue.find((option) => String(option.id) === String(item.catalogueItemId));
   const catalogueUnit = selectedOption?.unit;
-  // Like the unit, a catalogue item's price comes from the catalogue.
+  // Like the unit, a catalogue item's price comes from the catalogue. It is saved with the line
+  // but not shown: requesters and reviewers do not see catalogue prices.
   const cataloguePrice = Number(selectedOption?.unit_price) || 0;
   const details = selectedOption ? catalogueRoutingFields(selectedOption) : item.catalogue;
   useEffect(() => {
@@ -245,24 +245,6 @@ export function ItemRow({
               />
             )}
           </FormField>
-
-          {!item.isCustom && item.catalogueItemId != null && (
-            <FormField id={idFor('unit-price')} label="Unit price (UGX)">
-              {(control) => (
-                <input
-                  {...control}
-                  readOnly
-                  value={item.unitPrice > 0 ? formatMoney(item.unitPrice) : 'Not set in the catalogue'}
-                  aria-describedby={idFor('line-total')}
-                />
-              )}
-            </FormField>
-          )}
-          {!item.isCustom && item.unitPrice > 0 && (
-            <p id={idFor('line-total')} className="m-0 self-end text-sm text-muted">
-              Line total: <strong className="text-content">{formatMoney(item.unitPrice * Number(item[amountKey] || 0))}</strong>
-            </p>
-          )}
         </div>
       </div>
     </div>
