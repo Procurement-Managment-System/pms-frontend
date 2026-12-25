@@ -96,9 +96,10 @@ for (const theme of ['light', 'dark'] as const) {
       animations: 'disabled',
     });
     await page.goto('/personal-settings');
-    await expect(
-      page.getByRole('heading', { name: 'Personal settings', exact: true }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole('button', { name: 'Open user profile' }).click();
+    await expect(page.getByText('Contact your administrator to update account details.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View profile' })).toHaveCount(0);
   });
 }
 

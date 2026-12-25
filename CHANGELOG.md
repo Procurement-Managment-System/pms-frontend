@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Reviewed screens 013–014 and 049–050: Auth-managed profile
+
+- Removed personal-settings and reviewer profile navigation; legacy bookmarks return to the account's workspace. The shared profile popup reads name and email from the session and the photo from the authenticated profile response only when it belongs to that session.
+- Retained theme, sign-out and multi-workspace selection. Removed notification-settings link, editable personal settings and draft-management settings from the active UI. Existing notification delivery and all draft data remain unchanged; no Auth or backend permission changes.
+- TypeScript and 29 shared header/account-menu/ReviewerFrame tests passed.
+
 ### Reviewed screens 001–051: shared palette and controls
 
 - Restored semantic blue, green, amber/yellow and red summary surfaces in shared dashboard/list cards with readable theme-aware foregrounds. Preserved requester layout and actions.

@@ -1,5 +1,4 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
-import { authPortalUrl } from '../../config/authPortal.ts';
 /**
  * The signed-in app for every role except the Reviewer workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
@@ -49,7 +48,6 @@ import {
 } from '../../components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from '../../data/system-admin/navigation.ts';
 import { ErrorBoundary, PageErrorFallback } from '../errors/index.ts';
-import { useLanguagePreference } from '../preferences/useLanguagePreference.ts';
 import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
 import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
@@ -105,9 +103,6 @@ const UsersPermissionsPage = lazy(() =>
 );
 const CreateRequisitionPage = lazy(() =>
   import('../../pages/requisitions/CreateRequisitionPage.tsx').then(({ CreateRequisitionPage }) => ({ default: CreateRequisitionPage })),
-);
-const PersonalSettingsPage = lazy(() =>
-  import('../../pages/PersonalSettings.tsx').then(({ PersonalSettingsPage }) => ({ default: PersonalSettingsPage })),
 );
 const CatalogueSelectionPage = lazy(() =>
   import('../../pages/CatalogueSelectionPage.tsx').then(({ CatalogueSelectionPage }) => ({ default: CatalogueSelectionPage })),
@@ -342,7 +337,6 @@ export function AdminApp({
   } = useDashboard(access.id === 'system-admin');
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
-  const { language, setLanguage } = useLanguagePreference();
   const [orderRequisitionId, setOrderRequisitionId] = useState<number | null>(null);
   const navigation = useAdminNavigation({
     access,
@@ -1275,20 +1269,6 @@ export function AdminApp({
                   ) : (
                     <DraftsPage onEditDraft={openDraft} canDelete={access.id !== 'store-manager'} />
                   )
-                ) : page === 'Personal settings' ? (
-                  <PersonalSettingsPage
-                    dark={dark}
-                    onToggleTheme={toggleTheme}
-                    language={language}
-                    onLanguageChange={setLanguage}
-                    currentUser={{
-                      fullName: data.profile.name,
-                      role: access.id === 'supplier' ? access.label : undefined,
-                    }}
-                    onManageAccess={
-                      authPortalUrl ? () => window.location.assign(authPortalUrl) : undefined
-                    }
-                  />
                 ) : (
                   <ModulePage
                     key={page}

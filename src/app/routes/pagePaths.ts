@@ -79,7 +79,6 @@ export const PAGE_PATHS: Record<string, string> = {
   'Opportunities / RFQs': '/opportunities-rfqs',
   Organisations: '/organisations',
   Payments: '/payments',
-  'Personal settings': '/personal-settings',
   'Procurement configuration': '/procurement-configuration',
   'Procurement records': '/procurement-records',
   'Purchase Order Tracking': '/purchase-order-tracking',

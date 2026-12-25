@@ -36,12 +36,10 @@ export function ModulePage({
   supplierView = false,
   eventRole,
   data,
-  dark,
   navigate,
   onOpenRequest,
   onOpenDelivery,
   onViewRequest,
-  toggleTheme,
   procurementCreateRequest,
   onProcurementSectionChange,
   onSupportReplySent,
@@ -71,14 +69,6 @@ export function ModulePage({
         />
       ) : page === 'System settings' ? (
         <SystemSettingsPage onSaved={onSystemSettingsSaved} />
-      ) : page === 'Personal settings' ? (
-        <>
-          <h2>Appearance</h2>
-          <p>Choose how your administration workspace looks.</p>
-          <button className="primary-button" onClick={() => toggleTheme()}>
-            Switch to {dark ? 'light' : 'dark'} mode
-          </button>
-        </>
       ) : page === 'Notifications' ? (
         financeView
           ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} onOpenCatalogue={() => navigate('Catalogue approvals')} />

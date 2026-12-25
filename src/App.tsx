@@ -91,6 +91,10 @@ export default function App() {
   setActiveWorkspace(access?.id ?? '');
   if (!access) return <AccessNotConfigured />;
 
+  // Legacy personal-settings bookmarks now return to the user's own workspace.
+  if (/^\/(?:personal-settings|reviewer\/profile)\/?$/.test(window.location.pathname)) {
+    window.history.replaceState({}, '', '/');
+  }
   if (!canOpenWorkspaceAddress(access, window.location.pathname)) {
     return <UnavailableWorkspaceAddress />;
   }

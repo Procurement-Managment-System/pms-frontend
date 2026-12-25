@@ -8,7 +8,6 @@ import { ReviewerApprovalsPage } from './ReviewerApprovalsPage.tsx';
 import { ReviewerReportsPage } from './reviewer/ReviewerReportsPage.tsx';
 import { ReviewerRequestDetailsPage } from './reviewer/ReviewerRequestDetailsPage.tsx';
 import { ReviewerHelpSupportPage } from './reviewer/ReviewerHelpSupportPage.tsx';
-import { ReviewerProfilePage } from './reviewer/ReviewerProfilePage.tsx';
 import { ReviewerNotificationsPage } from './reviewer/ReviewerNotificationsPage.tsx';
 import { ContractOfficerWorkspace } from './ContractOfficerWorkspace.tsx';
 import type { ReviewerNavPage } from '../components/layout/ReviewerSidebar.tsx';
@@ -32,7 +31,6 @@ type WorkspaceView =
   | 'delegated'
   | 'contracts'
   | 'reports'
-  | 'profile'
   | 'notifications'
   | 'help-support'
   | 'item-categorization'
@@ -49,7 +47,6 @@ function readViewFromUrl(): WorkspaceView {
   if (pathname === '/reviewer/technical-specifications') return 'delegated';
   if (pathname === '/reviewer/reports') return 'reports';
   if (pathname === '/reviewer/help-support') return 'help-support';
-  if (pathname === '/reviewer/profile') return 'profile';
   if (pathname === '/reviewer/notifications') return 'notifications';
   if (pathname === '/reviewer/item-categorization') return 'item-categorization';
   if (pathname === '/reviewer/drafts') return 'drafts';
@@ -66,7 +63,6 @@ function readViewFromUrl(): WorkspaceView {
     view === 'requests' ||
     view === 'dashboard' ||
     view === 'reports' ||
-    view === 'profile' ||
     view === 'help-support'
   )
     return view;
@@ -75,7 +71,7 @@ function readViewFromUrl(): WorkspaceView {
 
 const reviewerSafeViews = new Set<WorkspaceView>([
   'dashboard', 'requests', 'approvals', 'approval-detail', 'create', 'delegated',
-  'contracts', 'reports', 'profile', 'notifications',
+  'contracts', 'reports', 'notifications',
   'help-support', 'item-categorization', 'drafts', 'my-requests',
 ]);
 
@@ -129,7 +125,6 @@ const viewPath: Record<WorkspaceView, string> = {
   delegated: '/reviewer/technical-specifications',
   reports: '/reviewer/reports',
   'help-support': '/reviewer/help-support',
-  profile: '/reviewer/profile',
   notifications: '/reviewer/notifications',
   'item-categorization': '/reviewer/item-categorization',
   drafts: '/reviewer/drafts',
@@ -280,7 +275,6 @@ function ReviewerWorkspaceContent() {
     else if (page === 'approvals') navigateTo('approvals');
     else if (page === 'contracts') navigateTo('contracts');
     else if (page === 'reports') navigateTo('reports');
-    else if (page === 'profile') navigateTo('profile');
     else if (page === 'help') navigateTo('help-support');
   }
 
@@ -295,7 +289,6 @@ function ReviewerWorkspaceContent() {
       else if (page === 'Reports') navigateTo('reports');
       else if (page === 'Contracts') navigateTo('contracts');
       else if (page === 'Notifications') navigateTo('notifications');
-      else if (page === 'Personal settings') navigateTo('profile');
       else if (page === 'My Drafts') navigateTo('drafts');
       else navigateTo('dashboard');
     },
@@ -363,7 +356,7 @@ function ReviewerWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onNavigate={(page) => {
-            if (page === 'Profile') navigateTo('profile');
+            if (page === 'Profile') navigateTo('dashboard');
             else if (page === 'Help & Support') navigateTo('help-support');
             else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
@@ -411,8 +404,6 @@ function ReviewerWorkspaceContent() {
             showComments
           />
         </ReviewerFrame>
-      ) : view === 'profile' ? (
-        <ReviewerProfilePage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'notifications' ? (
         <ReviewerNotificationsPage
           dark={dark}

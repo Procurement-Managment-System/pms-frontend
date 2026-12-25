@@ -9,11 +9,9 @@ import { CreateRequestContext } from './CreateRequestContext.ts';
 import {
   LuBell,
   LuMessageSquare,
-  LuArrowRight,
   LuMenu,
   LuX,
   LuClipboardList,
-  LuSettings,
   LuTruck,
   LuMoon,
   LuSun,
@@ -22,11 +20,8 @@ import {
 import { logout } from '../../services/logout.ts';
 import type { DashboardData, Navigate } from '../../types';
 import {
-  getProfileDisplayName,
+  emptyUserProfile,
   getProfileInitials,
-  readUserProfile,
-  saveUserProfile,
-  subscribeToUserProfile,
 } from '../../services/profileStore.ts';
 import { request } from '../../api/client.ts';
 import {
@@ -98,7 +93,6 @@ export function Header({
   const createRequest = useContext(CreateRequestContext);
   const sessionUser = useCurrentSessionUser();
   const sessionWorkspaces = useContext(SessionWorkspaceContext);
-  const showPersonalSettings = accessProfile.pages.includes('Personal settings');
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -118,37 +112,31 @@ export function Header({
   }
   const [clarificationId, setClarificationId] = useState<number | null>(null);
   const [notificationActionError, setNotificationActionError] = useState('');
-  const [savedProfile, setSavedProfile] = useState(readUserProfile);
+  // Identity is read from the authenticated session and its server-side profile.
+  // Never display a different user's locally saved profile or write identity here.
+  const [serverProfile, setServerProfile] = useState<{ owner: string; username?: string; full_name?: string; email?: string; photo_url?: string } | null>(null);
   const [failedPhoto, setFailedPhoto] = useState('');
-  useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
+  const owner = sessionUser?.id ?? '';
+  const sessionEmail = sessionUser?.email ?? '';
   useEffect(() => {
-    if (!showPersonalSettings) return;
-    let active = true;
+    const controller = new AbortController();
     request<{ username: string; full_name: string; email: string; photo_url: string }>(
-      '/api/users/me/',
+      '/api/users/me/', { signal: controller.signal },
     )
       .then((user) => {
-        if (active)
-          saveUserProfile({
-            username: user.username,
-            fullName: user.full_name,
-            email: user.email,
-            photoUrl: user.photo_url || '',
-          });
+        if (!controller.signal.aborted && user && !Array.isArray(user)
+          && (!sessionEmail || user.email?.toLowerCase() === sessionEmail.toLowerCase())) {
+          setServerProfile({ ...user, owner });
+        }
       })
-      .catch(() => {
-        /* The existing cached profile remains available while offline. */
-      });
-    return () => {
-      active = false;
-    };
-  }, [showPersonalSettings]);
-  const hasSavedProfile =
-    showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
-  const profileName =
-    sessionUser?.name ||
-    (hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User');
-  const profileInitials = getProfileInitials({ ...savedProfile, fullName: profileName });
+      .catch(() => { /* Session name/email and initials remain available. */ });
+    return () => controller.abort();
+  }, [owner, sessionEmail]);
+  const identity = serverProfile?.owner === owner && (!sessionEmail || serverProfile.email?.toLowerCase() === sessionEmail.toLowerCase()) ? serverProfile : null;
+  const profileName = sessionUser?.name || identity?.full_name || identity?.username || data?.profile.name || 'User';
+  const profileEmail = sessionEmail || identity?.email || '';
+  const photoUrl = identity?.photo_url || '';
+  const profileInitials = getProfileInitials({ ...emptyUserProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const reloadNotifications = notifications.reload;
   const unreadNotifications = notifications.records.filter((item) => !item.is_read);
@@ -291,13 +279,11 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {showPersonalSettings &&
-          savedProfile.photoUrl &&
-          failedPhoto !== savedProfile.photoUrl ? (
+          {photoUrl && failedPhoto !== photoUrl ? (
             <img
-              src={savedProfile.photoUrl}
+              src={photoUrl}
               alt={profileName}
-              onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+              onError={() => setFailedPhoto(photoUrl)}
             />
           ) : (
             profileInitials
@@ -329,14 +315,12 @@ export function Header({
           text-white transition-colors duration-300
           bg-brand-500 dark:bg-brand-600`}
               >
-                {showPersonalSettings &&
-                savedProfile.photoUrl &&
-                failedPhoto !== savedProfile.photoUrl ? (
+                {photoUrl && failedPhoto !== photoUrl ? (
                   <img
                     className="h-full w-full rounded-full object-cover"
-                    src={savedProfile.photoUrl}
+                    src={photoUrl}
                     alt={profileName}
-                    onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+                    onError={() => setFailedPhoto(photoUrl)}
                   />
                 ) : (
                   profileInitials
@@ -350,6 +334,7 @@ export function Header({
                 >
                   {profileName}
                 </p>
+                {profileEmail && <p className="break-all text-xs text-muted">{profileEmail}</p>}
                 {!(sessionWorkspaces && sessionWorkspaces.profiles.length > 1) && (
                   <p className="truncate text-xs text-muted">{accessProfile.label}</p>
                 )}
@@ -395,36 +380,7 @@ export function Header({
                 </SearchableSelect>
               </label>
             )}
-            {/* Description */}
-            {showPersonalSettings && (
-              <>
-                <p
-                  className={`mb-4 text-xs leading-5 transition-colors duration-300
-        text-muted`}
-                >
-                  View your full profile in Settings.
-                </p>
-
-                {/* View profile action */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    navigate('Personal settings');
-                  }}
-                  className="flex w-full items-center justify-center gap-2
-        rounded-lg bg-brand-500 px-4 py-2.5
-        text-sm font-semibold text-white
-        transition-colors duration-300 hover:bg-brand-600
-        focus:outline-none focus:ring-2 focus:ring-brand-200"
-                >
-                  View profile
-                  <LuArrowRight size={16} />
-                </button>
-              </>
-            )}
-
-            <div className="my-4 border-t border-line" />
+            <p className="mb-3 text-xs text-muted">Contact your administrator to update account details.</p>
             <div className="grid gap-1">
               {operational && previewAction}
               {toggleTheme && (
@@ -474,21 +430,6 @@ export function Header({
                 <h2 className="text-lg font-semibold text-content">Notifications</h2>
 
                 <div className="flex items-center gap-1">
-                  {showPersonalSettings && (
-                    <button
-                      type="button"
-                      aria-label="Notification settings"
-                      title="Personal settings"
-                      className="rounded-full p-2 text-muted transition hover:bg-table hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      onClick={() => {
-                        setNotificationsOpen(false);
-                        navigate('Personal settings');
-                      }}
-                    >
-                      <LuSettings size={19} />
-                    </button>
-                  )}
-
                   <button
                     type="button"
                     aria-label="Close notifications"

@@ -34,7 +34,7 @@ function setup(
     <AccessProvider value={{ profile, isDevelopmentPreview: false }}>
       <CreateRequestContext.Provider value={createRequest ?? null}>
         <CurrentSessionContext.Provider
-          value={{ id: 'test-user', name: 'Janet Kato', email: '', roles: [profile.label] }}
+          value={{ id: 'test-user', name: 'Janet Kato', email: 'janet@example.test', roles: [profile.label] }}
         >
           <Header
             data={null}
@@ -87,8 +87,10 @@ it('keeps permitted page navigation, profile, notifications, cart and mobile men
   expect(actions.navigate).toHaveBeenCalledWith('Budget availability');
   await userEvent.click(screen.getByRole('button', { name: 'Open user profile' }));
   expect(screen.getByText('Janet Kato')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
-  expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
+  expect(screen.getByText('janet@example.test')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'View profile' })).not.toBeInTheDocument();
+  expect(screen.getByText('Contact your administrator to update account details.')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Close profile' }));
   await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
   expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Cart' }));
