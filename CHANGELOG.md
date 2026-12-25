@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Requester dashboard: keep only operational summaries
+
+- Retained the four existing KPI cards, request list, request search, status, and action-needed panel. Removed the legacy requester-only Insights section (trends, most-requested items and category charts) and its unnecessary catalogue/category requests. Other roles’ existing operational panels remain untouched.
+- Updated requester regression tests to check the four cards and useful actions without analytics. Both focused requester tests and TypeScript passed; no new features, API changes, or deployment.
+
 ### Frontend workspace consistency: viewport and scroll contract
 
 - **Baseline:** `63a001d5` (synchronized main/dev). Work is isolated on `ui/consistent-workspace-20261225` and addresses frontend issue #58.
