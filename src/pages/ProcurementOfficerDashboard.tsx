@@ -13,6 +13,7 @@ import {
 import {
 
   LuBuilding2,
+  LuChevronRight,
   LuChartNoAxesColumn,
   LuClipboardList,
   LuShoppingCart,
@@ -192,7 +193,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     <RoleDashboardLayout
       eyebrow="Procurement workspace"
       title={greeting}
-      description="A quick look at requisitions, purchase orders, sourcing activity and supplier readiness."
+      description=""
       className="procurement-role-dashboard procurement-officer-dashboard"
       metrics={[
         { label: 'Approved Requisitions', value: loading ? '…' : records.length, detail: 'Completed approval workflow', icon: LuClipboardList, tone: 'green' },
@@ -204,38 +205,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
       <div className="proc-dashboard-content">
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-800"><span>{error}</span><button type="button" className="underline" onClick={retry}>Retry</button></div>}
 
-      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <DashboardPanel title="Approved Requisitions">
-          {loading ? <p className="text-xs text-muted">Loading approved requisitions…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No approved requisitions have reached Procurement.</p> : (
-            <OverviewStatusChart label="Approved requisitions ready for Procurement" value={records.length} caption="approved" items={statusData.map((item) => ({ ...item, colour: statusColors[item.name] }))} />
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel title="Requests by Department" action={<label className="relative flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><Select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))}><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></Select></label>}>
-          <p className="mb-2 mt-0 text-[10px] text-muted">Requisition counts by department, based on creation date.</p>
-          {loading ? <p className="text-xs text-muted">Loading department requests…</p> : departmentData.length === 0 ? <p className="py-10 text-center text-xs text-muted">No department requests in this period.</p> : (
-            <div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={departmentData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" /><XAxis dataKey="department" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} angle={departmentData.length > 4 ? -15 : 0} textAnchor={departmentData.length > 4 ? 'end' : 'middle'} height={departmentData.length > 4 ? 45 : 30} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><Tooltip formatter={(value) => [value, 'Requests']} /><Bar dataKey="requests" name="Requests" radius={[5, 5, 0, 0]} maxBarSize={48}>{departmentData.map((item, index) => <Cell key={item.department} fill={seriesColour(index)} />)}</Bar></BarChart></ResponsiveContainer></div>
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel title="Approved Value Ordered">
-          <p className="mb-1 mt-0 text-center text-xs text-muted">Purchase orders raised against approved requisitions</p>
-          {loading || workflowDataLoading ? <p className="text-xs text-muted">Loading ordered value…</p>
-            : error || ordersUnavailable ? <p className="py-8 text-center text-xs text-muted">Ordered value is unavailable because {error ? 'requisitions' : 'purchase orders'} could not be loaded.</p>
-            : orderedValue.percent === null ? <p className="py-8 text-center text-xs text-muted">{orderedValue.unpricedCount ? `${plural(orderedValue.unpricedCount, 'approved requisition has', 'approved requisitions have')} no estimate yet, so there is no value to measure.` : 'No approved requisitions or purchase orders yet.'}</p>
-            : (
-              <>
-                <OrderedValueGauge summary={orderedValue} />
-                <p className="mb-0 mt-2 text-center text-xs text-muted">
-                  {orderedValue.awaitingCount ? `${plural(orderedValue.awaitingCount, 'approved requisition', 'approved requisitions')} (${formatMoney(orderedValue.awaiting)}) awaiting an order` : 'Every approved requisition has a purchase order'}
-                  {orderedValue.unpricedCount > 0 && ` · ${plural(orderedValue.unpricedCount, 'without an estimate', 'without estimates')} not counted`}
-                </p>
-              </>
-            )}
-        </DashboardPanel>
-      </div>
-
-      <div className="overview-bottom grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+      <div className="overview-bottom procurement-work-grid grid grid-cols-1 gap-4">
         <DashboardPanel title="Approved Requisitions · Next Steps" action={<PanelLink onClick={() => navigate('Requisitions')} />}>
           <DataTable
             label="Approved requisitions and their next steps"
@@ -271,7 +241,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
           />
         </DashboardPanel>
         <DashboardPanel title="My Tasks" action={<PanelLink onClick={() => navigate('Requisitions')} />}>
-          <div className="divide-y divide-line">
+          <div className="procurement-task-list divide-y divide-line">
             {[
               { title: 'Review sourcing method approvals', count: methodApprovals, page: 'Requisitions', detail: 'Awaiting method decision' },
               { title: 'Assign sourcing methods', count: readyToSource, page: 'Requisitions', detail: 'Approved and ready to source' },
@@ -281,10 +251,42 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
               { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Approved and ready to order' },
               { title: 'Dispatch generated orders', count: pendingDispatch, page: 'Purchase Order Tracking', detail: failedDispatch ? `${failedDispatch} failed to send` : 'Saved orders not yet sent' },
               { title: 'Unread procurement alerts', count: unreadAlerts, page: 'Notifications', detail: `${activeExternalApprovals} active external approvals` },
-            ].map((task) => <button type="button" key={task.title} onClick={() => ('stage' in task && task.stage && onOpenStage ? onOpenStage(task.stage) : navigate(task.page))} className="relative flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70"><span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded border border-line bg-panel" aria-hidden="true" /> <span className="min-w-0 flex-1"><strong className="block text-[11px] font-medium text-content">{task.title}</strong><span className="mt-1 block text-[10px] text-muted">{loading || workflowDataLoading ? 'Loading…' : `${task.count} · ${task.detail}`}</span></span><span className="sr-only">Open {task.page}</span></button>)}
+            ].map((task) => <button type="button" key={task.title} onClick={() => ('stage' in task && task.stage && onOpenStage ? onOpenStage(task.stage) : navigate(task.page))} className="relative flex w-full items-start gap-3 py-3 text-left first:pt-1 last:pb-1 hover:bg-surface/70"><span className="min-w-0 flex-1"><strong className="block text-[11px] font-medium text-content">{task.title}</strong><span className="mt-1 block text-[10px] text-muted">{loading || workflowDataLoading ? 'Loading…' : `${task.count} · ${task.detail}`}</span></span><LuChevronRight size={16} className="mt-1 shrink-0 text-muted" aria-hidden="true" /><span className="sr-only">Open {task.page}</span></button>)}
           </div>
         </DashboardPanel>
       </div>
+
+      <div className="overview-charts grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <DashboardPanel title="Approved Requisitions">
+          {loading ? <p className="text-xs text-muted">Loading approved requisitions…</p> : statusData.length === 0 ? <p className="text-xs text-muted">No approved requisitions have reached Procurement.</p> : (
+            <OverviewStatusChart label="Approved requisitions ready for Procurement" value={records.length} caption="approved" items={statusData.map((item) => ({ ...item, colour: statusColors[item.name] }))} />
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel title="Requests by Department" action={<label className="relative flex items-center gap-2 text-[10px] text-muted"><span className="sr-only">Graph period</span><Select aria-label="Requests by department period" value={periodDays} onChange={(event) => setPeriodDays(Number(event.target.value))}><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></Select></label>}>
+          <p className="mb-2 mt-0 text-[10px] text-muted">Requisition counts by department, based on creation date.</p>
+          {loading ? <p className="text-xs text-muted">Loading department requests…</p> : departmentData.length === 0 ? <p className="py-10 text-center text-xs text-muted">No department requests in this period.</p> : (
+            <div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={departmentData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" /><XAxis dataKey="department" tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={{ stroke: 'var(--line)' }} tickLine={false} interval={0} angle={departmentData.length > 4 ? -15 : 0} textAnchor={departmentData.length > 4 ? 'end' : 'middle'} height={departmentData.length > 4 ? 45 : 30} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--muted)' }} axisLine={false} tickLine={false} /><Tooltip formatter={(value) => [value, 'Requests']} /><Bar dataKey="requests" name="Requests" radius={[5, 5, 0, 0]} maxBarSize={48}>{departmentData.map((item, index) => <Cell key={item.department} fill={seriesColour(index)} />)}</Bar></BarChart></ResponsiveContainer></div>
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel title="Approved Value Ordered">
+          <p className="mb-1 mt-0 text-center text-xs text-muted">Purchase orders raised against approved requisitions</p>
+          {loading || workflowDataLoading ? <p className="text-xs text-muted">Loading ordered value…</p>
+            : error || ordersUnavailable ? <p className="py-8 text-center text-xs text-muted">Ordered value is unavailable because {error ? 'requisitions' : 'purchase orders'} could not be loaded.</p>
+            : orderedValue.percent === null ? <p className="py-8 text-center text-xs text-muted">{orderedValue.unpricedCount ? `${plural(orderedValue.unpricedCount, 'approved requisition has', 'approved requisitions have')} no estimate yet, so there is no value to measure.` : 'No approved requisitions or purchase orders yet.'}</p>
+            : (
+              <>
+                <OrderedValueGauge summary={orderedValue} />
+                <p className="mb-0 mt-2 text-center text-xs text-muted">
+                  {orderedValue.awaitingCount ? `${plural(orderedValue.awaitingCount, 'approved requisition', 'approved requisitions')} (${formatMoney(orderedValue.awaiting)}) awaiting an order` : 'Every approved requisition has a purchase order'}
+                  {orderedValue.unpricedCount > 0 && ` · ${plural(orderedValue.unpricedCount, 'without an estimate', 'without estimates')} not counted`}
+                </p>
+              </>
+            )}
+        </DashboardPanel>
+      </div>
+
       </div>
     </RoleDashboardLayout>
   );
