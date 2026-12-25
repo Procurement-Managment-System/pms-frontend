@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- System Admin reports now own one clear Reports heading, without redundant introductory text; existing generation, system activity and exports retained.
+
 ### Operational route headings
 
 - Add shared page titles to Admin configuration and staff management and the supplier unselected RFQ detail state; let the shared Help guide own its heading instead of duplicating it in the workspace shell. Existing routes, actions and permissions are unchanged.

@@ -334,8 +334,8 @@ export function ReportsPage({
     <div className={`reports-page ${financeLayout ? 'space-y-3' : 'space-y-5'}`}>
       {!financeLayout && <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold">Reports &amp; analytics</h2>
-          <p className="mt-1">{showSystemActivity ? 'Generate reports, review system activity and monitor report history.' : 'Generate reports and view report history.'}</p>
+          {showSystemActivity?<h1 className="text-xl font-bold">Reports</h1>:<h2 className="text-xl font-bold">Reports &amp; analytics</h2>}
+          {!showSystemActivity&&<p className="mt-1">Generate reports and view report history.</p>}
         </div>
         <div className="text-right text-xs text-muted">
           <button type="button" className="refresh-action-button" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} aria-hidden="true" /> Refresh</button>
