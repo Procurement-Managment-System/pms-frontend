@@ -133,7 +133,7 @@ test('Requester list panels support dark mode and border-only editable filters',
           nodes.map((node) => getComputedStyle(node).backgroundColor),
         );
         // Consistent neutral cards; the icon and visible label carry the status meaning.
-        expect(new Set(backgrounds).size).toBe(1);
+        expect(new Set(backgrounds).size).toBe(4);
         const icons = await tiles.locator('.dashboard-metric-card__icon').evaluateAll((nodes) =>
           nodes.map((node) => getComputedStyle(node).backgroundColor),
         );

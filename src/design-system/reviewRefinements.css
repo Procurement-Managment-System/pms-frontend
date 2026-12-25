@@ -1,0 +1,43 @@
+/* Shared, semantic dashboard palette restored at the design review. */
+.semantic-metric-card:is(.semantic-metric-card--brand, .semantic-metric-card--blue, .semantic-metric-card--violet) { --metric-fill: var(--color-brand-blue-500); --metric-ink: white; }
+.semantic-metric-card:is(.semantic-metric-card--success, .semantic-metric-card--green) { --metric-fill: var(--requester-green); --metric-ink: #142c20; }
+.semantic-metric-card:is(.semantic-metric-card--warning, .semantic-metric-card--amber) { --metric-fill: var(--requester-gold); --metric-ink: #342b10; }
+.semantic-metric-card:is(.semantic-metric-card--danger, .semantic-metric-card--red) { --metric-fill: var(--requester-red); --metric-ink: #38131d; }
+#root :is(.app, .reviewer-screen) article.semantic-metric-card {
+  background: var(--metric-fill) !important;
+  border-color: transparent !important;
+  color: var(--metric-ink) !important;
+}
+#root :is(.app, .reviewer-screen) .semantic-metric-card :is(.dashboard-metric-card__body, .dashboard-metric-card__value, .dashboard-metric-card__value strong, .dashboard-metric-card__value small, .overview-metric-label, .overview-metric-value, .overview-metric-detail) {
+  color: var(--metric-ink) !important;
+}
+#root :is(.app, .reviewer-screen) .semantic-metric-card :is(.dashboard-metric-card__icon, .role-dashboard-icon) {
+  color: var(--metric-ink) !important;
+  background: color-mix(in srgb, var(--metric-ink) 12%, transparent) !important;
+}
+#root :is(.app.dark, .reviewer-screen.theme-dark) article.semantic-metric-card {
+  --metric-ink: #f6f7fb;
+  background: color-mix(in srgb, var(--metric-fill) 36%, var(--panel)) !important;
+  border-color: color-mix(in srgb, var(--metric-fill) 55%, var(--line)) !important;
+}
+/* Compact, readable catalogue scopes and matched search field in every requester workspace. */
+.shared-filter-pills { align-items: center; }
+.shared-filter-pills .filter-pill-count { font-size: var(--dashboard-caption-size); opacity: .8; }
+#root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control {
+  min-width: 0;
+  min-height: var(--control-height-md);
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
+}
+#root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control > input {
+  min-width: 0;
+  min-height: var(--control-height-md);
+  color: var(--content) !important;
+  background: transparent !important;
+}
+#root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control:focus-within {
+  outline: 2px solid var(--accent-indicator);
+  outline-offset: 1px;
+}

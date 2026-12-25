@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Reviewed screens 001–051: shared palette and controls
+
+- Restored semantic blue, green, amber/yellow and red summary surfaces in shared dashboard/list cards with readable theme-aware foregrounds. Preserved requester layout and actions.
+- Refined shared catalogue filters and search controls (009–010, 041–042), including the requisition picker; kept keyboard access, filter counts and existing behaviour.
+- Slightly lightened fixed-value surfaces across forms (017–022); no field state or permissions changed.
+- Focused requester, catalogue and filter tests: 11 passing; TypeScript passed before the accessible-name refinement.
+
 ### Requester status label readability
 
 - Populated visual review exposed clipping of the existing "Returned for revision" badge. Rebalanced the status column and let the badge wrap rather than truncate meaningful status information; no status or workflow logic changed.

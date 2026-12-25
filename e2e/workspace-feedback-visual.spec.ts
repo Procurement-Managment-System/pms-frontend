@@ -30,7 +30,7 @@ for (const theme of ['light', 'dark'] as const) {
         icon: getComputedStyle(node.querySelector('.dashboard-metric-card__icon')!).backgroundColor,
       })),
     );
-    expect(new Set(colors.map((x) => x.surface)).size).toBe(1);
+    expect(new Set(colors.map((x) => x.surface)).size).toBe(4);
     expect(new Set(colors.map((x) => x.icon)).size).toBe(4);
     await page.screenshot({
       path: test.info().outputPath('requester-dashboard-desktop.png'),
