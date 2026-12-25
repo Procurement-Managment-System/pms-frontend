@@ -108,3 +108,10 @@
   height: 100%;
   max-height: 100%;
 }
+
+/* Native date/time pickers: the entire enabled field is a picker affordance. */
+input:is([type='date'], [type='datetime-local'], [type='month'], [type='week'], [type='time']):not(
+    :disabled
+  ):not([readonly]) {
+  cursor: pointer;
+}

@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { SESSION_EXPIRED_MESSAGE, setActiveWorkspace } from './api/client.ts';
 import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
@@ -12,6 +12,7 @@ import { useSession } from './app/session/useSession.ts';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
 import { InlineAlert } from './design-system/index.ts';
+import { openNativeDatePicker } from './design-system/ui/DatePicker/openNativeDatePicker.ts';
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 
 const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
@@ -27,6 +28,10 @@ const ReviewerWorkspace = lazy(() => import('./pages/ReviewerWorkspace.tsx').the
  * Everything else lives under src/app/ (Phase 3c-2), so this file rarely needs editing.
  */
 export default function App() {
+  useEffect(() => {
+    document.addEventListener('click', openNativeDatePicker);
+    return () => document.removeEventListener('click', openNativeDatePicker);
+  }, []);
   const publicScreen = publicScreenFor(window.location);
   const session = useSession({ skip: publicScreen !== null });
   const [workspace, setWorkspace] = useState<{ userId: string; profileId: AccessProfile['id'] } | null>(null);

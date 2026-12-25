@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Native date and time field interaction
+
+- Enabled full-field clicks for editable native date/time inputs via a single guarded handler. Existing browser calendar UI, keyboard input, required/min/max constraints, readonly and disabled behavior remain in place.
+- Added six focused tests for supported input types, disabled/readonly and fallback behavior; all passed. Browser verification follows in the form consistency pass.
+
 ### Requester dashboard: keep only operational summaries
 
 - Retained the four existing KPI cards, request list, request search, status, and action-needed panel. Removed the legacy requester-only Insights section (trends, most-requested items and category charts) and its unnecessary catalogue/category requests. Other roles’ existing operational panels remain untouched.
