@@ -145,6 +145,7 @@ export async function setTheme(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript(
     ({ key, value }) => {
       // Init scripts also run in embedded frames (such as a PDF preview), which have no storage.
+      if (window.location.origin === 'null') return;
       window.localStorage?.setItem(key, value);
     },
     { key: THEME_STORAGE_KEY, value: theme },

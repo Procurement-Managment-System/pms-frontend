@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PageHeader } from '../design-system/index.ts';
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { ProcurementDashboardDesign } from '../components/layout/ProcurementDashboardDesign.tsx';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
@@ -24,11 +25,11 @@ export function ReviewerDashboardPage({ dark, toggleTheme, onOpenRequests, onOpe
       approvalCount={approvalCount}
       mainClassName="purchase-main department-head-requests department-overview"
     >
-      <header className="mx-auto w-full max-w-[1500px] px-4 pt-4 text-content sm:px-6">
-        <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">MY WORKSPACE</p>
-        <h1 className="mb-1 mt-2 text-3xl font-bold tracking-tight">{greeting}, {reviewerName}</h1>
-        <p className="m-0 text-sm text-muted">Review requests assigned to your school, section, department, or request type.</p>
-      </header>
+      <PageHeader
+        title={`${greeting}, ${reviewerName}`}
+        description="Review requests assigned to your school, section, department, or request type."
+        className="mx-auto w-full"
+      />
       <ProcurementDashboardDesign
         audience="department"
         showHeader={false}

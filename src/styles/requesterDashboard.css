@@ -96,7 +96,7 @@
   padding: 0;
   min-height: 24px;
   background: transparent;
-  color: var(--color-brand-700);
+  color: var(--accent-ink);
 }
 .dashboard-button--quiet:hover {
   text-decoration: underline;
@@ -121,20 +121,27 @@
   min-height: 108px;
   gap: 12px;
   padding: 18px;
-  border-radius: 12px;
-  color: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--content);
+  box-shadow: var(--shadow-card);
 }
 .dashboard-metric-card--brand {
-  background: var(--color-brand-blue-500);
+  --metric-icon-bg: var(--color-brand-blue-50);
+  --metric-icon-ink: var(--color-brand-blue-700);
 }
 .dashboard-metric-card--success {
-  background: var(--requester-green);
+  --metric-icon-bg: var(--color-success-bg);
+  --metric-icon-ink: var(--color-success-text);
 }
 .dashboard-metric-card--warning {
-  background: var(--requester-gold);
+  --metric-icon-bg: var(--color-warning-bg);
+  --metric-icon-ink: var(--color-warning-text);
 }
 .dashboard-metric-card--danger {
-  background: var(--requester-red);
+  --metric-icon-bg: var(--color-danger-bg);
+  --metric-icon-ink: var(--color-danger-text);
 }
 .dashboard-metric-card__icon {
   display: grid;
@@ -144,8 +151,9 @@
   flex: 0 0 34px;
   align-self: flex-start;
   margin-top: 1px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 20%);
+  border-radius: var(--radius-control);
+  background: var(--metric-icon-bg);
+  color: var(--metric-icon-ink);
 }
 .dashboard-metric-card__body {
   display: grid;
@@ -163,13 +171,13 @@
   min-width: 0;
 }
 #root .app[data-role='general-user'] .dashboard-metric-card__value strong {
-  color: white;
+  color: var(--content);
   font-size: 27px !important;
   line-height: 1;
 }
 #root .app[data-role='general-user'] .dashboard-metric-card__value small {
-  font-size: 11px !important;
-  color: rgb(255 255 255 / 92%);
+  font-size: var(--dashboard-caption-size) !important;
+  color: var(--muted);
 }
 .requester-primary-grid {
   display: grid;
@@ -209,7 +217,7 @@
   line-height: 1.5;
 }
 .requester-list-panel {
-  min-height: 402px;
+  min-height: 204px;
 }
 .dashboard-table-wrap {
   max-width: 100%;
@@ -486,9 +494,6 @@
   .dashboard-metric-card {
     padding: 15px 12px;
     gap: 9px;
-  }
-  .dashboard-metric-card__value small {
-    display: none;
   }
   .requester-insights-grid {
     grid-template-columns: 1fr 1fr;

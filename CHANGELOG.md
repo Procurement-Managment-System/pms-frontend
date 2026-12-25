@@ -14,6 +14,15 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - **Baseline evidence:** 10 of 12 role tests passed; the Reviewer and Procurement tests reproduced overflow. After the changes all 12 role viewport tests passed. All 45 targeted Playwright scroll/sidebar/spacing tests, 303 Node tests, and 678 Vitest component tests passed. Typecheck, UI metrics and import boundaries passed. Browser checks used mocked API data and local Chrome, not the deployed service.
 - **Scope:** frontend presentation/layout only. No API, roles, permissions, form submission or backend changes. No push, merge or deployment.
 
+### Shared visual feedback, route audit, and simplified presentation
+
+- **Shared layout / access notice:** relative scroll container prevents absolute hidden controls leaking outside the viewport. Denied-route notices reserve space in the viewport grid; removed duplicate Supplier shell heights and Reviewer approvals gutter overrides.
+- **UI feedback:** added reusable `InlineAlert` and `FieldError`; Finance and API feedback, requisition and catalogue forms, and supplier opportunities use consistent semantic colors, icons and accessible alerts. Existing actions, validation and retry behavior are unchanged.
+- **Dashboard consistency:** neutral KPI panels, colored semantic icons, corrected pending/approved tones, shared border and radius tokens, and theme-aware link contrast. Budget cards use readable token-based text.
+- **Clean page structure:** Reviewer greeting, Budget pages, Notifications, Supplier opportunities and Personal settings use clear headings; removed repeated step instructions, duplicate RFQ headings/errors and obvious dashboard captions while retaining meaningful constraints.
+- **Testing:** expanded mocked viewport checks to six sizes, added light/dark feedback checks, and introduced opt-in page-by-page screenshots and geometry in responsive smoke tests. Test login theme setup now skips about:blank's denied storage.
+- **Evidence:** see [frontend visual audit](docs/refactor/UI-AUDIT-2026-12-25.md). Final checks: 336 light and 336 dark screen measurements, zero vertical or horizontal overflow failures (44 and 29 Playwright tests passed); final Reviewer approvals gutter retest (3 passed); 303 Node, 680 component tests, typecheck, UI metrics, import boundaries and lint (warnings only) passed. No production changes.
+
 ## 2026-12-22
 
 ### CI checks pass again

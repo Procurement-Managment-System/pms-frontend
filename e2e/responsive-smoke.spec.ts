@@ -3,7 +3,7 @@ import { roleProfiles } from '../src/access/roleProfiles.ts';
 import { pathForPage } from '../src/app/routes/pagePaths.ts';
 import { auditorOverrides } from './support/auditorFixture.ts';
 import { emptyDashboard } from '../src/data/admin-dashboard/emptyDashboard.ts';
-import { mockApi } from './support/mockApi.ts';
+import { mockApi, setTheme } from './support/mockApi.ts';
 
 test('admin dashboard fits phones, tablets and short desktop windows', async ({ page }) => {
   await mockApi(page, {
@@ -93,13 +93,19 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
   }
 });
 
-const viewports = [
-  { width: 360, height: 780 },
-  { width: 768, height: 1024 },
-  { width: 1024, height: 600 },
-  { width: 1280, height: 640 },
-  { width: 1920, height: 1080 },
-];
+const visualAudit = process.env.PMS_VISUAL_AUDIT === '1';
+const viewports = visualAudit
+  ? [
+      { width: 390, height: 844 },
+      { width: 1366, height: 768 },
+    ]
+  : [
+      { width: 360, height: 780 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 600 },
+      { width: 1280, height: 640 },
+      { width: 1920, height: 1080 },
+    ];
 
 const reviewerPaths = [
   '/reviewer',
@@ -159,6 +165,8 @@ test.describe('role route sweep', () => {
       const { width } = viewport;
       test(`${profile.label} at ${width}px`, async ({ page }) => {
         await page.setViewportSize(viewport);
+        if (visualAudit)
+          await setTheme(page, process.env.PMS_AUDIT_DARK === '1' ? 'dark' : 'light');
         await mockApi(page, {
           roles: [profile.label],
           overrides: {
@@ -212,6 +220,39 @@ test.describe('role route sweep', () => {
               .first()
               .evaluate((main) => main.scrollWidth - main.clientWidth);
             expect.soft(mainOverflow, `Workspace content clips on ${path}`).toBeLessThanOrEqual(1);
+            if (visualAudit) {
+              const geometry = await page
+                .locator('main.workspace-main')
+                .first()
+                .evaluate((main) => {
+                  const rect = main.getBoundingClientRect();
+                  const bar = document.querySelector('.topbar')!.getBoundingClientRect();
+                  return {
+                    rootOverflow: document.documentElement.scrollHeight - innerHeight,
+                    bottomOverflow: rect.bottom - innerHeight,
+                    topGap: rect.top - bar.bottom,
+                    scrollHeight: main.scrollHeight,
+                    clientHeight: main.clientHeight,
+                    headings: [...main.querySelectorAll('h1')].map((h) => h.textContent?.trim()),
+                    pad: getComputedStyle(main).paddingInlineStart,
+                  };
+                });
+              const name = path.replace(/[^a-z0-9]+/gi, '-') || 'home';
+              await page.screenshot({
+                path: test.info().outputPath(`${name}.png`),
+                animations: 'disabled',
+              });
+              console.log('PMS_AUDIT ' + JSON.stringify({ role, path, width, ...geometry }));
+              expect
+                .soft(geometry.rootOverflow, `Document overflow on ${path}`)
+                .toBeLessThanOrEqual(1);
+              expect
+                .soft(geometry.bottomOverflow, `Content exceeds viewport on ${path}`)
+                .toBeLessThanOrEqual(1);
+              expect
+                .soft(geometry.topGap, `Content overlaps header on ${path}`)
+                .toBeGreaterThanOrEqual(-1);
+            }
           });
         }
       });

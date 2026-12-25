@@ -6,7 +6,13 @@ const roles = Object.values(roleProfiles).map((profile) => ({
   name: profile.id === 'finance' ? 'Finance Officer' : profile.label,
   paths:
     profile.id === 'reviewer'
-      ? ['/', '/reviewer/profile', '/reviewer/help-support', '/reviewer/my-requests']
+      ? [
+          '/',
+          '/reviewer/approvals',
+          '/reviewer/profile',
+          '/reviewer/help-support',
+          '/reviewer/my-requests',
+        ]
       : profile.id === 'general-user'
         ? ['/', '/requisitions/new', '/item-categorization']
         : ['/'],
@@ -18,8 +24,12 @@ for (const role of roles) {
     await mockApi(page, { roles: [role.name] });
     for (const path of role.paths) {
       for (const [width, height] of [
+        [360, 780],
         [390, 844],
+        [768, 1024],
+        [1024, 600],
         [1366, 768],
+        [1920, 1080],
       ]) {
         await test.step(`${path} at ${width}×${height}`, async () => {
           await page.setViewportSize({ width, height });
@@ -55,6 +65,10 @@ for (const role of roles) {
             .soft(layout.bottom, 'Content remains within the viewport')
             .toBeLessThanOrEqual(layout.viewport + 1);
           expect.soft(layout.height, 'Content has usable vertical space').toBeGreaterThan(0);
+          const gutter = await main.evaluate((el) => getComputedStyle(el).paddingInlineStart);
+          if (width === 390) expect.soft(gutter, 'Shared mobile gutter').toBe('16px');
+          if (width === 1920) expect.soft(gutter, 'Shared desktop gutter').toBe('24px');
+
           expect
             .soft(layout.rootOverflow, 'No document-level vertical overflow')
             .toBeLessThanOrEqual(1);

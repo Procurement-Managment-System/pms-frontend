@@ -2,13 +2,13 @@ import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { readSupplierRfqSelection, rememberSupplierRfq } from '../services/supplierRfqSelection.ts';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuMessageCircle, LuSend, LuTrash2, LuUpload, LuFileText, LuFilter, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowUpRight, LuCalendarDays, LuCheck, LuChevronDown, LuClipboardList, LuMessageCircle, LuSend, LuTrash2, LuUpload, LuFileText, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import './supplierOpportunities.css';
 import './supplierRequisitions.css';
 import './supplierOpportunitiesReference.css';
 import './supplierRfqList.css';
 import { formatDateTime, formatMoney } from '../lib/format/index.ts';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { InlineAlert, PageHeader, SearchInput } from '../design-system/index.ts';
 import { supplierPortalApi, type SupplierRFQ } from '../api/supplierPortal.ts';
 
 type QuoteLine = { id: number; item: string; quantity: number; unit: string; unitPrice: number };
@@ -273,18 +273,19 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
   </section>;
 
   return <section className="supplier-opportunities" aria-label="Supplier opportunities">
-    {error && <p role="alert" className="api-error-banner">{error}</p>}
-    {quoteNotice && <p role="status" className="supplier-quote-notice">{quoteNotice}</p>}
+    <PageHeader title="Opportunities & RFQs" />
+    {error && <InlineAlert tone="error">{error}</InlineAlert>}
+    {quoteNotice && <InlineAlert tone="info">{quoteNotice}</InlineAlert>}
     <div className="supplier-opportunity-subtabs" role="group" aria-label="Opportunity type">
       {tab === 'Opportunities'
-        ? <h1><button type="button" aria-pressed="true" className="selected" onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button></h1>
+        ? <button type="button" aria-pressed="true" className="selected" onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button>
         : <button type="button" aria-pressed="false" onClick={() => { setTab('Opportunities'); sessionStorage.setItem('supplier-opportunity-tab', 'Opportunities'); }}>Opportunities ({opportunities.length})</button>}
       {tab === 'RFQs'
-        ? <h1><button type="button" aria-pressed="true" className="selected" onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({rfqRecords.length})</button></h1>
+        ? <button type="button" aria-pressed="true" className="selected" onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({rfqRecords.length})</button>
         : <button type="button" aria-pressed="false" onClick={() => { setTab('RFQs'); sessionStorage.setItem('supplier-opportunity-tab', 'RFQs'); }}>RFQs ({rfqRecords.length})</button>}
     </div>
     {tab === 'RFQs' ? <div className="supplier-rfq-page">
-      <header className="supplier-rfq-heading"><div><h1>Requests for Quotation (RFQs)</h1><p>Browse and respond to open RFQs from GreenHill Schools.</p></div><div className="supplier-rfq-tools"><SearchInput value={search} onValueChange={(value) => { setSearch(value); setRfqPage(1); }} placeholder="Search RFQ (reference, item, campus)..." aria-label="Search RFQs" /><span className="supplier-rfq-filter-indicator"><LuFilter aria-hidden="true"/> Filters</span></div></header>
+      <header className="supplier-rfq-heading"><div className="supplier-rfq-tools"><SearchInput value={search} onValueChange={(value) => { setSearch(value); setRfqPage(1); }} placeholder="Search RFQ (reference, item, campus)..." aria-label="Search RFQs" /></div></header>
       <nav className="supplier-rfq-status-tabs" aria-label="Filter RFQs by status">
         {([['All RFQs', rfqCounts.all], ['Open', rfqCounts.open], ['Closing Soon', rfqCounts.closing], ['Closed', rfqCounts.closed]] as const).map(([label, count]) => <button type="button" key={label} className={rfqStatusFilter === label ? 'active' : ''} aria-pressed={rfqStatusFilter === label} onClick={() => { setRfqStatusFilter(label); setRfqPage(1); }}><i className={`status-dot ${label.toLowerCase().replaceAll(' ', '-')}`} aria-hidden="true"/>{label} ({count})</button>)}
       </nav>
@@ -296,12 +297,12 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
           const statusClass = item.quoted ? 'submitted' : expired ? 'closed' : closingSoon ? 'closing' : 'open';
           return <tr key={item.invitation_id}><td><button type="button" className="supplier-rfq-reference" onClick={() => void openDetails(item)}><span><LuFileText aria-hidden="true"/></span><b>{item.reference}</b></button></td><td><strong>{item.title}</strong><small>{item.description}</small></td><td><span className="supplier-rfq-campus"><LuClipboardList aria-hidden="true"/>{item.campus}</span></td><td><span className="supplier-rfq-closing"><LuCalendarDays aria-hidden="true"/>{item.closes}</span></td><td><span className={`rfq-status ${statusClass}`}>{statusLabel}</span></td><td>{item.quoted ? <button type="button" className="supplier-rfq-submit submitted" onClick={() => navigate('My Quotations')}>View Quotation</button> : <button type="button" className="supplier-rfq-submit" disabled={expired} onClick={() => openQuote(item)}><LuSend aria-hidden="true"/> Submit Quotation</button>}</td></tr>;
         })}
-        {!loading && !pagedRfqs.length && <tr><td colSpan={6} className="supplier-rfq-empty">{error ? 'RFQs could not be loaded.' : 'No RFQs match your search or status filter.'}</td></tr>}
+        {!loading && !error && !pagedRfqs.length && <tr><td colSpan={6} className="supplier-rfq-empty">No RFQs match your search or status filter.</td></tr>}
       </tbody></table></div>
       <footer className="supplier-rfq-pagination"><span>{loading ? 'Loading RFQs…' : `${filteredRfqs.length ? (rfqPage - 1) * rfqPageSize + 1 : 0}–${Math.min(rfqPage * rfqPageSize, filteredRfqs.length)} of ${filteredRfqs.length} RFQs`}</span><nav aria-label="RFQ pages"><button type="button" aria-label="Previous page" disabled={rfqPage <= 1} onClick={() => setRfqPage((page) => page - 1)}><LuChevronLeft/></button>{Array.from({ length: rfqPageCount }, (_, index) => index + 1).map((page) => <button type="button" key={page} aria-label={`Page ${page}`} aria-current={page === rfqPage ? 'page' : undefined} className={page === rfqPage ? 'active' : ''} onClick={() => setRfqPage(page)}>{page}</button>)}<button type="button" aria-label="Next page" disabled={rfqPage >= rfqPageCount} onClick={() => setRfqPage((page) => page + 1)}><LuChevronRight/></button></nav></footer>
     </div> : <>
     <div className="supplier-opportunity-filters"><div className="min-w-0"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by title, reference or keyword" aria-label="Search opportunities" /></div><label><select aria-label="Filter by RFQ type" value={category} onChange={(event) => setCategory(event.target.value)}>{kinds.map((item) => <option key={item} value={item}>{item === 'All categories' ? item : item.replaceAll('_', ' ')}</option>)}</select><LuChevronDown/></label><label title="Campus is not available in the current RFQ data"><select aria-label="Campus filter unavailable" value="All campuses" disabled><option>All campuses</option></select><LuChevronDown/></label><label><select aria-label="Filter by supplier submission status" value={status} onChange={(event) => setStatus(event.target.value)}>{statuses.map((item) => <option key={item}>{item}</option>)}</select><LuChevronDown/></label><label className="op-sort"><select aria-label="Sort opportunities by closing date" value={sort} onChange={(event) => setSort(event.target.value)}><option>Closing latest</option><option>Closing soon</option></select><LuChevronDown/></label><button className="op-map-toggle" type="button" disabled title="Location mapping is unavailable because RFQ records do not include map coordinates"><span>Show map</span></button><button className="op-reset" type="button" onClick={reset}>Reset filters</button></div>
-    <p className="supplier-opportunity-count" aria-live="polite">{loading ? 'Loading opportunities…' : `Showing ${visible.length} of ${opportunities.length} opportunities`}</p>
+    {!error && <p className="supplier-opportunity-count" aria-live="polite">{loading ? 'Loading opportunities…' : `Showing ${visible.length} of ${opportunities.length} opportunities`}</p>}
     <div className="supplier-opportunity-grid">
       {visible.map((item) => {
         const expired = Date.parse(item.closing_at) <= now;
@@ -325,7 +326,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
         </article>;
       })}
     </div>
-    {!loading && !visible.length && <p className="supplier-opportunity-count">{error ? 'Opportunities could not be loaded.' : 'No opportunities match your filters.'}</p>}
+    {!loading && !error && !visible.length && <p className="supplier-opportunity-count">No opportunities match your filters.</p>}
     </>}
   </section>;
 }

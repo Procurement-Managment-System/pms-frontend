@@ -28,7 +28,6 @@ export function ReviewerNotificationsPage({
       <div className="purchase-heading">
         <div>
           <h1>Notifications</h1>
-          <p>View and manage all your procurement notifications.</p>
         </div>
       </div>
       <section className="rounded-xl border border-line bg-panel p-5 text-content">

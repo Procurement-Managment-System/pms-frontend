@@ -7,6 +7,7 @@ import { authPortalUrl } from '../../config/authPortal.ts';
 import { CatalogueRequisitionsTable } from '../../components/approvals/CatalogueRequisitionsTable.tsx';
 import { CatalogueDecisionHistory } from '../../components/approvals/CatalogueDecisionHistory.tsx';
 import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
+import { PageHeader } from '../../design-system/index.ts';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
 import { emptyDashboard } from '../../data/admin-dashboard/emptyDashboard.ts';
@@ -595,7 +596,13 @@ export function AdminApp({
                   <OrganisationApprovalRequests excludeDepartments />
                 )}
                 {access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) && (
-                  <BudgetSubmissions author />
+                  <>
+                    <PageHeader
+                      title={budgetTab}
+                      className="mb-5 w-full"
+                    />
+                    <BudgetSubmissions author />
+                  </>
                 )}
                 {access.id !== 'contract-officer' &&
                   !selectedRequestId &&

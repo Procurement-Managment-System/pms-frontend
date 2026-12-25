@@ -17,7 +17,7 @@ import {
 import { request } from '../api/client.ts';
 import { saveUserProfile, getProfileInitials, readUserProfile } from '../services/profileStore.ts';
 import { prepareProfilePhoto } from '../services/profilePhoto.ts';
-import { SearchableSelect } from '../design-system/ui/index.ts';
+import { PageHeader, SearchableSelect } from '../design-system/index.ts';
 
 type Language = 'en' | 'lg' | 'sw';
 
@@ -59,6 +59,7 @@ const initialNotifications: Record<NotificationKey, boolean> = {
 
 const translations: Record<Language, Copy> = {
   en: {
+    title: 'Personal settings',
     username: 'Username',
     profile: 'Personal Information',
     name: 'Full Name',
@@ -464,10 +465,7 @@ export function PersonalSettingsPage({
     <div className={`min-h-full w-full ${pageBg}`}>
       <div className="w-full space-y-5">
         {/* Page heading: only one title */}
-        <header>
-          <h1 className={`text-xl font-bold ${heading}`}>{t.title}</h1>
-          <p className={`mt-1 text-xs ${muted}`}>{t.subtitle}</p>
-        </header>
+        <PageHeader title={t.title} />
 
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
           {/* LEFT COLUMN */}

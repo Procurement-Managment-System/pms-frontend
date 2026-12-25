@@ -24,3 +24,4 @@ export * from './Drawer/index.ts';
 export * from './FilterPills/index.ts';
 export * from './Tabs/index.ts';
 export * from './Tooltip/index.ts';
+export * from './InlineAlert/index.ts';

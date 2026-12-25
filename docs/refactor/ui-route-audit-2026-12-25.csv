@@ -1,0 +1,337 @@
+role,requested_route,viewport_width_px,before_document_overflow_px,before_workspace_bottom_overflow_px,light_document_overflow_px,light_workspace_bottom_overflow_px,dark_document_overflow_px,dark_workspace_bottom_overflow_px,light_gutter_px,dark_gutter_px,light_h1_text,dark_h1_text,notes
+board-member,/,390,0,0,0,0,0,0,16px,16px,Board approvals,Board approvals,Responsive layout only; mocked data.
+board-member,/,1366,0,0,0,0,0,0,19.968px,19.968px,Board approvals,Board approvals,Responsive layout only; mocked data.
+board-member,/audit-issues,390,0,0,0,0,0,0,16px,16px,Audit issues,Audit issues,Responsive layout only; mocked data.
+board-member,/audit-issues,1366,0,0,0,0,0,0,19.968px,19.968px,Audit issues,Audit issues,Responsive layout only; mocked data.
+board-member,/audit-trail,390,0,0,0,0,0,0,16px,16px,Board audit trail,Board audit trail,Responsive layout only; mocked data.
+board-member,/audit-trail,1366,0,0,0,0,0,0,19.968px,19.968px,Board audit trail,Board audit trail,Responsive layout only; mocked data.
+board-member,/board-approvals,390,0,0,0,0,0,0,16px,16px,Board approvals,Board approvals,Responsive layout only; mocked data.
+board-member,/board-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,Board approvals,Board approvals,Responsive layout only; mocked data.
+board-member,/board-exceptional-approvals,390,0,0,0,0,0,0,16px,16px,Exceptional approvals,Exceptional approvals,Responsive layout only; mocked data.
+board-member,/board-exceptional-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,Exceptional approvals,Exceptional approvals,Responsive layout only; mocked data.
+board-member,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+board-member,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+board-member,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+board-member,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+board-member,/reports,390,0,0,0,0,0,0,16px,16px,Reports,Reports,Responsive layout only; mocked data.
+board-member,/reports,1366,0,0,0,0,0,0,19.968px,19.968px,Reports,Reports,Responsive layout only; mocked data.
+budget-holder,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+budget-holder,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+budget-holder,/allocated-budget,390,442,0,0,0,0,0,16px,16px,Allocated Budget,Allocated Budget,Responsive layout only; mocked data.
+budget-holder,/allocated-budget,1366,34,0,0,0,0,0,19.968px,19.968px,Allocated Budget,Allocated Budget,Responsive layout only; mocked data.
+budget-holder,/approval-queue,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/approval-queue,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+budget-holder,/approve-request,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/approve-request,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+budget-holder,/available-budget,390,0,0,0,0,0,0,16px,16px,Available Budget,Available Budget,Responsive layout only; mocked data.
+budget-holder,/available-budget,1366,0,0,0,0,0,0,19.968px,19.968px,Available Budget,Available Budget,Responsive layout only; mocked data.
+budget-holder,/budget-availability,390,442,0,0,0,0,0,16px,16px,Allocated Budget,Allocated Budget,Responsive layout only; mocked data.
+budget-holder,/budget-availability,1366,34,0,0,0,0,0,19.968px,19.968px,Allocated Budget,Allocated Budget,Responsive layout only; mocked data.
+budget-holder,/committed-budget,390,0,0,0,0,0,0,16px,16px,Committed Budget,Committed Budget,Responsive layout only; mocked data.
+budget-holder,/committed-budget,1366,0,0,0,0,0,0,19.968px,19.968px,Committed Budget,Committed Budget,Responsive layout only; mocked data.
+budget-holder,/configuration-approvals,390,0,0,0,0,0,0,16px,16px,Configuration approvals,Configuration approvals,Responsive layout only; mocked data.
+budget-holder,/configuration-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,Configuration approvals,Configuration approvals,Responsive layout only; mocked data.
+budget-holder,/contracts,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+budget-holder,/contracts,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+budget-holder,/dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+budget-holder,/dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+budget-holder,/department-approvals,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/department-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+budget-holder,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+budget-holder,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+budget-holder,/exceptional-budget,390,0,0,0,0,0,0,16px,16px,Exceptional Budget,Exceptional Budget,Responsive layout only; mocked data.
+budget-holder,/exceptional-budget,1366,0,0,0,0,0,0,19.968px,19.968px,Exceptional Budget,Exceptional Budget,Responsive layout only; mocked data.
+budget-holder,/incoming-requests,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/incoming-requests,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+budget-holder,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+budget-holder,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+budget-holder,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications & pending actions,Notifications & pending actions,Responsive layout only; mocked data.
+budget-holder,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications & pending actions,Notifications & pending actions,Responsive layout only; mocked data.
+budget-holder,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+budget-holder,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+budget-holder,/purchase-orders,390,0,0,0,0,0,0,16px,16px,Purchase orders,Purchase orders,Responsive layout only; mocked data.
+budget-holder,/purchase-orders,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase orders,Purchase orders,Responsive layout only; mocked data.
+budget-holder,/reject-request,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/reject-request,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+budget-holder,/reports,390,0,0,0,0,0,0,16px,16px,Reports,Reports,Responsive layout only; mocked data.
+budget-holder,/reports,1366,0,0,0,0,0,0,19.968px,19.968px,Reports,Reports,Responsive layout only; mocked data.
+budget-holder,/requests,390,0,0,0,0,0,0,16px,16px,My requests,My requests,Responsive layout only; mocked data.
+budget-holder,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,My requests,My requests,Responsive layout only; mocked data.
+budget-holder,/requisitions/new,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+budget-holder,/requisitions/new,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+budget-holder,/return-request,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/return-request,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+budget-holder,/review-request,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+budget-holder,/review-request,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+cfo,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+cfo,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+cfo,/approval,390,0,0,0,0,0,0,16px,16px,Approval,Approval,Responsive layout only; mocked data.
+cfo,/approval,1366,0,0,0,0,0,0,19.968px,19.968px,Approval,Approval,Responsive layout only; mocked data.
+cfo,/approval-queue,390,268,0,0,0,0,0,16px,16px,Approval queue,Approval queue,Responsive layout only; mocked data.
+cfo,/approval-queue,1366,0,0,0,0,0,0,19.968px,19.968px,Approval queue,Approval queue,Responsive layout only; mocked data.
+cfo,/audit-issues,390,0,0,0,0,0,0,16px,16px,Audit issues,Audit issues,Responsive layout only; mocked data.
+cfo,/audit-issues,1366,0,0,0,0,0,0,19.968px,19.968px,Audit issues,Audit issues,Responsive layout only; mocked data.
+cfo,/audit-trail,390,0,0,0,0,0,0,16px,16px,Audit Trail,Audit Trail,Responsive layout only; mocked data.
+cfo,/audit-trail,1366,0,0,0,0,0,0,19.968px,19.968px,Audit Trail,Audit Trail,Responsive layout only; mocked data.
+cfo,/budget-utilization,390,220,0,0,0,0,0,16px,16px,Budget oversight,Budget oversight,Responsive layout only; mocked data.
+cfo,/budget-utilization,1366,0,0,0,0,0,0,19.968px,19.968px,Budget oversight,Budget oversight,Responsive layout only; mocked data.
+cfo,/configuration-approvals,390,0,0,0,0,0,0,16px,16px,Configuration approvals,Configuration approvals,Responsive layout only; mocked data.
+cfo,/configuration-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,Configuration approvals,Configuration approvals,Responsive layout only; mocked data.
+cfo,/contracts,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+cfo,/contracts,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+cfo,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+cfo,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+cfo,/executive-dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+cfo,/executive-dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+cfo,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+cfo,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+cfo,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+cfo,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+cfo,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+cfo,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+cfo,/purchase-orders,390,0,0,0,0,0,0,16px,16px,Purchase orders,Purchase orders,Responsive layout only; mocked data.
+cfo,/purchase-orders,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase orders,Purchase orders,Responsive layout only; mocked data.
+cfo,/reports,390,0,0,0,0,0,0,16px,16px,Reports,Reports,Responsive layout only; mocked data.
+cfo,/reports,1366,0,0,0,0,0,0,19.968px,19.968px,Reports,Reports,Responsive layout only; mocked data.
+cfo,/requisitions/new,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+cfo,/requisitions/new,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+cfo,/school-approvals,390,0,0,0,0,0,0,16px,16px,School approvals,School approvals,Responsive layout only; mocked data.
+cfo,/school-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,School approvals,School approvals,Responsive layout only; mocked data.
+cfo,/supplier-awards,390,0,0,0,0,0,0,16px,16px,Supplier awards,Supplier awards,Responsive layout only; mocked data.
+cfo,/supplier-awards,1366,0,0,0,0,0,0,19.968px,19.968px,Supplier awards,Supplier awards,Responsive layout only; mocked data.
+cfo,/supplier-invoices,390,0,0,0,0,0,0,16px,16px,Supplier invoices,Supplier invoices,Responsive layout only; mocked data.
+cfo,/supplier-invoices,1366,0,0,0,0,0,0,19.968px,19.968px,Supplier invoices,Supplier invoices,Responsive layout only; mocked data.
+cfo,/verification-reviews,390,0,0,0,0,0,0,16px,16px,Verification reviews,Verification reviews,Responsive layout only; mocked data.
+cfo,/verification-reviews,1366,0,0,0,0,0,0,19.968px,19.968px,Verification reviews,Verification reviews,Responsive layout only; mocked data.
+contract-officer,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+contract-officer,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+contract-officer,/contract-alerts,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-alerts,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-documents,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-documents,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-lifecycle,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-lifecycle,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-overview,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+contract-officer,/contract-overview,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+contract-officer,/contract-register,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-register,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-reviews,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-reviews,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-sign-off,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/contract-sign-off,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+contract-officer,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+contract-officer,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+contract-officer,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+contract-officer,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+contract-officer,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+contract-officer,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+contract-officer,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+contract-officer,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+contract-officer,/requests,390,0,0,0,0,0,0,16px,16px,Requests,Requests,Responsive layout only; mocked data.
+contract-officer,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,Requests,Requests,Responsive layout only; mocked data.
+contract-officer,/requisitions/new,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+contract-officer,/requisitions/new,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+finance,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+finance,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+finance,/approval-queue,390,0,0,0,0,0,0,16px,16px,Approvals,Approvals,Responsive layout only; mocked data.
+finance,/approval-queue,1366,0,0,0,0,0,0,19.968px,19.968px,Approvals,Approvals,Responsive layout only; mocked data.
+finance,/audit-trail,390,0,0,0,0,0,0,16px,16px,Audit Trail,Audit Trail,Responsive layout only; mocked data.
+finance,/audit-trail,1366,0,0,0,0,0,0,19.968px,19.968px,Audit Trail,Audit Trail,Responsive layout only; mocked data.
+finance,/budget-availability,390,0,0,0,0,0,0,16px,16px,Budget availability,Budget availability,Responsive layout only; mocked data.
+finance,/budget-availability,1366,0,0,0,0,0,0,19.968px,19.968px,Budget availability,Budget availability,Responsive layout only; mocked data.
+finance,/catalogue-approvals,390,0,0,0,0,0,0,16px,16px,Catalogue approvals,Catalogue approvals,Responsive layout only; mocked data.
+finance,/catalogue-approvals,1366,0,0,0,0,0,0,19.968px,19.968px,Catalogue approvals,Catalogue approvals,Responsive layout only; mocked data.
+finance,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+finance,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+finance,/finance-dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+finance,/finance-dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+finance,/financial-coding,390,0,0,0,0,0,0,16px,16px,Invoice Verification,Invoice Verification,Responsive layout only; mocked data.
+finance,/financial-coding,1366,0,0,0,0,0,0,19.968px,19.968px,Invoice Verification,Invoice Verification,Responsive layout only; mocked data.
+finance,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+finance,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+finance,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications & pending actions,Notifications & pending actions,Responsive layout only; mocked data.
+finance,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications & pending actions,Notifications & pending actions,Responsive layout only; mocked data.
+finance,/payments,390,0,0,0,0,0,0,16px,16px,Payment processing,Payment processing,Responsive layout only; mocked data.
+finance,/payments,1366,0,0,0,0,0,0,19.968px,19.968px,Payment processing,Payment processing,Responsive layout only; mocked data.
+finance,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+finance,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+finance,/reports,390,0,0,0,0,0,0,16px,16px,Reports,Reports,Responsive layout only; mocked data.
+finance,/reports,1366,0,0,0,0,0,0,19.968px,19.968px,Reports,Reports,Responsive layout only; mocked data.
+finance,/request-review,390,0,0,0,0,0,0,16px,16px,Request Review,Request Review,Responsive layout only; mocked data.
+finance,/request-review,1366,0,0,0,0,0,0,19.968px,19.968px,Request Review,Request Review,Responsive layout only; mocked data.
+finance,/requests,390,0,0,0,0,0,0,16px,16px,Requests,Requests,Responsive layout only; mocked data.
+finance,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,Requests,Requests,Responsive layout only; mocked data.
+finance,/requisitions/new,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+finance,/requisitions/new,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+general-user,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+general-user,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+general-user,/dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+general-user,/dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+general-user,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+general-user,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+general-user,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+general-user,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+general-user,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+general-user,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+general-user,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+general-user,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+general-user,/requests,390,0,0,0,0,0,0,16px,16px,My requests,My requests,Responsive layout only; mocked data.
+general-user,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,My requests,My requests,Responsive layout only; mocked data.
+internal-auditor,/,390,0,0,0,0,0,0,16px,16px,Activity,Activity,Responsive layout only; mocked data.
+internal-auditor,/,1366,0,0,0,0,0,0,19.968px,19.968px,Activity,Activity,Responsive layout only; mocked data.
+internal-auditor,/audit-activity,390,0,0,0,0,0,0,16px,16px,Activity,Activity,Responsive layout only; mocked data.
+internal-auditor,/audit-activity,1366,0,0,0,0,0,0,19.968px,19.968px,Activity,Activity,Responsive layout only; mocked data.
+internal-auditor,/audit-issues,390,0,0,0,0,0,0,16px,16px,Issues,Issues,Responsive layout only; mocked data.
+internal-auditor,/audit-issues,1366,0,0,0,0,0,0,19.968px,19.968px,Issues,Issues,Responsive layout only; mocked data.
+internal-auditor,/audit-requests,390,0,0,0,0,0,0,16px,16px,Requests,Requests,Responsive layout only; mocked data.
+internal-auditor,/audit-requests,1366,0,0,0,0,0,0,19.968px,19.968px,Requests,Requests,Responsive layout only; mocked data.
+internal-auditor,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+internal-auditor,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+internal-auditor,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+internal-auditor,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+procurement-officer,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+procurement-officer,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+procurement-officer,/bid-evaluation,390,0,0,0,0,0,0,16px,16px,Bid Evaluation,Bid Evaluation,Responsive layout only; mocked data.
+procurement-officer,/bid-evaluation,1366,0,0,0,0,0,0,19.968px,19.968px,Bid Evaluation,Bid Evaluation,Responsive layout only; mocked data.
+procurement-officer,/contracts,390,0,0,0,0,0,0,16px,16px,Contracts,Contracts,Responsive layout only; mocked data.
+procurement-officer,/contracts,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts,Contracts,Responsive layout only; mocked data.
+procurement-officer,/create-contract,390,0,0,0,0,0,0,16px,16px,Create Contract,Create Contract,Responsive layout only; mocked data.
+procurement-officer,/create-contract,1366,0,0,0,0,0,0,19.968px,19.968px,Create Contract,Create Contract,Responsive layout only; mocked data.
+procurement-officer,/create-purchase-order,390,0,0,0,0,0,0,16px,16px,Create Purchase Order,Create Purchase Order,Responsive layout only; mocked data.
+procurement-officer,/create-purchase-order,1366,0,0,0,0,0,0,19.968px,19.968px,Create Purchase Order,Create Purchase Order,Responsive layout only; mocked data.
+procurement-officer,/dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+procurement-officer,/dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+procurement-officer,/deliveries,390,0,0,0,0,0,0,16px,16px,Deliveries,Deliveries,Responsive layout only; mocked data.
+procurement-officer,/deliveries,1366,0,0,0,0,0,0,19.968px,19.968px,Deliveries,Deliveries,Responsive layout only; mocked data.
+procurement-officer,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+procurement-officer,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+procurement-officer,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+procurement-officer,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+procurement-officer,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+procurement-officer,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+procurement-officer,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+procurement-officer,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+procurement-officer,/purchase-order-tracking,390,0,0,0,0,0,0,16px,16px,Purchase Order Tracking,Purchase Order Tracking,Responsive layout only; mocked data.
+procurement-officer,/purchase-order-tracking,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase Order Tracking,Purchase Order Tracking,Responsive layout only; mocked data.
+procurement-officer,/purchase-orders,390,0,0,0,0,0,0,16px,16px,Purchase Orders,Purchase Orders,Responsive layout only; mocked data.
+procurement-officer,/purchase-orders,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase Orders,Purchase Orders,Responsive layout only; mocked data.
+procurement-officer,/reports,390,0,0,0,0,0,0,16px,16px,Reports,Reports,Responsive layout only; mocked data.
+procurement-officer,/reports,1366,0,0,0,0,0,0,19.968px,19.968px,Reports,Reports,Responsive layout only; mocked data.
+procurement-officer,/requests,390,0,0,0,0,0,0,16px,16px,Requests,Requests,Responsive layout only; mocked data.
+procurement-officer,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,Requests,Requests,Responsive layout only; mocked data.
+procurement-officer,/requisitions,390,0,0,0,0,0,0,16px,16px,Requisitions,Requisitions,Responsive layout only; mocked data.
+procurement-officer,/requisitions,1366,0,0,0,0,0,0,19.968px,19.968px,Requisitions,Requisitions,Responsive layout only; mocked data.
+procurement-officer,/sourcing-and-rfqs,390,0,0,0,0,0,0,16px,16px,Sourcing & RFQs,Sourcing & RFQs,Responsive layout only; mocked data.
+procurement-officer,/sourcing-and-rfqs,1366,0,0,0,0,0,0,19.968px,19.968px,Sourcing & RFQs,Sourcing & RFQs,Responsive layout only; mocked data.
+procurement-officer,/supplier-evaluation,390,0,0,0,0,0,0,16px,16px,Bid Evaluation,Bid Evaluation,Responsive layout only; mocked data.
+procurement-officer,/supplier-evaluation,1366,0,0,0,0,0,0,19.968px,19.968px,Bid Evaluation,Bid Evaluation,Responsive layout only; mocked data.
+procurement-officer,/supplier-management,390,0,0,0,0,0,0,16px,16px,Supplier Management,Supplier Management,Responsive layout only; mocked data.
+procurement-officer,/supplier-management,1366,0,0,0,0,0,0,19.968px,19.968px,Supplier Management,Supplier Management,Responsive layout only; mocked data.
+procurement-officer,/supplier-quotations,390,0,0,0,0,0,0,16px,16px,Supplier Quotations,Supplier Quotations,Responsive layout only; mocked data.
+procurement-officer,/supplier-quotations,1366,0,0,0,0,0,0,19.968px,19.968px,Supplier Quotations,Supplier Quotations,Responsive layout only; mocked data.
+reviewer,/budgets,390,39,38.75,0,0,0,0,16px,16px,"Good evening, Demo User","Good evening, Demo User",Unauthorized address intentionally redirects to Reviewer home; banner layout retested.
+reviewer,/budgets,1366,39,38.75,0,0,0,0,19.968px,19.968px,"Good evening, Demo User","Good evening, Demo User",Unauthorized address intentionally redirects to Reviewer home; banner layout retested.
+reviewer,/budgets/allocation?budgetMetric=allocation,390,39,38.75,0,0,0,0,16px,16px,"Good evening, Demo User","Good evening, Demo User",Unauthorized address intentionally redirects to Reviewer home; banner layout retested.
+reviewer,/budgets/allocation?budgetMetric=allocation,1366,39,38.75,0,0,0,0,19.968px,19.968px,"Good evening, Demo User","Good evening, Demo User",Unauthorized address intentionally redirects to Reviewer home; banner layout retested.
+reviewer,/reviewer,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo User","Good evening, Demo User",Responsive layout only; mocked data.
+reviewer,/reviewer,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo User","Good evening, Demo User",Responsive layout only; mocked data.
+reviewer,/reviewer/approvals,390,0,0,0,0,0,0,12px,16px,Approvals,Approvals,Gutter corrected after broad light sweep; targeted light six-viewport and dark two-viewport checks passed.
+reviewer,/reviewer/approvals,1366,0,0,0,0,0,0,22px,19.968px,Approvals,Approvals,Gutter corrected after broad light sweep; targeted light six-viewport and dark two-viewport checks passed.
+reviewer,/reviewer/create-request,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+reviewer,/reviewer/create-request,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+reviewer,/reviewer/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+reviewer,/reviewer/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+reviewer,/reviewer/help-support,390,0,0,0,0,0,0,16px,16px,Help and support,Help and support,Responsive layout only; mocked data.
+reviewer,/reviewer/help-support,1366,0,0,0,0,0,0,19.968px,19.968px,Help and support,Help and support,Responsive layout only; mocked data.
+reviewer,/reviewer/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+reviewer,/reviewer/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+reviewer,/reviewer/my-requests,390,0,0,0,0,0,0,16px,16px,My Requests,My Requests,Responsive layout only; mocked data.
+reviewer,/reviewer/my-requests,1366,0,0,0,0,0,0,19.968px,19.968px,My Requests,My Requests,Responsive layout only; mocked data.
+reviewer,/reviewer/new-request,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+reviewer,/reviewer/new-request,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+reviewer,/reviewer/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+reviewer,/reviewer/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+reviewer,/reviewer/profile,390,0,0,0,0,0,0,16px,16px,Profile & Account Settings,Profile & Account Settings,Responsive layout only; mocked data.
+reviewer,/reviewer/profile,1366,0,0,0,0,0,0,19.968px,19.968px,Profile & Account Settings,Profile & Account Settings,Responsive layout only; mocked data.
+reviewer,/reviewer/purchase-requests,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo User","Good evening, Demo User",Responsive layout only; mocked data.
+reviewer,/reviewer/purchase-requests,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo User","Good evening, Demo User",Responsive layout only; mocked data.
+reviewer,/reviewer/reports,390,0,0,0,0,0,0,16px,16px,Reports,Reports,Responsive layout only; mocked data.
+reviewer,/reviewer/reports,1366,0,0,0,0,0,0,19.968px,19.968px,Reports,Reports,Responsive layout only; mocked data.
+reviewer,/reviewer/technical-specifications,390,0,0,0,0,0,0,16px,16px,Delegated technical specifications,Delegated technical specifications,Responsive layout only; mocked data.
+reviewer,/reviewer/technical-specifications,1366,0,0,0,0,0,0,19.968px,19.968px,Delegated technical specifications,Delegated technical specifications,Responsive layout only; mocked data.
+store-manager,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+store-manager,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+store-manager,/dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+store-manager,/dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+store-manager,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+store-manager,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+store-manager,/goods-received-notes,390,0,0,0,0,0,0,16px,16px,Goods Received Notes,Goods Received Notes,Responsive layout only; mocked data.
+store-manager,/goods-received-notes,1366,0,0,0,0,0,0,19.968px,19.968px,Goods Received Notes,Goods Received Notes,Responsive layout only; mocked data.
+store-manager,/goods-return-notes,390,0,0,0,0,0,0,16px,16px,Goods Return Notes,Goods Return Notes,Responsive layout only; mocked data.
+store-manager,/goods-return-notes,1366,0,0,0,0,0,0,19.968px,19.968px,Goods Return Notes,Goods Return Notes,Responsive layout only; mocked data.
+store-manager,/inventory-and-stock,390,0,0,0,0,0,0,16px,16px,Inventory & Stock,Inventory & Stock,Responsive layout only; mocked data.
+store-manager,/inventory-and-stock,1366,0,0,0,0,0,0,19.968px,19.968px,Inventory & Stock,Inventory & Stock,Responsive layout only; mocked data.
+store-manager,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+store-manager,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+store-manager,/purchase-orders,390,0,0,0,0,0,0,16px,16px,Purchase Orders,Purchase Orders,Responsive layout only; mocked data.
+store-manager,/purchase-orders,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase Orders,Purchase Orders,Responsive layout only; mocked data.
+store-manager,/reports-and-analytics,390,0,0,0,0,0,0,16px,16px,Reports & Analytics,Reports & Analytics,Responsive layout only; mocked data.
+store-manager,/reports-and-analytics,1366,0,0,0,0,0,0,19.968px,19.968px,Reports & Analytics,Reports & Analytics,Responsive layout only; mocked data.
+store-manager,/requests,390,0,0,0,0,0,0,16px,16px,Requests,Requests,Responsive layout only; mocked data.
+store-manager,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,Requests,Requests,Responsive layout only; mocked data.
+store-manager,/requisitions/new,390,0,0,0,0,0,0,16px,16px,Create requisition,Create requisition,Responsive layout only; mocked data.
+store-manager,/requisitions/new,1366,0,0,0,0,0,0,19.968px,19.968px,Create requisition,Create requisition,Responsive layout only; mocked data.
+supplier,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+supplier,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+supplier,/company-profile,390,0,0,0,0,0,0,16px,16px,Supplier,Supplier,Responsive layout only; mocked data.
+supplier,/company-profile,1366,0,0,0,0,0,0,19.968px,19.968px,Supplier,Supplier,Responsive layout only; mocked data.
+supplier,/contracts-awards,390,0,0,0,0,0,0,16px,16px,Contracts & Awards,Contracts & Awards,Responsive layout only; mocked data.
+supplier,/contracts-awards,1366,0,0,0,0,0,0,19.968px,19.968px,Contracts & Awards,Contracts & Awards,Responsive layout only; mocked data.
+supplier,/dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+supplier,/dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+supplier,/deliveries,390,0,0,0,0,0,0,16px,16px,Deliveries,Deliveries,Responsive layout only; mocked data.
+supplier,/deliveries,1366,0,0,0,0,0,0,19.968px,19.968px,Deliveries,Deliveries,Responsive layout only; mocked data.
+supplier,/messages,390,0,0,0,0,0,0,16px,16px,Messages,Messages,Responsive layout only; mocked data.
+supplier,/messages,1366,0,0,0,0,0,0,19.968px,19.968px,Messages,Messages,Responsive layout only; mocked data.
+supplier,/my-quotations,390,0,0,0,0,0,0,16px,16px,My Quotations,My Quotations,Responsive layout only; mocked data.
+supplier,/my-quotations,1366,0,0,0,0,0,0,19.968px,19.968px,My Quotations,My Quotations,Responsive layout only; mocked data.
+supplier,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+supplier,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+supplier,/opportunities-rfqs,390,0,0,0,0,0,0,16px,16px,Opportunities & RFQs,Opportunities & RFQs,Responsive layout only; mocked data.
+supplier,/opportunities-rfqs,1366,0,0,0,0,0,0,19.968px,19.968px,Opportunities & RFQs,Opportunities & RFQs,Responsive layout only; mocked data.
+supplier,/purchase-orders,390,0,0,0,0,0,0,16px,16px,Purchase Orders,Purchase Orders,Responsive layout only; mocked data.
+supplier,/purchase-orders,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase Orders,Purchase Orders,Responsive layout only; mocked data.
+supplier,/supplier-requisition-details,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+supplier,/supplier-requisition-details,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+supplier,/supporting-documents,390,0,0,0,0,0,0,16px,16px,Document Management,Document Management,Responsive layout only; mocked data.
+supplier,/supporting-documents,1366,0,0,0,0,0,0,19.968px,19.968px,Document Management,Document Management,Responsive layout only; mocked data.
+system-admin,/,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+system-admin,/,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+system-admin,/archive-and-retention,390,0,0,0,0,0,0,16px,16px,Archive & retention,Archive & retention,Responsive layout only; mocked data.
+system-admin,/archive-and-retention,1366,0,0,0,0,0,0,19.968px,19.968px,Archive & retention,Archive & retention,Responsive layout only; mocked data.
+system-admin,/budget-setup,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+system-admin,/budget-setup,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+system-admin,/dashboard,390,0,0,0,0,0,0,16px,16px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+system-admin,/dashboard,1366,0,0,0,0,0,0,19.968px,19.968px,"Good evening, Demo","Good evening, Demo",Responsive layout only; mocked data.
+system-admin,/drafts,390,0,0,0,0,0,0,16px,16px,My drafts,My drafts,Responsive layout only; mocked data.
+system-admin,/drafts,1366,0,0,0,0,0,0,19.968px,19.968px,My drafts,My drafts,Responsive layout only; mocked data.
+system-admin,/item-categorization,390,0,0,0,0,0,0,16px,16px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+system-admin,/item-categorization,1366,0,0,0,0,0,0,19.968px,19.968px,Item Categorization,Item Categorization,Responsive layout only; mocked data.
+system-admin,/notifications,390,0,0,0,0,0,0,16px,16px,Notifications,Notifications,Responsive layout only; mocked data.
+system-admin,/notifications,1366,0,0,0,0,0,0,19.968px,19.968px,Notifications,Notifications,Responsive layout only; mocked data.
+system-admin,/organisations,390,0,0,0,0,0,0,16px,16px,Organisations,Organisations,Responsive layout only; mocked data.
+system-admin,/organisations,1366,0,0,0,0,0,0,19.968px,19.968px,Organisations,Organisations,Responsive layout only; mocked data.
+system-admin,/personal-settings,390,0,0,0,0,0,0,16px,16px,Personal settings,Personal settings,Responsive layout only; mocked data.
+system-admin,/personal-settings,1366,0,0,0,0,0,0,19.968px,19.968px,Personal settings,Personal settings,Responsive layout only; mocked data.
+system-admin,/procurement-configuration,390,0,0,0,0,0,0,16px,16px,Purchase rules,Purchase rules,Responsive layout only; mocked data.
+system-admin,/procurement-configuration,1366,0,0,0,0,0,0,19.968px,19.968px,Purchase rules,Purchase rules,Responsive layout only; mocked data.
+system-admin,/reports,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+system-admin,/reports,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+system-admin,/requests,390,0,0,0,0,0,0,16px,16px,Requests,Requests,Responsive layout only; mocked data.
+system-admin,/requests,1366,0,0,0,0,0,0,19.968px,19.968px,Requests,Requests,Responsive layout only; mocked data.
+system-admin,/support-and-activity,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+system-admin,/support-and-activity,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+system-admin,/system-settings,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+system-admin,/system-settings,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.
+system-admin,/users-and-permissions,390,0,0,0,0,0,0,16px,16px,,,Responsive layout only; mocked data.
+system-admin,/users-and-permissions,1366,0,0,0,0,0,0,19.968px,19.968px,,,Responsive layout only; mocked data.

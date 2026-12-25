@@ -84,7 +84,7 @@ export function ModulePage({
           ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} onOpenCatalogue={() => navigate('Catalogue approvals')} />
           : eventRole === 'budget-holder'
             ? <FinanceNotificationsPage workspace="budget-holder" onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
-          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={!supplierView} />
+          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={!supplierView} pageHeading />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (

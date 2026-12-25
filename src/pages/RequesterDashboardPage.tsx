@@ -346,13 +346,13 @@ export function RequesterDashboardPage({
       label: 'In review',
       value: submittedRequests.filter((request) => request.status === 'SUBMITTED').length,
       icon: LuClock3,
-      tone: 'success',
+      tone: 'warning',
     },
     {
       label: 'Approved',
       value: submittedRequests.filter((request) => request.status === 'APPROVED').length,
       icon: LuCircleCheck,
-      tone: 'warning',
+      tone: 'success',
     },
     {
       label: 'Needs your attention',
@@ -371,11 +371,7 @@ export function RequesterDashboardPage({
       )}
       <header className="requester-dashboard-header">
         <div>
-          <p className="requester-eyebrow">MY WORKSPACE</p>
           <h1>{greeting}</h1>
-          <p className="requester-dashboard-subtitle">
-            Create a requisition or check the progress of a request.
-          </p>
         </div>
       </header>
 
@@ -391,7 +387,7 @@ export function RequesterDashboardPage({
             icon={icon}
             tone={tone}
             detail={
-              ['submitted', 'awaiting a decision', 'moving forward', 'drafts & corrections'][index]
+              index === 0 ? 'submitted' : index === 3 ? 'drafts & corrections' : undefined
             }
           />
         ))}
@@ -400,7 +396,6 @@ export function RequesterDashboardPage({
       <div className="requester-primary-grid">
         <DashboardPanel
           title="Your requests"
-          description="Track updates and next steps in one place."
           action={
             <DashboardButton variant="quiet" onClick={() => navigate('Requests')}>
               View all <LuArrowUpRight size={15} aria-hidden="true" />
@@ -512,8 +507,7 @@ export function RequesterDashboardPage({
       <section className="requester-insights" aria-labelledby="requester-insights-title">
         <div className="requester-insights-heading">
           <div>
-            <h2 id="requester-insights-title">A few helpful insights</h2>
-            <p>Optional summaries, kept below the actions you use most.</p>
+            <h2 id="requester-insights-title">Insights</h2>
           </div>
         </div>
         <div className="requester-insights-grid">

@@ -1,3 +1,4 @@
+import { PageHeader } from '../design-system/index.ts';
 import {
   adminConfigurationApi,
   type AdminConfigurationChange,
@@ -222,11 +223,13 @@ export function ApiNotificationsList({
   onOpenDelivery,
   eventRole,
   showAssignedApprovals = true,
+  pageHeading = false,
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   eventRole?: Extract<PreviewRoleId, 'reviewer' | 'finance' | 'procurement-officer' | 'budget-holder'>;
   showAssignedApprovals?: boolean;
+  pageHeading?: boolean;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadNotifications = api.records.filter((item) => !item.is_read);
@@ -240,19 +243,21 @@ export function ApiNotificationsList({
       notifyNotificationsChanged();
     }
   }
+  const markAll = (
+    <button
+      type="button"
+      className="text-button notification-mark-read"
+      disabled={api.busy || api.loading || !unreadNotifications.length}
+      onClick={() => mark('/api/notifications/read-all/')}
+    >
+      Mark all as read
+    </button>
+  );
   return (
     <>
+      {pageHeading && <PageHeader title="Notifications" actions={markAll} className="mb-4" />}
       {showAssignedApprovals && <OrganisationApprovalRequests />}
-      <div className="card-heading">
-        <h2>Notifications</h2>
-        <button
-          className="text-button notification-mark-read"
-          disabled={api.busy || api.loading || !unreadNotifications.length}
-          onClick={() => mark('/api/notifications/read-all/')}
-        >
-          Mark all as read
-        </button>
-      </div>
+      {!pageHeading && <div className="card-heading justify-end">{markAll}</div>}
       <ApiFeedback {...api} />
       {eventRole && <EventAlertsPanel
         role={eventRole}

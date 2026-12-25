@@ -11,6 +11,7 @@ import { canOpenWorkspaceAddress, unavailableWorkspaceMessage } from './app/rout
 import { useSession } from './app/session/useSession.ts';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
+import { InlineAlert } from './design-system/index.ts';
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 
 const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
@@ -91,7 +92,7 @@ export default function App() {
 
   const owner = String(session.user.id);
   const notice = new URLSearchParams(window.location.search).get('pageUnavailable') === '1'
-    ? <p className="bg-[#F5F5F5] px-4 py-2 text-sm text-[#203468]" role="status">{unavailableWorkspaceMessage}</p>
+    ? <InlineAlert tone="info" className="workspace-access-notice rounded-none border-x-0 border-t-0">{unavailableWorkspaceMessage}</InlineAlert>
     : null;
   return (
     <SessionWorkspaceContext.Provider value={{ profiles, select: selectWorkspace }}>

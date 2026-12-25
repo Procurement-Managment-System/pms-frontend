@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { cx } from '../../../lib/cx.ts';
+import { FieldError } from './FieldError.tsx';
 import { FieldContext } from './fieldContext.ts';
 
 export interface FormFieldProps {
@@ -59,11 +60,7 @@ export function FormField({
           {hint}
         </p>
       )}
-      {error && (
-        <p id={errorId} className="m-0 text-xs text-danger-text">
-          {error}
-        </p>
-      )}
+      {error && errorId && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
 }

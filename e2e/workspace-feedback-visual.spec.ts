@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test';
+import { mockApi, setTheme } from './support/mockApi.ts';
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Requester cards and form feedback are consistent in ${theme} mode`, async ({ page }) => {
+    await setTheme(page, theme);
+    await mockApi(page, {
+      roles: ['General User'],
+      overrides: {
+        '/api/requisition-lookups/requester/': {
+          campus: 'Buwaate',
+          department: 1,
+          department_name: 'ICT',
+          message: '',
+        },
+      },
+    });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/');
+    const tiles = page.locator('.requester-metrics > article');
+    await expect(tiles).toHaveCount(4);
+    await expect(tiles.first()).toBeVisible();
+    const colors = await tiles.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        surface: getComputedStyle(node).backgroundColor,
+        color: getComputedStyle(node).color,
+        icon: getComputedStyle(node.querySelector('.dashboard-metric-card__icon')!).backgroundColor,
+      })),
+    );
+    expect(new Set(colors.map((x) => x.surface)).size).toBe(1);
+    expect(new Set(colors.map((x) => x.icon)).size).toBe(4);
+    await page.screenshot({
+      path: test.info().outputPath('requester-dashboard-desktop.png'),
+      animations: 'disabled',
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({
+      path: test.info().outputPath('requester-dashboard-mobile.png'),
+      animations: 'disabled',
+    });
+    await page.goto('/requisitions/new');
+    const title = page.getByLabel('Requisition title');
+    await expect(title).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(title).toHaveAttribute('aria-invalid', 'true');
+    const errorId = (await title.getAttribute('aria-describedby'))
+      ?.split(' ')
+      .find((id) => id.endsWith('-error'));
+    expect(errorId).toBeTruthy();
+    const error = page.locator(`[id="${errorId}"]`);
+    await expect(error).toHaveAttribute('role', 'alert');
+    await expect(error).toBeVisible();
+    await expect(error.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await error.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: test.info().outputPath('required-field-mobile.png'),
+      animations: 'disabled',
+    });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await error.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: test.info().outputPath('required-field-desktop.png'),
+      animations: 'disabled',
+    });
+    await page.goto('/personal-settings');
+    await expect(
+      page.getByRole('heading', { name: 'Personal settings', exact: true }),
+    ).toBeVisible();
+  });
+}
+
+test('Supplier opportunities has a visible page title and accessible error alert', async ({
+  page,
+}) => {
+  await mockApi(page, { roles: ['Supplier'] });
+  await page.route(
+    (url) => url.pathname.endsWith('/api/suppliers/me/rfqs/'),
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { detail: 'Opportunities are temporarily unavailable.' },
+      }),
+  );
+  await page.goto('/opportunities-rfqs');
+  await expect(page.getByRole('heading', { name: 'Opportunities & RFQs' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole('alert')).toContainText('Opportunities are temporarily unavailable.');
+  await page.screenshot({
+    path: test.info().outputPath('supplier-opportunities.png'),
+    animations: 'disabled',
+  });
+});
+
+test('Denied deep link keeps the requestor notice and workspace inside short viewport', async ({
+  page,
+}) => {
+  await mockApi(page, { roles: ['Reviewer'] });
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto('/budgets');
+  await expect(
+    page.getByText('This page is not available for your role.', { exact: true }),
+  ).toBeVisible();
+  const main = page.locator('main.workspace-main');
+  await expect(main).toBeVisible();
+  await expect
+    .poll(async () => main.evaluate((el) => el.getBoundingClientRect().bottom - innerHeight))
+    .toBeLessThanOrEqual(1);
+  await page.screenshot({
+    path: test.info().outputPath('denied-route.png'),
+    animations: 'disabled',
+  });
+});

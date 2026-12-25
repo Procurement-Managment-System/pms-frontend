@@ -9,7 +9,7 @@ import '../../styles/reviewer/nonCatalogueRequest.css';
 import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
 import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
 import { MAX_SUPPORTING_DOCUMENT_SIZE } from '../../utils/requisitionFormUtils.ts';
-import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { Button, InlineAlert, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
 import { RequisitionStepper } from '../requisitions/RequisitionStepper.tsx';
 import { REQUISITION_STEPS } from '../requisitions/requisitionSteps.ts';
 import { SectionCard } from '../requisitions/formPrimitives.tsx';
@@ -510,7 +510,6 @@ function OpenNonCatalogueRequestForm({
               <SectionCard
                 step={1}
                 title="Basic information"
-                description="Tell us about your request."
                 hidden={step !== 1}
               >
                 <div className="non-catalogue-fields">
@@ -618,7 +617,6 @@ function OpenNonCatalogueRequestForm({
               <SectionCard
                 step={2}
                 title="Items & services"
-                description="Enter the non-catalogue item or service details."
                 hidden={step !== 2}
               >
                 <div className="non-catalogue-fields">
@@ -733,7 +731,6 @@ function OpenNonCatalogueRequestForm({
               <SectionCard
                 step={3}
                 title="Justification"
-                description="Explain why this request is needed."
                 hidden={step !== 3}
               >
                 <label className="purchase-field">
@@ -885,7 +882,6 @@ function OpenNonCatalogueRequestForm({
               <SectionCard
                 step={4}
                 title="Additional details"
-                description="Add timing and any special instructions."
                 hidden={step !== 4}
               >
                 <div className="non-catalogue-fields">
@@ -954,7 +950,6 @@ function OpenNonCatalogueRequestForm({
               <SectionCard
                 step={5}
                 title="Review & Submit"
-                description="Check the request before sending it for review."
                 hidden={step !== 5}
               >
                 {[
@@ -1053,12 +1048,7 @@ function OpenNonCatalogueRequestForm({
               </SectionCard>
             </fieldset>
             {notice && (
-              <p
-                className={`requisition-notice ${noticeKind}`}
-                role={noticeKind === 'error' ? 'alert' : 'status'}
-              >
-                {notice}
-              </p>
+              <InlineAlert tone={noticeKind} className="mt-4">{notice}</InlineAlert>
             )}
           </div>
           <footer className="requisition-form-actions">

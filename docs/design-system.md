@@ -49,7 +49,7 @@ The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do n
 ## Colors, actions and status
 
 - Primary actions, links, focus indicators and selected navigation use brand green.
-- Summary tiles use the approved indigo, apple-green, gold and red palette. These are overview colors; each tile must have a text label and an icon so its meaning does not depend on color.
+- Summary tiles use a neutral theme-aware panel with indigo, green, amber and red icon accents. Labels and icons make meaning clear without relying on color. For actual status metrics, use green for completed/approved, amber for pending or in progress, and red for returned/rejected or items requiring attention.
 - Actual status badges use semantic tokens: approved/completed is success, pending is warning, returned/rejected is danger. Do not reuse the positional tile palette for status meanings.
 - Use theme-aware `panel`, `surface`, `content`, `muted` and `line` tokens. Do not add raw hex colors outside `tokens.css`.
 - Use `bg-accent-soft` and `text-accent-ink` for selected rows, filter chips and green icon tiles. Use `bg-accent-soft-hover` for hover and `border-accent-soft-border` for a quiet outline. In CSS, use the corresponding `--accent-soft-bg`, `--accent-ink`, `--accent-soft-hover` and `--accent-soft-border` variables. `--accent-indicator` gives a stronger selection outline or rail.
@@ -61,7 +61,7 @@ The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do n
 
 `PageHeader` owns the title markup. `DashboardFrame` composes it so a page has one visible h1. Static reusable title/description pairs can live in `content.ts`; dynamic values are props. There is no need for a global state store for titles.
 
-Use short labels such as “Recent activity”, “View all”, “New request”, and “Action needed”. Include a description only when it helps a user decide or act. Remove repeated instructions, decorative numbering, repeated tab summaries, and implementation explanations. Keep validation messages, reasons for returned/rejected requests, units, date ranges, accessibility labels, and instructions needed to complete an action.
+Use short labels such as “Recent activity”, “View all”, “New request”, and “Action needed”. Include a description only when it conveys essential context, a meaningful constraint, or a next action that is not evident from the visible controls. Do not add a subtitle merely to repeat a page title or explain familiar buttons. Remove repeated instructions, decorative numbering, repeated tab summaries, and implementation explanations. Keep validation messages, reasons for returned/rejected requests, units, date ranges, accessibility labels, and instructions needed to complete an action.
 
 Do not turn a static checklist into a count of pending decisions. Do not change a metric's query just to make its label fit; label the real data or fix and verify the query.
 

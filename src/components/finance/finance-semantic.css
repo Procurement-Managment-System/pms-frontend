@@ -1,9 +1,1 @@
-.finance-alert{display:flex;align-items:flex-start;gap:9px;border:1px solid;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45}
-.finance-alert>svg{flex:none;margin-top:1px}
-.finance-alert__content{min-width:0;flex:1}
-.finance-alert--info{border-color:var(--color-info-border);background:var(--color-info-bg);color:var(--color-info-text)}
-.finance-alert--success{border-color:var(--color-success-border);background:var(--color-success-bg);color:var(--color-success-text)}
-.finance-alert--error{border-color:var(--color-danger-border);background:var(--color-danger-bg);color:var(--color-danger-text)}
-.finance-alert--warning{border-color:var(--color-warning-border);background:var(--color-warning-bg);color:var(--color-warning-text)}
-.finance-alert--progress{border-color:var(--accent-soft-border);background:var(--accent-soft-bg);color:var(--accent-ink)}
 .finance-required-indicator{margin-left:2px;color:var(--color-success-text);font-weight:700}
