@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Submission confirmation focus
+
+- Start the confirmation at the top of its card and focus the heading instead of retaining the previous form footer's scroll offset. The successful submission and staffing warning are immediately visible in a short viewport.
+- 19 form tests, standalone TypeScript and all 3 warning/legacy Chromium journeys passed, including full success-icon visibility and focused heading in both themes.
+
+
 ### Named approval progress (frontend #52, partial)
 
 - Display actual recorded catalogue reviewer and approver claimant names, and distinguish unclaimed review/approval tasks from a named claim; show server-provided pending approver names in the legacy requester tracking view. Preserve workflow actions, access checks and correction flows.

@@ -52,7 +52,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Submit draft 101' }).click();
     await expect(page.getByRole('heading', { name: 'Review & Submit', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Submit requisition', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Requisition submitted' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Requisition submitted' })).toBeFocused();
+    await expect(page.locator('.requisition-success-icon')).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('Staffing warnings from the routing check')).toBeVisible();
     await expect(page.getByText(warning)).toBeVisible();
     expect(sequence).toEqual(['save', 'preview', 'submit']);
