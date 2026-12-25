@@ -263,10 +263,10 @@ export function FinanceNotificationsPage({
           <button type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold disabled:opacity-50" onClick={() => void markAllRead()} disabled={markingAllRead || notificationLoading || unreadCount === 0}><LuCheckCheck size={14}/>{markingAllRead ? 'Marking…' : 'Mark all read'}</button>
         </div>} />
 
-      <div className="event-notifications-summary grid gap-3 sm:grid-cols-3" aria-label={`${label} notification summary`}>
-        <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Unread alerts</p><strong className="mt-1 block text-lg">{notificationLoading ? '…' : unreadCount}</strong></article>
-        <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Pending {label} actions</p><strong className="mt-1 block text-lg">{actionsLoading ? '…' : actions.length}</strong></article>
-        <article className="rounded-xl border border-line bg-panel p-3"><p className="m-0 text-[10px] text-muted">Overdue according to {label} notifications</p><strong className="mt-1 block text-lg">{actionsLoading || notificationLoading ? '—' : overdueCount}</strong></article>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted" aria-label={`${label} notification summary`}>
+        <span><strong className="text-content">{notificationLoading ? '…' : notificationError?'—':unreadCount}</strong> unread alerts</span>
+        <span><strong className="text-content">{actionsLoading ? '…' : actionsError?'—':actions.length}</strong> pending actions</span>
+        <span><strong className="text-content">{actionsLoading || notificationLoading || actionsError || notificationError ? '—' : overdueCount}</strong> flagged overdue</span>
       </div>
 
       {actionError && <FinanceAlert tone="error">{actionError}</FinanceAlert>}
@@ -276,7 +276,7 @@ export function FinanceNotificationsPage({
         <button type="button" role="tab" aria-selected={tab === 'actions'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${tab === 'actions' ? 'border-accent bg-accent text-white' : 'border-line bg-panel text-content'}`} onClick={() => { setTab('actions'); setStatusFilter('all'); }}><LuCheck className="mr-1 inline" size={13}/>Pending actions ({actions.length})</button>
       </div>
 
-      <section className="grid gap-3 rounded-xl border border-line bg-panel p-3 sm:grid-cols-2 xl:grid-cols-5" aria-label={`Filter ${label} work`}>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label={`Filter ${label} work`}>
         <label className="grid gap-1 text-[10px] font-semibold text-muted">Search<Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Request, department, message" /></label>
         <label className="grid gap-1 text-[10px] font-semibold text-muted">Urgency<Select value={urgencyFilter} onChange={(event) => setUrgencyFilter(event.target.value as UrgencyFilter)}><option value="all">All urgency</option><option value="urgent">Emergency / urgent</option><option value="standard">Standard</option></Select></label>
         <label className="grid gap-1 text-[10px] font-semibold text-muted">Age<Select value={ageFilter} onChange={(event) => setAgeFilter(event.target.value as AgeFilter)}>{ageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
@@ -298,7 +298,7 @@ export function FinanceNotificationsPage({
             const department = action?.request.department_name ?? relatedRequest?.department_name;
             return <article key={item.id} className="notification-feed-row">
               <div className="notification-feed-copy">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{item.title}</h2><FinanceStatusBadge status={item.is_read ? 'Read' : 'Unread'}/><FinanceStatusBadge status={urgent ? 'Urgent' : 'Standard'}/>{overdue === true && <FinanceStatusBadge status="Overdue"/>}</div>
+                <div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{item.title}</h2><FinanceStatusBadge status={item.is_read ? 'Read' : 'Unread'}/>{urgent && <FinanceStatusBadge status="Urgent"/>}{overdue === true && <FinanceStatusBadge status="Overdue"/>}</div>
                 <p className="mb-2 mt-2 text-xs text-muted">{item.message}</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {formatDateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
               </div>

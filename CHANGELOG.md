@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Reduce report and notification clutter
+
+- Removed the non-functional saved report configurations shortcut; all supported report generation, filters, export and history remain.
+- Finance and Approver notifications now show a compact summary instead of repeated large cards, keep the existing recipient-specific filters and pending action tabs, and reserve special labels for real urgent or overdue records. No reminder delivery or authorization behavior changed.
+
 ### Align the reviewer, approver and Finance queues
 
 - Use a shared search, status pills, consistent table presentation and existing review/decision controls. Existing request history remains an approval-section tab, rather than a disconnected navigation destination; department proposal and budget approval workflows remain available.

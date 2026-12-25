@@ -260,7 +260,7 @@ export function ReportsPage({
         <section className="card budget-report-builder">
           <div className="budget-report-section-heading">
             <h2>Generate a report</h2>
-            <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={13} /></button>
+
           </div>
           <div className="budget-report-form">
             <label className="report-label">Report type
@@ -332,8 +332,7 @@ export function ReportsPage({
 
   return (
     <div className={`reports-page ${financeLayout ? 'space-y-3' : 'space-y-5'}`}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        {!financeLayout && <>
+      {!financeLayout && <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold">Reports &amp; analytics</h2>
           <p className="mt-1">{showSystemActivity ? 'Generate reports, review system activity and monitor report history.' : 'Generate reports and view report history.'}</p>
@@ -341,15 +340,14 @@ export function ReportsPage({
         <div className="text-right text-xs text-muted">
           <button type="button" className="refresh-action-button" onClick={() => { setError(''); setRefreshVersion((version) => version + 1); }} disabled={loading}><LuRefreshCw size={16} aria-hidden="true" /> Refresh</button>
         </div>
-        </>}
-      </div>
+      </div>}
 
       {error && <div className="rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200" role="alert">{error}</div>}
 
       <section className="card report-builder">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg">Generate a report</h2>
-          <button type="button" className="report-link" onClick={() => setModal('saved')}>Saved configurations <LuArrowRight size={14} /></button>
+
         </div>
         <div className={`mt-4 grid gap-3 ${audience === 'finance' ? 'xl:grid-cols-[1fr_1fr_auto]' : 'xl:grid-cols-[1.1fr_1.2fr_1fr_.7fr_auto]'}`}>
           <label className="report-label">Report type
