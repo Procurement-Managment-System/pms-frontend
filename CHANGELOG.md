@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Consistent editable and fixed form fields
+
+- Shared form state styling separates editable controls from readonly/disabled values using theme-aware surfaces and legible muted text, including native and legacy fields, requisition forms and dialogs. No field permissions, data, submission or validation rules changed.
+- Both light and dark browser checks confirmed distinct editable/readonly colours and successful native picker opening from the text side of the date field. 25 browser tests passed (all role landing-page scrolling checks, shared request entry points and both feedback themes); 686 Vitest and 303 Node tests passed. Typecheck, UI metrics, and import boundaries passed.
+- The role-first design guidance now explicitly avoids feature expansion and unnecessary analytics. All changes remain local on the review branch.
+
 ### Native date and time field interaction
 
 - Enabled full-field clicks for editable native date/time inputs via a single guarded handler. Existing browser calendar UI, keyboard input, required/min/max constraints, readonly and disabled behavior remain in place.

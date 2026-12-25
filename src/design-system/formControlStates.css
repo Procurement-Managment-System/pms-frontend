@@ -1,0 +1,44 @@
+/* Distinguish fixed values from editable fields in both workspace themes.
+ * Scope to text-like form controls; do not restyle buttons, radios, or checkboxes.
+ * Attribute selectors preserve the actual native interaction and submission rules.
+ */
+:root {
+  --form-inactive-background: var(--form-inactive-background-light);
+  --form-inactive-text: var(--form-inactive-text-light);
+}
+:is(.dark, .theme-dark, [data-theme='dark']) {
+  --form-inactive-background: var(--form-inactive-background-dark);
+  --form-inactive-text: var(--form-inactive-text-dark);
+}
+:is(.light, .theme-light, [data-theme='light']) {
+  --form-inactive-background: var(--form-inactive-background-light);
+  --form-inactive-text: var(--form-inactive-text-light);
+}
+:is(#root, .requisition-dialog-backdrop)
+  :is(
+    input:not(
+      [type='hidden'],
+      [type='checkbox'],
+      [type='radio'],
+      [type='file'],
+      [type='range'],
+      [type='color'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image']
+    ),
+    textarea,
+    select
+  ):is([readonly], :disabled, [aria-disabled='true']) {
+  background-color: var(--form-inactive-background) !important;
+  color: var(--form-inactive-text) !important;
+  -webkit-text-fill-color: var(--form-inactive-text);
+  opacity: 1;
+}
+:is(#root, .requisition-dialog-backdrop) :is(input, textarea)[readonly] {
+  cursor: default;
+}
+:is(#root, .requisition-dialog-backdrop) :is(input, textarea, select):disabled {
+  cursor: not-allowed;
+}

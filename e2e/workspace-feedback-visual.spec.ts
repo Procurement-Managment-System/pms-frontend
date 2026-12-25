@@ -19,6 +19,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/');
     const tiles = page.locator('.requester-metrics > article');
     await expect(tiles).toHaveCount(4);
+    await expect(page.getByRole('region', { name: 'Your requests' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Action needed' })).toBeVisible();
+    await expect(page.locator('.requester-insights')).toHaveCount(0);
     await expect(tiles.first()).toBeVisible();
     const colors = await tiles.evaluateAll((nodes) =>
       nodes.map((node) => ({
@@ -41,6 +44,36 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/requisitions/new');
     const title = page.getByLabel('Requisition title');
     await expect(title).toBeVisible();
+    const date = page.getByLabel('When do you need this?');
+    await expect(date).toBeEditable();
+    const fixed = page.locator('.requisition-workflow input[readonly]').first();
+    await expect(fixed).toBeVisible();
+    await expect(fixed).not.toBeEditable();
+    const fixedBackground = await fixed.evaluate(
+      (control) => getComputedStyle(control).backgroundColor,
+    );
+    const editableBackground = await title.evaluate(
+      (control) => getComputedStyle(control).backgroundColor,
+    );
+    expect(fixedBackground).not.toBe(editableBackground);
+    const fixedText = await fixed.evaluate((control) => getComputedStyle(control).color);
+    const editableText = await title.evaluate((control) => getComputedStyle(control).color);
+    expect(fixedText).not.toBe(editableText);
+    await date.evaluate((control: HTMLInputElement) => {
+      const native = control.showPicker.bind(control);
+      control.showPicker = () => {
+        native();
+        control.dataset.pickerOpened = 'true';
+      };
+    });
+    // Click the text side, away from the native calendar indicator.
+    await date.click({ position: { x: 12, y: 15 } });
+    await expect(date).toHaveAttribute('data-picker-opened', 'true');
+    await page.keyboard.press('Escape');
+    await page.screenshot({
+      path: test.info().outputPath('readonly-editable-fields.png'),
+      animations: 'disabled',
+    });
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(title).toHaveAttribute('aria-invalid', 'true');
     const errorId = (await title.getAttribute('aria-describedby'))

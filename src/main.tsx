@@ -18,6 +18,7 @@ import './design-system/dashboard.css';
 import './design-system/referenceNavigation.css';
 import './styles/requisitionForm.css';
 import './design-system/workspaceSpacing.css';
+import './design-system/formControlStates.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary fallback={() => <AppErrorFallback />}>
