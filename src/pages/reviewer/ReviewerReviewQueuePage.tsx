@@ -23,7 +23,7 @@ export function ReviewerReviewQueuePage({dark,toggleTheme,onReviewRequest}:{dark
   return <ReviewerFrame dark={dark} toggleTheme={toggleTheme} activePage="approvals" approvalCount={data?.queueComplete ? data.pending.length : undefined} mainClassName="purchase-main">
     <section className="reviewer-focused-dashboard mx-auto grid w-full gap-5">
       <PageHeader title="Reviews"/>
-      {(error||(data&&(!data.queueComplete||!data.historyComplete)))&&<InlineAlert tone="error">{error||'Some reviews could not be loaded.'} <button className="underline" type="button" onClick={refresh}>Retry</button></InlineAlert>}
+      {(error||(data&&(!data.queueComplete||!data.historyComplete)))&&<InlineAlert tone="error">{error||data?.failureMessage||'Some reviews could not be loaded.'} <button className="underline" type="button" onClick={refresh}>Retry</button></InlineAlert>}
       <DashboardPanel title="Review queue">
         <div className="mb-4 grid gap-3">
           <SearchInput value={query} onValueChange={setQuery} aria-label="Search requests" placeholder="Find a request"/>

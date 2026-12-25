@@ -49,7 +49,10 @@ async function loadReviewerWork(signal: AbortSignal) {
   const counts = { approved: 0, returned: 0, rejected: 0 };
   for (const {status} of latest.values()) if (status === 'approved' || status === 'returned' || status === 'rejected') counts[status]++;
   const following = catalogueRows.filter(row => !pendingIds.has(row.id) && !latest.has(row.id) && (row.review_tasks.some(task => task.status === 'REVIEW' || task.status === 'PENDING' || task.status === 'IN_REVIEW') || row.groups.some(group => group.status === 'REVIEW' || group.status === 'PENDING'))).map(row => ({id:row.id,title:row.title,requester:row.requester_name || '—',date:row.submitted_at ?? null,catalogue:true,emergency:row.is_emergency,status:'in_review' as const}));
+  const failureMessages = [catalogue, legacy, decisions, history].flatMap(result =>
+    result.status === 'rejected' ? [result.reason instanceof Error ? result.reason.message : 'Some reviews could not be loaded.'] : []);
   return {
+    failureMessage: [...new Set(failureMessages)].join(' '),
     pending, counts, rows: [...pending.map(row=>({...row,status:'pending' as const})), ...following, ...latest.values()],
     queueComplete: catalogue.status === 'fulfilled' && legacy.status === 'fulfilled',
     historyComplete: decisions.status === 'fulfilled' && history.status === 'fulfilled',

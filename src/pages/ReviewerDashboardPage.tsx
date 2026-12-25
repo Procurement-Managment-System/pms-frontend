@@ -43,7 +43,7 @@ export function ReviewerDashboardPage({ dark, toggleTheme, onOpenRequests, onOpe
         {label:'Services requests',value:typeCount('services'),icon:LuWrench,tone:'green'},
         {label:'Goods & services',value:typeCount('mixed'),icon:LuLayers,tone:'violet'},
       ]}>
-        {(error || categories.error || (data && (!data.queueComplete || !data.historyComplete || data.unread === null))) && <InlineAlert tone="error">{error || categories.error || 'Some review information could not be loaded.'} <button type="button" onClick={retry} className="underline">Retry</button></InlineAlert>}
+        {(error || categories.error || (data && (!data.queueComplete || !data.historyComplete || data.unread === null))) && <InlineAlert tone="error">{error || categories.error || data?.failureMessage || 'Some review information could not be loaded.'} <button type="button" onClick={retry} className="underline">Retry</button></InlineAlert>}
         <div className="reviewer-overview-panels">
           <DashboardPanel title="Review status">
             <dl className="reviewer-status-list">

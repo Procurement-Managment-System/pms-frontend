@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Keep partial reviewer load failures actionable
+
+- Preserve bounded error messages from failed queue/history endpoints instead of masking them with an indistinct summary, while still showing successfully loaded sources and retry. Browser regression now checks the real error, visible review queue and retry control.
+
 ### Operational-role UI review (screens 145–386)
 
 - Procurement, supplier, stores and contract workspaces put the existing requisition/opportunity/work queues and actions before supporting analytics; retained their role-specific data and charts.

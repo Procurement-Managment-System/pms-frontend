@@ -71,8 +71,10 @@ test('Reviewer: a broken review queue shows an error instead of a white screen',
   await page.goto('/');
   await page.getByRole('button', { name: 'Approvals', exact: true }).click();
   await expect(
-    page.getByRole('region', { name: 'Requisitions' }).getByRole('alert'),
+    page.getByRole('alert').filter({hasText:'Review queue unavailable.'}),
   ).toContainText('Review queue unavailable.');
+  await expect(page.getByRole('region',{name:'Review queue'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Retry'})).toBeVisible();
 });
 
 test('Supplier invitation: a broken answer shows a message instead of a white screen', async ({
