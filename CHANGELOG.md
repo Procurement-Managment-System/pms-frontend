@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Named approval progress (frontend #52, partial)
+
+- Display actual recorded catalogue reviewer and approver claimant names, and distinguish unclaimed review/approval tasks from a named claim; show server-provided pending approver names in the legacy requester tracking view. Preserve workflow actions, access checks and correction flows.
+- Higher catalogue approval steps still have only a configured role/name and no person-level assignment or claim in the API. No identity is guessed; a follow-up backend contract and workflow decision are needed before reporting names for those stages.
+- Local regression: 12 component tests, app TypeScript check, and 5 Chromium tests covering catalogue claimant views (light/dark) and existing legacy requester details/edit and document actions all passed.
+
+
 ### Requisition staffing warnings (frontend #49)
 
 - Preserve the server's non-blocking catalogue routing warnings (including missing reviewer or higher-stage approvers) and display them on the actual successful submission confirmation, explicitly distinguishing the routing snapshot from current assignment.

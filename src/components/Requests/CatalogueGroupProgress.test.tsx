@@ -80,3 +80,32 @@ it('corrects only the returned group and leaves the approved group intact', asyn
     expect.objectContaining({ id: 11, quantity: 3, catalogue_item: 6 }),
   ]);
 });
+
+
+it('reports real claimant names and explicitly shows unclaimed work without inventing assignments', () => {
+  const record = normalizeRequisition({
+    id: 42, routing_mode: 'catalogue', status: 'SUBMITTED',
+    catalogue_workflow: {
+      revision: 1,
+      groups: [
+        { id: 20, revision: 1, procurement_class: 'academic', status: 'REVIEW', line_ids: [10], approver: null,
+          claimed_by: null, claimed_by_name: null, reason: '', reserved_amount: '0', fulfilment_request: null },
+        { id: 21, revision: 1, procurement_class: 'non_academic', status: 'PENDING', line_ids: [11], approver: null,
+          claimed_by: 5, claimed_by_name: 'Alex Approver', reason: '', reserved_amount: '0', fulfilment_request: null },
+        { id: 22, revision: 1, procurement_class: 'shop_services', status: 'PENDING', line_ids: [12], approver: null,
+          claimed_by: null, claimed_by_name: null, reason: '', reserved_amount: '0', fulfilment_request: null },
+      ],
+      review_tasks: [
+        { id: 1, group: 20, revision: 1, status: 'CLAIMED', line_ids: [10], claimed_by: 3, claimed_by_name: 'Jordan Reviewer' },
+        { id: 2, group: 20, revision: 1, status: 'OPEN', line_ids: [10], claimed_by: null, claimed_by_name: null },
+      ],
+      higher_approvals: [{id: 31, revision: 1, level: 5, name: 'Finance', status: 'PENDING', required_approvals: 1, can_decide: false}],
+    },
+  });
+  render(<CatalogueGroupProgress record={record} />);
+  expect(screen.getByText('Review claimed by Jordan Reviewer')).toBeInTheDocument();
+  expect(screen.getByText('Awaiting reviewer claim')).toBeInTheDocument();
+  expect(screen.getByText('Approval claimed by Alex Approver')).toBeInTheDocument();
+  expect(screen.getByText('Awaiting approver claim')).toBeInTheDocument();
+  expect(screen.getByText('Finance: pending')).toBeInTheDocument();
+});
