@@ -76,6 +76,7 @@ export const PAGE_PATHS: Record<string, string> = {
   'My Drafts': '/drafts',
   'My Quotations': '/my-quotations',
   Notifications: '/notifications',
+  'Help & Support': '/help-support',
   'Opportunities / RFQs': '/opportunities-rfqs',
   Organisations: '/organisations',
   Payments: '/payments',

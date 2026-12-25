@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Reviewed screens 039–040: role-specific Help
+
+- Replaced the generic help panel with a shared guide tailored to each full workspace, with practical steps, links to permitted pages, and an actual sample-data screenshot from the corresponding role. All assets are compressed, local and fictional; clicking enlarges the example.
+- Added a small contact-administrator action (existing issue reporting where available; guidance otherwise). Role access remains server-controlled, and invited-only Board accounts retain their restricted scope.
+- All 12 Help-guide browser checks and 53 targeted browser tests passed. Temporary approval delegation is a separately planned feature, with no new delegation grants enabled.
+
 ### Reviewed screens 031–032 and 051: one Reviewer queue
 
 - Consolidated current catalogue and legacy requests plus recorded decisions into one searchable, status-filtered review table backed by the same data source as the dashboard. Retained the existing request drawer/approval detail decision workflows, including the decline regression.

@@ -7,6 +7,7 @@ import { CatalogueRequisitionsTable } from '../../components/approvals/Catalogue
 import { CatalogueDecisionHistory } from '../../components/approvals/CatalogueDecisionHistory.tsx';
 import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
 import { PageHeader } from '../../design-system/index.ts';
+import { HelpGuidePage } from '../../pages/help/HelpGuidePage.tsx';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
 import { emptyDashboard } from '../../data/admin-dashboard/emptyDashboard.ts';
@@ -458,7 +459,7 @@ export function AdminApp({
               profileRole: access.label,
               showCreateRequisition: can(access, 'createRequisition'),
               onCreateRequisition: openNewRequisition,
-              onNeedHelp: () => setReportIssueOpen(true),
+              onNeedHelp: () => access.pages.includes('Help & Support') ? shellNavigate('Help & Support') : setReportIssueOpen(true),
             }}
             header={{
               onCheckoutCart: openNewRequisition,
@@ -1269,6 +1270,11 @@ export function AdminApp({
                   ) : (
                     <DraftsPage onEditDraft={openDraft} canDelete={access.id !== 'store-manager'} />
                   )
+                ) : page === 'Help & Support' ? (
+                  <HelpGuidePage
+                    navigate={(destination) => destination === 'Create Requisition' ? openNewRequisition() : shellNavigate(destination)}
+                    onContactAdministrator={access.id !== 'store-manager' ? () => setReportIssueOpen(true) : undefined}
+                  />
                 ) : (
                   <ModulePage
                     key={page}

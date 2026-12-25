@@ -283,6 +283,7 @@ function ReviewerWorkspaceContent() {
       else if (page === 'Technical specifications') navigateTo('delegated');
       else if (page === 'Reports') navigateTo('reports');
       else if (page === 'Notifications') navigateTo('notifications');
+      else if (page === 'Help & Support') navigateTo('help-support');
       else if (page === 'My Drafts') navigateTo('drafts');
       else navigateTo('dashboard');
     },
@@ -348,7 +349,8 @@ function ReviewerWorkspaceContent() {
           toggleTheme={toggleTheme}
           onNavigate={(page) => {
             if (page === 'Profile') navigateTo('dashboard');
-                  else if (page === 'Reports') navigateTo('reports');
+            else if (page === 'Help & Support') navigateTo('help-support');
+            else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
             else if (page === 'Dashboard') navigateTo('dashboard');
             else navigateTo('dashboard');

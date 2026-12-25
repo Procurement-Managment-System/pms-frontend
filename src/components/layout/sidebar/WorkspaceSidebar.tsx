@@ -204,7 +204,7 @@ export function WorkspaceSidebar({
           }}
         >
           <LuCircleHelp className="collapsed-help-icon" size={20} aria-hidden="true" />
-          <span>Help & support</span>
+          <span>Help</span>
         </button>
       </div>
     </SidebarFrame>
