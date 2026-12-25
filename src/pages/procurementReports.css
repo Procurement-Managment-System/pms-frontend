@@ -203,3 +203,22 @@
     padding: 0 0.625rem;
   }
 }
+
+/* One report surface: filters live with the data they control. */
+.procurement-report-results {
+  padding: var(--dashboard-panel-padding);
+  border-top: 1px solid var(--line);
+}
+#root .app.app-shell .procurement-reports-page .procurement-report-tabs button,
+#root .app.app-shell .procurement-reports-page .procurement-report-search,
+#root .app.app-shell .procurement-reports-page .procurement-report-filters > summary,
+#root .app.app-shell .procurement-reports-page .procurement-report-filter-fields .report-label,
+#root .app.app-shell .procurement-reports-page .procurement-report-search .module-search-frame > input {
+  font-size: var(--dashboard-label-size, 13px) !important;
+}
+#root .app.app-shell .procurement-reports-page :is(.procurement-report-reset,.procurement-report-export,.procurement-report-search .module-search-frame,.procurement-report-filters > summary,.procurement-report-filter-fields .report-label > :is(input,select)) {
+  min-height: var(--control-height-md, 40px);
+}
+#root .app.app-shell .procurement-reports-page .procurement-report-note {
+  font-size: 12px !important;
+}

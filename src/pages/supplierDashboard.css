@@ -963,3 +963,25 @@
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-status {
   font-size: 11px !important;
 }
+
+/* Keep primary supplier tasks legible and allow the overview cards to grow on a narrow screen. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-quick-action-list button {
+  min-height: var(--control-height-md, 40px);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-quick-action-list button > span {
+  font-size: 13px !important;
+  overflow-wrap: anywhere;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-status-content {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: var(--space-3);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-status-panel {
+  height: auto !important;
+}
+@media(max-width: 520px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-quick-action-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -226,3 +226,63 @@
     padding: var(--space-2);
   }
 }
+
+/* Document table and footer follow the data rather than an artificial viewport minimum. */
+#root .app.app-shell[data-role='supplier'] .supplier-document-table-panel {
+  min-height: 0;
+  border-color: var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+#root .app.app-shell[data-role='supplier'] .supplier-documents-table {
+  min-width: 720px;
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-pagination {
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px !important;
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-empty {
+  padding: var(--space-8) var(--space-3);
+  color: var(--muted);
+  font-size: 13px !important;
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-tabs button.active {
+  color: var(--accent-ink);
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-tabs button.active::after {
+  background: var(--accent-indicator);
+}
+#root .app.app-shell[data-role='supplier'] .supplier-documents-header-actions > .supplier-upload-button {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-500);
+  color: white;
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-tabs button,
+#root .app.app-shell[data-role='supplier'] .supplier-documents-header-actions > button {
+  font-size: 13px !important;
+  min-height: var(--control-height-md, 40px);
+}
+
+/* Legacy document actions formerly used white surfaces in dark mode. */
+#root .app.app-shell[data-role='supplier'] :is(
+  .supplier-documents-header-actions > .supplier-submission-form,
+  .supplier-view-toggle > button:not(.active),
+  .supplier-document-pagination button,
+  .supplier-row-actions > button
+) {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--content);
+}
+#root .app.app-shell[data-role='supplier'] .supplier-view-toggle {
+  border-color: var(--line);
+}
+#root .app.app-shell[data-role='supplier'] .supplier-document-pagination button:disabled {
+  opacity: .55;
+}
