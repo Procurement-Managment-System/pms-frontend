@@ -235,7 +235,7 @@ export function SupplierOpportunitiesPage({ navigate, initialScreen = 'list' }: 
     </div>
   </section>;
 
-  if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
+  if (initialScreen === 'details' && (detailLoading || !selected)) return <section className="supplier-opportunities"><PageHeader title="Opportunity details" /><p role={detailLoading ? 'status' : 'alert'}>{detailLoading ? 'Loading RFQ details…' : error || 'Select an RFQ from Opportunities to view its details.'}</p><button type="button" className="supplier-requisition-back" onClick={() => navigate('Opportunities / RFQs')}><LuArrowLeft/> Back to RFQs</button></section>;
 
   if (screen === 'quote' && !selected) {
     const available = opportunities.filter((item) => item.effective_status === 'PUBLISHED' && !item.quoted && Date.parse(item.closing_at) > now);

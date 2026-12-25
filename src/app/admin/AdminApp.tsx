@@ -658,6 +658,7 @@ export function AdminApp({
                   page !== 'Users & Permissions' &&
                   page !== 'System settings' &&
                   page !== 'Personal settings' &&
+                  page !== 'Help & Support' &&
                   page !== 'Item Categorization' &&
                   page !== 'Notifications' &&
                   !(access.id === 'system-admin' && page === 'Archive & retention') &&

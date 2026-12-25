@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Operational route headings
+
+- Add shared page titles to Admin configuration and staff management and the supplier unselected RFQ detail state; let the shared Help guide own its heading instead of duplicating it in the workspace shell. Existing routes, actions and permissions are unchanged.
+- Added heading assertions to the staff and supplier component tests; final verification is included in the integrated frontend run.
+
 ### Keep partial reviewer load failures actionable
 
 - Preserve bounded error messages from failed queue/history endpoints instead of masking them with an indistinct summary, while still showing successfully loaded sources and retry. Browser regression now checks the real error, visible review queue and retry control.

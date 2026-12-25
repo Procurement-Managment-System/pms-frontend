@@ -14,6 +14,7 @@ import {
   DataTable,
   Dialog,
   IconButton,
+  PageHeader,
   SearchInput,
   SearchableSelect,
 } from '../design-system/index.ts';
@@ -127,6 +128,7 @@ export default function UsersPermissionsPage() {
 
   return (
     <div className="space-y-4">
+      <PageHeader title="Users & Permissions" />
       <ApiFeedback {...organisations} />
       <p className="text-sm text-muted">
         {byAuth

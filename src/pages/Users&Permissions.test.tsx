@@ -68,6 +68,8 @@ test('shows Auth-managed staff details and preserves PMS assignment settings', a
 
   render(<UsersPermissionsPage />);
   expect(await screen.findByRole('heading', { name: 'Staff directory' })).toBeVisible();
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole('heading', { level: 1, name: 'Users & Permissions' })).toBeVisible();
   expect(await screen.findByText(/Accounts live in GreenHill Auth/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Add user' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Edit user and roles for Amina' })).toBeVisible();
