@@ -47,14 +47,14 @@ export function BoardApprovalsPage({ onReviewRequest, exceptionsOnly = false, da
     { label: 'Board approved', value: completed.filter(x => x.outcome === 'approved').length, icon: LuCircleCheck },
     { label: 'Board rejected', value: completed.filter(x => x.outcome === 'rejected').length, icon: LuCircleX }];
   return <div className={`board-workspace ${dark ? 'theme-dark' : ''}`}>
-    <header className="board-heading"><div><p className="text-sm text-muted">Board / {exceptionsOnly ? 'Exceptional approvals' : 'Approvals'}</p><h1>{exceptionsOnly ? 'Exceptional approvals' : 'Board approvals'}</h1><p className="text-muted">Review procurement requests and track collective Board outcomes.</p></div>
+    <header className="board-heading"><div><h1>{exceptionsOnly ? 'Exceptional approvals' : 'Board approvals'}</h1></div>
       <button type="button" className="board-outline" onClick={() => setTab('completed')}>Decision history</button></header>
     <BoardInvitationBanner onReviewRequest={onReviewRequest}/>
     {error && <p role="alert">{error} <button type="button" onClick={() => {setLoading(true); setRetry(x => x + 1);}}>Retry</button></p>}
     {historyError && <p role="alert">{historyError}</p>}
-    <div className="board-alert"><LuClock size={22}/><div><strong>{loading ? 'Loading approvals' : `${pending.length} requests need your attention`}</strong><p>Review each request package before submitting your vote.</p></div></div>
+    {!loading && !error && pending.length > 0 && <div className="board-alert"><LuClock size={22} aria-hidden="true"/><div><strong>{pending.length === 1 ? '1 request needs your attention' : `${pending.length} requests need your attention`}</strong><p>Review each request package before submitting your vote.</p></div></div>}
     <div className="board-metrics">{metrics.map((m, i) => <article className="board-card board-metric" key={m.label}><div><span>{m.label}</span><m.icon className={`board-metric-icon tone-${i}`} size={22}/></div><strong>{loading || (i > 0 && historyError) ? '—' : m.value}</strong></article>)}</div>
-    <section className="board-card"><h2>My assigned requests</h2><p className="text-sm text-muted">Your review queue and decisions</p>
+    <section className="board-card"><h2>My assigned requests</h2>
       <nav className="board-tabs" aria-label="Board decision status">{([{key:'pending',label:'Awaiting my vote',count:pending.length},{key:'voted',label:'Voted – awaiting outcome',count:voted.length},{key:'completed',label:'Completed',count:completed.length}] as const).map(t => <button key={t.key} type="button" aria-pressed={tab===t.key} onClick={()=>{setTab(t.key);setReason('');}}>{t.label} <span>{t.count}</span></button>)}</nav>
       <div className="board-toolbar"><SearchInput className="board-search" value={search} onValueChange={setSearch} placeholder="Search by reference, request title or department" aria-label="Search Board requests"/>
       <Select className="board-outline" value={reason} aria-label="Filter review reason" onChange={e=>setReason(e.target.value)}><option value="">All review reasons</option>{reasons.map(r=><option key={r}>{r}</option>)}</Select>
