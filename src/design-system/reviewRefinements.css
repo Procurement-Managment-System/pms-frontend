@@ -41,3 +41,12 @@
   outline: 2px solid var(--accent-indicator);
   outline-offset: 1px;
 }
+
+/* The reviewer uses the same compact requester layout without a separate chart dashboard. */
+.reviewer-focused-dashboard .reviewer-queue-table { min-width: 540px; width: 100%; }
+.reviewer-focused-dashboard .reviewer-queue-table :is(th,td) { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.reviewer-focused-dashboard .reviewer-queue-table th { background: var(--table); color: var(--muted); }
+@media (max-width: 900px) {
+  .reviewer-focused-dashboard .requester-primary-grid { grid-template-columns: minmax(0,1fr); }
+  .reviewer-focused-dashboard .requester-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

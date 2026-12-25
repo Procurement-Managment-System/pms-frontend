@@ -131,7 +131,8 @@ export function ReviewerApprovalsPage({
     return [...byId.values()];
   }, [historyRecords, records, source.history]);
   // With the catalogue table, the older queue appears only once it has requests (no loading flash).
-  const showOlderQueue = !catalogueTable || allRecords.length > 0;
+  const showOlderQueue = !catalogueTable || allRecords.length > 0 || Boolean(queueError);
+  const simplifiedReviewer = reviewerMode && catalogueTable;
 
   const pending = useMemo(
     () => getReviewableApprovals(records).filter((record) => !sessionDecidedIds.includes(record.id)),
@@ -274,27 +275,27 @@ export function ReviewerApprovalsPage({
   const content = (
     <>
           <header className="approval-page-heading">
-            <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{labels.title}</h1><p className="approval-page-description">{labels.description}</p>{departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
+            <div>{showBreadcrumb && <p className="reviewer-breadcrumb">{labels.breadcrumb}</p>}<h1>{simplifiedReviewer ? 'Reviews' : labels.title}</h1>{!simplifiedReviewer && <p className="approval-page-description">{labels.description}</p>}{!simplifiedReviewer && departments.length > 0 && <p className="approval-department-context">Review queue: {departments.join(', ')}</p>}</div>
             {showApprovalHistory && <button className="approval-history-button" type="button" onClick={() => { setHistoryOpen(true); setHistoryRequestId(''); setApprovalHistory(null); setHistoryError(''); }}><LuHistory size={17} />View Approval History</button>}
           </header>
-          <CatalogueApprovalsSection table={catalogueTable} />
+          <CatalogueApprovalsSection table={catalogueTable} title={simplifiedReviewer ? "Review queue" : undefined} />
 
           {showOlderQueue && <>
-          {catalogueTable && <h2 className="mb-2 mt-2 text-lg font-semibold">Department requests (older workflow)</h2>}
+          {catalogueTable && <h2 className="mb-2 mt-2 text-lg font-semibold">{simplifiedReviewer ? "Other assigned requests" : "Department requests"}</h2>}
           <nav className="approval-tabs" aria-label="Approval status">
             {tabItems.map((item) => <button type="button" key={item.key} className={tab === item.key ? 'is-active' : ''} onClick={() => setTab(item.key)}>{item.label} <span>({item.count})</span></button>)}
           </nav>
-          <WorkActivityFilter filter={activity}/>
+          {!simplifiedReviewer && <WorkActivityFilter filter={activity}/>}
 
-          <section className="approval-summary-grid" aria-label="Approval summary">
+          {!simplifiedReviewer && <section className="approval-summary-grid" aria-label="Approval summary">
             <article className="approval-summary-card approval-metric-pending"><span className="approval-metric-icon"><LuFileText size={18} /></span><div><h2>Pending</h2><strong>{pending.length}</strong></div></article>
             <article className="approval-summary-card approval-metric-approved"><span className="approval-metric-icon"><LuCheck size={18} /></span><div><h2>Approved</h2><strong>{approved.length}</strong></div></article>
             <article className="approval-summary-card approval-metric-rejected"><span className="approval-metric-icon"><LuX size={18} /></span><div><h2>Rejected</h2><strong>{rejected.length}</strong></div></article>
             <article className="approval-summary-card approval-metric-returned"><span className="approval-metric-icon"><LuRotateCcw size={18} /></span><div><h2>Returned</h2><strong>{returned.length}</strong></div></article>
-          </section>
+          </section>}
 
           <section className="approval-toolbar" aria-label="Search, sort, and filter requests">
-            <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by request ID, title, supplier..." /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
+            <label className="approval-search"><LuSearch size={16} /><span className="sr-only">Search requests</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search requests" /><button type="button" aria-label="Clear search" onClick={() => setSearch('')}><LuX size={14} /></button></label>
             <label className="approval-sort" data-searchable-select-anchor><LuArrowUpDown size={15} /><span>Sort by:</span><SearchableSelect searchThreshold={0} panelMatchAnchor value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="highest">Highest Amount</option><option value="lowest">Lowest Amount</option><option value="priority">Highest Priority</option></SearchableSelect></label>
             <div className="approval-filter-wrap"><button className={`approval-filter-button ${Object.values(filters).some(Boolean) ? 'has-filter' : ''}`} type="button" aria-expanded={filterOpen} onClick={() => { setDraftFilters(filters); setFilterOpen((open) => !open); }}><LuFilter size={16} />Filter{Object.values(filters).filter(Boolean).length > 0 && <span>{Object.values(filters).filter(Boolean).length}</span>}</button>
               {filterOpen && <div className="approval-filter-popover"><div className="approval-popover-heading"><strong>Filter requests</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filters"><LuX size={15} /></button></div>
@@ -316,7 +317,7 @@ export function ReviewerApprovalsPage({
           </>}
 
           {/* A div, not a footer: the shared app shell hides page footers. */}
-          <div className="approval-footer"><span>{labels.footerTitle}</span><span>{labels.footerNote}</span></div>
+          {!simplifiedReviewer && <div className="approval-footer"><span>{labels.footerTitle}</span><span>{labels.footerNote}</span></div>}
         {approvalTarget && <ApprovalConfirmation
           busy={decisionBusy}
           error={decisionError}

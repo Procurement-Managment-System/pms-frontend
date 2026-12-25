@@ -114,15 +114,12 @@ const reviewerPaths = [
   '/reviewer/technical-specifications',
   '/reviewer/reports',
   '/reviewer/help-support',
-  '/reviewer/profile',
   '/reviewer/notifications',
   '/reviewer/item-categorization',
   '/reviewer/drafts',
   '/reviewer/my-requests',
   '/reviewer/create-request',
   '/reviewer/new-request',
-  '/budgets',
-  '/budgets/allocation?budgetMetric=allocation',
 ];
 
 const supplierProfile = {

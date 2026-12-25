@@ -9,7 +9,6 @@ const roles = Object.values(roleProfiles).map((profile) => ({
       ? [
           '/',
           '/reviewer/approvals',
-          '/reviewer/profile',
           '/reviewer/help-support',
           '/reviewer/my-requests',
         ]

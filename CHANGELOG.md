@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Reviewed screens 023–038 and 051: focused reviewer work
+
+- Replaced the crowded Reviewer dashboard with four semantic cards (pending review, reviewed, returned and rejected), a short actionable queue and unread alerts. Counts derive from the current catalogue and legacy review/history endpoints, merge overlapping requests and show unavailable rather than fabricated totals. Both existing approval entry points remain usable.
+- Purchase Requests now opens Reviews rather than a duplicate dashboard. Removed irrelevant chart, duplicated summary/review copy, Reviewer contracts navigation and direct route. Reviewer budget addresses remain denied; backend permissions and workflows unchanged.
+- Verified populated catalogue and legacy queue in both themes, 25 Reviewer browser checks passed in the first run; the decline workflow also passed on an isolated rerun after restricting mock theme setup to top-level documents (embedded attachment preview cannot access localStorage).
+
 ### Reviewed screens 013–014 and 049–050: Auth-managed profile
 
 - Removed personal-settings and reviewer profile navigation; legacy bookmarks return to the account's workspace. The shared profile popup reads name and email from the session and the photo from the authenticated profile response only when it belongs to that session.
