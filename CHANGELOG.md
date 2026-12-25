@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Reviewed screens 011–012 and 047–048: shared notification workspace
+
+- Requester, Reviewer, Store Manager and other active roles use a full-width, spacious notification feed with consistent heading and rows. Finance and Approver retain their dedicated actions and filters on the same visual shell. Removed duplicate event lists and standalone assigned-configuration approval cards from notifications; the configuration/Finance approval pages remain available to their authorized roles.
+- Store Manager can use the existing recipient notification endpoint via the shared page. No changes to server-side notification routing, delivery, or authorization; user-facing opt-out settings remain removed.
+- TypeScript and 12 notification browser tests passed, including mobile/light/dark general, reviewer, supplier and store roles plus distinct Finance and Approver API scoping.
+
 ### Reviewed screens 023–038 and 051: focused reviewer work
 
 - Replaced the crowded Reviewer dashboard with four semantic cards (pending review, reviewed, returned and rejected), a short actionable queue and unread alerts. Counts derive from the current catalogue and legacy review/history endpoints, merge overlapping requests and show unavailable rather than fabricated totals. Both existing approval entry points remain usable.

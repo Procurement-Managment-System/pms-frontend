@@ -1,7 +1,6 @@
 import { ReviewerFrame } from '../../components/layout/ReviewerFrame.tsx';
 import { useReviewerNavigation } from '../../components/layout/reviewerNavigation.ts';
 import { ApiNotificationsList } from '../NotificationsPage.tsx';
-import '../../styles/reviewer/notifications.css';
 
 type ReviewerNotificationsPageProps = {
   dark: boolean;
@@ -25,18 +24,12 @@ export function ReviewerNotificationsPage({
       className="reviewer-notifications-page"
       mainClassName="purchase-main"
     >
-      <div className="purchase-heading">
-        <div>
-          <h1>Notifications</h1>
-        </div>
-      </div>
-      <section className="rounded-xl border border-line bg-panel p-5 text-content">
-        <ApiNotificationsList
-          onOpenRequest={onOpenRequest}
-          onOpenDelivery={onOpenRequest}
-          eventRole="reviewer"
-        />
-      </section>
+      <ApiNotificationsList
+        onOpenRequest={onOpenRequest}
+        onOpenDelivery={onOpenRequest}
+        pageHeading
+        showAssignedApprovals={false}
+      />
     </ReviewerFrame>
   );
 }

@@ -33,7 +33,6 @@ export function ModulePage({
   page,
   accessPages,
   financeView = false,
-  supplierView = false,
   eventRole,
   data,
   navigate,
@@ -53,7 +52,7 @@ export function ModulePage({
           ? 'configuration-module'
           : page === 'Support & activity' || page === 'System settings'
             ? 'support-module'
-            : 'card detail-card'
+            : page === 'Notifications' ? 'notification-module' : 'card detail-card'
       }
     >
       {page === 'Procurement configuration' ? (
@@ -74,7 +73,7 @@ export function ModulePage({
           ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} onOpenCatalogue={() => navigate('Catalogue approvals')} />
           : eventRole === 'budget-holder'
             ? <FinanceNotificationsPage workspace="budget-holder" onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
-          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={!supplierView} pageHeading />
+          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={false} pageHeading />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (

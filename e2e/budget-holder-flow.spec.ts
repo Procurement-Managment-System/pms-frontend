@@ -44,7 +44,7 @@ const mainPages: { path: string; heading: string | RegExp }[] = [
   { path: '/budget-availability', heading: /budget/i },
   { path: '/purchase-orders', heading: 'Purchase orders' },
   { path: '/reports', heading: 'Reports' },
-  { path: '/notifications', heading: 'Notifications & pending actions' },
+  { path: '/notifications', heading: 'Notifications' },
 ];
 
 for (const width of [360, 768, 1280]) {

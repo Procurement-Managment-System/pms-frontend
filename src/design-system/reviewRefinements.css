@@ -50,3 +50,25 @@
   .reviewer-focused-dashboard .requester-primary-grid { grid-template-columns: minmax(0,1fr); }
   .reviewer-focused-dashboard .requester-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Shared notification workspace: one full-width feed with consistent rows and actions. */
+#root :is(.app, .reviewer-screen) .notification-workspace {
+  display: grid;
+  gap: var(--dashboard-section-gap);
+  width: 100%;
+  min-width: 0;
+  max-width: var(--dashboard-content-max-width);
+  margin-inline: auto;
+}
+.notification-feed { display: grid; min-width: 0; gap: 10px; }
+#root :is(.app, .reviewer-screen) .notification-feed-row {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px;
+  padding: 16px; margin: 0; background: var(--panel); color: var(--content);
+  border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.notification-feed-copy { flex: 1 1 380px; min-width: 0; overflow-wrap: anywhere; }
+#root :is(.app, .reviewer-screen) .notification-feed-copy strong { font-size: 14px!important; font-weight: 650; color: var(--content); }
+#root :is(.app, .reviewer-screen) .notification-feed-copy p { margin: 4px 0; font-size: 13px!important; color: var(--muted); }
+.notification-feed-row small { color: var(--muted); }
+.notification-feed-row > :is(button, .text-button) { margin: 0; align-self: center; }
+@media (max-width: 620px) { .notification-feed-copy { flex-basis: 100%; } }

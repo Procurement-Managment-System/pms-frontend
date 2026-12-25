@@ -209,6 +209,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       ...storeManagerNavigation.map((item) => item.label),
       'Create Requisition',
       ...requestPages,
+      ...personalPages,
     ],
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],
