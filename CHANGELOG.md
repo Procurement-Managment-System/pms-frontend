@@ -2,6 +2,18 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-25
+
+### Frontend workspace consistency: viewport and scroll contract
+
+- **Baseline:** `63a001d5` (synchronized main/dev). Work is isolated on `ui/consistent-workspace-20261225` and addresses frontend issue #58.
+- `src/design-system/workspaceSpacing.css`: the shared workspace shell owns the dynamic viewport, the header keeps its intrinsic height, and main content takes the remaining space as the single vertical page scroller.
+- `src/components/layout/reviewerFrame.css`: removed hard-coded viewport-minus-header height calculations that clipped content when the mobile header wrapped, without changing navigation, approvals, or page data.
+- `src/pages/ProcurementOfficerDashboard.tsx`: anchored visually hidden accessible labels inside their controls so the dashboard does not extend the document's scroll area. Accessible text and task navigation are retained.
+- `e2e/workspace-scroll.spec.ts`: added regression coverage for all twelve role landing pages and additional requester/reviewer routes at mobile and desktop widths; verifies viewport alignment, the scroll owner and reachability of long content.
+- **Baseline evidence:** 10 of 12 role tests passed; the Reviewer and Procurement tests reproduced overflow. After the changes all 12 role viewport tests passed. All 45 targeted Playwright scroll/sidebar/spacing tests, 303 Node tests, and 678 Vitest component tests passed. Typecheck, UI metrics and import boundaries passed. Browser checks used mocked API data and local Chrome, not the deployed service.
+- **Scope:** frontend presentation/layout only. No API, roles, permissions, form submission or backend changes. No push, merge or deployment.
+
 ## 2026-12-22
 
 ### CI checks pass again

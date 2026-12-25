@@ -51,3 +51,47 @@
     padding: var(--dashboard-mobile-page-padding) !important;
   }
 }
+
+/* The viewport belongs to the workspace shell, not to individual screens.
+ * Header height is intrinsic (including wrapping on mobile); the grid gives
+ * the remaining space to the single page scroller. Keep local table/dialog
+ * scrolling independent without introducing another full-viewport wrapper.
+ */
+#root .app.app-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+#root .app.app-shell > .app-shell-content {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+/* Reviewer retains its compatibility wrapper; it is a single grid cell,
+ * rather than a second viewport-height sidebar/content grid. */
+#root .app.app-shell > .reviewer-shell-content {
+  grid-template-rows: minmax(0, 1fr);
+}
+#root .app.app-shell > .reviewer-shell-content > :has(> main.workspace-main) {
+  display: grid;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+#root .app.app-shell main.workspace-main {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}

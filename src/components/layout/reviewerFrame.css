@@ -60,9 +60,6 @@
 #root .app-shell-content.reviewer-screen.theme-light main.workspace-main.purchase-main {
   background: var(--requester-background);
 }
-#root .app-shell-content.reviewer-screen main.workspace-main {
-  min-height: calc(100dvh - 64px) !important;
-}
 
 #root .app-shell-content.reviewer-screen .role-status-pill {
   gap: 5px;
@@ -99,17 +96,6 @@
   background: currentColor;
   content: '';
 }
-@media (max-width: 760px) {
-  #root .app-shell-content.reviewer-screen main.workspace-main {
-    min-height: calc(100dvh - 46px) !important;
-  }
-}
 #root .app.light .app-shell-content.reviewer-drafts-workspace main.workspace-main {
-  min-height: calc(100dvh - 64px);
   background: var(--requester-background);
-}
-@media (max-width: 760px) {
-  #root .app.light .app-shell-content.reviewer-drafts-workspace main.workspace-main {
-    min-height: calc(100dvh - 46px);
-  }
 }
