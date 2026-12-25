@@ -238,14 +238,14 @@
   text-transform: uppercase;
 }
 .requester-table th:first-child {
-  width: 49%;
+  width: 43%;
   border-radius: 8px 0 0 8px;
 }
 .requester-table th:nth-child(2) {
   width: 19%;
 }
 .requester-table th:nth-child(3) {
-  width: 24%;
+  width: 30%;
 }
 .requester-table th:last-child {
   width: 8%;
@@ -292,8 +292,10 @@
   color: var(--muted);
   cursor: pointer;
 }
-#root .app[data-role='general-user'] .requester-table .status-badge {
-  white-space: nowrap;
+#root .app[data-role='general-user'] .requester-table .role-status-pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 11px !important;
 }
 .requester-side-panels {

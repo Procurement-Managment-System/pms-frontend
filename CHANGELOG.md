@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Requester status label readability
+
+- Populated visual review exposed clipping of the existing "Returned for revision" badge. Rebalanced the status column and let the badge wrap rather than truncate meaningful status information; no status or workflow logic changed.
+- Browser regression checks passed in both light and dark themes at desktop and mobile widths.
+
 ### Consistent editable and fixed form fields
 
 - Shared form state styling separates editable controls from readonly/disabled values using theme-aware surfaces and legible muted text, including native and legacy fields, requisition forms and dialogs. No field permissions, data, submission or validation rules changed.
