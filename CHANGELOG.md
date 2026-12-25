@@ -2,6 +2,16 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-26
+
+### Operational-role UI review (screens 145–386)
+
+- Procurement, supplier, stores and contract workspaces put the existing requisition/opportunity/work queues and actions before supporting analytics; retained their role-specific data and charts.
+- Procurement report controls and results now form one concise, responsive panel. Supplier document table follows the actual content, with theme-aware controls, green primary upload, and local wide-table scrolling. Supplier order empty state shows text instead of an empty chart ring.
+- Executive metrics and decision agenda size to content; Board approval alert appears only when action is required. Contract queue empty state now follows its actual task rows, including existing pending changes and evidence.
+- No access, API, approval routing, document persistence, inventory calculations, live records or permissions changed. See the numbered [role-review notes](docs/refactor/SCREEN-REVIEW-145-386-2026-12-25.md) for dispositions and functional follow-up candidates.
+- Validation: 12 targeted light/dark mocked browser checks, 24 existing focused component tests and one new contract queue regression (25 distinct component cases), type checking, UI metrics and strict import boundaries passed. Screenshots are fictional local renders.
+
 ## 2026-12-25
 
 ### Final visual checks for reviewed screens
