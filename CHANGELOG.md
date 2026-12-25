@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Reviewed screens 031–032 and 051: one Reviewer queue
+
+- Consolidated current catalogue and legacy requests plus recorded decisions into one searchable, status-filtered review table backed by the same data source as the dashboard. Retained the existing request drawer/approval detail decision workflows, including the decline regression.
+- Kept the older reusable approvals component unchanged for other consumers; no backend or permission grants were changed. Both light/dark populated queue tests and Reviewer browser journey checks passed.
+
 ### Shared style regression compatibility
 
 - Retained the full filter labels as a single text string for keyboard/accessibility and existing catalogue consumers. Updated shared metric snapshots and assertions to verify the deliberately restored distinct colored surfaces with visible icons.

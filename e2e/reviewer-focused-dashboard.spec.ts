@@ -33,5 +33,14 @@ for (const theme of ['light','dark'] as const) {
     await page.setViewportSize({width:390,height:844});
     await expect(summary).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+    await page.goto('/reviewer/approvals');
+    const queue=page.getByRole('region',{name:'Review queue'});
+    await expect(queue).toBeVisible();
+    await expect(queue.getByText('Catalogue paper',{exact:true})).toBeVisible();
+    await expect(queue.getByText('Legacy laptop',{exact:true})).toBeVisible();
+    await expect(queue.getByRole('table')).toHaveCount(1);
+    await queue.getByRole('searchbox').fill('Legacy laptop');
+    await expect(queue.getByText('Catalogue paper',{exact:true})).toHaveCount(0);
+    await expect(queue.getByText('Legacy laptop',{exact:true})).toBeVisible();
   });
 }

@@ -4,7 +4,7 @@ import { CreateRequestContext } from '../components/layout/CreateRequestContext.
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { ReviewerDashboardPage } from './ReviewerDashboardPage.tsx';
-import { ReviewerApprovalsPage } from './ReviewerApprovalsPage.tsx';
+import { ReviewerReviewQueuePage } from './reviewer/ReviewerReviewQueuePage.tsx';
 import { ReviewerReportsPage } from './reviewer/ReviewerReportsPage.tsx';
 import { ReviewerRequestDetailsPage } from './reviewer/ReviewerRequestDetailsPage.tsx';
 import { ReviewerHelpSupportPage } from './reviewer/ReviewerHelpSupportPage.tsx';
@@ -322,13 +322,10 @@ function ReviewerWorkspaceContent() {
           }}
         />
       ) : view === 'approvals' ? (
-        <ReviewerApprovalsPage
-          catalogueTable
+        <ReviewerReviewQueuePage
           dark={dark}
           toggleTheme={toggleTheme}
           onReviewRequest={openApprovalDetail}
-          showApprovalHistory={false}
-          showBreadcrumb={false}
         />
       ) : view === 'approval-detail' &&
         Number(new URLSearchParams(window.location.search).get('request')) > 0 ? (
@@ -351,8 +348,7 @@ function ReviewerWorkspaceContent() {
           toggleTheme={toggleTheme}
           onNavigate={(page) => {
             if (page === 'Profile') navigateTo('dashboard');
-            else if (page === 'Help & Support') navigateTo('help-support');
-            else if (page === 'Reports') navigateTo('reports');
+                  else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
             else if (page === 'Dashboard') navigateTo('dashboard');
             else navigateTo('dashboard');
