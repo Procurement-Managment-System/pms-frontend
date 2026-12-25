@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Simplify reporting and budget allocation presentation
+
+- Replaced the reviewer report charts and duplicate summaries with neutral status figures and a compact optional recent-assignment table. Moved report filters into the available-reports table; report generation, history, open and export remain available.
+- Reduced the Finance and CFO audit trail to the searchable/paginated table, integrated filters, matching count, CSV and audit-detail drawer. Removed misleading current-page summary tiles.
+- Preserved existing budget authoring and allocation controls; moved the budget submission section after the approved budget content. Budget eligibility, authoring and approval behavior remain unchanged pending the separate policy review.
+- TypeScript check passed.
+
 ### Restore distinct Reviewer and requester dashboards
 
 - Scoped the original full-color tiles to the shared requester dashboard and requests list in both themes; kept neutral surfaces with functional icons for reviewer, approver, Finance and other role overviews.

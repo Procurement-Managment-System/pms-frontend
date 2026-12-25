@@ -596,7 +596,6 @@ export function AdminApp({
                       title={budgetTab}
                       className="mb-5 w-full"
                     />
-                    <BudgetSubmissions author />
                   </>
                 )}
                 {access.id !== 'contract-officer' &&
@@ -1137,7 +1136,8 @@ export function AdminApp({
                     onBackToQueue={() => navigate('Approval queue')}
                   />
                 ) : access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) ? (
-                  budgetTab === 'Allocated Budget' ? (
+                  <>
+                  {budgetTab === 'Allocated Budget' ? (
                     <BudgetHolderAllocatedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : budgetTab === 'Committed Budget' ? (
                     <BudgetHolderCommittedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
@@ -1145,7 +1145,9 @@ export function AdminApp({
                     <BudgetHolderExceptionalBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : (
                     <BudgetHolderBudgetAvailabilityPage onToolbarActionsChange={registerBudgetToolbarActions} />
-                  )
+                  )}
+                  <BudgetSubmissions author />
+                  </>
                 ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
                   <BudgetHolderPurchaseOrdersPage />
                 ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
