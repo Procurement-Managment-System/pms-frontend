@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Final visual checks for reviewed screens
+
+- Matched reviewer KPI numerals and page heading to the shared visual scale, aligned notification headers and action contrast, and made catalogue searches the same compact height as their adjacent controls.
+- Final visual evidence: all 51 numbered screens captured locally from the updated app, including replacements for legacy settings and blocked budget routes, with zero recorded browser errors. Final targeted polish checks: 10 passed. Broader review suite: 53 browser tests and 12 notification tests passed; 686 component and 303 logic tests passed, typecheck, UI metrics, boundaries and lint passed (existing warnings).
+
 ### Reviewed screens 039–040: role-specific Help
 
 - Replaced the generic help panel with a shared guide tailored to each full workspace, with practical steps, links to permitted pages, and an actual sample-data screenshot from the corresponding role. All assets are compressed, local and fictional; clicking enlarges the example.

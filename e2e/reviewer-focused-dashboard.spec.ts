@@ -23,6 +23,7 @@ for (const theme of ['light','dark'] as const) {
     await expect(summary).toBeVisible();
     await expect(summary.getByText('Pending review')).toBeVisible();
     await expect(summary.getByText('2',{exact:true})).toBeVisible();
+    await expect(summary.getByText('2',{exact:true})).toHaveCSS('font-size','27px');
     await expect(summary.getByText('1',{exact:true})).toBeVisible();
     await expect(page.getByText('Catalogue paper',{exact:true})).toBeVisible();
     await expect(page.getByText('Legacy laptop',{exact:true})).toBeVisible();

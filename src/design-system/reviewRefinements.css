@@ -71,3 +71,49 @@
 .notification-feed-row small { color: var(--muted); }
 .notification-feed-row > :is(button, .text-button) { margin: 0; align-self: center; }
 @media (max-width: 620px) { .notification-feed-copy { flex-basis: 100%; } }
+
+/* Prevent older role typography and table-search rules from undoing the shared visual contract. */
+#root .app.app-shell .reviewer-focused-dashboard .dashboard-metric-card__value strong {
+  font-size: 27px !important;
+  line-height: 1.2;
+}
+#root .app.app-shell .reviewer-focused-dashboard > .workspace-dashboard-header {
+  margin: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+#root .app.app-shell .reviewer-focused-dashboard > .workspace-dashboard-header h1 {
+  color: var(--content) !important;
+  font-size: var(--dashboard-heading-size) !important;
+}
+#root .app.app-shell .notification-workspace > .workspace-dashboard-header {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  align-items: center;
+}
+#root .app.app-shell .notification-workspace > .workspace-dashboard-header h1 {
+  color: var(--content) !important;
+  font-size: 24px !important;
+}
+#root .app.app-shell .notification-workspace :is(.text-button,.notification-mark-read):not(:disabled) {
+  color: var(--accent-ink) !important;
+}
+#root .app.app-shell :is(.catalogue-browser,.requisition-catalogue-picker) .catalogue-search-control {
+  height: var(--control-height-md) !important;
+  min-height: var(--control-height-md) !important;
+  max-width: 100%;
+  padding: 0 3px;
+  background: var(--panel) !important;
+  border-radius: var(--radius-control) !important;
+}
+#root .app.app-shell :is(.catalogue-browser,.requisition-catalogue-picker) .catalogue-search-control > input {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding-block: 0 !important;
+}
+#root .app.app-shell .catalogue-browser .list-table-filters select[data-ds] {
+  height: var(--control-height-md) !important;
+  min-height: var(--control-height-md) !important;
+  box-shadow: none !important;
+}
