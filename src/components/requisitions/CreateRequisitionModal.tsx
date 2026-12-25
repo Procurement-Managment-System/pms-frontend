@@ -121,12 +121,13 @@ export function CreateRequisitionForm({
     service: ownerScoped ? myRequisitionService : undefined,
     initialForm: cartSelection.length ? cartToRequisition(cartSelection) : undefined,
     draftId,
-    onSubmitted: (requestId) => {
+    onSubmitted: (requestId, routingWarnings) => {
       finishCartSelection();
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
-      setSubmittedRequestId(requestId ?? 0);
+      setSubmittedRoutingWarnings(routingWarnings);
+      setSubmittedRequestId(requestId);
     },
     onDraftSaved: handleDraftSaved,
   });
@@ -229,6 +230,7 @@ export function CreateRequisitionForm({
   };
   const [showCatalogueSuggestion, setShowCatalogueSuggestion] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
+  const [submittedRoutingWarnings, setSubmittedRoutingWarnings] = useState<string[]>([]);
   const [step, setStep] = useState(() => (draftId && startAtReview ? REQUISITION_STEPS.length : 1));
   const [furthestStep, setFurthestStep] = useState(step);
   const stepPanel = useRef<HTMLDivElement>(null);
@@ -310,12 +312,14 @@ export function CreateRequisitionForm({
           }))}
           requiredDate={form.requiredDate}
           emergency={isEmergency}
+          routingWarnings={submittedRoutingWarnings}
           onView={onSubmitted ? () => onSubmitted(submittedRequestId || undefined) : undefined}
           backLabel={confirmationBackLabel}
           onBack={onBackToRequests ?? onCancel}
           onCreateAnother={() => {
             resetForm();
             setSubmittedRequestId(null);
+            setSubmittedRoutingWarnings([]);
             setStep(1);
             setFurthestStep(1);
           }}

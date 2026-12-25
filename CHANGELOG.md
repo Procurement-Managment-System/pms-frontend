@@ -4,6 +4,25 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Submission confirmation focus
+
+- Start the confirmation at the top of its card and focus the heading instead of retaining the previous form footer's scroll offset. The successful submission and staffing warning are immediately visible in a short viewport.
+- 19 form tests, standalone TypeScript and all 3 warning/legacy Chromium journeys passed, including full success-icon visibility and focused heading in both themes.
+
+
+### Named approval progress (frontend #52, partial)
+
+- Display actual recorded catalogue reviewer and approver claimant names, and distinguish unclaimed review/approval tasks from a named claim; show server-provided pending approver names in the legacy requester tracking view. Preserve workflow actions, access checks and correction flows.
+- Higher catalogue approval steps still have only a configured role/name and no person-level assignment or claim in the API. No identity is guessed; a follow-up backend contract and workflow decision are needed before reporting names for those stages.
+- Local regression: 12 component tests, app TypeScript check, and 5 Chromium tests covering catalogue claimant views (light/dark) and existing legacy requester details/edit and document actions all passed.
+
+
+### Requisition staffing warnings (frontend #49)
+
+- Preserve the server's non-blocking catalogue routing warnings (including missing reviewer or higher-stage approvers) and display them on the actual successful submission confirmation, explicitly distinguishing the routing snapshot from current assignment.
+- Keep true routing/setup failures blocking, retain existing retry semantics, and clear warnings when starting another request. Legacy routes continue to submit without a warning.
+- Local regression: 8 requisition-service tests, 24 form and hook tests, and 3 Chromium journeys (both catalogue staffing-warning themes plus existing legacy draft submission) passed. No production request was submitted or modified.
+
 ### Reduce report and notification clutter
 
 - Removed the non-functional saved report configurations shortcut; all supported report generation, filters, export and history remain.

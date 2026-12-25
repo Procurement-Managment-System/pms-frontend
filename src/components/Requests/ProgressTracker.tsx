@@ -19,12 +19,15 @@ export default function ProgressTracker({
   currentLabel,
   tone = 'neutral',
   emptyMessage = 'Progress details are not available yet.',
+  pendingApprovers,
   title = 'Request Progress',
 }: {
   stages: WorkflowStage[];
   currentLabel?: string;
   tone?: 'good' | 'warn' | 'bad' | 'neutral';
   emptyMessage?: string;
+  /** Names from the authorized tracking response, not a list of people inferred by role. */
+  pendingApprovers?: string[];
   title?: string;
 }) {
   const items = stages.map((stage) => ({ ...stage, status: normalise(stage.status) }));
@@ -39,6 +42,11 @@ export default function ProgressTracker({
           <span className={`request-progress-summary tone-${tone}`}>{currentLabel}</span>
         )}
       </header>
+      {pendingApprovers?.length ? (
+        <p className="mb-0 mt-2 break-words text-sm text-muted">
+          <strong className="text-content">Pending approvers: </strong>{pendingApprovers.join(', ')}
+        </p>
+      ) : null}
       {items.length ? (
         <ol className="request-progress-stages" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(110px, 1fr))` }}>
           {items.map((stage, index) => (

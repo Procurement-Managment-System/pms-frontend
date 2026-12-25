@@ -22,6 +22,7 @@ interface Props {
   total: number | null;
   stages: WorkflowStage[];
   currentLabel: string;
+  pendingApprovers?: string[];
   tone: 'good' | 'warn' | 'bad' | 'neutral';
   reason?: string;
   returned: boolean;
@@ -44,6 +45,7 @@ export function RequesterRequisitionDetails({
   total,
   stages,
   currentLabel,
+  pendingApprovers,
   tone,
   reason,
   returned,
@@ -90,6 +92,7 @@ export function RequesterRequisitionDetails({
         title="Approval progress"
         stages={stages}
         currentLabel={currentLabel}
+        pendingApprovers={pendingApprovers}
         tone={tone}
       />}
       {notice && (

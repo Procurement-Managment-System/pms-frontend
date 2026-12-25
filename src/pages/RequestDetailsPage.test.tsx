@@ -147,6 +147,17 @@ describe('Requester requisition details', () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
+  it('shows the actual pending approver names returned by legacy tracking', async () => {
+    requisitionsApi.tracking.mockResolvedValue({
+      ...tracking, current_level_name: 'Finance', pending_approvers: [{id: 12, name: 'Alex Finance'}],
+    });
+    render(
+      <RequestDetailsPage requesterView requestId="42" onBack={vi.fn()} onEditReturned={vi.fn()} />,
+    );
+    expect(await screen.findByText('Alex Finance')).toBeVisible();
+    expect(screen.getByText('Pending approvers:')).toBeVisible();
+  });
+
   it('renders the request while tracking is pending and tolerates unavailable prices and documents', async () => {
     const pending = deferred<RequisitionTracking>();
     requisitionsApi.tracking.mockReturnValue(pending.promise);

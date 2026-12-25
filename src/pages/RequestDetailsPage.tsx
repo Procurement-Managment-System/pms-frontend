@@ -465,6 +465,9 @@ export default function RequestDetailsPage({
   if (requesterView) {
     return <><RequesterRequisitionDetails request={request} status={status} total={total}
       stages={trackerStages} currentLabel={trackerCurrentLabel} tone={trackerTone}
+      pendingApprovers={request.status === 'SUBMITTED' && trackingLoaded && tracking?.status === 'SUBMITTED'
+        ? [...new Set((tracking.pending_approvers ?? []).map((person) => person.name?.trim()).filter(Boolean))]
+        : undefined}
       reason={rejectionEvent?.comment} returned={isReturned} rejected={isRejected}
       previews={attachmentPreviews} onDownload={downloadAttachment}
       onBack={onBack} backLabel={backLabel} onEdit={onEditReturned} onNewRequest={onNewRequest}
