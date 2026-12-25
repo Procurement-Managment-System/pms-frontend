@@ -4,6 +4,11 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-25
 
+### Shared style regression compatibility
+
+- Retained the full filter labels as a single text string for keyboard/accessibility and existing catalogue consumers. Updated shared metric snapshots and assertions to verify the deliberately restored distinct colored surfaces with visible icons.
+- Affected catalogue, shared metric and compatibility approval tests: 13 passed.
+
 ### Reviewed screens 011–012 and 047–048: shared notification workspace
 
 - Requester, Reviewer, Store Manager and other active roles use a full-width, spacious notification feed with consistent heading and rows. Finance and Approver retain their dedicated actions and filters on the same visual shell. Removed duplicate event lists and standalone assigned-configuration approval cards from notifications; the configuration/Finance approval pages remain available to their authorized roles.

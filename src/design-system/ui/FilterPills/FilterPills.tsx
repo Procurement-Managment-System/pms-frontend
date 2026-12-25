@@ -63,7 +63,7 @@ export function FilterPills({ options, value, onValueChange, label, className }:
                 : 'border-line bg-panel text-content hover:border-brand-300 hover:text-accent-ink',
             )}
           >
-            {option.label}{option.count !== undefined && <span className="filter-pill-count" aria-hidden="true">({option.count})</span>}
+            {option.count === undefined ? option.label : `${option.label} (${option.count})`}
           </button>
         );
       })}

@@ -22,7 +22,6 @@
 }
 /* Compact, readable catalogue scopes and matched search field in every requester workspace. */
 .shared-filter-pills { align-items: center; }
-.shared-filter-pills .filter-pill-count { font-size: var(--dashboard-caption-size); opacity: .8; }
 #root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control {
   min-width: 0;
   min-height: var(--control-height-md);
