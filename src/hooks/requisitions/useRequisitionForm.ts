@@ -39,7 +39,7 @@ interface Options {
   initialForm?: RequisitionPayload;
   service?: RequisitionService;
   draftId?: number;
-  onSubmitted?: (requestId?: number) => void;
+  onSubmitted?: (requestId: number, routingWarnings: string[]) => void;
   onDraftSaved?: (draftId: number, status: SavedRequisition['status']) => Promise<void> | void;
 }
 
@@ -327,11 +327,12 @@ export function useRequisitionForm({
     await run(async () => {
       const saved = await persistDraft();
       await uploadPendingAttachments(saved.id);
-      if (form.routingMode === 'catalogue') await service.previewRouting(saved.id);
+      const routingWarnings = form.routingMode === 'catalogue' ? await service.previewRouting(saved.id) : [];
       await service.submit(saved.id);
-      // Submission rechecks routing under server locks after the preview.
+      // Submission rechecks routing under server locks after the preview. Only
+      // report preview warnings once the server has confirmed submission.
       setNotice('Requisition submitted.');
-      onSubmitted?.(saved.id);
+      onSubmitted?.(saved.id, routingWarnings);
     }, 'Your requisition could not be submitted. Please try again.');
   };
 

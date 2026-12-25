@@ -47,15 +47,21 @@ export class RequisitionService {
     return saved;
   }
 
-  async previewRouting(draftId: number): Promise<void> {
+  async previewRouting(draftId: number): Promise<string[]> {
     const preview = await this.client.get<{
-      ready: boolean; issues: unknown[]; setup_issues: unknown[];
+      ready: boolean; issues: unknown[]; setup_issues: unknown[]; warnings?: unknown;
     }>(`${this.basePath}${draftId}/routing-preview/`);
     if (!preview.ready) {
       throw new ApiError('Complete the catalogue routing setup before submitting.', 400, {
         routing_issues: preview.issues, setup_issues: preview.setup_issues,
       });
     }
+    // Missing staff is a warning, not a reason to prevent submission. Older
+    // servers omit this field; ignore any malformed entries.
+    return Array.isArray(preview.warnings)
+      ? [...new Set(preview.warnings.filter((value): value is string => typeof value === 'string')
+          .map((value) => value.trim()).filter(Boolean))]
+      : [];
   }
 
   async submit(draftId: number): Promise<SavedRequisition> {

@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-26
+
+### Requisition staffing warnings (frontend #49)
+
+- Preserve the server's non-blocking catalogue routing warnings (including missing reviewer or higher-stage approvers) and display them on the actual successful submission confirmation, explicitly distinguishing the routing snapshot from current assignment.
+- Keep true routing/setup failures blocking, retain existing retry semantics, and clear warnings when starting another request. Legacy routes continue to submit without a warning.
+- Local regression: 8 requisition-service tests, 24 form and hook tests, and 3 Chromium journeys (both catalogue staffing-warning themes plus existing legacy draft submission) passed. No production request was submitted or modified.
+
 ## 2026-12-25
 
 ### Final visual checks for reviewed screens
