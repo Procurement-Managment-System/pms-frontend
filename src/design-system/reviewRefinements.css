@@ -1,24 +1,24 @@
-/* Shared, semantic dashboard palette restored at the design review. */
-.semantic-metric-card:is(.semantic-metric-card--brand, .semantic-metric-card--blue, .semantic-metric-card--violet) { --metric-fill: var(--color-brand-blue-500); --metric-ink: white; }
-.semantic-metric-card:is(.semantic-metric-card--success, .semantic-metric-card--green) { --metric-fill: var(--requester-green); --metric-ink: #142c20; }
-.semantic-metric-card:is(.semantic-metric-card--warning, .semantic-metric-card--amber) { --metric-fill: var(--requester-gold); --metric-ink: #342b10; }
-.semantic-metric-card:is(.semantic-metric-card--danger, .semantic-metric-card--red) { --metric-fill: var(--requester-red); --metric-ink: #38131d; }
-#root :is(.app, .reviewer-screen) article.semantic-metric-card {
+/* Original requester palette applies only to the shared requester workspace, not role dashboards. */
+.semantic-metric-card--brand { --metric-fill: var(--color-brand-blue-500); --metric-ink: white; }
+.semantic-metric-card--success { --metric-fill: var(--requester-green); --metric-ink: #142c20; }
+.semantic-metric-card--warning { --metric-fill: var(--requester-gold); --metric-ink: #342b10; }
+.semantic-metric-card--danger { --metric-fill: var(--requester-red); --metric-ink: #38131d; }
+#root .app.app-shell :is(.requester-dashboard,.request-list-page) article.dashboard-metric-card {
   background: var(--metric-fill) !important;
   border-color: transparent !important;
   color: var(--metric-ink) !important;
 }
-#root :is(.app, .reviewer-screen) .semantic-metric-card :is(.dashboard-metric-card__body, .dashboard-metric-card__value, .dashboard-metric-card__value strong, .dashboard-metric-card__value small, .overview-metric-label, .overview-metric-value, .overview-metric-detail) {
+#root .app.app-shell :is(.requester-dashboard,.request-list-page) .dashboard-metric-card :is(.dashboard-metric-card__body, .dashboard-metric-card__value, .dashboard-metric-card__value strong, .dashboard-metric-card__value small) {
   color: var(--metric-ink) !important;
 }
-#root :is(.app, .reviewer-screen) .semantic-metric-card :is(.dashboard-metric-card__icon, .role-dashboard-icon) {
+#root .app.app-shell :is(.requester-dashboard,.request-list-page) .dashboard-metric-card__icon {
   color: var(--metric-ink) !important;
   background: color-mix(in srgb, var(--metric-ink) 12%, transparent) !important;
 }
-#root :is(.app.dark, .reviewer-screen.theme-dark) article.semantic-metric-card {
-  --metric-ink: #f6f7fb;
-  background: color-mix(in srgb, var(--metric-fill) 36%, var(--panel)) !important;
-  border-color: color-mix(in srgb, var(--metric-fill) 55%, var(--line)) !important;
+/* Role overview metrics retain neutral surfaces and their original semantic icon tiles. */
+#root .app.app-shell .role-dashboard .overview-metrics article {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
 }
 /* Compact, readable catalogue scopes and matched search field in every requester workspace. */
 .shared-filter-pills { align-items: center; }
@@ -41,7 +41,7 @@
   outline-offset: 1px;
 }
 
-/* The reviewer uses the same compact requester layout without a separate chart dashboard. */
+/* Review workspace: common table treatment and responsive overview panels. */
 .reviewer-focused-dashboard .reviewer-queue-table { min-width: 540px; width: 100%; }
 .reviewer-focused-dashboard .reviewer-queue-table :is(th,td) { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
 .reviewer-focused-dashboard .reviewer-queue-table th { background: var(--table); color: var(--muted); }
@@ -117,3 +117,11 @@
   min-height: var(--control-height-md) !important;
   box-shadow: none !important;
 }
+
+.reviewer-overview-panels { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; }
+.reviewer-status-list { display:grid; gap:0; margin:0; }
+.reviewer-status-list > div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+.reviewer-status-list > div:last-child { border-bottom:0; }
+.reviewer-task-list { display:grid; gap:0; }
+.reviewer-task-list > button { display:flex; align-items:center; gap:12px; text-align:left; padding:12px 0; border-bottom:1px solid var(--line); width:100%; }
+@media(max-width:900px) { .reviewer-overview-panels { grid-template-columns:minmax(0,1fr); } }

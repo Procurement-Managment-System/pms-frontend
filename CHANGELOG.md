@@ -2,6 +2,14 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-26
+
+### Restore distinct Reviewer and requester dashboards
+
+- Scoped the original full-color tiles to the shared requester dashboard and requests list in both themes; kept neutral surfaces with functional icons for reviewer, approver, Finance and other role overviews.
+- Restored the reviewer overview's four operational metrics, readable review status, individual tasks and recent-request history. The combined catalogue/legacy queue, actions, alert count and permission checks remain intact. Category totals use the existing reviewer dashboard API; pending review count uses the actionable queue instead of its historical inaccurate count.
+- TypeScript check passed; updated the reviewer browser assertions for the restored dashboard layout.
+
 ## 2026-12-25
 
 ### Final visual checks for reviewed screens
