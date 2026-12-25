@@ -104,8 +104,7 @@ test('requesters see a focused, searchable requisition dashboard', async () => {
   assert.doesNotMatch(html, /Filter by status|Filter from date|Filter to date/);
   assert.match(html, /Needs your attention/);
   assert.match(html, /Action needed/);
-  assert.match(html, /Requests over time/);
-  assert.match(html, /Most requested items/);
+  assert.doesNotMatch(html, /Requests over time|Most requested items|Requests by category|requester-insights/);
   assert.equal(
     [...html.matchAll(/class="dashboard-metric-card dashboard-metric-card--/g)].length,
     4,

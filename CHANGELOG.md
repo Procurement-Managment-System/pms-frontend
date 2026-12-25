@@ -12,7 +12,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 ### Requester dashboard: keep only operational summaries
 
 - Retained the four existing KPI cards, request list, request search, status, and action-needed panel. Removed the legacy requester-only Insights section (trends, most-requested items and category charts) and its unnecessary catalogue/category requests. Other roles’ existing operational panels remain untouched.
-- Updated requester regression tests to check the four cards and useful actions without analytics. Both focused requester tests and TypeScript passed; no new features, API changes, or deployment.
+- Updated requester regression tests to check the four cards and useful actions without analytics. Both focused requester tests, server-rendered dashboard regression assertions and TypeScript passed; no new features, API changes, or deployment.
 
 ### Frontend workspace consistency: viewport and scroll contract
 
