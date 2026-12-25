@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LuArrowUpRight } from 'react-icons/lu';
-import { Button, DashboardPanel, DashboardTable, FilterPills, InlineAlert, PageHeader, SearchInput } from '../../design-system/index.ts';
+import { Badge, Button, DashboardPanel, DashboardTable, FilterPills, InlineAlert, PageHeader, SearchInput } from '../../design-system/index.ts';
 import { ReviewerFrame } from '../../components/layout/ReviewerFrame.tsx';
 import { RequestDrawer } from '../../components/approvals/CatalogueDecisionQueue.tsx';
 import { useReviewerWork, type ReviewStatus } from '../../hooks/reviewer/useReviewerWork.ts';
@@ -31,7 +31,7 @@ export function ReviewerReviewQueuePage({dark,toggleTheme,onReviewRequest}:{dark
         </div>
         <DashboardTable headers={['Request','Requested by','Date','Status','Action']} className="reviewer-queue-table">
           {shown.map(row=><tr key={row.id}>
-            <td><strong>{row.title||'Untitled request'}</strong><small className="block text-muted">REQ-{String(row.id).padStart(4,'0')}</small></td>
+            <td><strong>{row.title||'Untitled request'}</strong>{row.emergency && <Badge tone="warning">Emergency</Badge>}<small className="block text-muted">REQ-{String(row.id).padStart(4,'0')}</small></td>
             <td>{row.requester}</td><td>{formatDate(row.date)}</td>
             <td>{row.status==='pending'?'Awaiting your review':row.status==='in_review'?'In review':row.status==='approved'?'Reviewed':<StatusBadge status={requisitionStatus(statusCode[row.status])}/>}</td>
             <td><Button size="sm" variant={row.status==='pending'?'primary':'outline'} aria-label={row.catalogue?`Open REQ-${String(row.id).padStart(4,'0')}`:`View PR-${String(row.id).padStart(4,'0')}`} onClick={()=>row.catalogue?setDrawerId(row.id):onReviewRequest(row.id)}>{row.status==='pending'?'Review':'View'}<LuArrowUpRight aria-hidden="true"/></Button></td>

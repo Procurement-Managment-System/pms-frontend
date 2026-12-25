@@ -147,13 +147,13 @@ export function RequesterDashboardPage({
       label: 'In review',
       value: submittedRequests.filter((request) => request.status === 'SUBMITTED').length,
       icon: LuClock3,
-      tone: 'warning',
+      tone: 'success',
     },
     {
       label: 'Approved',
       value: submittedRequests.filter((request) => request.status === 'APPROVED').length,
       icon: LuCircleCheck,
-      tone: 'success',
+      tone: 'warning',
     },
     {
       label: 'Needs your attention',

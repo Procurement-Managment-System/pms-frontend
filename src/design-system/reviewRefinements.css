@@ -133,3 +133,15 @@
 .report-assigned-details summary { cursor:pointer; font-weight:600; color:var(--content); }
 .report-assigned-details[open] summary { margin-bottom:12px; }
 .reviewer-reports-table-section .reviewer-reports-toolbar { margin-bottom:12px; }
+
+.approval-queue-table { min-width:760px; width:100%; }
+.approval-queue-table :is(th,td) { padding:12px; border-bottom:1px solid var(--line); text-align:left; }
+.approval-queue-table th { background:var(--table); color:var(--muted); }
+.approval-queue-table td > [data-ds="badge"], .reviewer-queue-table td > [data-ds="badge"] { margin-inline-start:8px; }
+#root .app.app-shell .finance-approval-page .faq-summary { background:var(--panel); color:var(--content); border:1px solid var(--line); box-shadow:none; }
+#root .app.app-shell .finance-approval-page .faq-summary :is(strong,.faq-label) { color:var(--content); }
+#root .app.app-shell .finance-approval-page .faq-caption { color:var(--muted); }
+#root .app.app-shell .finance-approval-page .faq-tabs { display:flex; flex-wrap:wrap; gap:8px; border:none; }
+#root .app.app-shell .finance-approval-page .faq-tabs button { border:1px solid var(--line); border-radius:var(--radius-control); background:var(--panel); color:var(--content); min-height:32px; padding:6px 12px; }
+#root .app.app-shell .finance-approval-page .faq-tabs button.is-active { background:var(--accent-soft); color:var(--accent-ink); border-color:var(--accent-indicator); }
+#root .app.app-shell .finance-approval-page .faq-tabs button.is-active::after { display:none; }

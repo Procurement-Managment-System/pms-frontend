@@ -10,7 +10,7 @@ import { getReviewableApprovals } from '../../utils/reviewerApprovals.ts';
 import { buildDecisionHistoryRows } from '../../utils/approvalHistory.ts';
 
 export type ReviewRow = {
-  id: number; title: string; requester: string; date: string | null; catalogue: boolean; status?: ReviewStatus;
+  id: number; title: string; requester: string; date: string | null; catalogue: boolean; emergency?: boolean; status?: ReviewStatus;
 };
 
 export type ReviewStatus = "pending" | "approved" | "returned" | "rejected" | "in_review";
@@ -28,10 +28,10 @@ async function loadReviewerWork(signal: AbortSignal) {
   const catalogueIds = new Set(actionableCatalogueRows.map(row => row.id));
   const pending: ReviewRow[] = [
     ...actionableCatalogueRows
-      .map(row => ({id: row.id, title: row.title, requester: row.requester_name || '—', date: row.submitted_at ?? null, catalogue: true})),
+      .map(row => ({id: row.id, title: row.title, requester: row.requester_name || '—', date: row.submitted_at ?? null, catalogue: true, emergency:row.is_emergency})),
     ...getReviewableApprovals(legacy.status === 'fulfilled' ? legacy.value : [])
       .filter(row => !catalogueIds.has(row.id))
-      .map(row => ({id: row.id, title: row.title, requester: row.requester_name || '—', date: row.submitted_at || row.created_at, catalogue: false})),
+      .map(row => ({id: row.id, title: row.title, requester: row.requester_name || '—', date: row.submitted_at || row.created_at, catalogue: false, emergency:row.is_emergency})),
   ].sort((a,b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
   // Count the reviewer's latest recorded decision per requisition; actionable requests take precedence.
   const pendingIds = new Set(pending.map(row => row.id));
@@ -48,7 +48,7 @@ async function loadReviewerWork(signal: AbortSignal) {
   }
   const counts = { approved: 0, returned: 0, rejected: 0 };
   for (const {status} of latest.values()) if (status === 'approved' || status === 'returned' || status === 'rejected') counts[status]++;
-  const following = catalogueRows.filter(row => !pendingIds.has(row.id) && !latest.has(row.id) && (row.review_tasks.some(task => task.status === 'REVIEW' || task.status === 'PENDING' || task.status === 'IN_REVIEW') || row.groups.some(group => group.status === 'REVIEW' || group.status === 'PENDING'))).map(row => ({id:row.id,title:row.title,requester:row.requester_name || '—',date:row.submitted_at ?? null,catalogue:true,status:'in_review' as const}));
+  const following = catalogueRows.filter(row => !pendingIds.has(row.id) && !latest.has(row.id) && (row.review_tasks.some(task => task.status === 'REVIEW' || task.status === 'PENDING' || task.status === 'IN_REVIEW') || row.groups.some(group => group.status === 'REVIEW' || group.status === 'PENDING'))).map(row => ({id:row.id,title:row.title,requester:row.requester_name || '—',date:row.submitted_at ?? null,catalogue:true,emergency:row.is_emergency,status:'in_review' as const}));
   return {
     pending, counts, rows: [...pending.map(row=>({...row,status:'pending' as const})), ...following, ...latest.values()],
     queueComplete: catalogue.status === 'fulfilled' && legacy.status === 'fulfilled',

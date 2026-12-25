@@ -4,6 +4,13 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Align the reviewer, approver and Finance queues
+
+- Use a shared search, status pills, consistent table presentation and existing review/decision controls. Existing request history remains an approval-section tab, rather than a disconnected navigation destination; department proposal and budget approval workflows remain available.
+- Mark confirmed emergency requests in queue rows, with an optional catalogue workflow API flag. No emergency label is guessed for legacy API responses without this field.
+- Keep Finance's totals, budget filters, export, history, validation, review actions and budget submissions, while removing redundant explanatory copy and static reminder visual clutter. Automated reminders and delegation are tracked separately as backend #45 and #46.
+- TypeScript passed. Original dashboard suite 62/63 passed; stale heading assertion corrected to match the approved restored layout. Broader test run follows.
+
 ### Simplify reporting and budget allocation presentation
 
 - Replaced the reviewer report charts and duplicate summaries with neutral status figures and a compact optional recent-assignment table. Moved report filters into the available-reports table; report generation, history, open and export remain available.
@@ -13,7 +20,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ### Restore distinct Reviewer and requester dashboards
 
-- Scoped the original full-color tiles to the shared requester dashboard and requests list in both themes; kept neutral surfaces with functional icons for reviewer, approver, Finance and other role overviews.
+- Restored the original requester dashboard tile order (indigo, green, gold, red) and scoped full-color tiles to the shared requester dashboard and requests list in both themes; kept neutral surfaces with functional icons for reviewer, approver, Finance and other role overviews.
 - Restored the reviewer overview's four operational metrics, readable review status, individual tasks and recent-request history. The combined catalogue/legacy queue, actions, alert count and permission checks remain intact. Category totals use the existing reviewer dashboard API; pending review count uses the actionable queue instead of its historical inaccurate count.
 - TypeScript check passed; updated the reviewer browser assertions for the restored dashboard layout.
 

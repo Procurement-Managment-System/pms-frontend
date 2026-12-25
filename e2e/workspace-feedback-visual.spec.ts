@@ -30,7 +30,9 @@ for (const theme of ['light', 'dark'] as const) {
         icon: getComputedStyle(node.querySelector('.dashboard-metric-card__icon')!).backgroundColor,
       })),
     );
-    expect(new Set(colors.map((x) => x.surface)).size).toBe(4);
+    expect(colors.map((x) => x.surface)).toEqual([
+      'rgb(51, 61, 139)', 'rgb(69, 191, 118)', 'rgb(229, 174, 8)', 'rgb(231, 93, 120)',
+    ]); // exact original requester dashboard palette and order, both themes
     expect(colors.every(x => x.icon !== "rgba(0, 0, 0, 0)")).toBe(true);
     await page.screenshot({
       path: test.info().outputPath('requester-dashboard-desktop.png'),

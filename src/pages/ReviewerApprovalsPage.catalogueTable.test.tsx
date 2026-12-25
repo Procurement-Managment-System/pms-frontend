@@ -35,7 +35,7 @@ it('lists requisitions in one table and hides the empty older department queue',
   const queue = source([]);
   renderPage(queue);
   expect(screen.getByRole('region', { name: 'Requisitions' })).toBeVisible();
-  expect(screen.getByRole('row', { name: /REQ-0001.*Fridge.*Waiting for you · not claimed/ })).toBeVisible();
+  expect(screen.getByRole('row', { name: /Fridge.*REQ-0001.*Waiting for you · not claimed/ })).toBeVisible();
   await waitFor(() => expect(queue.list).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByText('Department requests (older workflow)')).not.toBeInTheDocument());
 });

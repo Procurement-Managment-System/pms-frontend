@@ -443,7 +443,7 @@ export function AdminApp({
             sidebar={{
               // Department approvals is a tab of the Budget Holder's Approvals page.
               page:
-                access.id === 'budget-holder' && page === 'Department approvals'
+                access.id === 'budget-holder' && (page === 'Department approvals' || page === 'Incoming requests')
                   ? 'Approval queue'
                   : page,
               dark,
@@ -545,7 +545,7 @@ export function AdminApp({
                 )}
               >
                 {access.id === 'budget-holder' &&
-                  (page === 'Approval queue' || page === 'Department approvals') && (
+                  (page === 'Approval queue' || page === 'Department approvals' || page === 'Incoming requests') && (
                     <nav
                       className="cfo-approval-tabs budget-holder-approval-sections mb-5"
                       aria-label="Approval sections"
@@ -553,6 +553,7 @@ export function AdminApp({
                       {(
                         [
                           ['Approval queue', 'Request approvals'],
+                          ['Incoming requests', 'Request history'],
                           ['Department approvals', 'Department approvals'],
                         ] as const
                       ).map(([target, label]) => (
@@ -571,7 +572,7 @@ export function AdminApp({
                           {label}
                         </button>
                       ))}
-                      {page !== 'Approval queue' && (
+                      {page === 'Department approvals' && (
                         <button type="button" className="secondary-button ml-auto my-1 inline-flex items-center gap-2" disabled={!budgetHolderApprovalExport} onClick={() => budgetHolderApprovalExport?.()}>
                           <LuDownload aria-hidden="true" size={14} /> Export
                         </button>
@@ -1109,7 +1110,7 @@ export function AdminApp({
                   // Requisitions are listed above, in the catalogue Requisitions table.
                   null
                 ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
-                  <RequestReviewPage budgetHolder title="Incoming requests" />
+                  <RequestReviewPage budgetHolder title="Request history" />
                 ) : access.id === 'budget-holder' && page === 'Review request' ? (
                   <RequestReviewPage
                     budgetHolder
