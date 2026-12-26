@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Render only the current session photo supplied by the backend. SSO now uses the verified Google picture claim, otherwise account initials; remove the independent legacy profile fetch.
+
 - Refine My requests table ID and title typography to medium weight and align the summary with Approved instead of Delivered. Approved is counted separately from In progress; delivery remains an available status filter.
 
 - Keep the administrator directory avatar square and its initials on one line at every responsive breakpoint; preserve wrapping of long account details.

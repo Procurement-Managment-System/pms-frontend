@@ -23,7 +23,6 @@ import {
   emptyUserProfile,
   getProfileInitials,
 } from '../../services/profileStore.ts';
-import { request } from '../../api/client.ts';
 import {
   notificationAuditIssueId,
   openOversightIssue,
@@ -136,34 +135,12 @@ export function Header({
   }
   const [clarificationId, setClarificationId] = useState<number | null>(null);
   const [notificationActionError, setNotificationActionError] = useState('');
-  // Identity is read from the authenticated session and its server-side profile.
-  // Never display a different user's locally saved profile or write identity here.
-  const [serverProfile, setServerProfile] = useState<{ owner: string; username?: string; full_name?: string; email?: string; photo_url?: string } | null>(null);
+  // Photo is supplied by the verified session; no independent profile lookup
+  // or old browser-local identity may supply a different person's image.
   const [failedPhoto, setFailedPhoto] = useState('');
-  const owner = sessionUser?.id ?? '';
-  const sessionEmail = sessionUser?.email ?? '';
-  const sessionPhoto = sessionUser?.photo_url;
-  useEffect(() => {
-    // Current servers expose the authenticated account photo directly in the session.
-    // Older servers may supply it via the same signed-in user's profile.
-    if (!owner || !sessionEmail || sessionPhoto !== undefined) return;
-    const controller = new AbortController();
-    request<{ username: string; full_name: string; email: string; photo_url: string }>(
-      '/api/users/me/', { signal: controller.signal },
-    )
-      .then((user) => {
-        if (!controller.signal.aborted && user && !Array.isArray(user)
-          && user.email?.toLowerCase() === sessionEmail.toLowerCase()) {
-          setServerProfile({ ...user, owner });
-        }
-      })
-      .catch(() => { /* Session name/email and initials remain available. */ });
-    return () => controller.abort();
-  }, [owner, sessionEmail, sessionPhoto]);
-  const identity = owner && sessionEmail && serverProfile?.owner === owner && serverProfile.email?.toLowerCase() === sessionEmail.toLowerCase() ? serverProfile : null;
-  const profileName = sessionUser?.name || identity?.full_name || identity?.username || 'User';
-  const profileEmail = sessionEmail;
-  const photoUrl = sessionPhoto ?? identity?.photo_url ?? '';
+  const profileEmail = sessionUser?.email ?? '';
+  const profileName = sessionUser?.name || profileEmail || 'User';
+  const photoUrl = sessionUser?.photo_url ?? '';
   const profileInitials = getProfileInitials({ ...emptyUserProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const reloadNotifications = notifications.reload;
@@ -312,6 +289,7 @@ export function Header({
             <img
               src={photoUrl}
               alt={profileName}
+              referrerPolicy="no-referrer"
               onError={() => setFailedPhoto(photoUrl)}
             />
           ) : (
@@ -350,6 +328,7 @@ export function Header({
                     className="h-full w-full rounded-full object-cover"
                     src={photoUrl}
                     alt={profileName}
+                    referrerPolicy="no-referrer"
                     onError={() => setFailedPhoto(photoUrl)}
                   />
                 ) : (

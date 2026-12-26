@@ -144,7 +144,7 @@ it('keeps settings and disallowed destinations out of restricted user controls',
 });
 
 it('uses the current authenticated account photo for Store Manager and initials when absent', async () => {
-  const photo = 'https://example.test/current-account.png';
+  const photo = 'https://lh3.googleusercontent.com/a/current-account';
   const view = setup(roleProfiles['store-manager'], false, undefined, photo);
   const trigger = screen.getByRole('button', { name: 'Open user profile' });
   expect(trigger.querySelector('img')).toHaveAttribute('src', photo);
@@ -155,4 +155,14 @@ it('uses the current authenticated account photo for Store Manager and initials 
   const emptyTrigger = screen.getByRole('button', { name: 'Open user profile' });
   expect(emptyTrigger).toHaveTextContent('JK');
   expect(emptyTrigger.querySelector('img')).toBeNull();
+});
+
+
+it('does not use stored or demo pictures when the authenticated session has no verified photo', async () => {
+  setup(roleProfiles['system-admin']);
+  const trigger = screen.getByRole('button', { name: 'Open user profile' });
+  expect(trigger).toHaveTextContent('JK');
+  await userEvent.click(trigger);
+  expect(screen.queryByRole('img', { name: 'Janet Kato' })).not.toBeInTheDocument();
+  expect(screen.getAllByText('JK')).toHaveLength(2);
 });
