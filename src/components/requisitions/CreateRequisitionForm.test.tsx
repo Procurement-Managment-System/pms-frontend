@@ -193,8 +193,9 @@ it('shows non-blocking staffing warnings after confirmed catalogue submission', 
   await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
   await screen.findByRole('heading', { name: 'Requisition submitted' });
   expect(mocks.submit).toHaveBeenCalledWith(42);
-  expect(screen.getByText(warning)).toBeVisible();
-  expect(screen.getByText('Staffing warnings from the routing check')).toBeVisible();
+  expect(screen.queryByText(warning)).not.toBeInTheDocument();
+  expect(screen.getByText('Awaiting assignment')).toBeVisible();
+  expect(screen.getByText('Your request was accepted. No action is needed from you at this time.')).toBeVisible();
   expect(screen.getByText('Pending approval')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Create another' }));
   expect(screen.queryByText(warning)).not.toBeInTheDocument();

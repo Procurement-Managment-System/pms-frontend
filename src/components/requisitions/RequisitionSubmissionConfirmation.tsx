@@ -146,11 +146,8 @@ export function RequisitionSubmissionConfirmation({
         </div>
         {routingWarnings.length > 0 && (
           <InlineAlert tone="warning" className="mt-4 w-full text-left">
-            <strong>Staffing warnings from the routing check</strong>
-            <p>The request was accepted. Staff may still need to be assigned before it can progress.</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              {routingWarnings.map((warning) => <li key={warning}>{warning}</li>)}
-            </ul>
+            <strong>Awaiting assignment</strong>
+            <p>Your request was accepted. No action is needed from you at this time.</p>
           </InlineAlert>
         )}
         <dl className="requisition-success-facts">
