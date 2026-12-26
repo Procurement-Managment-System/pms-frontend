@@ -72,6 +72,8 @@ test('Requester catalogue cleanup and wider form alignment', async ({
     });
     const catalogue = page.locator('.catalogue-selection-page');
     await expect(catalogue).toBeVisible();
+    await expect(catalogue.getByText('Adhesive tape', { exact: true })).toBeVisible();
+    expect(await catalogue.locator('table :is(th, td)').evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).textAlign !== 'left').length)).toBe(0);
     await expect(catalogue).toHaveCSS('max-width', '1500px');
     for (const name of [
       'Most requested',
