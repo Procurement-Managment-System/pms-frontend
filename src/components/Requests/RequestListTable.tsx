@@ -47,12 +47,12 @@ const view = (onViewRequest: (id: number) => void, compact = false): Column => (
   ),
 });
 
-const title = (header: string): Column => ({
+const title = (header: string, softer = false): Column => ({
   key: 'title',
   header,
   cell: (item) => (
     <span className="flex flex-wrap items-center gap-1.5">
-      <strong className="text-content">{item.title}</strong>
+      <strong className={softer ? "font-medium text-content" : "text-content"}>{item.title}</strong>
       {item.is_emergency && <Badge tone="danger">Emergency</Badge>}
     </span>
   ),
@@ -109,10 +109,10 @@ function columnsFor(
     {
       key: 'id',
       header: 'Request ID',
-      className: 'font-semibold',
+      className: 'font-medium',
       cell: (item) => requestCode(item.id),
     },
-    title('Request'),
+    title('Request', true),
     { key: 'department', header: 'Department', cell: (item) => [item.department_name, item.section_name].filter(Boolean).join(' / ') },
     { key: 'category', header: 'Category', cell: (item) => item.request_type_display },
     {

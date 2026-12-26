@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Refine My requests table ID and title typography to medium weight and align the summary with Approved instead of Delivered. Approved is counted separately from In progress; delivery remains an available status filter.
+
 - Keep the administrator directory avatar square and its initials on one line at every responsive breakpoint; preserve wrapping of long account details.
 
 - Requester submission success now shows one concise awaiting-assignment notice rather than internal staffing configuration details. Retain server warnings for routing logic and preserve true blocking errors; administrator-specific actionable staffing reporting is a separate follow-up.

@@ -43,7 +43,8 @@ it('combines table filters without changing the overview totals and opens the ma
   expect(screen.queryByText('Request 2')).not.toBeInTheDocument();
   expect(
     within(screen.getByRole('region', { name: 'Request summary' })).getAllByText('8'),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
+  expect(within(screen.getByRole('region', { name: 'Request summary' })).getAllByText('4')).toHaveLength(2);
   await userEvent.click(screen.getByRole('button', { name: /^View request/ }));
   expect(view).toHaveBeenCalledWith(6);
   expect(screen.queryByText('Request trend')).not.toBeInTheDocument();
@@ -89,4 +90,21 @@ it('retains Finance review filters, columns and its separate data scope', async 
   );
   await waitFor(() => expect(screen.queryByText('Request 1')).not.toBeInTheDocument());
   expect(screen.getByText('Request 8')).toBeVisible();
+});
+
+
+it('counts approved separately from in-progress and leaves delivered records filterable', async () => {
+  vi.mocked(requisitionsApi.list).mockResolvedValue([
+    ...records, { ...records[0], id: 9, title: 'Delivered request', status: 'DELIVERED' },
+  ]);
+  render(<RequestsPage onViewRequest={vi.fn()} />);
+  await screen.findByText('Delivered request');
+  const summary = within(screen.getByRole('region', { name: 'Request summary' }));
+  expect(summary.getByText('Approved')).toBeVisible();
+  expect(summary.queryByText('Delivered')).not.toBeInTheDocument();
+  expect(summary.getAllByText('4')).toHaveLength(2);
+  expect(summary.getByText('9')).toBeVisible();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'Delivered');
+  expect(screen.getByText('Delivered request')).toBeVisible();
+  expect(screen.queryByText('Request 1')).not.toBeInTheDocument();
 });
