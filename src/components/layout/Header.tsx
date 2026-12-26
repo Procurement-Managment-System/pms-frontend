@@ -96,6 +96,31 @@ export function Header({
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
+  const profileMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!profileOpen) return;
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (profileTrigger.current?.contains(target) || profileMenu.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[data-searchable-select-panel]') &&
+          profileMenu.current?.querySelector('select[aria-expanded="true"]')) return;
+      setProfileOpen(false);
+    }
+    function dismissWithEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setProfileOpen(false);
+      profileTrigger.current?.focus();
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('keydown', dismissWithEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissWithEscape);
+    };
+  }, [profileOpen]);
+
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   async function signOut() {
@@ -272,6 +297,7 @@ export function Header({
         <button
           type="button"
           className="profile"
+          ref={profileTrigger}
           aria-label="Open user profile"
           aria-expanded={profileOpen}
           onClick={() => {
@@ -293,6 +319,7 @@ export function Header({
         {/* Profile dropdown */}
         {profileOpen && (
           <div
+            ref={profileMenu}
             className={`absolute right-4 top-full z-50 mt-3 w-[300px]
       max-w-[calc(100vw-24px)] rounded-xl border p-4
       shadow-2xl transition-colors duration-300

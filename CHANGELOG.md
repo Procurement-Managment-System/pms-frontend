@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Profile popover dismisses on outside pointer interaction and Escape, while internal controls remain usable and Escape returns focus to its trigger.
+
 - Final guidance consistency pass: removed historic image references from active design instructions. The working application and shared UI components are the baseline; retained approved branding, actual data/permissions and responsive checks. Corrected current Procurement contract access and labeled historical progress notes.
 
 ### Reconcile guidance with the actual backend
