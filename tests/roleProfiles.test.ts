@@ -206,11 +206,18 @@ test('Budget Holder can open the configuration changes assigned to them', () => 
   assert.ok(roleProfiles['budget-holder'].pages.includes('Configuration approvals'));
 });
 
-test('default workspace is Procurement when Auth also grants request creation', () => {
+test('a dedicated Procurement workspace already includes personal requester pages', () => {
   const roles = ['General User', 'Procurement Officer'];
   assert.equal(accessProfileForRoles(roles)?.id, 'procurement-officer');
   assert.deepEqual(assignedWorkspaceProfiles(roles).map(({ id }) => id), [
     'procurement-officer',
-    'general-user',
   ]);
+});
+
+test('Admin and reviewer do not receive a redundant General User workspace', () => {
+  const ids = (roles: string[]) => assignedWorkspaceProfiles(roles).map(({ id }) => id);
+  assert.deepEqual(ids(['System Administrator', 'General User']), ['system-admin']);
+  assert.deepEqual(ids(['Reviewer', 'General User']), ['reviewer']);
+  assert.deepEqual(ids(['General User']), ['general-user']);
+  assert.deepEqual(ids(['System Administrator', 'Reviewer', 'General User']), ['system-admin', 'reviewer']);
 });

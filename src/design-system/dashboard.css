@@ -330,3 +330,47 @@
   color: var(--muted);
   font-size: 14px !important;
 }
+
+/* The active admin layout uses a twelve-column container grid. Legacy viewport
+   rules must not force its tail slots into a single narrow grid track. */
+#root .app.app-shell .gh-design.admin-dashboard-pilot .system-admin-dashboard
+  :is(.dashboard-slot--users, .dashboard-slot--recent, .dashboard-slot--accounts) {
+  align-self: start;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .system-admin-dashboard
+  :is(.dashboard-slot--users, .dashboard-slot--recent, .dashboard-slot--accounts) > .card {
+  height: auto;
+  min-height: 0;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-users-card .user-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-users-card .user-info strong,
+#root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-users-card .user-info > span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.35;
+}
+@container dashboard (max-width: 1000px) {
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .system-admin-dashboard
+    .dashboard-layout > :is(.dashboard-slot--users, .dashboard-slot--recent) {
+    grid-column: span 6 !important;
+    grid-row: auto !important;
+  }
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .system-admin-dashboard
+    .dashboard-layout > .dashboard-slot--accounts {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+}
+@container dashboard (max-width: 650px) {
+  #root .app.app-shell .gh-design.admin-dashboard-pilot .system-admin-dashboard
+    .dashboard-layout > :is(.dashboard-slot--users, .dashboard-slot--recent, .dashboard-slot--accounts) {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+}

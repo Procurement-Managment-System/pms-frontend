@@ -7,18 +7,18 @@ The Internal Auditor workspace (`src/pages/auditor/`) calls the routes below thr
 Until a route exists, the screen shows "Audit access to … is not available yet" (404) or "Your
 account does not have audit access …" (403). It never substitutes sample data.
 
-## Status
+## Status (rechecked 26 December 2026 against backend dev 1bdeb58)
 
 | Screen                                | Route                                         | Status                                      |
 | ------------------------------------- | --------------------------------------------- | ------------------------------------------- |
-| Overview                              | `GET audit/overview/`                         | **Live.** Two optional additions requested  |
+| Overview                              | `GET audit/overview/`                         | Implemented; date filters exist; verify optional aggregate fields  |
 | Audit trail                           | `GET audit-logs/`, `GET audit-logs/{id}/`     | **Live** for the Auditor group, all modules |
 | Audit reports                         | `reports/types/`, `reports/`, `reports/{id}/` | **Live** (shared reports module)            |
-| Procurement records and record detail | `audit/records/…`, `audit/documents/…`        | WAITING FOR BACKEND                         |
-| Financial records                     | `audit/financial-records/…`                   | WAITING FOR BACKEND                         |
-| Exceptions                            | `audit/exceptions/`                           | WAITING FOR BACKEND (new table)             |
-| Findings                              | `audit/findings/`                             | WAITING FOR BACKEND (new table)             |
-| Exception and finding forms           | `audit/form-options/`                         | WAITING FOR BACKEND                         |
+| Procurement records and record detail | `audit/records/…`, `audit/documents/…`        | Registered in backend; verify hosted journey                         |
+| Financial records                     | `audit/financial-records/…`                   | Registered in backend; verify hosted journey                         |
+| Exceptions                            | `audit/exceptions/`                           | Registered and consumed; verify persistence and role scope             |
+| Findings                              | `audit/findings/`                             | Registered and consumed; verify persistence and role scope             |
+| Exception and finding forms           | `audit/form-options/`                         | Registered in backend; verify hosted journey                         |
 
 Out of scope (removed from the frontend, nothing to build): compliance checklists and saved
 compliance results, audit plan and sampling, ledger postings, and a response workflow on
@@ -26,10 +26,7 @@ exceptions.
 
 ## Role and permission
 
-- The backend seeds an `Auditor` group and matches it with `AUDITOR_ROLE_PATTERN = ^(auditor)$`.
-  The frontend opens the auditor workspace for `Auditor`, `Internal Auditor` and `Internal Audit`
-  (any case, `-` or `_`). **Request:** widen the backend pattern to also accept `Internal Auditor`,
-  so the group can carry the role's name.
+- Current backend `core/permissions.py` matches `AUDITOR_ROLE_PATTERN = ^(auditor|internal auditor)$` case-insensitively. The backend permission and current Auth grants are authoritative; frontend role labels alone do not grant access.
 - Permission: the existing `CanAccessAudit` (authenticated, active, internal, member of the
   Auditor group or an administrator).
 - **Read-only for procurement data.** No route may create, change, approve or delete a

@@ -319,12 +319,16 @@ export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfi
 
   const genericRoles = new Set(['general user', 'general-user', 'requester', 'staff']);
   const specificRoles = roles.filter((role) => !genericRoles.has(role.trim().toLowerCase()));
-  // PMS also grants General User for request creation. Prefer the user's
-  // specific workspace when present, and keep General User available second.
+  // PMS also grants General User for request creation. Where a specific
+  // workspace already exposes owner-scoped requester pages, do not duplicate
+  // it as a separate switchable workspace. Keep distinct roles and the fallback
+  // while Finance/CFO personal request routing remains separately tracked.
   const preferred = accessProfileForRoles(specificRoles) ?? resolved;
   const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
+  const includesPersonalRequests = ['system-admin', 'reviewer', 'budget-holder', 'procurement-officer', 'contract-officer'].includes(preferred.id);
   for (const role of roles) {
     const profile = accessProfileForRoles([role]);
+    if (profile?.id === 'general-user' && includesPersonalRequests) continue;
     if (profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
   }
   return [...profiles.values()];

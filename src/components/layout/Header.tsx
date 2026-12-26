@@ -75,7 +75,6 @@ interface HeaderProps {
 export function Header({
   onCheckoutCart,
   onCreateRequest,
-  data,
   navigate,
   openSidebar,
   onOpenRequest,
@@ -96,6 +95,31 @@ export function Header({
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
+  const profileMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!profileOpen) return;
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (profileTrigger.current?.contains(target) || profileMenu.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[data-searchable-select-panel]') &&
+          profileMenu.current?.querySelector('select[aria-expanded="true"]')) return;
+      setProfileOpen(false);
+    }
+    function dismissWithEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setProfileOpen(false);
+      profileTrigger.current?.focus();
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('keydown', dismissWithEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissWithEscape);
+    };
+  }, [profileOpen]);
+
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   async function signOut() {
@@ -118,24 +142,28 @@ export function Header({
   const [failedPhoto, setFailedPhoto] = useState('');
   const owner = sessionUser?.id ?? '';
   const sessionEmail = sessionUser?.email ?? '';
+  const sessionPhoto = sessionUser?.photo_url;
   useEffect(() => {
+    // Current servers expose the authenticated account photo directly in the session.
+    // Older servers may supply it via the same signed-in user's profile.
+    if (!owner || !sessionEmail || sessionPhoto !== undefined) return;
     const controller = new AbortController();
     request<{ username: string; full_name: string; email: string; photo_url: string }>(
       '/api/users/me/', { signal: controller.signal },
     )
       .then((user) => {
         if (!controller.signal.aborted && user && !Array.isArray(user)
-          && (!sessionEmail || user.email?.toLowerCase() === sessionEmail.toLowerCase())) {
+          && user.email?.toLowerCase() === sessionEmail.toLowerCase()) {
           setServerProfile({ ...user, owner });
         }
       })
       .catch(() => { /* Session name/email and initials remain available. */ });
     return () => controller.abort();
-  }, [owner, sessionEmail]);
-  const identity = serverProfile?.owner === owner && (!sessionEmail || serverProfile.email?.toLowerCase() === sessionEmail.toLowerCase()) ? serverProfile : null;
-  const profileName = sessionUser?.name || identity?.full_name || identity?.username || data?.profile.name || 'User';
-  const profileEmail = sessionEmail || identity?.email || '';
-  const photoUrl = identity?.photo_url || '';
+  }, [owner, sessionEmail, sessionPhoto]);
+  const identity = owner && sessionEmail && serverProfile?.owner === owner && serverProfile.email?.toLowerCase() === sessionEmail.toLowerCase() ? serverProfile : null;
+  const profileName = sessionUser?.name || identity?.full_name || identity?.username || 'User';
+  const profileEmail = sessionEmail;
+  const photoUrl = sessionPhoto ?? identity?.photo_url ?? '';
   const profileInitials = getProfileInitials({ ...emptyUserProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const reloadNotifications = notifications.reload;
@@ -272,6 +300,7 @@ export function Header({
         <button
           type="button"
           className="profile"
+          ref={profileTrigger}
           aria-label="Open user profile"
           aria-expanded={profileOpen}
           onClick={() => {
@@ -293,6 +322,7 @@ export function Header({
         {/* Profile dropdown */}
         {profileOpen && (
           <div
+            ref={profileMenu}
             className={`absolute right-4 top-full z-50 mt-3 w-[300px]
       max-w-[calc(100vw-24px)] rounded-xl border p-4
       shadow-2xl transition-colors duration-300

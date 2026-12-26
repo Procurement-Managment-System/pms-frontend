@@ -81,3 +81,17 @@ it('reports a failed log out in the menu', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed.');
 });
+
+it('closes the profile popover on an outside click or Escape while keeping inside actions accessible', async () => {
+  const { toggleTheme } = await openMenu(roleProfiles['system-admin']);
+  const trigger = screen.getByRole('button', { name: 'Open user profile' });
+  await userEvent.click(screen.getByRole('button', { name: 'Dark mode' }));
+  expect(toggleTheme).toHaveBeenCalledOnce();
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.click(document.body);
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(trigger);
+  await userEvent.keyboard('{Escape}');
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(trigger).toHaveFocus();
+});

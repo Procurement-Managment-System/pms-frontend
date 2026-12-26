@@ -1,6 +1,6 @@
 # Migration notice
 
-The layout-equality requirements below describe the legacy implementation. For new work follow [the team design system](design-system.md) and [ADR 0005](decisions/0005-shared-dashboard-design-system.md). The requester and admin pilot intentionally have different panel arrangements. Do not use the legacy pixel-equality script as a gate for these migrated pages.
+The layout-equality requirements below describe the legacy implementation and are retained for historical reference only. Do not apply fixed panel positions or identical cards to current role-specific design work. For new work follow [the team design system](design-system.md) and [ADR 0005](decisions/0005-shared-dashboard-design-system.md). The requester and admin pilot intentionally have different panel arrangements. Do not use the legacy pixel-equality script as a gate for these migrated pages.
 
 # Shared dashboards for non-approvers
 

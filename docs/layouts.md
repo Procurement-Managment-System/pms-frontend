@@ -22,10 +22,7 @@ columns at 900px or narrower, and uses one column below 600px. On displays up to
 sizes. Large-screen panel heights apply only when the viewport is at least 850px
 tall.
 
-The approver dashboard will use its own shared template after its structure is
-provided. No approver dashboard or role-specific content adapters are implemented
-in this change. Keep that group separate from `DashboardLayout`; all approvers
-should share the eventual approver template, with account-specific data supplied to it.
+Reviewer and approver workspaces now use distinct role-specific compositions within the shared frame. Follow the current design system and latest approved review: neutral operational cards, actionable queue, clear status and decisions; the approver and Finance retain relevant monetary data. Preserve account-specific access and actions.
 
 Shared page typography and card sizing live in `src/styles/uniformity.css`. Use its
 font, padding, radius, and metric-height tokens for new screens. Dashboard and users
@@ -34,4 +31,4 @@ summary cards reuse `MetricCard`; tables and forms keep content-driven heights.
 Shared design tokens (colour, type, radius, shadow, spacing and control heights) live in
 `src/design-system/tokens.css`; `uniformity.css` keeps its existing sizes until each screen is
 refined. Templates and shared components read token values only and never define their own
-colours or pixel sizes. Dashboard templates are described in `docs/decisions/0002-two-dashboard-templates.md`.
+colours or pixel sizes. Earlier dashboard templates are recorded in `docs/decisions/0002-two-dashboard-templates.md` for historical context; current composition follows `docs/design-system.md`.

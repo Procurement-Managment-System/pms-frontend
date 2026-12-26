@@ -4,6 +4,26 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Requester submission success now shows one concise awaiting-assignment notice rather than internal staffing configuration details. Retain server warnings for routing logic and preserve true blocking errors; administrator-specific actionable staffing reporting is a separate follow-up.
+
+- Use the signed-in account's session photo consistently, including restrictive roles; only verified same-account legacy profile data is used as fallback. Use actual account initials when no photo exists, never dashboard demo identity.
+
+- Remove the redundant administrator dashboard eyebrow and subtitle, correct mobile/tablet lower-card grid spans and allow user-directory details to wrap cleanly. The dedicated user-management page and existing dashboard summaries remain available.
+
+- Avoid redundant General User workspace selection for operational roles whose own workspace already contains owner-scoped requester pages. Preserve real multi-role workspace choices, supplier/store restrictions and the Finance/CFO fallback pending personal-request routing alignment.
+
+- Profile popover dismisses on outside pointer interaction and Escape, while internal controls remain usable and Escape returns focus to its trigger.
+
+- Final guidance consistency pass: removed historic image references from active design instructions. The working application and shared UI components are the baseline; retained approved branding, actual data/permissions and responsive checks. Corrected current Procurement contract access and labeled historical progress notes.
+
+### Reconcile guidance with the actual backend
+
+- Rechecked frontend API contracts against backend dev 1bdeb58; corrected stale health checks, attachment downloads, Store intake, Finance budgets, Auditor routes and staff session/auth documentation. Distinguished implemented routes from incomplete frontend integration and hosted verification. Corrected the README primary color and marked old purple decisions historical. Documentation-only change.
+
+### Design guidance refresh
+
+- Recast earlier dashboard and requisition mockups as historical references, with current approved role-specific layouts and shared visual patterns taking precedence. Clarify requester colors, neutral operational metrics, concise copy, form states, and single-checkout Git workflow. Preserve functional and authorization requirements. Documentation only; no application code or remote branches changed.
+
 - System Admin reports now own one clear Reports heading, without redundant introductory text; existing generation, system activity and exports retained.
 
 ### Operational route headings
