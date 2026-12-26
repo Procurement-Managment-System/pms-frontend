@@ -349,6 +349,15 @@
   gap: 8px;
   min-width: 0;
 }
+#root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-users-card .avatar {
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+  min-inline-size: var(--control-height-sm);
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1;
+  overflow: hidden;
+}
 #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-users-card .user-info strong,
 #root .app.app-shell .gh-design.admin-dashboard-pilot .dashboard-users-card .user-info > span {
   overflow-wrap: anywhere;

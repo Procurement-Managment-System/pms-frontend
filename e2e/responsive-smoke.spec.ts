@@ -63,6 +63,8 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
       const grid = document.querySelector('.system-admin-dashboard .dashboard-layout')!.getBoundingClientRect();
       const directory = document.querySelector('.dashboard-users-card')!.getBoundingClientRect();
       const userRow = document.querySelector('.dashboard-users-card .user-row');
+      const avatar = userRow?.querySelector('.avatar');
+      const avatarRect = avatar?.getBoundingClientRect();
       return {
         fits:
           lines.length > 0 &&
@@ -79,12 +81,14 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
         topbarHeight: topbar.height,
         directoryRatio: directory.width / grid.width,
         userRowFits: !userRow || userRow.scrollWidth <= userRow.clientWidth + 1,
+        avatarFits: !!avatarRect && avatarRect.width === avatarRect.height && avatarRect.width >= 28 && getComputedStyle(avatar!).whiteSpace === 'nowrap',
       };
     });
     const viewport = `${width}×${height}`;
     expect.soft(layout.fits, `Role count fits at ${viewport}`).toBe(true);
     expect.soft(layout.columns, `Card columns at ${viewport}`).toBe(columns);
     expect.soft(layout.userRowFits, `User directory row fits at ${viewport}`).toBe(true);
+    expect.soft(layout.avatarFits, `User directory avatar stays on one line at ${viewport}`).toBe(true);
     if (width <= 600) expect.soft(layout.directoryRatio, `User directory uses full mobile width at ${viewport}`).toBeGreaterThan(0.9);
     else if (width <= 900) expect.soft(layout.directoryRatio, `User directory is not compressed at ${viewport}`).toBeGreaterThan(0.42);
     if (width >= 1024) {

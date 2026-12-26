@@ -27,7 +27,7 @@ test('an expired session returns a Finance user to sign-in with a message', asyn
   await expect(page.getByLabel('Email address or username')).toBeVisible();
 });
 
-test('an expired staff session opens GreenHill Auth automatically', async ({ page }) => {
+test('an expired staff session stops at sign-in and only opens Auth on request', async ({ page }) => {
   await page.route('**/api/auth/session/', (route) => route.fulfill({
     json: {
       authenticated: true,
@@ -44,6 +44,9 @@ test('an expired staff session opens GreenHill Auth automatically', async ({ pag
   });
 
   await page.goto('/request-review');
+  await expect(page.getByRole('heading', { name: 'Sign in to PMS' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('Your session ended. Sign in again.');
+  await page.getByRole('link', { name: 'Continue to GreenHill Auth' }).click();
   await expect(page.getByRole('heading', { name: 'GreenHill Auth' })).toBeVisible();
   await expect(page.getByLabel('Email address or username')).toHaveCount(0);
 });
@@ -66,7 +69,8 @@ test('an open PMS tab rechecks an expired session without a reload', async ({ pa
   await expect(page.getByRole('heading', { name: 'Account access not configured' })).toBeVisible();
   active = false;
   await page.clock.fastForward(61_000);
-  await expect(page.getByRole('heading', { name: 'GreenHill Auth' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to PMS' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('Your session ended. Sign in again.');
 });
 
 test('GreenHill browser sign-in survives a reload and signs out through central Auth', async ({ page, baseURL }) => {
@@ -119,6 +123,7 @@ test('GreenHill browser sign-in survives a reload and signs out through central 
   });
 
   await page.goto('/');
+  await page.getByRole('link', { name: 'Continue to GreenHill Auth' }).click();
   const accessHeading = page.getByRole('heading', { name: 'Account access not configured' });
   await expect(accessHeading).toBeVisible();
   await page.reload();
@@ -134,4 +139,46 @@ test('supplier sign-in stays on PMS when staff SSO is enabled', async ({ page })
   );
   await page.goto('/supplier/sign-in');
   await expect(page.getByRole('button', { name: 'Sign in as a supplier' })).toBeVisible();
+});
+
+
+test('a rejected SSO callback remains on the sign-in screen after refresh', async ({ page, baseURL }) => {
+  let attempts = 0;
+  await page.route('**/api/auth/session/', (route) =>
+    route.fulfill({ json: { authenticated: false, user: null, ssoEnabled: true } }),
+  );
+  await page.route('**/api/auth/sso/login/', (route) => {
+    attempts++;
+    return route.fulfill({ status: 302, headers: { location: new URL('/?ssoError=verification_failed', baseURL).href } });
+  });
+  await page.goto('/?ssoError=verification_failed');
+  await expect(page.getByRole('alert')).toContainText('could not be verified');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Sign in to PMS' })).toBeVisible();
+  expect(attempts).toBe(0);
+  await page.getByRole('link', { name: 'Continue to GreenHill Auth' }).click();
+  await expect(page.getByRole('alert')).toContainText('could not be verified');
+  expect(attempts).toBe(1);
+});
+
+
+test('a hung initial session request offers a bounded retry', async ({ page }) => {
+  await page.clock.install();
+  let requested = false;
+  let releaseFirst!: () => void;
+  const firstResponse = new Promise<void>(resolve => { releaseFirst = resolve; });
+  await page.route('**/api/auth/session/', async (route) => {
+    if (requested) return route.fulfill({ json: { authenticated: false, user: null, ssoEnabled: true } });
+    requested = true;
+    await firstResponse;
+    await route.abort().catch(() => {});
+  });
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('Opening PMS');
+  await expect.poll(() => requested).toBe(true);
+  await page.clock.fastForward(13_000);
+  await expect(page.getByRole('alert')).toContainText('could not check your session');
+  releaseFirst();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to PMS' })).toBeVisible();
 });

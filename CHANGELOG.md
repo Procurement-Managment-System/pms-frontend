@@ -4,6 +4,16 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Standardize workspace table columns, headers and draft titles on left alignment. Preserve printed document previews and leave request icons unchanged.
+
+- Stop repeated staff SSO redirects; show a lightweight GreenHill sign-in screen, handle expired sessions explicitly, and bound failed session checks with a retry. Preserve supplier sign-in and backend authorization.
+
+- Render only the current session photo supplied by the backend. SSO now uses the verified Google picture claim, otherwise account initials; remove the independent legacy profile fetch.
+
+- Refine My requests table ID and title typography to medium weight and align the summary with Approved instead of Delivered. Approved is counted separately from In progress; delivery remains an available status filter.
+
+- Keep the administrator directory avatar square and its initials on one line at every responsive breakpoint; preserve wrapping of long account details.
+
 - Requester submission success now shows one concise awaiting-assignment notice rather than internal staffing configuration details. Retain server warnings for routing logic and preserve true blocking errors; administrator-specific actionable staffing reporting is a separate follow-up.
 
 - Use the signed-in account's session photo consistently, including restrictive roles; only verified same-account legacy profile data is used as fallback. Use actual account initials when no photo exists, never dashboard demo identity.
