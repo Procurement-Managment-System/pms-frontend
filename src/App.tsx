@@ -1,10 +1,10 @@
 import { lazy, useEffect, useState } from 'react';
-import { SESSION_EXPIRED_MESSAGE, setActiveWorkspace } from './api/client.ts';
+import { setActiveWorkspace } from './api/client.ts';
 import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
 import { pathForPage } from './app/routes/pagePaths.ts';
 import { publicScreenFor } from './app/public/publicLinks.tsx';
-import { GreenHillSignInStatus, RedirectToGreenHill } from './app/session/GreenHillSignIn.tsx';
+import { GreenHillSignInStatus } from './app/session/GreenHillSignIn.tsx';
 import { AccessNotConfigured } from './app/session/AccessNotConfigured.tsx';
 import { UnavailableWorkspaceAddress } from './app/routes/UnavailableWorkspaceAddress.tsx';
 import { canOpenWorkspaceAddress, unavailableWorkspaceMessage } from './app/routes/workspaceAddress.ts';
@@ -40,15 +40,15 @@ export default function App() {
 
   if (!session.checked) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#1a2030] text-sm text-white">
-        Checking your PMS session...
+      <div role="status" className="min-h-screen flex items-center justify-center bg-brand-50 text-sm text-brand-950">
+        Opening PMS…
       </div>
     );
   }
 
   if (session.unavailable) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#1a2030] p-4 text-center text-white">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-brand-50 p-4 text-center text-brand-950">
         <p role="alert">PMS could not check your session right now.</p>
         <button type="button" className="underline" onClick={session.retry}>Try again</button>
       </main>
@@ -60,10 +60,9 @@ export default function App() {
     const path = window.location.pathname.replace(/\/$/, '') || '/';
     const supplierSignIn = path === '/supplier/sign-in';
     if (session.ssoEnabled && !supplierSignIn) {
-      const signInError = session.message === SESSION_EXPIRED_MESSAGE ? '' : session.message;
-      return signInError || path === '/signed-out'
-        ? <GreenHillSignInStatus message={signInError} />
-        : <RedirectToGreenHill />;
+      // An unauthenticated or expired session must never start another
+      // automatic redirect. One explicit action initiates a fresh SSO flow.
+      return <GreenHillSignInStatus message={session.message} signedOut={path === '/signed-out'} />;
     }
     return (
       <PmsLoginPage

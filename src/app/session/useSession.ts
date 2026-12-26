@@ -9,6 +9,7 @@ type SessionResponse = {
 };
 
 const SESSION_CHECK_INTERVAL = 60_000;
+const SESSION_CHECK_TIMEOUT = 12_000;
 
 const signInMessages = new Map([
   ['unavailable', 'GreenHill sign-in is unavailable right now. Please try again.'],
@@ -44,9 +45,18 @@ export function useSession({ skip }: { skip: boolean }) {
     clearSignInError();
 
     async function checkSession() {
-      pending?.abort();
+      if (pending) return; // Visibility and periodic checks share one request.
       const controller = new AbortController();
       pending = controller;
+      let timedOut = false;
+      const timeout = window.setTimeout(() => {
+        if (pending !== controller) return;
+        timedOut = true;
+        controller.abort();
+        pending = undefined;
+        setUnavailable(true);
+        setChecked(true);
+      }, SESSION_CHECK_TIMEOUT);
 
       try {
         const session = await request<SessionResponse>('/auth/session/', {
@@ -55,19 +65,23 @@ export function useSession({ skip }: { skip: boolean }) {
         });
         if (controller.signal.aborted) return;
         setSsoEnabled(Boolean(session.ssoEnabled));
+        if (hasSession.current && !session.authenticated) setMessage(SESSION_EXPIRED_MESSAGE);
+        if (session.authenticated) setMessage('');
         hasSession.current = session.authenticated;
         setUser(session.authenticated ? session.user : null);
         setUnavailable(false);
       } catch {
         if (!controller.signal.aborted) setUnavailable(true);
       } finally {
+        window.clearTimeout(timeout);
         if (pending === controller) pending = undefined;
-        if (!controller.signal.aborted) setChecked(true);
+        if (!controller.signal.aborted || timedOut) setChecked(true);
       }
     }
 
     function sessionExpired() {
       pending?.abort();
+      pending = undefined;
       hasSession.current = false;
       setUser(null);
       setMessage(SESSION_EXPIRED_MESSAGE);

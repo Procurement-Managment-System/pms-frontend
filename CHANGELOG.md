@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Stop repeated staff SSO redirects; show a lightweight GreenHill sign-in screen, handle expired sessions explicitly, and bound failed session checks with a retry. Preserve supplier sign-in and backend authorization.
+
 - Render only the current session photo supplied by the backend. SSO now uses the verified Google picture claim, otherwise account initials; remove the independent legacy profile fetch.
 
 - Refine My requests table ID and title typography to medium weight and align the summary with Approved instead of Delivered. Approved is counted separately from In progress; delivery remains an available status filter.
