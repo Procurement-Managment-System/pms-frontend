@@ -1,7 +1,7 @@
 # UI Refactor — Progress Log
 
 This file records each refactor phase: the plan, what changed, metrics before → after, and open questions.
-Anyone picking up the work (person or agent) starts here.
+This is a historical phase log. Start current work with [the design system](../design-system.md) and [Green Hill green and indigo](../decisions/0005-greenhill-brand-colors.md). Older purple palette and fixed-layout decisions below are preserved as historical evidence, not active guidance.
 
 ---
 

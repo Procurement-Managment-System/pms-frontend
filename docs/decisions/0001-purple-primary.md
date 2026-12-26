@@ -1,6 +1,6 @@
 # 0001 — Purple is the primary colour
 
-**Date:** 18 Nov 2026 · **Status:** Accepted
+**Date:** 18 Nov 2026 · **Status:** Superseded on 9 December 2026 by [Green Hill green and indigo accents](0005-greenhill-brand-colors.md). Historical record only; do not use purple as the current primary color.
 
 ## Decision
 

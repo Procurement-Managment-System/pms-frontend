@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Reconcile guidance with the actual backend
+
+- Rechecked frontend API contracts against backend dev 1bdeb58; corrected stale health checks, attachment downloads, Store intake, Finance budgets, Auditor routes and staff session/auth documentation. Distinguished implemented routes from incomplete frontend integration and hosted verification. Corrected the README primary color and marked old purple decisions historical. Documentation-only change.
+
 ### Design guidance refresh
 
 - Recast earlier dashboard and requisition mockups as historical references, with current approved role-specific layouts and shared visual patterns taking precedence. Clarify requester colors, neutral operational metrics, concise copy, form states, and single-checkout Git workflow. Preserve functional and authorization requirements. Documentation only; no application code or remote branches changed.

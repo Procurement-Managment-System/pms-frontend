@@ -1,5 +1,7 @@
 # Contract from requisition API contract
 
+> Historical procurement contract. Backend `contracts/urls.py` registers contract generation and scoped contract resources. Recheck legacy and catalogue fulfilment paths against the actual implementation and permissions; do not infer a single purchase-order/contract path from an earlier UI proposal.
+
 Services get a contract the way goods get a purchase order. The procurement officer's **Contracts** page lists approved requisitions whose services are ready for a contract. **Create Contract** prepares one from a requisition's service lines. A Goods & services (`mixed`) requisition sends its goods lines to a purchase order and its service lines to a contract; see `goods-and-services-request-api-contract.md`.
 
 The frontend uses the backend endpoints below as they exist today. Nothing here needs a new endpoint; the open points are at the end.

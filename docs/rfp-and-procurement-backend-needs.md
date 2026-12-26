@@ -1,5 +1,7 @@
 # RFQ, RFP and procurement: backend handover
 
+> Historical handover proposal from 7 December 2026. Backend `requisitions/urls.py` now registers solicitation publication, documents, quotes, committee and award actions. Reconcile individual remaining needs with current routes and actual test evidence before creating another backend request.
+
 **For:** the backend team. **From:** the frontend, 7 Dec 2026.
 
 The frontend screens for these changes are drawn on the design canvas "RFP and procurement fixes — proposed screens":

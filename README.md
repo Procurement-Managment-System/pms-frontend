@@ -38,7 +38,7 @@ All colours, type sizes, radius, shadows, spacing steps and control heights come
 `src/design-system/tokens.css`. Browse them in Storybook under **Foundations / Tokens**
 (`npm run storybook`).
 
-- **Colours:** use `bg-brand-500` (primary purple), `text-content`, `text-muted`, `bg-surface`,
+- **Colours:** use `bg-brand-500` (primary Green Hill green), `text-content`, `text-muted`, `bg-surface`,
   `bg-panel`, `border-line`, and status colours such as `text-success-text bg-success-bg`. In plain
   CSS, use `var(--color-brand-500)` and so on.
 - **Never write a raw hex colour, an arbitrary Tailwind value (`p-[13px]`) or an inline style.**

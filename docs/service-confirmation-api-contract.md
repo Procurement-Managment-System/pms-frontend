@@ -1,5 +1,7 @@
 # Fulfilment progress and service confirmation API contract
 
+> Earlier proposed fulfilment contract; check current requisition detail serializers, contract milestones and delivery endpoints. This file is not evidence of a deployed service-confirmation behavior.
+
 After a requisition is approved, the requester's request details page shows **Fulfilment progress**: where its goods (purchase order) and services (contract) stand. When the supplier marks a contract milestone as done, the requester opens **Confirm service delivery** and says whether it was delivered. This follows `contract-from-requisition-api-contract.md` and `goods-and-services-request-api-contract.md`.
 
 This change is frontend only. Until the backend sends the fields below, the progress card shows “Procurement is preparing the purchase order / contract”, and confirmation is not offered.

@@ -1,6 +1,6 @@
 # Greenhill green actions and indigo accents
 
-Date: 2026-12-09. Supersedes the purple color choice in 0001; existing layouts remain the reference.
+Date: 2026-12-09. Supersedes the purple color choice in 0001; existing layouts are historical references; the latest approved role-specific review guides visual improvements.
 
 Use Greenhill green (`brand-500`, #26834b) for primary actions, with `brand-600` on hover and `brand-700` when pressed. White text on each of these fills meets WCAG AA for normal text. Selected navigation, focus indicators and quiet interaction surfaces use the green ramp, with theme-aware light and dark variants.
 
