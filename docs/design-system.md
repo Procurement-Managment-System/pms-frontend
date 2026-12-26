@@ -2,9 +2,9 @@
 
 ## Direction and adoption
 
-The approved requester dashboard is the visual reference: `docs/references/requester-dashboard-concept.svg`. Use the same green actions, restrained surfaces, readable hierarchy, consistent cards, real Lucide icons, and short labels across roles. Business content and the arrangement of panels may differ by role.
+Use `docs/references/requester-dashboard-concept.svg` as a historical reference, not a fixed layout. Latest approved screenshots and user feedback take precedence for visual presentation. Share green actions, restrained surfaces, readable hierarchy, accessible controls, meaningful Lucide icons and concise wording. Each role should show the content and layout that support its actual work.
 
-The **admin dashboard is the first migration pilot** using `DashboardFrame`. The requester reference implementation is already live. Other dashboards retain their current implementation until migrated and reviewed individually. A shared design system does not mean showing the same metrics or removing useful controls from every role.
+The earlier admin and requester pilots established shared components. The December 25–26 review extended the design across workspaces. Continue reviewing each role individually, keeping useful controls and data rather than forcing identical dashboards. Prefer improvements to the shared design system when they solve recurring problems.
 
 The current palette is recorded in [Greenhill brand colors](decisions/0005-greenhill-brand-colors.md): green primary controls, GH indigo accents, and the original logo.
 
@@ -49,7 +49,7 @@ The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do n
 ## Colors, actions and status
 
 - Primary actions, links, focus indicators and selected navigation use brand green.
-- Summary tiles use a neutral theme-aware panel with indigo, green, amber and red icon accents. Labels and icons make meaning clear without relying on color. For actual status metrics, use green for completed/approved, amber for pending or in progress, and red for returned/rejected or items requiring attention.
+- The shared requester dashboard retains its original indigo, green, gold and red summary-card palette. Reviewer, approver and Finance dashboards use distinct neutral theme-aware metric cards, with meaningful icons and role-specific data. Labels and icons make meaning clear without relying on color. For actual status metrics, use green for completed/approved, amber for pending or in progress, and red for returned/rejected or items requiring attention.
 - Actual status badges use semantic tokens: approved/completed is success, pending is warning, returned/rejected is danger. Do not reuse the positional tile palette for status meanings.
 - Use theme-aware `panel`, `surface`, `content`, `muted` and `line` tokens. Do not add raw hex colors outside `tokens.css`.
 - Use `bg-accent-soft` and `text-accent-ink` for selected rows, filter chips and green icon tiles. Use `bg-accent-soft-hover` for hover and `border-accent-soft-border` for a quiet outline. In CSS, use the corresponding `--accent-soft-bg`, `--accent-ink`, `--accent-soft-hover` and `--accent-soft-border` variables. `--accent-indicator` gives a stronger selection outline or rail.
@@ -88,7 +88,7 @@ export function ExampleDashboard({ total, onViewAll, children }) {
 }
 ```
 
-Use role-specific layout composition inside the frame. The admin pilot currently adapts its existing `DashboardLayout` slots; that is migration scaffolding, not a requirement for new dashboards. Its `showTitle={false}` avoids a second h1, and `showCalendar={false}` removes the decorative calendar. New pages should use the frame directly.
+Use role-specific layout composition inside the frame. The admin pilot adapted its existing `DashboardLayout` slots; that historical scaffolding is not a requirement for new dashboards. Its `showTitle={false}` avoids a second h1, and `showCalendar={false}` removes the decorative calendar. New pages should use the frame directly.
 
 For forms, use `FormField` with `Input`, `Select`, `SearchableSelect`, `NumberInput`, `DatePicker` or `Textarea`. Keep visible labels, errors connected to controls, and disabled/loading states. Use `Dialog`/`Drawer` for overlays. Reuse the existing domain `StatusBadge` for requisition statuses rather than hand-mapping them in a page.
 
@@ -105,7 +105,7 @@ In System Administrator forms, put fields the administrator enters or chooses fi
 7. Run the appropriate focused tests, `npm run build`, and `git diff --check`. Update `CHANGELOG.md` with the migrated page and remaining work.
 8. Commit completed critical work under the user's Git name/email. **Never push.**
 
-All role sidebars share the navigation design. Review the main-content pilot before expanding page-content changes to Budget Holder, Finance, Procurement Officer, Department Head, Executive/CFO, Store Manager, Supplier and Board. Do not remove legacy CSS until every consumer has migrated.
+All roles share the navigation design. Review each changed workspace on its own merits rather than imposing one dashboard geometry, and remove legacy CSS only after every consumer has migrated.
 
 ## Maintenance rules
 
@@ -147,7 +147,7 @@ The approved My Requests / My Drafts reference is `docs/references/request-table
 
 ### Requisition form content
 
-The inner-content reference is `docs/references/requisition-form-reference.png`. Its sidebar and top bar are outside the form migration scope. Keep the shared navigation intact.
+The historical inner-content reference is `docs/references/requisition-form-reference.png`. Improve the arrangement of fields, spacing and controls based on actual task needs; preserve shared navigation and working form behavior.
 
 All standard create, draft-edit and returned-request screens use `CreateRequisitionPage` and `CreateRequisitionForm`. The non-catalogue dialog uses the same five-step presentation while retaining its Finance and technical-delegation workflow. Reuse `RequisitionStepper` and `REQUISITION_STEPS`, `SectionCard`, `FormField` and `RequestKindSelector`; actions use the public `Button` or `buttonClasses` helpers. Do not create another role-specific form layout.
 
@@ -157,7 +157,7 @@ Use `--dashboard-content-max-width` (1500px) for wide page content; `--requisiti
 
 Shared form controls carry `data-ds` so legacy native-field fills do not override them, including file uploads and dropdown search inputs. Retain that marker when extending the form.
 
-Basic information follows the approved `docs/references/catalogue-spacing-reference.png`: full-width title; School and Department; Category and "When do you need this?"; Goods/Services radio cards. School and Department remain account-assigned. Reuse `RequiredDateField` in catalogue and non-catalogue flows. A date is required to proceed and submit; past dates are rejected. `requisitionUrgency.ts` classifies today through three calendar days ahead as emergency, using Africa/Kampala dates; day four onward is normal. Show a read-only urgency indicator and the existing emergency explanation when needed. Do not restore a manual Priority dropdown or Emergency checkbox. Optional non-catalogue cost-centre details belong in Additional details.
+The earlier `docs/references/catalogue-spacing-reference.png` illustrates the basic-information fields, not a mandatory grid: title, School, Department, Category, required date, and Goods/Services selection. Keep labels and choices clear, and adjust field arrangement for readability and responsive use. School and Department remain account-assigned. Reuse `RequiredDateField` in catalogue and non-catalogue flows. A date is required to proceed and submit; past dates are rejected. `requisitionUrgency.ts` classifies today through three calendar days ahead as emergency, using Africa/Kampala dates; day four onward is normal. Show a read-only urgency indicator and the existing emergency explanation when needed. Do not restore a manual Priority dropdown or Emergency checkbox. Optional non-catalogue cost-centre details belong in Additional details.
 
 This change is frontend-only. The UI derives the existing API `is_emergency` flag from the selected date. The current backend does not persist `required_date`, so reopening a saved draft may require entering the date again, and the server does not enforce the date-based classification independently. Do not claim database persistence, add hidden local date storage or change backend files as part of this rollout. Preserve existing API errors, including the emergency justification required when saving an emergency draft.
 
@@ -165,7 +165,7 @@ Keep Cancel at the left and Save draft, Back and Next/review/submit at the right
 
 ### Item categorization
 
-The approved catalogue preview is `docs/references/catalogue-spacing-reference.png`. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
+The historical catalogue preview is `docs/references/catalogue-spacing-reference.png`. Treat it as a starting point; refine search, filters and grouping consistently across the catalogue and requisition forms. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
 
 ### Shared sidebar and top navigation
 
@@ -185,7 +185,7 @@ Use the same 72px desktop top bar, tokenized padding, utility-button sizes, noti
 
 The navbar owns the create-request quick action for every account with `createRequisition` access. Reuse `CreateRequestButton` with the existing Lucide `LuFilePlus2` icon, a 40px target, accessible name "Create new request", and the shared `Tooltip` below it on hover or keyboard focus. Pass the existing create callback through `Header.onCreateRequest` or `CreateRequestContext`; do not replace role-specific routing with a new flow. Do not add duplicate standalone New request buttons to page headings. Sidebar destinations and contextual request actions, such as returned-request editing and catalogue checkout, retain their existing behaviour. Supplier quotation actions are separate and stay unchanged.
 
-The admin main-content pilot uses the same panel, background, border, type and padding tokens. Other pages keep their existing main-content composition and remaining page actions while sharing the sidebar and top navigation.
+All workspaces use the shared panel, background, border, type and spacing tokens. Role-specific composition may evolve for usability while preserving the shared navigation and actual permitted actions.
 
 This guide and ADR 0005 supersede old guidance that requires every role to have identical panels or hardcodes one dashboard geometry. Token, primitive and interaction accessibility tests remain applicable. Avoid tests that force unrelated dashboards to have identical pixels or content.
 

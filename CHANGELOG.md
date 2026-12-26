@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+### Design guidance refresh
+
+- Recast earlier dashboard and requisition mockups as historical references, with current approved role-specific layouts and shared visual patterns taking precedence. Clarify requester colors, neutral operational metrics, concise copy, form states, and single-checkout Git workflow. Preserve functional and authorization requirements. Documentation only; no application code or remote branches changed.
+
 - System Admin reports now own one clear Reports heading, without redundant introductory text; existing generation, system activity and exports retained.
 
 ### Operational route headings
