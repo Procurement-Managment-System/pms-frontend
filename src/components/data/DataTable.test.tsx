@@ -149,7 +149,8 @@ describe('DataTable', () => {
       />,
     );
     const total = screen.getByRole('rowheader', { name: 'Total' }).closest('tr')!;
-    expect(within(total).getByText('30')).toHaveClass('text-right');
+    expect(within(total).getByText('30')).toHaveClass('text-left');
+    expect(within(total).getByText('30')).not.toHaveClass('text-right');
   });
 
   it('leaves out total lines when there are no rows', () => {
