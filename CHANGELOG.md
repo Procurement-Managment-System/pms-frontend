@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Keep the administrator directory avatar square and its initials on one line at every responsive breakpoint; preserve wrapping of long account details.
+
 - Requester submission success now shows one concise awaiting-assignment notice rather than internal staffing configuration details. Retain server warnings for routing logic and preserve true blocking errors; administrator-specific actionable staffing reporting is a separate follow-up.
 
 - Use the signed-in account's session photo consistently, including restrictive roles; only verified same-account legacy profile data is used as fallback. Use actual account initials when no photo exists, never dashboard demo identity.
