@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Standardize workspace table columns, headers and draft titles on left alignment. Preserve printed document previews and leave request icons unchanged.
+
 - Stop repeated staff SSO redirects; show a lightweight GreenHill sign-in screen, handle expired sessions explicitly, and bound failed session checks with a retry. Preserve supplier sign-in and backend authorization.
 
 - Render only the current session photo supplied by the backend. SSO now uses the verified Google picture claim, otherwise account initials; remove the independent legacy profile fetch.

@@ -2964,3 +2964,13 @@
     grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
   }
 }
+
+
+/* All workspace data columns use the same reading edge. Keep printed
+   document previews and the internal alignment of individual controls intact. */
+#root :is(.app.app-shell, .reviewer-screen) table:not(:where(.quotation-document table, .supplier-sheet-paper table)) :is(th, td) {
+  text-align: left !important;
+}
+#root :is(.app.app-shell, .reviewer-screen) table:not(:where(.quotation-document table, .supplier-sheet-paper table)) :is(th, td) > :is(.text-center, .text-right) {
+  text-align: left !important;
+}

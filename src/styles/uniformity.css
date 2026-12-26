@@ -419,11 +419,8 @@
 #root .app.app-shell[data-role='system-admin'] table thead th.text-left {
   text-align: left !important;
 }
-#root .app.app-shell[data-role='system-admin'] table thead th.text-right {
-  text-align: right !important;
-}
-#root .app.app-shell[data-role='system-admin'] table thead th.text-center {
-  text-align: center !important;
+#root .app.app-shell[data-role='system-admin'] table thead th:is(.text-right,.text-center) {
+  text-align: left !important;
 }
 #root .app[data-role='system-admin'] .sa-readonly-value {
   border: 1px solid var(--line);
