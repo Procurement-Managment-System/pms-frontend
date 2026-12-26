@@ -12,6 +12,7 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
       '/api/frontend/dashboard': {
         ...emptyDashboard,
         stats: { ...emptyDashboard.stats, configuredRoles: 12 },
+        users: [{ id: 'fixture-user-1', initials: 'TU', name: 'Fictional Test Administrator With Long Name', role: 'System Administrator', email: 'long.test.account@example.test', status: 'Active', time: '', color: 'green' }],
       },
       '/api/configuration/workspace': {
         schools: [],
@@ -59,6 +60,9 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
         .querySelector('.dashboard-slot--modules .card')!
         .getBoundingClientRect();
       const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
+      const grid = document.querySelector('.system-admin-dashboard .dashboard-layout')!.getBoundingClientRect();
+      const directory = document.querySelector('.dashboard-users-card')!.getBoundingClientRect();
+      const userRow = document.querySelector('.dashboard-users-card .user-row');
       return {
         fits:
           lines.length > 0 &&
@@ -73,11 +77,16 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
         activityBottom: activity.bottom,
         chartAlignment: Math.abs(activity.top - structure.top),
         topbarHeight: topbar.height,
+        directoryRatio: directory.width / grid.width,
+        userRowFits: !userRow || userRow.scrollWidth <= userRow.clientWidth + 1,
       };
     });
     const viewport = `${width}×${height}`;
     expect.soft(layout.fits, `Role count fits at ${viewport}`).toBe(true);
     expect.soft(layout.columns, `Card columns at ${viewport}`).toBe(columns);
+    expect.soft(layout.userRowFits, `User directory row fits at ${viewport}`).toBe(true);
+    if (width <= 600) expect.soft(layout.directoryRatio, `User directory uses full mobile width at ${viewport}`).toBeGreaterThan(0.9);
+    else if (width <= 900) expect.soft(layout.directoryRatio, `User directory is not compressed at ${viewport}`).toBeGreaterThan(0.42);
     if (width >= 1024) {
       expect.soft(layout.chartAlignment, `Chart alignment at ${viewport}`).toBeLessThan(1);
       expect.soft(layout.activityBottom, `Chart fits at ${viewport}`).toBeLessThanOrEqual(height);

@@ -82,7 +82,7 @@ test('admin pilot keeps its shared slots and supplier uses the refined dashboard
         4,
       );
       assert.equal([...html.matchAll(/<h1\b/g)].length, 1);
-      assert.match(html, /MY WORKSPACE/);
+      assert.doesNotMatch(html, /MY WORKSPACE/);
       assert.doesNotMatch(html, /dashboard-slot--calendar|One owner for identity|See All/);
       assert.match(html, /non-approver-dashboard/);
     }
