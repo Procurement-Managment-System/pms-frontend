@@ -141,13 +141,13 @@ export function RequestsPage({
             label="In progress"
             value={loading ? '—' : inProgress}
             icon={LuClock}
-            tone="success"
+            tone="warning"
           />
           <DashboardMetricCard
             label="Delivered"
             value={loading ? '—' : delivered}
             icon={LuPackageCheck}
-            tone="warning"
+            tone="success"
           />
           <DashboardMetricCard
             label="Returned / rejected"

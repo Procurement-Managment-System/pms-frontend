@@ -5,9 +5,8 @@ export const unavailableWorkspaceMessage = 'This page is not available for your 
 
 const reviewerAddresses = new Set([
   '/reviewer', '/reviewer/approvals', '/reviewer/purchase-requests',
-  '/reviewer/contracts',
   '/reviewer/technical-specifications', '/reviewer/reports',
-  '/reviewer/help-support', '/reviewer/profile', '/reviewer/notifications',
+  '/reviewer/help-support', '/reviewer/notifications',
   '/reviewer/item-categorization', '/reviewer/drafts', '/reviewer/my-requests',
   '/reviewer/create-request', '/reviewer/new-request',
 ]);

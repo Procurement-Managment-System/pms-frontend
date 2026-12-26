@@ -326,7 +326,7 @@ export function SupplierDocumentsPage() {
   }
 
   return <section className="supplier-documents-page" aria-label="Supplier document management">
-    <header className="supplier-documents-heading"><div><h1>Document Management</h1><p>Upload, view and manage your company, compliance and statutory documents.</p></div><div className="supplier-documents-header-actions"><button className="supplier-submission-form" type="button" onClick={openSubmissionForm}><LuPencil/>Submission Form</button><button className="supplier-upload-button" type="button" onClick={openUpload}><LuPlus/>Upload Documents</button></div></header>
+    <header className="supplier-documents-heading"><div><h1>Document Management</h1></div><div className="supplier-documents-header-actions"><button className="supplier-submission-form" type="button" onClick={openSubmissionForm}><LuPencil/>Submission Form</button><button className="supplier-upload-button" type="button" onClick={openUpload}><LuPlus/>Upload Documents</button></div></header>
     {notice && <div className="supplier-documents-notice" role="status">{notice}<button type="button" aria-label="Dismiss notice" onClick={() => setNotice('')}><LuX size={12}/></button></div>}{actionError && !dialog && <p role="alert" className="supplier-popup-error">{actionError}</p>}
     <nav className="supplier-document-tabs" aria-label="Document status">{(['All Documents', 'Required', 'Expiring Soon', 'Expired'] as Tab[]).map((item) => <button type="button" key={item} className={tab === item ? 'active' : ''} onClick={() => { setTab(item); setPage(1); }}>{item} ({tabCounts[item]})</button>)}</nav>
     <div className="supplier-document-workspace"><section className="supplier-document-table-panel" aria-label="Document list">

@@ -13,7 +13,6 @@ const PAGES = [
   ['approvals', '/reviewer/approvals'],
   ['reports', '/reviewer/reports'],
   ['help-support', '/reviewer/help-support'],
-  ['profile', '/reviewer/profile'],
   ['notifications', '/reviewer/notifications'],
 ] as const;
 
@@ -73,7 +72,7 @@ test('Reviewer overview shows request data without budget content or budget API 
   const errors = await open(page, '/reviewer', 'light');
 
   await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Demo User/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Review status' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Dashboard summary' }).getByText('Awaiting your review')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Overview' })).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText(/budget|allocation|available balance/i);
   expect(budgetRequests).toEqual([]);
@@ -86,7 +85,7 @@ test('Reviewer reports keep all non-budget request reports and omit budget repor
   expect(sidebarText).toContain('My requests');
   expect(sidebarText).toContain('Drafts');
   expect(sidebarText).toContain('Reports');
-  expect(sidebarText).toContain('Contracts');
+  expect(sidebarText).not.toContain('Contracts');
   expect(sidebarText).not.toMatch(/\bBudgets?\b/i);
   expect(sidebarText).not.toMatch(/purchase orders?/i);
 
@@ -105,11 +104,9 @@ test('Reviewer routes preserve non-budget modules and deny purchase orders', asy
     '/reviewer/my-requests',
     '/reviewer/item-categorization',
     '/reviewer/drafts',
-    '/reviewer/contracts',
     '/reviewer/technical-specifications',
     '/reviewer/reports',
     '/reviewer/help-support',
-    '/reviewer/profile',
     '/reviewer/notifications',
   ];
   for (const path of paths) {
@@ -126,23 +123,20 @@ test('Reviewer routes preserve non-budget modules and deny purchase orders', asy
   expect(errors).toEqual([]);
 });
 
-test('Reviewer sidebar keeps Contracts under Works and omits orders and delivery', async ({ page }) => {
+test('Reviewer sidebar omits contracts, orders, delivery and budgets', async ({ page }) => {
   await open(page, '/reviewer', 'light');
   const sidebar = page.locator('#workspace-sidebar');
-  await expect(sidebar.getByRole('button', { name: 'Orders & delivery' })).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Contracts', exact: true })).toHaveCount(0);
   await expect(sidebar.getByRole('button', { name: 'Purchase Orders' })).toHaveCount(0);
   await expect(sidebar.getByRole('button', { name: 'Delivery Tracking' })).toHaveCount(0);
-  const works = sidebar.getByRole('button', { name: 'Works' });
-  if ((await works.getAttribute('aria-expanded')) !== 'true') await works.click();
-  const contracts = sidebar.getByRole('button', { name: 'Contracts' });
-  await expect(contracts).toBeVisible();
-  await contracts.click();
-  await expect(page).toHaveURL(/\/reviewer\/contracts$/);
+  for (const path of ['/reviewer/contracts','/budgets']) {
+    await page.goto(path);
+    await page.waitForURL((url) => url.searchParams.get('pageUnavailable') === '1');
+  }
 });
 
 test.describe('contract comments column', () => {
   for (const [role, path] of [
-    ['Reviewer', '/reviewer/contracts?commentsPreview=1'],
     ['CFO', '/contracts?commentsPreview=1'],
   ] as const) {
     test(`${role} sees one Comments column without sample contract rows`, async ({ page }) => {

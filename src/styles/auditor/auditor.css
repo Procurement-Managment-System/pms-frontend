@@ -10,7 +10,7 @@
   margin-bottom: 0;
 }
 
-/* Summary tiles: the approved solid indigo, green, gold and red reference palette. */
+/* Summary tiles share the global metric surfaces and semantic icon palette. */
 .auditor-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -19,30 +19,6 @@
 .auditor-metrics .dashboard-metric-card {
   min-width: 0;
 }
-.auditor-metrics .dashboard-metric-card--brand {
-  --auditor-metric-fill: var(--color-brand-blue-500);
-}
-.auditor-metrics .dashboard-metric-card--success {
-  --auditor-metric-fill: var(--requester-green);
-}
-.auditor-metrics .dashboard-metric-card--warning {
-  --auditor-metric-fill: var(--requester-gold);
-}
-.auditor-metrics .dashboard-metric-card--danger {
-  --auditor-metric-fill: var(--requester-red);
-}
-#root .app.app-shell .auditor-metrics .dashboard-metric-card {
-  background: var(--auditor-metric-fill) !important;
-  border-color: transparent !important;
-  color: var(--color-white) !important;
-}
-#root .app.app-shell .auditor-metrics .dashboard-metric-card strong,
-#root .app.app-shell .auditor-metrics .dashboard-metric-card small,
-#root .app.app-shell .auditor-metrics .dashboard-metric-card__icon {
-  color: inherit !important;
-  background: transparent !important;
-}
-
 .auditor-grid {
   display: grid;
   gap: var(--dashboard-section-gap);

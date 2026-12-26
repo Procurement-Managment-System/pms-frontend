@@ -161,7 +161,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
     <DashboardFrame
       title={formatGreeting(now, sessionUser?.name.trim() || data?.profile.contact_person)}
       // eyebrow={<span className="supplier-eyebrow"> <i /></span>}
-      description="Your supplier workspace with GreenHill Schools. Submit quotations, track orders and manage payments."
+      description={undefined}
       actions={<div className="supplier-dashboard-header-actions">{error && <span role="alert">{error}</span>}<button type="button" onClick={refreshDashboard} disabled={loading}><LuRefreshCw className={loading ? 'is-spinning' : ''} aria-hidden="true" />Refresh</button></div>}
       className="supplier-dashboard supplier-dashboard-refined"
     >
@@ -180,17 +180,8 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
         { label: 'Active orders', value: statValue(activeOrders), icon: LuPackage },
         { label: 'Awards', value: statValue(awards.filter((award) => award.outcome !== 'NOT_SELECTED').length), icon: LuAward },
       ]} />
-      <div className="supplier-dashboard-grid supplier-dashboard-grid--charts">
-        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} days={periodDays} onPeriodChange={setPeriodDays} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} referenceStyle />
-        <DashboardPanel title="Orders by status" titleIcon={<LuPackage aria-hidden="true" />} className="supplier-order-status-panel">
-          {data ? <div className="supplier-order-status-content">
-            <div className="supplier-order-donut" style={{ background: orderRing }} role="img" aria-label={`${orderTotal} purchase orders by receiving status`}><div><strong>{orderTotal}</strong><span>Orders</span></div></div>
-            <div className="supplier-order-legend">{orderStatusCounts.map(({ label, value, tone }) => <div key={label}><span className={`supplier-order-dot ${tone}`} /><span>{label}</span><strong>{value} ({orderTotal ? Math.round(value / orderTotal * 100) : 0}%)</strong></div>)}</div>
-          </div> : <SummaryState message={isLoading ? 'Loading purchase orders…' : dataError} />}
-        </DashboardPanel>
-      </div>
       <div className="supplier-dashboard-grid supplier-dashboard-grid--main">
-        <DashboardPanel title="Opportunities worth exploring" titleIcon={<LuMegaphone aria-hidden="true" />} action={<button className="supplier-dashboard-link" type="button" onClick={() => navigate('Opportunities / RFQs')}>View all <LuArrowUpRight aria-hidden="true" /></button>} className="supplier-opportunities-panel">
+        <DashboardPanel title="Opportunities" titleIcon={<LuMegaphone aria-hidden="true" />} action={<button className="supplier-dashboard-link" type="button" onClick={() => navigate('Opportunities / RFQs')}>View all <LuArrowUpRight aria-hidden="true" /></button>} className="supplier-opportunities-panel">
           {data ? rfqs.length ? <div className="supplier-dashboard-table-wrap"><table className="supplier-dashboard-table"><thead><tr><th>RFQ No.</th><th>Description</th><th>Deadline</th><th>Status</th><th><span className="sr-only">View opportunity</span></th></tr></thead><tbody>{rfqs.slice(0, 4).map((rfq) => {
             const isOpen = rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > now;
             const isClosingSoon = isOpen && new Date(rfq.closing_at).getTime() - now < 7 * 86_400_000;
@@ -208,6 +199,15 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
             <button type="button" onClick={() => navigate('Purchase Orders')}><LuPackage aria-hidden="true" /><span>Track<br />orders</span><LuArrowUpRight aria-hidden="true" /></button>
           </div></DashboardPanel>
         </div>
+      </div>
+      <div className="supplier-dashboard-grid supplier-dashboard-grid--charts">
+        <ActivityChart activity={data ? activity : { total: 0, changePercent: null, points: [], records: [] }} from={from} to={to} days={periodDays} onPeriodChange={setPeriodDays} periodLabel={`${displayDate(from)} – ${displayDate(to)}`} title="Quotations trend" metricLabel="Submitted quotes" valueLabel="Quote submissions" summaryUnavailable={!data} referenceStyle />
+        <DashboardPanel title="Orders by status" titleIcon={<LuPackage aria-hidden="true" />} className="supplier-order-status-panel">
+          {data ? <div className="supplier-order-status-content">
+            {orderTotal > 0 ? <div className="supplier-order-donut" style={{ background: orderRing }} role="img" aria-label={`${orderTotal} purchase orders by receiving status`}><div><strong>{orderTotal}</strong><span>Orders</span></div></div> : <SummaryState message="No purchase orders yet." /> }
+            <div className="supplier-order-legend">{orderStatusCounts.map(({ label, value, tone }) => <div key={label}><span className={`supplier-order-dot ${tone}`} /><span>{label}</span><strong>{value} ({orderTotal ? Math.round(value / orderTotal * 100) : 0}%)</strong></div>)}</div>
+          </div> : <SummaryState message={isLoading ? 'Loading purchase orders…' : dataError} />}
+        </DashboardPanel>
       </div>
       <details className="supplier-dashboard-more">
         <summary><LuLayers aria-hidden="true" />Supplier account and more analytics</summary>

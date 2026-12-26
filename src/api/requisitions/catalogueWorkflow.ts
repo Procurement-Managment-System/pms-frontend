@@ -64,6 +64,9 @@ export interface CatalogueQueueEntry extends CatalogueWorkflowSummary {
   requester: number;
   status: string;
   requester_name?: string;
+  /** Only shown when returned by the authorized workflow queue. */
+  is_emergency?: boolean;
+  request_type?: string;
   /** The school or shop the request is for. */
   destination?: string;
   required_date?: string | null;

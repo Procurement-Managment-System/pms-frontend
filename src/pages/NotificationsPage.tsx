@@ -1,3 +1,4 @@
+import { PageHeader } from '../design-system/index.ts';
 import {
   adminConfigurationApi,
   type AdminConfigurationChange,
@@ -10,7 +11,6 @@ import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { FinanceStatusBadge } from '../components/finance/FinanceStatusBadge.tsx';
 import { notificationClarificationId } from '../api/activity/notificationsModel.ts';
 import { ClarificationDrawer } from '../components/Requests/ClarificationDrawer.tsx';
-import { EventAlertsPanel } from '../components/activity/EventAlertsPanel.tsx';
 import type { PreviewRoleId } from '../access/roleProfiles.ts';
 import {
   notificationIsDelivery,
@@ -220,13 +220,14 @@ export function OrganisationApprovalRequests({
 export function ApiNotificationsList({
   onOpenRequest,
   onOpenDelivery,
-  eventRole,
-  showAssignedApprovals = true,
+  showAssignedApprovals = false,
+  pageHeading = false,
 }: {
   onOpenRequest: (id: number) => void;
   onOpenDelivery: (id: number) => void;
   eventRole?: Extract<PreviewRoleId, 'reviewer' | 'finance' | 'procurement-officer' | 'budget-holder'>;
   showAssignedApprovals?: boolean;
+  pageHeading?: boolean;
 }) {
   const api = useApiCollection<NotificationRecord>('/api/notifications/');
   const unreadNotifications = api.records.filter((item) => !item.is_read);
@@ -240,33 +241,27 @@ export function ApiNotificationsList({
       notifyNotificationsChanged();
     }
   }
+  const markAll = (
+    <button
+      type="button"
+      className="text-button notification-mark-read"
+      disabled={api.busy || api.loading || !unreadNotifications.length}
+      onClick={() => mark('/api/notifications/read-all/')}
+    >
+      Mark all as read
+    </button>
+  );
   return (
-    <>
+    <section className="notification-workspace" aria-label="Notifications">
+      {pageHeading && <PageHeader title="Notifications" actions={markAll} />}
       {showAssignedApprovals && <OrganisationApprovalRequests />}
-      <div className="card-heading">
-        <h2>Notifications</h2>
-        <button
-          className="text-button notification-mark-read"
-          disabled={api.busy || api.loading || !unreadNotifications.length}
-          onClick={() => mark('/api/notifications/read-all/')}
-        >
-          Mark all as read
-        </button>
-      </div>
+      {!pageHeading && <div className="card-heading justify-end">{markAll}</div>}
       <ApiFeedback {...api} />
-      {eventRole && <EventAlertsPanel
-        role={eventRole}
-        notifications={unreadNotifications}
-        loading={api.loading}
-        onOpenRequest={onOpenRequest}
-        onOpenDelivery={onOpenDelivery}
-        onMarkRead={(item) => void mark(`/api/notifications/${item.id}/read/`)}
-      />}
       {!api.loading && !unreadNotifications.length && <p>You're all caught up. No unread notifications.</p>}
-      <div className="api-record-list">
+      <div className="notification-feed">
         {unreadNotifications.map((item) => (
-          <article key={item.id}>
-            <div>
+          <article key={item.id} className="notification-feed-row">
+            <div className="notification-feed-copy">
               <strong>
                 {item.title}
                 {notificationRelatedRequisitionId(item) !== null && (
@@ -323,7 +318,7 @@ export function ApiNotificationsList({
           onClose={() => setClarificationId(null)}
         />
       )}
-    </>
+    </section>
   );
 }
 

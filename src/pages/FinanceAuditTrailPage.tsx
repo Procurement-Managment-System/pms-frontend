@@ -1,6 +1,6 @@
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LuActivity, LuCalendarDays, LuCheck, LuDownload, LuFileText, LuRefreshCw, LuTriangleAlert, LuX } from 'react-icons/lu';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LuCalendarDays, LuDownload, LuFileText, LuX } from 'react-icons/lu';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { financeAuditApi, type AuditActivityRecord, type FinanceAuditDetail, type FinanceAuditFilters } from '../api/activity.ts';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
@@ -22,7 +22,6 @@ const toneFor = (value: string) => {
 const printValue = (value: unknown) => value == null || value === '' ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
 export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: string }) {
-  const today = todayInKampala();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [activityType, setActivityType] = useState('');
@@ -67,11 +66,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
     return () => controller.abort();
   }, [filters, page, refresh, status]);
 
-  const successful = records.filter((record) => toneFor(record.status) === 'success').length;
-  const flagged = records.filter((record) => toneFor(record.status) === 'flagged').length;
-  const thisMonth = records.filter((record) => kampalaDate(record.created_at).slice(0, 7) === today.slice(0, 7)).length;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
-  const statusMatches = Boolean(status);
   const firstRow = count ? (page - 1) * PAGE_SIZE + 1 : 0;
   const lastRow = Math.min(page * PAGE_SIZE, count);
 
@@ -114,14 +109,8 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Audit export could not be loaded.'); }
   }
 
-  return <DashboardPageLayout eyebrow={`${audience} / Audit Trail`} title="Audit Trail" description="Track and review activities, approvals and changes across the procurement process." className={`finance-audit-page ${audience === 'Budget Holder' ? 'budget-holder-audit' : ''}`} controls={<button type="button" onClick={() => { clearFilters(); closeDetails(); }} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-content"><LuRefreshCw size={14}/>Reset filters</button>}>
+  return <DashboardPageLayout eyebrow={`${audience} / Audit Trail`} title="Audit Trail" description="" className={`finance-audit-page ${audience === 'Budget Holder' ? 'budget-holder-audit' : ''}`}>
     {error && <FinanceAlert tone="error">{error}</FinanceAlert>}
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Audit activity summary">
-      <SummaryCard label="Total Activities" value={count.toLocaleString()} note="Matching audit records" icon={<LuActivity size={18}/>} tone="accent"/>
-      <SummaryCard label="Successful Actions" value={successful.toLocaleString()} note="On this page" icon={<LuCheck size={18}/>} tone="success"/>
-      <SummaryCard label="Flagged Activities" value={flagged.toLocaleString()} note="On this page" icon={<LuTriangleAlert size={18}/>} tone="warning"/>
-      <SummaryCard label="Activities This Month" value={thisMonth.toLocaleString()} note="On this page" icon={<LuCalendarDays size={18}/>} tone="accent"/>
-    </section>
 
     <DataTable
       label="Audit records"
@@ -172,7 +161,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
             </button>
           </div>
           <div className="finance-audit-toolbar-footer">
-            <span>{statusMatches ? 'Showing all matching records.' : 'Filters apply to all records.'}</span>
+            <span>{loading?'Loading…':`${count.toLocaleString()} matching activities`}</span>
             <button
               type="button"
               onClick={() => void exportCsv()}
@@ -231,9 +220,6 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
   </DashboardPageLayout>;
 }
 
-function SummaryCard({label,value,note,icon,tone}:{label:string;value:string;note:string;icon:ReactNode;tone:'accent'|'success'|'warning'}){
-  return <article className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center gap-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg ${tone==='success'?'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300':tone==='warning'?'bg-amber-500/10 text-amber-700 dark:text-amber-300':'bg-accent/10 text-accent'}`}>{icon}</span><div className="min-w-0"><p className="m-0 text-[9px] font-semibold uppercase tracking-wide text-muted">{label}</p><strong className="mt-1 block text-xl font-bold text-content">{value}</strong><small className="mt-1 block text-[9px] text-muted">{note}</small></div></div></article>;
-}
 function TextFilter({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
   return <label className="finance-audit-filter-label"><span>{label}</span><Input value={value} onChange={(event)=>onChange(event.target.value)} placeholder={`All ${label.toLocaleLowerCase()}s`} /> </label>;
 }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import { request } from '../../api/client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
-import { Button, Input, Textarea } from '../../design-system/index.ts';
+import { Button, InlineAlert, Input, Textarea } from '../../design-system/index.ts';
 
 type SuggestedItem = { name: string; description: string; unit: string };
 type Suggestion = {
@@ -145,8 +145,8 @@ export function CatalogueSuggestionForm({
               ))}
             </div>
             <p className="m-0 rounded-lg border border-line bg-surface p-3 text-sm text-muted">A suggestion is not a purchase request. Once approved, published items can be selected in a normal request.</p>
-            {error && <p role="alert" className="m-0 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-            {notice && <p role="status" className="m-0 rounded-lg border border-line bg-surface p-3 text-sm">{notice}</p>}
+            {error && <InlineAlert tone="error">{error}</InlineAlert>}
+            {notice && <InlineAlert tone="info">{notice}</InlineAlert>}
             <footer className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
               <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
               <Button type="submit" disabled={busy}>{busy ? 'Sending…' : revisionOf ? 'Resubmit suggestion' : 'Send to Finance'}</Button>

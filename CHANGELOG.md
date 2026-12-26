@@ -2,6 +2,159 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-26
+
+- System Admin reports now own one clear Reports heading, without redundant introductory text; existing generation, system activity and exports retained.
+
+### Operational route headings
+
+- Add shared page titles to Admin configuration and staff management and the supplier unselected RFQ detail state; let the shared Help guide own its heading instead of duplicating it in the workspace shell. Existing routes, actions and permissions are unchanged.
+- Added heading assertions to the staff and supplier component tests; final verification is included in the integrated frontend run.
+
+### Keep partial reviewer load failures actionable
+
+- Preserve bounded error messages from failed queue/history endpoints instead of masking them with an indistinct summary, while still showing successfully loaded sources and retry. Browser regression now checks the real error, visible review queue and retry control.
+
+### Operational-role UI review (screens 145–386)
+
+- Procurement, supplier, stores and contract workspaces put the existing requisition/opportunity/work queues and actions before supporting analytics; retained their role-specific data and charts.
+- Procurement report controls and results now form one concise, responsive panel. Supplier document table follows the actual content, with theme-aware controls, green primary upload, and local wide-table scrolling. Supplier order empty state shows text instead of an empty chart ring.
+- Executive metrics and decision agenda size to content; Board approval alert appears only when action is required. Contract queue empty state now follows its actual task rows, including existing pending changes and evidence.
+- No access, API, approval routing, document persistence, inventory calculations, live records or permissions changed. See the numbered [role-review notes](docs/refactor/SCREEN-REVIEW-145-386-2026-12-25.md) for dispositions and functional follow-up candidates.
+- Validation: 12 targeted light/dark mocked browser checks, 24 existing focused component tests and one new contract queue regression (25 distinct component cases), type checking, UI metrics and strict import boundaries passed. Screenshots are fictional local renders.
+
+### Submission confirmation focus
+
+- Start the confirmation at the top of its card and focus the heading instead of retaining the previous form footer's scroll offset. The successful submission and staffing warning are immediately visible in a short viewport.
+- 19 form tests, standalone TypeScript and all 3 warning/legacy Chromium journeys passed, including full success-icon visibility and focused heading in both themes.
+
+
+### Named approval progress (frontend #52, partial)
+
+- Display actual recorded catalogue reviewer and approver claimant names, and distinguish unclaimed review/approval tasks from a named claim; show server-provided pending approver names in the legacy requester tracking view. Preserve workflow actions, access checks and correction flows.
+- Higher catalogue approval steps still have only a configured role/name and no person-level assignment or claim in the API. No identity is guessed; a follow-up backend contract and workflow decision are needed before reporting names for those stages.
+- Local regression: 12 component tests, app TypeScript check, and 5 Chromium tests covering catalogue claimant views (light/dark) and existing legacy requester details/edit and document actions all passed.
+
+
+### Requisition staffing warnings (frontend #49)
+
+- Preserve the server's non-blocking catalogue routing warnings (including missing reviewer or higher-stage approvers) and display them on the actual successful submission confirmation, explicitly distinguishing the routing snapshot from current assignment.
+- Keep true routing/setup failures blocking, retain existing retry semantics, and clear warnings when starting another request. Legacy routes continue to submit without a warning.
+- Local regression: 8 requisition-service tests, 24 form and hook tests, and 3 Chromium journeys (both catalogue staffing-warning themes plus existing legacy draft submission) passed. No production request was submitted or modified.
+
+### Reduce report and notification clutter
+
+- Removed the non-functional saved report configurations shortcut; all supported report generation, filters, export and history remain.
+- Finance and Approver notifications now show a compact summary instead of repeated large cards, keep the existing recipient-specific filters and pending action tabs, and reserve special labels for real urgent or overdue records. No reminder delivery or authorization behavior changed.
+
+### Align the reviewer, approver and Finance queues
+
+- Use a shared search, status pills, consistent table presentation and existing review/decision controls. Existing request history remains an approval-section tab, rather than a disconnected navigation destination; department proposal and budget approval workflows remain available.
+- Mark confirmed emergency requests in queue rows, with an optional catalogue workflow API flag. No emergency label is guessed for legacy API responses without this field.
+- Keep Finance's totals, budget filters, export, history, validation, review actions and budget submissions, while removing redundant explanatory copy and static reminder visual clutter. Automated reminders and delegation are tracked separately as backend #45 and #46.
+- TypeScript passed. Original dashboard suite 62/63 passed; stale heading assertion corrected to match the approved restored layout. Broader test run follows.
+
+### Simplify reporting and budget allocation presentation
+
+- Replaced the reviewer report charts and duplicate summaries with neutral status figures and a compact optional recent-assignment table. Moved report filters into the available-reports table; report generation, history, open and export remain available.
+- Reduced the Finance and CFO audit trail to the searchable/paginated table, integrated filters, matching count, CSV and audit-detail drawer. Removed misleading current-page summary tiles.
+- Preserved existing budget authoring and allocation controls; moved the budget submission section after the approved budget content. Budget eligibility, authoring and approval behavior remain unchanged pending the separate policy review.
+- TypeScript check passed.
+
+### Restore distinct Reviewer and requester dashboards
+
+- Restored the original requester dashboard tile order (indigo, green, gold, red) and scoped full-color tiles to the shared requester dashboard and requests list in both themes; kept neutral surfaces with functional icons for reviewer, approver, Finance and other role overviews.
+- Restored the reviewer overview's four operational metrics, readable review status, individual tasks and recent-request history. The combined catalogue/legacy queue, actions, alert count and permission checks remain intact. Category totals use the existing reviewer dashboard API; pending review count uses the actionable queue instead of its historical inaccurate count.
+- TypeScript check passed; updated the reviewer browser assertions for the restored dashboard layout.
+
+## 2026-12-25
+
+### Final visual checks for reviewed screens
+
+- Matched reviewer KPI numerals and page heading to the shared visual scale, aligned notification headers and action contrast, and made catalogue searches the same compact height as their adjacent controls.
+- Final visual evidence: all 51 numbered screens captured locally from the updated app, including replacements for legacy settings and blocked budget routes, with zero recorded browser errors. Final targeted polish checks: 10 passed. Broader review suite: 53 browser tests and 12 notification tests passed; 686 component and 303 logic tests passed, typecheck, UI metrics, boundaries and lint passed (existing warnings).
+
+### Reviewed screens 039–040: role-specific Help
+
+- Replaced the generic help panel with a shared guide tailored to each full workspace, with practical steps, links to permitted pages, and an actual sample-data screenshot from the corresponding role. All assets are compressed, local and fictional; clicking enlarges the example.
+- Added a small contact-administrator action (existing issue reporting where available; guidance otherwise). Role access remains server-controlled, and invited-only Board accounts retain their restricted scope.
+- All 12 Help-guide browser checks and 53 targeted browser tests passed. Temporary approval delegation is a separately planned feature, with no new delegation grants enabled.
+
+### Reviewed screens 031–032 and 051: one Reviewer queue
+
+- Consolidated current catalogue and legacy requests plus recorded decisions into one searchable, status-filtered review table backed by the same data source as the dashboard. Retained the existing request drawer/approval detail decision workflows, including the decline regression.
+- Kept the older reusable approvals component unchanged for other consumers; no backend or permission grants were changed. Both light/dark populated queue tests and Reviewer browser journey checks passed.
+
+### Shared style regression compatibility
+
+- Retained the full filter labels as a single text string for keyboard/accessibility and existing catalogue consumers. Updated shared metric snapshots and assertions to verify the deliberately restored distinct colored surfaces with visible icons.
+- Affected catalogue, shared metric and compatibility approval tests: 13 passed.
+
+### Reviewed screens 011–012 and 047–048: shared notification workspace
+
+- Requester, Reviewer, Store Manager and other active roles use a full-width, spacious notification feed with consistent heading and rows. Finance and Approver retain their dedicated actions and filters on the same visual shell. Removed duplicate event lists and standalone assigned-configuration approval cards from notifications; the configuration/Finance approval pages remain available to their authorized roles.
+- Store Manager can use the existing recipient notification endpoint via the shared page. No changes to server-side notification routing, delivery, or authorization; user-facing opt-out settings remain removed.
+- TypeScript and 12 notification browser tests passed, including mobile/light/dark general, reviewer, supplier and store roles plus distinct Finance and Approver API scoping.
+
+### Reviewed screens 023–038 and 051: focused reviewer work
+
+- Replaced the crowded Reviewer dashboard with four semantic cards (pending review, reviewed, returned and rejected), a short actionable queue and unread alerts. Counts derive from the current catalogue and legacy review/history endpoints, merge overlapping requests and show unavailable rather than fabricated totals. Both existing approval entry points remain usable.
+- Purchase Requests now opens Reviews rather than a duplicate dashboard. Removed irrelevant chart, duplicated summary/review copy, Reviewer contracts navigation and direct route. Reviewer budget addresses remain denied; backend permissions and workflows unchanged.
+- Verified populated catalogue and legacy queue in both themes, 25 Reviewer browser checks passed in the first run; the decline workflow also passed on an isolated rerun after restricting mock theme setup to top-level documents (embedded attachment preview cannot access localStorage).
+
+### Reviewed screens 013–014 and 049–050: Auth-managed profile
+
+- Removed personal-settings and reviewer profile navigation; legacy bookmarks return to the account's workspace. The shared profile popup reads name and email from the session and the photo from the authenticated profile response only when it belongs to that session.
+- Retained theme, sign-out and multi-workspace selection. Removed notification-settings link, editable personal settings and draft-management settings from the active UI. Existing notification delivery and all draft data remain unchanged; no Auth or backend permission changes.
+- TypeScript and 29 shared header/account-menu/ReviewerFrame tests passed.
+
+### Reviewed screens 001–051: shared palette and controls
+
+- Restored semantic blue, green, amber/yellow and red summary surfaces in shared dashboard/list cards with readable theme-aware foregrounds. Preserved requester layout and actions.
+- Refined shared catalogue filters and search controls (009–010, 041–042), including the requisition picker; kept keyboard access, filter counts and existing behaviour.
+- Slightly lightened fixed-value surfaces across forms (017–022); no field state or permissions changed.
+- Focused requester, catalogue and filter tests: 11 passing; TypeScript passed before the accessible-name refinement.
+
+### Requester status label readability
+
+- Populated visual review exposed clipping of the existing "Returned for revision" badge. Rebalanced the status column and let the badge wrap rather than truncate meaningful status information; no status or workflow logic changed.
+- Browser regression checks passed in both light and dark themes at desktop and mobile widths.
+
+### Consistent editable and fixed form fields
+
+- Shared form state styling separates editable controls from readonly/disabled values using theme-aware surfaces and legible muted text, including native and legacy fields, requisition forms and dialogs. No field permissions, data, submission or validation rules changed.
+- Both light and dark browser checks confirmed distinct editable/readonly colours and successful native picker opening from the text side of the date field. 25 browser tests passed (all role landing-page scrolling checks, shared request entry points and both feedback themes); 686 Vitest and 303 Node tests passed. Typecheck, UI metrics, and import boundaries passed.
+- The role-first design guidance now explicitly avoids feature expansion and unnecessary analytics. All changes remain local on the review branch.
+
+### Native date and time field interaction
+
+- Enabled full-field clicks for editable native date/time inputs via a single guarded handler. Existing browser calendar UI, keyboard input, required/min/max constraints, readonly and disabled behavior remain in place.
+- Added six focused tests for supported input types, disabled/readonly and fallback behavior; all passed. Browser verification follows in the form consistency pass.
+
+### Requester dashboard: keep only operational summaries
+
+- Retained the four existing KPI cards, request list, request search, status, and action-needed panel. Removed the legacy requester-only Insights section (trends, most-requested items and category charts) and its unnecessary catalogue/category requests. Other roles’ existing operational panels remain untouched.
+- Updated requester regression tests to check the four cards and useful actions without analytics. Both focused requester tests, server-rendered dashboard regression assertions and TypeScript passed; no new features, API changes, or deployment.
+
+### Frontend workspace consistency: viewport and scroll contract
+
+- **Baseline:** `63a001d5` (synchronized main/dev). Work is isolated on `ui/consistent-workspace-20261225` and addresses frontend issue #58.
+- `src/design-system/workspaceSpacing.css`: the shared workspace shell owns the dynamic viewport, the header keeps its intrinsic height, and main content takes the remaining space as the single vertical page scroller.
+- `src/components/layout/reviewerFrame.css`: removed hard-coded viewport-minus-header height calculations that clipped content when the mobile header wrapped, without changing navigation, approvals, or page data.
+- `src/pages/ProcurementOfficerDashboard.tsx`: anchored visually hidden accessible labels inside their controls so the dashboard does not extend the document's scroll area. Accessible text and task navigation are retained.
+- `e2e/workspace-scroll.spec.ts`: added regression coverage for all twelve role landing pages and additional requester/reviewer routes at mobile and desktop widths; verifies viewport alignment, the scroll owner and reachability of long content.
+- **Baseline evidence:** 10 of 12 role tests passed; the Reviewer and Procurement tests reproduced overflow. After the changes all 12 role viewport tests passed. All 45 targeted Playwright scroll/sidebar/spacing tests, 303 Node tests, and 678 Vitest component tests passed. Typecheck, UI metrics and import boundaries passed. Browser checks used mocked API data and local Chrome, not the deployed service.
+- **Scope:** frontend presentation/layout only. No API, roles, permissions, form submission or backend changes. No push, merge or deployment.
+
+### Shared visual feedback, route audit, and simplified presentation
+
+- **Shared layout / access notice:** relative scroll container prevents absolute hidden controls leaking outside the viewport. Denied-route notices reserve space in the viewport grid; removed duplicate Supplier shell heights and Reviewer approvals gutter overrides.
+- **UI feedback:** added reusable `InlineAlert` and `FieldError`; Finance and API feedback, requisition and catalogue forms, and supplier opportunities use consistent semantic colors, icons and accessible alerts. Existing actions, validation and retry behavior are unchanged.
+- **Dashboard consistency:** neutral KPI panels, colored semantic icons, corrected pending/approved tones, shared border and radius tokens, and theme-aware link contrast. Budget cards use readable token-based text.
+- **Clean page structure:** Reviewer greeting, Budget pages, Notifications, Supplier opportunities and Personal settings use clear headings; removed repeated step instructions, duplicate RFQ headings/errors and obvious dashboard captions while retaining meaningful constraints.
+- **Testing:** expanded mocked viewport checks to six sizes, added light/dark feedback checks, and introduced opt-in page-by-page screenshots and geometry in responsive smoke tests. Test login theme setup now skips about:blank's denied storage.
+- **Evidence:** see [frontend visual audit](docs/refactor/UI-AUDIT-2026-12-25.md). Final checks: 336 light and 336 dark screen measurements, zero vertical or horizontal overflow failures (44 and 29 Playwright tests passed); final Reviewer approvals gutter retest (3 passed); 303 Node, 680 component tests, typecheck, UI metrics, import boundaries and lint (warnings only) passed. No production changes.
+
 ## 2026-12-22
 
 ### CI checks pass again

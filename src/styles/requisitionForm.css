@@ -24,6 +24,7 @@
   --surface: var(--requester-background);
   --table: var(--requester-background);
   --form-inactive-background: var(--form-inactive-background-light);
+  --form-inactive-text: var(--form-inactive-text-light);
 }
 .requisition-workflow[data-theme='dark'] {
   color-scheme: dark;
@@ -34,6 +35,7 @@
   --surface: var(--gh-dark-topbar);
   --table: var(--gh-dark-topbar);
   --form-inactive-background: var(--form-inactive-background-dark);
+  --form-inactive-text: var(--form-inactive-text-dark);
 }
 #root .app.app-shell .create-requisition-workspace {
   display: block;
@@ -278,6 +280,7 @@
   ) {
   --requisition-field-fill: var(--form-inactive-background);
   background: var(--form-inactive-background) !important;
+  color: var(--form-inactive-text) !important;
   opacity: 1;
   cursor: default;
 }

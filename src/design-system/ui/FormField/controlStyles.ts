@@ -18,12 +18,12 @@ export function controlClasses({
   className?: string;
 }) {
   return cx(
-    // Text-entry fields use the quiet table surface; dropdowns remain on the white panel surface.
+    // Editable controls share the panel surface; fixed values use the shared inactive treatment.
     'block w-full min-w-0 rounded-control border text-content shadow-none transition-colors dark:bg-shell dark:scheme-dark',
-    select ? 'bg-panel' : 'bg-table',
+    'bg-panel',
     'placeholder:text-subtle focus:outline-2 focus:outline-offset-0 focus:outline-brand-500',
     'disabled:cursor-not-allowed disabled:bg-table disabled:text-muted',
-    !select && 'read-only:bg-table',
+    !select && 'read-only:cursor-default',
     invalid ? 'border-danger focus:outline-danger' : 'border-line enabled:hover:border-brand-300',
     multiline
       ? 'px-3 py-2 text-sm leading-6'

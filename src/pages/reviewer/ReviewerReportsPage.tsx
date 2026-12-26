@@ -161,12 +161,13 @@ export function ReviewerReportsPage({ dark, toggleTheme }: {
   const recentAssignedRequests = [...assignedRequests]
     .sort((left, right) => new Date(right.submitted_at ?? right.created_at).getTime() - new Date(left.submitted_at ?? left.created_at).getTime())
     .slice(0, 5);
-  const requestStatusRows = [...assignedRequests.reduce((counts, record) => {
-    const label = record.status_display || record.status.replaceAll('_', ' ');
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-    return counts;
-  }, new Map<string, number>()).entries()];
-  const maxStatusCount = Math.max(1, ...requestStatusRows.map(([, count]) => count));
+  const summary = [
+    {label:'Assigned requests',value:assignedRequests.length},
+    {label:'Submitted',value:assignedRequests.filter(r=>r.status==='SUBMITTED').length},
+    {label:'Approved',value:assignedRequests.filter(r=>r.status==='APPROVED').length},
+    {label:'Returned',value:assignedRequests.filter(r=>r.status==='RETURNED_FOR_REVISION').length},
+    {label:'Rejected',value:assignedRequests.filter(r=>r.status==='REJECTED').length},
+  ];
   const pageCount = Math.max(1, Math.ceil(historyCount / 20));
 
   function changeForm<K extends keyof ReportFilters>(key: K, value: ReportFilters[K]) {
@@ -278,17 +279,6 @@ export function ReviewerReportsPage({ dark, toggleTheme }: {
           </div>
         </section>
 
-        <section className="reviewer-reports-toolbar" aria-label="Report filters">
-          <div className="min-w-0"><SearchInput value={reportSearch} onValueChange={setReportSearch} placeholder="Search report name or record..." aria-label="Search reports" /></div>
-          <label className="sr-only" htmlFor="reports-period">Reporting period</label>
-          <div className="reviewer-reports-select-wrap"><LuCalendarDays size={13} aria-hidden="true" /><SearchableSelect id="reports-period" value={period} onChange={(event) => setPeriod(event.target.value as ReportPeriod)}><option value="all">All periods</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">Last year</option></SearchableSelect></div>
-          <label className="sr-only" htmlFor="reports-department">Department</label>
-          <SearchableSelect id="reports-department" className="reviewer-reports-select" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{availableDepartments.map((department) => <option key={department} value={department}>{department}</option>)}</SearchableSelect>
-          <label className="sr-only" htmlFor="reports-category">Category</label>
-          <SearchableSelect id="reports-category" className="reviewer-reports-select" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</SearchableSelect>
-          <button type="button" className="reviewer-reports-filter-button" onClick={() => { setHistoryPage(1); setNotice(`Showing ${visibleReports.length} matching available reports.`); }}><LuListFilter size={14} aria-hidden="true" />Filter</button>
-        </section>
-
         {showGenerator && <section className="reviewer-report-generator" aria-labelledby="reviewer-report-generator-title">
           <div className="reviewer-report-generator-heading"><div><h2 id="reviewer-report-generator-title">Generate a report</h2><p>Build a report using the reporting service’s available report types.</p></div><button type="button" aria-label="Close report form" onClick={() => setShowGenerator(false)}><LuX size={16} /></button></div>
           <form noValidate onSubmit={(event) => void generateReport(event)} className="reviewer-report-generator-form">
@@ -302,17 +292,29 @@ export function ReviewerReportsPage({ dark, toggleTheme }: {
 
         {(reportMessage || notice || typesError) && <div className={`reviewer-reports-message ${typesError || reportMessageKind === 'error' ? 'is-error' : reportMessage && reportMessageKind === 'success' ? 'is-success' : ''}`} role={typesError || reportMessageKind === 'error' ? 'alert' : 'status'}>{typesError || reportMessage || notice}</div>}
 
-        <div className="reviewer-reports-summary-grid">
-          <section className="reviewer-reports-card" aria-labelledby="reviewer-request-status-title"><div className="reviewer-reports-card-heading"><div><h2 id="reviewer-request-status-title">Request status</h2><p>Requests currently assigned to your reviewer scopes</p></div><span>{assignedRequests.length} total</span></div>
-            {queueError ? <div className="reviewer-reports-unavailable"><span>—</span><p>{queueError}</p></div> : requestStatusRows.length ? <div className="space-y-2" aria-live="polite">{requestStatusRows.map(([status, count]) => <div className="grid grid-cols-[minmax(90px,1fr)_2fr_32px] items-center gap-2 text-[10px]" key={status}><span>{status}</span><span className="h-2 overflow-hidden rounded bg-slate-200"><span className="block h-full rounded bg-brand-blue-500" style={{ width: `${count ? count / maxStatusCount * 100 : 0}%` }} /></span><strong className="text-right">{count.toLocaleString()}</strong></div>)}</div> : <div className="reviewer-reports-unavailable"><span>0</span><p>No requests are currently assigned to you.</p></div>}
-          </section>
-          <section className="reviewer-reports-card" aria-labelledby="reviewer-activity-title"><div className="reviewer-reports-card-heading"><div><h2 id="reviewer-activity-title">Recent assigned requests</h2><p>Latest requests waiting for your review</p></div></div>
-            {queueError ? <div className="reviewer-reports-unavailable"><span>—</span><p>{queueError}</p></div> : recentAssignedRequests.length ? <div className="space-y-2" aria-live="polite">{recentAssignedRequests.map((record) => <div className="flex items-start justify-between gap-3 border-b border-line pb-2 text-xs last:border-0" key={record.id}><div className="min-w-0"><strong className="block truncate text-content">{record.title}</strong><span className="block truncate text-muted">{record.status_display || record.status}</span></div><time className="shrink-0 text-muted">{formatDate(record.submitted_at ?? record.created_at)}</time></div>)}</div> : <div className="reviewer-reports-unavailable"><span>—</span><p>No requests are currently assigned to you.</p></div>}
-          </section>
-        </div>
-
+        {queueError && <div role="alert" className="reviewer-reports-message is-error">{queueError}</div>}
+        <section className="report-summary-tiles" aria-label="Request status">
+          {summary.map(({label,value})=><article key={label} className="report-summary-tile"><span>{label}</span><strong>{loading?'…':queueError?'—':value.toLocaleString()}</strong></article>)}
+        </section>
+        <details className="report-assigned-details">
+          <summary>Recent assigned requests ({recentAssignedRequests.length})</summary>
+          <div className="reviewer-reports-table-scroll"><table className="reviewer-reports-table"><thead><tr><th>Request</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
+            {recentAssignedRequests.map(record=><tr key={record.id}><td>{record.title}</td><td>{record.status_display || record.status}</td><td>{formatDate(record.submitted_at ?? record.created_at)}</td></tr>)}
+            {!recentAssignedRequests.length&&<tr><td colSpan={3}>{loading?'Loading requests…':queueError?'Requests unavailable.':'No assigned requests.'}</td></tr>}
+          </tbody></table></div>
+        </details>
         <section className="reviewer-reports-table-section" aria-labelledby="reviewer-available-reports-title">
-          <div className="reviewer-reports-table-heading"><div><h2 id="reviewer-available-reports-title">Available reports</h2><p>Generated report records available to your account</p></div><button type="button" className="reviewer-reports-refresh" onClick={() => void loadReports(true)} disabled={refreshing}><LuRefreshCw size={13} aria-hidden="true" />{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
+          <div className="reviewer-reports-table-heading"><div><h2 id="reviewer-available-reports-title">Available reports</h2></div><button type="button" className="reviewer-reports-refresh" onClick={() => void loadReports(true)} disabled={refreshing}><LuRefreshCw size={13} aria-hidden="true" />{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
+          <section className="reviewer-reports-toolbar" aria-label="Report filters">
+          <div className="min-w-0"><SearchInput value={reportSearch} onValueChange={setReportSearch} placeholder="Search report name or record..." aria-label="Search reports" /></div>
+          <label className="sr-only" htmlFor="reports-period">Reporting period</label>
+          <div className="reviewer-reports-select-wrap"><LuCalendarDays size={13} aria-hidden="true" /><SearchableSelect id="reports-period" value={period} onChange={(event) => setPeriod(event.target.value as ReportPeriod)}><option value="all">All periods</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">Last year</option></SearchableSelect></div>
+          <label className="sr-only" htmlFor="reports-department">Department</label>
+          <SearchableSelect id="reports-department" className="reviewer-reports-select" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{availableDepartments.map((department) => <option key={department} value={department}>{department}</option>)}</SearchableSelect>
+          <label className="sr-only" htmlFor="reports-category">Category</label>
+          <SearchableSelect id="reports-category" className="reviewer-reports-select" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</SearchableSelect>
+          <button type="button" className="reviewer-reports-filter-button" onClick={() => { setHistoryPage(1); setNotice(`Showing ${visibleReports.length} matching available reports.`); }}><LuListFilter size={14} aria-hidden="true" />Filter</button>
+        </section>
           <div className="reviewer-reports-table-scroll"><table className="reviewer-reports-table"><thead><tr><th scope="col">Report</th><th scope="col">Scope</th><th scope="col">Period</th><th scope="col">Format</th><th scope="col">Prepared</th><th scope="col">Action</th></tr></thead><tbody>
             {loading ? <tr><td colSpan={6} className="reviewer-reports-table-state">Loading available reports…</td></tr> : historyError ? <tr><td colSpan={6} className="reviewer-reports-table-state is-error">{historyError}</td></tr> : visibleReports.length ? visibleReports.map((item) => {
               const formats = types.find((type) => type.report_type === item.report_type)?.export_formats ?? [];

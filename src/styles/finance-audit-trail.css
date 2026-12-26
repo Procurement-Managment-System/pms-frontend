@@ -8,7 +8,7 @@
 .finance-audit-page input[type=date]::-webkit-calendar-picker-indicator{opacity:.68;cursor:pointer}
 .finance-audit-page input[type=date]{color-scheme:light}
 .app:not(.light) .finance-audit-page input[type=date]{color-scheme:dark}
-.finance-audit-toolbar-card{display:grid;gap:16px;margin-bottom:16px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--panel)}
+.finance-audit-toolbar-card{display:grid;gap:10px;margin:0;padding:0;border:0;background:transparent}
 .finance-audit-toolbar-main{display:grid;grid-template-columns:minmax(260px,1.4fr) minmax(280px,1fr);align-items:center;gap:12px}
 .finance-audit-date-range{display:flex;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface);color:var(--muted)}
 .finance-audit-date-range input{width:100%;min-width:0;border:0;background:transparent;color:var(--content);font-size:12px}

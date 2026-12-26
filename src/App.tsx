@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { SESSION_EXPIRED_MESSAGE, setActiveWorkspace } from './api/client.ts';
 import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
@@ -11,6 +11,8 @@ import { canOpenWorkspaceAddress, unavailableWorkspaceMessage } from './app/rout
 import { useSession } from './app/session/useSession.ts';
 import { ToastViewport } from './components/layout/ToastViewport.tsx';
 import { CatalogueCartProvider } from './components/procurement/CatalogueCart.tsx';
+import { InlineAlert } from './design-system/index.ts';
+import { openNativeDatePicker } from './design-system/ui/DatePicker/openNativeDatePicker.ts';
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
 
 const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
@@ -26,6 +28,10 @@ const ReviewerWorkspace = lazy(() => import('./pages/ReviewerWorkspace.tsx').the
  * Everything else lives under src/app/ (Phase 3c-2), so this file rarely needs editing.
  */
 export default function App() {
+  useEffect(() => {
+    document.addEventListener('click', openNativeDatePicker);
+    return () => document.removeEventListener('click', openNativeDatePicker);
+  }, []);
   const publicScreen = publicScreenFor(window.location);
   const session = useSession({ skip: publicScreen !== null });
   const [workspace, setWorkspace] = useState<{ userId: string; profileId: AccessProfile['id'] } | null>(null);
@@ -85,13 +91,17 @@ export default function App() {
   setActiveWorkspace(access?.id ?? '');
   if (!access) return <AccessNotConfigured />;
 
+  // Legacy personal-settings bookmarks now return to the user's own workspace.
+  if (/^\/(?:personal-settings|reviewer\/profile)\/?$/.test(window.location.pathname)) {
+    window.history.replaceState({}, '', '/');
+  }
   if (!canOpenWorkspaceAddress(access, window.location.pathname)) {
     return <UnavailableWorkspaceAddress />;
   }
 
   const owner = String(session.user.id);
   const notice = new URLSearchParams(window.location.search).get('pageUnavailable') === '1'
-    ? <p className="bg-[#F5F5F5] px-4 py-2 text-sm text-[#203468]" role="status">{unavailableWorkspaceMessage}</p>
+    ? <InlineAlert tone="info" className="workspace-access-notice rounded-none border-x-0 border-t-0">{unavailableWorkspaceMessage}</InlineAlert>
     : null;
   return (
     <SessionWorkspaceContext.Provider value={{ profiles, select: selectWorkspace }}>

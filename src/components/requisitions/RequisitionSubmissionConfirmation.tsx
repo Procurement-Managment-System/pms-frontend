@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LuArrowLeft,
   LuCalendarDays,
@@ -11,7 +11,7 @@ import {
   LuPlus,
   LuTag,
 } from 'react-icons/lu';
-import { Badge, Button } from '../../design-system/index.ts';
+import { Badge, Button, InlineAlert } from '../../design-system/index.ts';
 import { formatDate } from '../../lib/format/index.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 
@@ -54,6 +54,7 @@ export function RequisitionSubmissionConfirmation({
   items = [],
   requiredDate,
   emergency = false,
+  routingWarnings = [],
   onView,
   onCreateAnother,
   onBack,
@@ -68,6 +69,8 @@ export function RequisitionSubmissionConfirmation({
   /** The "needed by" date, as entered (YYYY-MM-DD). */
   requiredDate?: string;
   emergency?: boolean;
+  /** Non-blocking staffing warnings reported by the pre-submission routing check. */
+  routingWarnings?: string[];
   onView?: () => void;
   onCreateAnother: () => void;
   onBack: () => void;
@@ -75,6 +78,14 @@ export function RequisitionSubmissionConfirmation({
 }) {
   const code = requestId ? requestCode(requestId) : '';
   const [copied, setCopied] = useState(false);
+  const confirmationRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // The form's submit button may leave the workspace scrolled to its footer.
+    // Start on the confirmation instead of keeping that old scroll position.
+    confirmationRef.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 2000);
@@ -94,17 +105,22 @@ export function RequisitionSubmissionConfirmation({
   return (
     <div className="requisition-success-page">
       <section
+        ref={confirmationRef}
         className="requisition-form-card requisition-success"
         aria-label="Submission confirmation"
       >
         <span className="requisition-success-icon" aria-hidden="true">
           <LuCheck size={34} strokeWidth={2.5} />
         </span>
-        <h1 className="requisition-success-title">Requisition submitted</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="requisition-success-title">Requisition submitted</h1>
         <p className="requisition-success-message">
-          {name
-            ? `“${name}” is on its way for approval.`
-            : 'Your requisition is on its way for approval.'}{' '}
+          {routingWarnings.length
+            ? name
+              ? `“${name}” has been submitted successfully.`
+              : 'Your requisition has been submitted successfully.'
+            : name
+              ? `“${name}” is on its way for approval.`
+              : 'Your requisition is on its way for approval.'}{' '}
           We’ll notify you when its status changes.
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
@@ -128,6 +144,15 @@ export function RequisitionSubmissionConfirmation({
             Pending approval
           </Badge>
         </div>
+        {routingWarnings.length > 0 && (
+          <InlineAlert tone="warning" className="mt-4 w-full text-left">
+            <strong>Staffing warnings from the routing check</strong>
+            <p>The request was accepted. Staff may still need to be assigned before it can progress.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {routingWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+            </ul>
+          </InlineAlert>
+        )}
         <dl className="requisition-success-facts">
           <Fact
             icon={<LuTag size={17} aria-hidden="true" />}

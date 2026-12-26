@@ -1,21 +1,4 @@
 /* Supplier dashboard presentation. The shared AppShell owns the sidebar and topbar. */
-#root .app.app-shell[data-role='supplier'] {
-  min-width: 0;
-  height: 100dvh;
-  max-height: 100dvh;
-  min-height: 100dvh;
-}
-
-#root .app.app-shell[data-role='supplier'] > .app-shell-content {
-  min-width: 0;
-  display: grid;
-  height: 100dvh;
-  max-height: 100dvh;
-  min-height: 100dvh;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
 #root .app.app-shell[data-role='supplier'] main.workspace-main:has(> .gh-dashboard-frame.supplier-dashboard-refined) {
   width: 100%;
   max-width: none;
@@ -979,4 +962,26 @@
 }
 #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-opportunities-panel .supplier-dashboard-status {
   font-size: 11px !important;
+}
+
+/* Keep primary supplier tasks legible and allow the overview cards to grow on a narrow screen. */
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-quick-action-list button {
+  min-height: var(--control-height-md, 40px);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-quick-action-list button > span {
+  font-size: 13px !important;
+  overflow-wrap: anywhere;
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-status-content {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: var(--space-3);
+}
+#root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-order-status-panel {
+  height: auto !important;
+}
+@media(max-width: 520px) {
+  #root .app.app-shell .gh-design.supplier-dashboard-refined .supplier-quick-action-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

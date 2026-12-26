@@ -74,12 +74,21 @@ export function CatalogueGroupProgress({
                   ))}
               </ul>
               {workflow.review_tasks
-                .filter((task) => task.group === group.id && task.claimed_by_name)
+                .filter((task) => task.group === group.id && task.status !== 'CANCELLED')
                 .map((task) => (
                   <p key={task.id} className="mt-2 text-sm text-muted">
-                    Review: {task.status.toLowerCase()} · {task.claimed_by_name}
+                    {task.status === 'CLAIMED' && task.claimed_by_name
+                      ? `Review claimed by ${task.claimed_by_name}`
+                      : task.status === 'OPEN' || (task.status === 'CLAIMED' && !task.claimed_by_name)
+                        ? 'Awaiting reviewer claim'
+                        : `Review: ${task.status.toLowerCase()}${task.claimed_by_name ? ` · ${task.claimed_by_name}` : ''}`}
                   </p>
                 ))}
+              {group.status === 'PENDING' && (
+                <p className="mt-2 text-sm text-muted">
+                  {group.claimed_by_name ? `Approval claimed by ${group.claimed_by_name}` : 'Awaiting approver claim'}
+                </p>
+              )}
               {group.reason && <p className="mt-2 whitespace-pre-wrap text-sm">{group.reason}</p>}
               {group.fulfilment_request && (
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">

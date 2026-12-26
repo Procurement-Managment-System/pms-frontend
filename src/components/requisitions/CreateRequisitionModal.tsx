@@ -34,7 +34,7 @@ import {
   myRequisitionService,
   type SavedRequisition,
 } from '../../api/requisitions/RequisitionService.ts';
-import { Button, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
+import { Button, InlineAlert, Input, PageHeader, SearchableSelect } from '../../design-system/index.ts';
 import { RequisitionStepper } from './RequisitionStepper.tsx';
 import { REQUISITION_STEPS } from './requisitionSteps.ts';
 
@@ -121,12 +121,13 @@ export function CreateRequisitionForm({
     service: ownerScoped ? myRequisitionService : undefined,
     initialForm: cartSelection.length ? cartToRequisition(cartSelection) : undefined,
     draftId,
-    onSubmitted: (requestId) => {
+    onSubmitted: (requestId, routingWarnings) => {
       finishCartSelection();
       window.dispatchEvent(
         new CustomEvent('greenhill:records-changed', { detail: { path: '/api/requisitions/' } }),
       );
-      setSubmittedRequestId(requestId ?? 0);
+      setSubmittedRoutingWarnings(routingWarnings);
+      setSubmittedRequestId(requestId);
     },
     onDraftSaved: handleDraftSaved,
   });
@@ -229,6 +230,7 @@ export function CreateRequisitionForm({
   };
   const [showCatalogueSuggestion, setShowCatalogueSuggestion] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<number | null>(null);
+  const [submittedRoutingWarnings, setSubmittedRoutingWarnings] = useState<string[]>([]);
   const [step, setStep] = useState(() => (draftId && startAtReview ? REQUISITION_STEPS.length : 1));
   const [furthestStep, setFurthestStep] = useState(step);
   const stepPanel = useRef<HTMLDivElement>(null);
@@ -310,12 +312,14 @@ export function CreateRequisitionForm({
           }))}
           requiredDate={form.requiredDate}
           emergency={isEmergency}
+          routingWarnings={submittedRoutingWarnings}
           onView={onSubmitted ? () => onSubmitted(submittedRequestId || undefined) : undefined}
           backLabel={confirmationBackLabel}
           onBack={onBackToRequests ?? onCancel}
           onCreateAnother={() => {
             resetForm();
             setSubmittedRequestId(null);
+            setSubmittedRoutingWarnings([]);
             setStep(1);
             setFurthestStep(1);
           }}
@@ -360,19 +364,11 @@ export function CreateRequisitionForm({
             className="requisition-form-content"
           >
             {formLoading && (
-              <p
-                role="status"
-                className="rounded-lg bg-brand-blue-50 px-4 py-3 text-brand-blue-800 dark:bg-brand-blue-950/40 dark:text-brand-blue-200"
-              >
-                Loading saved draft…
-              </p>
+              <InlineAlert tone="progress">Loading saved draft…</InlineAlert>
             )}
             {draftLoadError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
-              >
-                <p>{draftLoadError}</p>
+              <InlineAlert tone="error">
+                <div>{draftLoadError}</div>
                 <button
                   type="button"
                   onClick={retryDraftLoad}
@@ -380,7 +376,7 @@ export function CreateRequisitionForm({
                 >
                   Retry loading draft
                 </button>
-              </div>
+              </InlineAlert>
             )}
             <fieldset
               disabled={formLoading || Boolean(draftLoadError)}
@@ -390,7 +386,6 @@ export function CreateRequisitionForm({
                 <SectionCard
                   step={1}
                   title="Basic information"
-                  description="Tell us about your request."
                   className="requisition-basics"
                 >
                   <div className="requisition-grid">
@@ -517,7 +512,7 @@ export function CreateRequisitionForm({
                     </FormField>
 
                     <p className="requisition-field-wide m-0 text-sm text-muted">
-                      Category filters help you find items. One request can contain items from several categories.
+                      A requisition can include items from multiple categories.
                     </p>
 
                     <RequiredDateField
@@ -574,9 +569,7 @@ export function CreateRequisitionForm({
                   description={
                     kind === 'mixed'
                       ? `Add goods and services as separate lines: ${mixedSummary}. Goods go to a purchase order and services to a contract.`
-                      : kind
-                        ? `Add each ${kind === 'goods' ? 'item' : 'service'} separately.`
-                        : 'Select a request type to enter the relevant item details.'
+                      : undefined
                   }
                   action={
                     <div className="flex flex-wrap gap-2">
@@ -730,7 +723,6 @@ export function CreateRequisitionForm({
                 <SectionCard
                   step={3}
                   title="Justification"
-                  description="Explain why this request is needed."
                 >
                   <FormField
                     id="justification"
@@ -756,7 +748,6 @@ export function CreateRequisitionForm({
                 <SectionCard
                   step={4}
                   title="Additional details"
-                  description="Add special instructions."
                 >
                   <div className="space-y-4">
                     <FormField
@@ -809,7 +800,6 @@ export function CreateRequisitionForm({
                 <SectionCard
                   step={5}
                   title="Review & Submit"
-                  description="Check the complete request before sending it for approval."
                 >
                   <div className="grid min-w-0 gap-5">
                     <section className="rounded-xl border border-line p-4">
@@ -986,9 +976,9 @@ export function CreateRequisitionForm({
 
           <footer className="requisition-form-actions">
             {(actionError || getFieldError('form')) && (
-              <p role="alert" className="requisition-action-error">
+              <InlineAlert tone="error" className="requisition-action-error">
                 {actionError || getFieldError('form')}
-              </p>
+              </InlineAlert>
             )}
             <Button variant="outline" onClick={onCancel} className="requisition-cancel">
               Cancel

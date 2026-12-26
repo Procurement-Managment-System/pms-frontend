@@ -4,13 +4,11 @@ import { CreateRequestContext } from '../components/layout/CreateRequestContext.
 import { CreateRequisitionPage } from './requisitions/CreateRequisitionPage.tsx';
 import { DelegateSpecificationsPage } from './DelegateSpecificationsPage.tsx';
 import { ReviewerDashboardPage } from './ReviewerDashboardPage.tsx';
-import { ReviewerApprovalsPage } from './ReviewerApprovalsPage.tsx';
+import { ReviewerReviewQueuePage } from './reviewer/ReviewerReviewQueuePage.tsx';
 import { ReviewerReportsPage } from './reviewer/ReviewerReportsPage.tsx';
 import { ReviewerRequestDetailsPage } from './reviewer/ReviewerRequestDetailsPage.tsx';
 import { ReviewerHelpSupportPage } from './reviewer/ReviewerHelpSupportPage.tsx';
-import { ReviewerProfilePage } from './reviewer/ReviewerProfilePage.tsx';
 import { ReviewerNotificationsPage } from './reviewer/ReviewerNotificationsPage.tsx';
-import { ContractOfficerWorkspace } from './ContractOfficerWorkspace.tsx';
 import type { ReviewerNavPage } from '../components/layout/ReviewerSidebar.tsx';
 import { ReviewerFrame } from '../components/layout/ReviewerFrame.tsx';
 import { ReviewerNavigationContext, ReviewerTopBarContext } from '../components/layout/reviewerNavigation.ts';
@@ -30,9 +28,7 @@ type WorkspaceView =
   | 'approval-detail'
   | 'create'
   | 'delegated'
-  | 'contracts'
   | 'reports'
-  | 'profile'
   | 'notifications'
   | 'help-support'
   | 'item-categorization'
@@ -41,15 +37,13 @@ type WorkspaceView =
 function readViewFromUrl(): WorkspaceView {
   const { pathname, search } = window.location;
   const params = new URLSearchParams(search);
-  if (pathname === '/reviewer/contracts') return 'contracts';
   if (pathname === '/reviewer/approvals')
     return params.get('view') === 'approval-detail' ? 'approval-detail' : 'approvals';
-  if (pathname === '/reviewer/purchase-requests') return 'dashboard';
+  if (pathname === '/reviewer/purchase-requests') return 'approvals';
   if (/^\/reviewer\/requests\/\d+$/.test(pathname)) return 'requests';
   if (pathname === '/reviewer/technical-specifications') return 'delegated';
   if (pathname === '/reviewer/reports') return 'reports';
   if (pathname === '/reviewer/help-support') return 'help-support';
-  if (pathname === '/reviewer/profile') return 'profile';
   if (pathname === '/reviewer/notifications') return 'notifications';
   if (pathname === '/reviewer/item-categorization') return 'item-categorization';
   if (pathname === '/reviewer/drafts') return 'drafts';
@@ -66,7 +60,6 @@ function readViewFromUrl(): WorkspaceView {
     view === 'requests' ||
     view === 'dashboard' ||
     view === 'reports' ||
-    view === 'profile' ||
     view === 'help-support'
   )
     return view;
@@ -75,7 +68,7 @@ function readViewFromUrl(): WorkspaceView {
 
 const reviewerSafeViews = new Set<WorkspaceView>([
   'dashboard', 'requests', 'approvals', 'approval-detail', 'create', 'delegated',
-  'contracts', 'reports', 'profile', 'notifications',
+  'reports', 'notifications',
   'help-support', 'item-categorization', 'drafts', 'my-requests',
 ]);
 
@@ -129,12 +122,10 @@ const viewPath: Record<WorkspaceView, string> = {
   delegated: '/reviewer/technical-specifications',
   reports: '/reviewer/reports',
   'help-support': '/reviewer/help-support',
-  profile: '/reviewer/profile',
   notifications: '/reviewer/notifications',
   'item-categorization': '/reviewer/item-categorization',
   drafts: '/reviewer/drafts',
   'my-requests': '/reviewer/my-requests',
-  contracts: '/reviewer/contracts',
 };
 
 function ReviewerWorkspaceTool({
@@ -278,9 +269,7 @@ function ReviewerWorkspaceContent() {
     if (page === 'overview') navigateTo('dashboard');
     else if (page === 'requests') navigateTo('dashboard');
     else if (page === 'approvals') navigateTo('approvals');
-    else if (page === 'contracts') navigateTo('contracts');
     else if (page === 'reports') navigateTo('reports');
-    else if (page === 'profile') navigateTo('profile');
     else if (page === 'help') navigateTo('help-support');
   }
 
@@ -293,9 +282,8 @@ function ReviewerWorkspaceContent() {
       else if (page === 'Create Purchase Request' || page === 'Create Requisition') openCreateRequest();
       else if (page === 'Technical specifications') navigateTo('delegated');
       else if (page === 'Reports') navigateTo('reports');
-      else if (page === 'Contracts') navigateTo('contracts');
       else if (page === 'Notifications') navigateTo('notifications');
-      else if (page === 'Personal settings') navigateTo('profile');
+      else if (page === 'Help & Support') navigateTo('help-support');
       else if (page === 'My Drafts') navigateTo('drafts');
       else navigateTo('dashboard');
     },
@@ -335,13 +323,10 @@ function ReviewerWorkspaceContent() {
           }}
         />
       ) : view === 'approvals' ? (
-        <ReviewerApprovalsPage
-          catalogueTable
+        <ReviewerReviewQueuePage
           dark={dark}
           toggleTheme={toggleTheme}
           onReviewRequest={openApprovalDetail}
-          showApprovalHistory={false}
-          showBreadcrumb={false}
         />
       ) : view === 'approval-detail' &&
         Number(new URLSearchParams(window.location.search).get('request')) > 0 ? (
@@ -363,7 +348,7 @@ function ReviewerWorkspaceContent() {
           dark={dark}
           toggleTheme={toggleTheme}
           onNavigate={(page) => {
-            if (page === 'Profile') navigateTo('profile');
+            if (page === 'Profile') navigateTo('dashboard');
             else if (page === 'Help & Support') navigateTo('help-support');
             else if (page === 'Reports') navigateTo('reports');
             else if (page === 'Approvals') navigateTo('approvals');
@@ -396,23 +381,6 @@ function ReviewerWorkspaceContent() {
         </ReviewerFrame>
       ) : view === 'reports' ? (
         <ReviewerReportsPage dark={dark} toggleTheme={toggleTheme} />
-      ) : view === 'contracts' ? (
-        <ReviewerFrame
-          layout="app"
-          dark={dark}
-          toggleTheme={toggleTheme}
-          activePage="contracts"
-          mainClassName="uniform-page"
-        >
-          <ContractOfficerWorkspace
-            page="Contracts"
-            navigate={() => undefined}
-            readOnly
-            showComments
-          />
-        </ReviewerFrame>
-      ) : view === 'profile' ? (
-        <ReviewerProfilePage dark={dark} toggleTheme={toggleTheme} />
       ) : view === 'notifications' ? (
         <ReviewerNotificationsPage
           dark={dark}

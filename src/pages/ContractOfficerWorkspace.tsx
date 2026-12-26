@@ -527,6 +527,32 @@ export function ContractOfficerWorkspace({
   const expiring = records.filter((item) => item.display_status === 'Expiring soon');
   const approved = records.filter((item) => item.status === 'APPROVED');
   const recent = records.slice(0, 5);
+  const workQueue = [
+            ...pending.map((item) => ({
+              ...item,
+              task: 'Review pending contract',
+              targetTab: 'Overview',
+            })),
+            ...records
+              .filter((item) => (item.pending_changes ?? 0) > 0)
+              .map((item) => ({
+                ...item,
+                task: 'Review proposed contract changes',
+                targetTab: 'Changes',
+              })),
+            ...records
+              .filter((item) => (item.pending_evidence ?? 0) > 0)
+              .map((item) => ({
+                ...item,
+                task: 'Review service-delivery evidence',
+                targetTab: 'Service sign-off',
+              })),
+            ...expiring.map((item) => ({
+              ...item,
+              task: 'Review renewal or expiry',
+              targetTab: 'Changes',
+            })),
+          ];
   const statuses = Array.from(new Set(records.map((item) => item.display_status)));
   const filtered = records.filter(
     (item) =>
@@ -603,7 +629,7 @@ export function ContractOfficerWorkspace({
     <RoleDashboardLayout
       eyebrow="Contract management"
       title={greeting}
-      description="A clear view of your contracts, approvals and supplier commitments."
+      description=""
       metrics={[
         {
           label: 'Registered contracts',
@@ -638,6 +664,58 @@ export function ContractOfficerWorkspace({
       ]}
     >
       {feedback}
+      <div className="operations-bottom-grid">
+        <Panel
+          title="Recent contracts"
+          action={
+            <button
+              type="button"
+              className="operations-text-link"
+              onClick={() => navigate('Contract Register')}
+            >
+              View all <LuChevronRight size={15} />
+            </button>
+          }
+        >
+          <ContractTable records={recent} onOpen={(id) => open(id)} compact />
+        </Panel>
+        <Panel
+          title="My work queue"
+          action={
+            <button
+              type="button"
+              className="operations-text-link"
+              onClick={() => navigate('Contract Reviews')}
+            >
+              View all <LuChevronRight size={15} />
+            </button>
+          }
+        >
+          {workQueue
+            .slice(0, 5)
+            .map((item) => (
+              <button
+                key={`${item.id}-${item.task}`}
+                type="button"
+                className="operations-task"
+                onClick={() => open(item.id, item.targetTab)}
+              >
+                <LuClock3 size={20} />
+                <span>
+                  <strong>{item.task}</strong>
+                  <small>
+                    {item.title} ·{' '}
+                    {item.status === 'PENDING'
+                      ? 'Awaiting a decision'
+                      : `${daysLeft(item.end_date)} days remaining`}
+                  </small>
+                </span>
+                <LuChevronRight size={16} />
+              </button>
+            ))}
+          {!collection.loading && !collection.error && !workQueue.length && <Empty>No contract actions are waiting.</Empty>}
+        </Panel>
+      </div>
       <div className="operations-chart-grid">
         <Panel title="Contract status">
           {records.length ? (
@@ -692,83 +770,6 @@ export function ContractOfficerWorkspace({
             left={{ value: approved.length, label: 'Approved' }}
             right={{ value: records.length, label: 'Registered' }}
           />
-        </Panel>
-      </div>
-      <div className="operations-bottom-grid">
-        <Panel
-          title="Recent contracts"
-          action={
-            <button
-              type="button"
-              className="operations-text-link"
-              onClick={() => navigate('Contract Register')}
-            >
-              View all <LuChevronRight size={15} />
-            </button>
-          }
-        >
-          <ContractTable records={recent} onOpen={(id) => open(id)} compact />
-        </Panel>
-        <Panel
-          title="My work queue"
-          action={
-            <button
-              type="button"
-              className="operations-text-link"
-              onClick={() => navigate('Contract Reviews')}
-            >
-              View all <LuChevronRight size={15} />
-            </button>
-          }
-        >
-          {[
-            ...pending.map((item) => ({
-              ...item,
-              task: 'Review pending contract',
-              targetTab: 'Overview',
-            })),
-            ...records
-              .filter((item) => (item.pending_changes ?? 0) > 0)
-              .map((item) => ({
-                ...item,
-                task: 'Review proposed contract changes',
-                targetTab: 'Changes',
-              })),
-            ...records
-              .filter((item) => (item.pending_evidence ?? 0) > 0)
-              .map((item) => ({
-                ...item,
-                task: 'Review service-delivery evidence',
-                targetTab: 'Service sign-off',
-              })),
-            ...expiring.map((item) => ({
-              ...item,
-              task: 'Review renewal or expiry',
-              targetTab: 'Changes',
-            })),
-          ]
-            .slice(0, 5)
-            .map((item) => (
-              <button
-                key={`${item.id}-${item.task}`}
-                type="button"
-                className="operations-task"
-                onClick={() => open(item.id, item.targetTab)}
-              >
-                <LuClock3 size={20} />
-                <span>
-                  <strong>{item.task}</strong>
-                  <small>
-                    {item.title} ·{' '}
-                    {item.status === 'PENDING'
-                      ? 'Awaiting a decision'
-                      : `${daysLeft(item.end_date)} days remaining`}
-                  </small>
-                </span>
-                <LuChevronRight size={16} />
-              </button>
-            ))}
-          {!pending.length && !expiring.length && <Empty>No contract actions are waiting.</Empty>}
         </Panel>
       </div>
     </RoleDashboardLayout>

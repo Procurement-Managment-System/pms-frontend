@@ -44,7 +44,7 @@ const mainPages: { path: string; heading: string | RegExp }[] = [
   { path: '/budget-availability', heading: /budget/i },
   { path: '/purchase-orders', heading: 'Purchase orders' },
   { path: '/reports', heading: 'Reports' },
-  { path: '/notifications', heading: 'Notifications & pending actions' },
+  { path: '/notifications', heading: 'Notifications' },
 ];
 
 for (const width of [360, 768, 1280]) {
@@ -63,7 +63,7 @@ for (const width of [360, 768, 1280]) {
     await mockApi(page, { roles: ['Budget Holder'], overrides: { ...overrides, ...catalogueQueue } });
     await page.goto('/approval-queue');
     const table = page.getByRole('region', { name: 'Requisitions' });
-    await expect(table.getByRole('button', { name: 'Waiting for you (1)' })).toBeVisible();
+    await expect(table.getByRole('radio', { name: 'Waiting for you (1)' })).toBeVisible();
     const row = table.getByRole('row', { name: /REQ-0031/ });
     await expect(row).toContainText('Microscope servicing');
     await expect(row).toContainText('Kibuli Primary');

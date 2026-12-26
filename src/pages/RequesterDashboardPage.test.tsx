@@ -36,7 +36,6 @@ vi.mock('../api/requisitions/requisitions.ts', () => ({
   requisitionsApi: { listMine: vi.fn(async () => records) },
   resolveRequesterVisibleStatuses: vi.fn(async (value) => value),
 }));
-vi.mock('../hooks/useApiCollection.ts', () => ({ listRecords: vi.fn(async () => []) }));
 afterEach(() => {
   cleanup();
   document.getElementById('requester-header-search')?.remove();
@@ -49,6 +48,18 @@ describe('Requester dashboard actions', () => {
     document.body.appendChild(host);
     render(<RequesterDashboardPage navigate={vi.fn()} />);
     await screen.findByRole('button', { name: /^Medical supplies/ });
+    const summary = screen.getByRole('region', { name: 'Request summary' });
+    for (const label of ['Total requests', 'In review', 'Approved', 'Needs your attention']) {
+      expect(within(summary).getByText(label)).toBeInTheDocument();
+    }
+    for (const label of [
+      'Insights',
+      'Requests over time',
+      'Most requested items',
+      'Requests by category',
+    ]) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    }
     await userEvent.type(within(host).getByRole('searchbox'), 'Office');
     expect(screen.queryByRole('button', { name: /^Medical supplies/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Office equipment/ })).toBeInTheDocument();
