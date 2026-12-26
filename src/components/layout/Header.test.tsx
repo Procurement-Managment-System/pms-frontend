@@ -26,6 +26,7 @@ function setup(
   profile: AccessProfile,
   requesterDashboardSearch = false,
   createRequest?: () => void,
+  photo?: string,
 ) {
   const navigate = vi.fn(),
     openSidebar = vi.fn(),
@@ -34,7 +35,7 @@ function setup(
     <AccessProvider value={{ profile, isDevelopmentPreview: false }}>
       <CreateRequestContext.Provider value={createRequest ?? null}>
         <CurrentSessionContext.Provider
-          value={{ id: 'test-user', name: 'Janet Kato', email: 'janet@example.test', roles: [profile.label] }}
+          value={{ id: 'test-user', name: 'Janet Kato', email: 'janet@example.test', roles: [profile.label], photo_url: photo }}
         >
           <Header
             data={null}
@@ -140,4 +141,18 @@ it('keeps settings and disallowed destinations out of restricted user controls',
   expect(screen.queryByRole('button', { name: 'View profile' })).not.toBeInTheDocument();
   await userEvent.type(screen.getByRole('searchbox'), 'users');
   expect(screen.getByRole('status')).toHaveTextContent('No matching pages.');
+});
+
+it('uses the current authenticated account photo for Store Manager and initials when absent', async () => {
+  const photo = 'https://example.test/current-account.png';
+  const view = setup(roleProfiles['store-manager'], false, undefined, photo);
+  const trigger = screen.getByRole('button', { name: 'Open user profile' });
+  expect(trigger.querySelector('img')).toHaveAttribute('src', photo);
+  await userEvent.click(trigger);
+  expect(screen.getAllByRole('img', { name: 'Janet Kato' })).toHaveLength(2);
+  view.unmount();
+  setup(roleProfiles['store-manager'], false, undefined, '');
+  const emptyTrigger = screen.getByRole('button', { name: 'Open user profile' });
+  expect(emptyTrigger).toHaveTextContent('JK');
+  expect(emptyTrigger.querySelector('img')).toBeNull();
 });

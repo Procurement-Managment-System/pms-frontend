@@ -75,7 +75,6 @@ interface HeaderProps {
 export function Header({
   onCheckoutCart,
   onCreateRequest,
-  data,
   navigate,
   openSidebar,
   onOpenRequest,
@@ -143,24 +142,28 @@ export function Header({
   const [failedPhoto, setFailedPhoto] = useState('');
   const owner = sessionUser?.id ?? '';
   const sessionEmail = sessionUser?.email ?? '';
+  const sessionPhoto = sessionUser?.photo_url;
   useEffect(() => {
+    // Current servers expose the authenticated account photo directly in the session.
+    // Older servers may supply it via the same signed-in user's profile.
+    if (!owner || !sessionEmail || sessionPhoto !== undefined) return;
     const controller = new AbortController();
     request<{ username: string; full_name: string; email: string; photo_url: string }>(
       '/api/users/me/', { signal: controller.signal },
     )
       .then((user) => {
         if (!controller.signal.aborted && user && !Array.isArray(user)
-          && (!sessionEmail || user.email?.toLowerCase() === sessionEmail.toLowerCase())) {
+          && user.email?.toLowerCase() === sessionEmail.toLowerCase()) {
           setServerProfile({ ...user, owner });
         }
       })
       .catch(() => { /* Session name/email and initials remain available. */ });
     return () => controller.abort();
-  }, [owner, sessionEmail]);
-  const identity = serverProfile?.owner === owner && (!sessionEmail || serverProfile.email?.toLowerCase() === sessionEmail.toLowerCase()) ? serverProfile : null;
-  const profileName = sessionUser?.name || identity?.full_name || identity?.username || data?.profile.name || 'User';
-  const profileEmail = sessionEmail || identity?.email || '';
-  const photoUrl = identity?.photo_url || '';
+  }, [owner, sessionEmail, sessionPhoto]);
+  const identity = owner && sessionEmail && serverProfile?.owner === owner && serverProfile.email?.toLowerCase() === sessionEmail.toLowerCase() ? serverProfile : null;
+  const profileName = sessionUser?.name || identity?.full_name || identity?.username || 'User';
+  const profileEmail = sessionEmail;
+  const photoUrl = sessionPhoto ?? identity?.photo_url ?? '';
   const profileInitials = getProfileInitials({ ...emptyUserProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const reloadNotifications = notifications.reload;

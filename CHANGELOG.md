@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Use the signed-in account's session photo consistently, including restrictive roles; only verified same-account legacy profile data is used as fallback. Use actual account initials when no photo exists, never dashboard demo identity.
+
 - Remove the redundant administrator dashboard eyebrow and subtitle, correct mobile/tablet lower-card grid spans and allow user-directory details to wrap cleanly. The dedicated user-management page and existing dashboard summaries remain available.
 
 - Avoid redundant General User workspace selection for operational roles whose own workspace already contains owner-scoped requester pages. Preserve real multi-role workspace choices, supplier/store restrictions and the Finance/CFO fallback pending personal-request routing alignment.

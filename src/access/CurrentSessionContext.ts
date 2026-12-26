@@ -5,6 +5,7 @@ export interface CurrentSessionUser {
   id: string;
   email: string;
   name: string;
+  photo_url?: string;
   roles: string[];
   permissions?: string[];
 }
