@@ -1,5 +1,8 @@
 # Budget Holder screens progress
 
+> Historical progress record. For current backend availability and permission contracts, use `backend-requests.md` and the actual backend source. The previous waiting-for-backend entries are not current status.
+
+
 - [x] F0 Baseline checks
 - [x] F1 Route, Finance parity, endpoint, and story audit
 - [x] F2 Share Finance components and verify Finance output

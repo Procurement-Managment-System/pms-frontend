@@ -4,6 +4,8 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-26
 
+- Final guidance consistency pass: removed historic image references from active design instructions. The working application and shared UI components are the baseline; retained approved branding, actual data/permissions and responsive checks. Corrected current Procurement contract access and labeled historical progress notes.
+
 ### Reconcile guidance with the actual backend
 
 - Rechecked frontend API contracts against backend dev 1bdeb58; corrected stale health checks, attachment downloads, Store intake, Finance budgets, Auditor routes and staff session/auth documentation. Distinguished implemented routes from incomplete frontend integration and hosted verification. Corrected the README primary color and marked old purple decisions historical. Documentation-only change.

@@ -2,7 +2,7 @@
 
 ## Direction and adoption
 
-Use `docs/references/requester-dashboard-concept.svg` as a historical reference, not a fixed layout. Latest approved screenshots and user feedback take precedence for visual presentation. Share green actions, restrained surfaces, readable hierarchy, accessible controls, meaningful Lucide icons and concise wording. Each role should show the content and layout that support its actual work.
+The current rendered application, shared design tokens and components, and latest approved user requirements define the working design. Historical mockups and screenshots are not active design references. Share green actions, restrained surfaces, readable hierarchy, accessible controls, meaningful Lucide icons and concise wording. Each role should show the content and layout that support its actual work.
 
 The earlier admin and requester pilots established shared components. The December 25–26 review extended the design across workspaces. Continue reviewing each role individually, keeping useful controls and data rather than forcing identical dashboards. Prefer improvements to the shared design system when they solve recurring problems.
 
@@ -122,7 +122,7 @@ Apply changes at these shared entry points, not in per-role copies:
 
 Procurement sourcing/RFQ drafts and approval queues are different workflows. Do not replace them with owner requisition lists or change access rights to achieve a visual match. The non-catalogue request form shares the five-step styling and controls while retaining delegation and Finance routing.
 
-The approved requester detail reference is `docs/references/requester-requisition-details-reference.png`. `RequestDetailsPage` opts personal-request routes into `requesterView`; dedicated approver routes continue to use their existing review presentation and permissions. Reuse `RequisitionSummaryCard` and `RequisitionItemsCard` for both views. They contain presentation only and must not own approval decisions, budget queries or role checks.
+`RequestDetailsPage` opts personal-request routes into `requesterView`; dedicated approver routes continue to use their existing review presentation and permissions. Reuse `RequisitionSummaryCard` and `RequisitionItemsCard` for both views. They contain presentation only and must not own approval decisions, budget queries or role checks.
 
 `RequesterRequisitionDetails` composes the summary, live configured-route progress, items, justification and supporting documents. Exclude Notes & Activity, messages, budget information, item budgets and reviewer decision controls. Put the permitted Edit request action for an editable draft at the top right through the page-header `actions` slot; do not duplicate it below. Keep a returned/rejected reason and permitted requester correction actions as contextual notices; do not hide the route back to resubmission. Preserve missing-data states instead of inventing prices, dates or approval stages. Supporting documents use `AttachmentPreviewList layout="list"` with the existing authenticated preview/download handling. Wide item tables and progress tracks scroll within their panels.
 
@@ -130,7 +130,7 @@ Normal, catalogue-prefilled and saved-draft submissions use `RequisitionSubmissi
 
 ### List-page tables
 
-The approved My Requests / My Drafts reference is `docs/references/request-tables-reference.png`. These pages pilot the common table structure; migrate other lists individually while preserving role-specific data and actions.
+Use the working My Requests and My Drafts views and the shared table components as the baseline. Improve other lists by their actual role-specific data and actions, not a fixed screenshot.
 
 - Import `ListTable`, `TableToolbar`, `SearchInput`, `Select` and buttons from `src/design-system/index.ts`. `ListTable` composes the existing `DataTable` and `Pagination`; do not build another table or pagination component for a new page.
 - Use `DashboardFrame` for one page title. Keep KPI cards only where they provide useful overview information. My Requests retains its four metrics; My Drafts has no metrics, calendar or separate filter card.
@@ -147,7 +147,7 @@ The approved My Requests / My Drafts reference is `docs/references/request-table
 
 ### Requisition form content
 
-The historical inner-content reference is `docs/references/requisition-form-reference.png`. Improve the arrangement of fields, spacing and controls based on actual task needs; preserve shared navigation and working form behavior.
+Improve the arrangement of fields, spacing and controls based on actual task needs; preserve shared navigation and working form behavior.
 
 All standard create, draft-edit and returned-request screens use `CreateRequisitionPage` and `CreateRequisitionForm`. The non-catalogue dialog uses the same five-step presentation while retaining its Finance and technical-delegation workflow. Reuse `RequisitionStepper` and `REQUISITION_STEPS`, `SectionCard`, `FormField` and `RequestKindSelector`; actions use the public `Button` or `buttonClasses` helpers. Do not create another role-specific form layout.
 
@@ -157,7 +157,7 @@ Use `--dashboard-content-max-width` (1500px) for wide page content; `--requisiti
 
 Shared form controls carry `data-ds` so legacy native-field fills do not override them, including file uploads and dropdown search inputs. Retain that marker when extending the form.
 
-The earlier `docs/references/catalogue-spacing-reference.png` illustrates the basic-information fields, not a mandatory grid: title, School, Department, Category, required date, and Goods/Services selection. Keep labels and choices clear, and adjust field arrangement for readability and responsive use. School and Department remain account-assigned. Reuse `RequiredDateField` in catalogue and non-catalogue flows. A date is required to proceed and submit; past dates are rejected. `requisitionUrgency.ts` classifies today through three calendar days ahead as emergency, using Africa/Kampala dates; day four onward is normal. Show a read-only urgency indicator and the existing emergency explanation when needed. Do not restore a manual Priority dropdown or Emergency checkbox. Optional non-catalogue cost-centre details belong in Additional details.
+Basic information includes title, School, Department, Category, required date, and Goods/Services selection where applicable. Layout is responsive and follows the actual workflow rather than a mandatory grid. Keep labels and choices clear, and adjust field arrangement for readability and responsive use. School and Department remain account-assigned. Reuse `RequiredDateField` in catalogue and non-catalogue flows. A date is required to proceed and submit; past dates are rejected. `requisitionUrgency.ts` classifies today through three calendar days ahead as emergency, using Africa/Kampala dates; day four onward is normal. Show a read-only urgency indicator and the existing emergency explanation when needed. Do not restore a manual Priority dropdown or Emergency checkbox. Optional non-catalogue cost-centre details belong in Additional details.
 
 The current backend persists `required_date` in `Requisition` and returns it through serializers; the frontend mapper writes and restores it. The backend's `apply_emergency_deadline_policy` validates the configured `emergency_deadline_days` policy before submission when configured. Treat the frontend's urgency display as guidance and the server decision as authoritative. Verify that the UI's date classification matches configured policy; preserve date, workflow and emergency-justification errors. Do not introduce hidden local date storage.
 
@@ -165,7 +165,7 @@ Keep Cancel at the left and Save draft, Back and Next/review/submit at the right
 
 ### Item categorization
 
-The historical catalogue preview is `docs/references/catalogue-spacing-reference.png`. Treat it as a starting point; refine search, filters and grouping consistently across the catalogue and requisition forms. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
+Refine search, filters and grouping consistently across the working catalogue and requisition forms using shared controls. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
 
 ### Shared sidebar and top navigation
 
@@ -173,11 +173,11 @@ Admin sidebar categories are defined by `adminGroups` in `src/components/layout/
 
 Every page and role uses the same grouped sidebar through `Sidebar` and `WorkspaceSidebar` and the same top bar through `Header`. `AppShell` and `DepartmentHeadFrame` enable `.reference-sidebar-shell` and `.reference-topbar-shell`; the older `.reference-navigation` marker only scopes migrated main-content presentation. Shared navigation rules live in `src/design-system/referenceNavigation.css`.
 
-The approved navigation reference is `docs/references/sidebar-navigation-reference.png`. It approves the sidebar and navbar only; its illustrative dashboard content must not replace page content, data, filters, form layouts or workflows. Keep the expanded sidebar at 248px and the icon rail at 72px. Use the shared edge-chevron control, 20px icons in separate 44px rows, and hide visual count badges in the rail while keeping accessible names and titles. Only the menu scrolls; footer controls, the edge toggle and account popover remain reachable. Preserve category accordions and all permitted destinations.
+Use the actual shared sidebar and navigation components, not illustrative mockup content. Keep the expanded sidebar at 248px and the icon rail at 72px. Use the shared edge-chevron control, 20px icons in separate 44px rows, and hide visual count badges in the rail while keeping accessible names and titles. Only the menu scrolls; footer controls, the edge toggle and account popover remain reachable. Preserve category accordions and all permitted destinations.
 
 `useSidebarCollapse` persists the desktop choice across pages and reloads. Below 1024px, navigation opens as a full labelled drawer; closing it with the edge control, backdrop or Escape must not overwrite the desktop preference. Respect reduced-motion preferences.
 
-`referenceSidebarMenu` groups the caller's permitted destinations by role and keeps its dashboard/overview directly accessible. It must preserve each supplied destination exactly once. Department Head adapters retain their original route callbacks and approval badges. Empty groups are omitted; one group opens at a time, and the current page opens its group. Account controls retain signed-in identity, appearance, role preview, settings and sign-out. The older operations and purchase-request sidebars are compatibility adapters, not separate UI implementations.
+`referenceSidebarMenu` groups the caller's permitted destinations by role and keeps its dashboard/overview directly accessible. It must preserve each supplied destination exactly once. Department Head adapters retain their original route callbacks and approval badges. Empty groups are omitted; one group opens at a time, and the current page opens its group. Account controls retain signed-in identity, appearance and sign-out. Role preview is for authorized local/testing contexts; identity changes remain with Auth administration, not personal settings. The older operations and purchase-request sidebars are compatibility adapters, not separate UI implementations.
 
 The page finder searches each account's allowed navigation destinations locally. The requester Dashboard keeps its live request search in the same header position; its other pages use the page finder. Department Head page names use the existing workspace callbacks. Searches do not bypass access checks.
 

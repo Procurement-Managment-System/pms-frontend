@@ -53,6 +53,6 @@ The contract officer reviews the draft, submits it (`SUBMIT` needs a document, a
 
 ## Open points for the backend
 
-- **Permissions.** Listing contracts and adding milestones use `ContractAccess` (contract officer, CFO, staff). Procurement officers pass locally only because `PMS_OPEN_ACCESS=True`. In production they get "Contract management access is required" on the Contracts tab and on each milestone. Either let `CanAccessProcurement` list requisition contracts and add milestones to a `DRAFT` contract they generated, or accept milestones in the generate request.
+- **Permissions.** Current backend `ContractAccess` explicitly permits authorized Procurement list/detail GET and milestone-resource POST paths. Other contract operations remain subject to domain permissions, state and ownership. Verify scoped hosted access with open access disabled; do not enable a compatibility bypass to make a screen work.
 - **Service location** has no field of its own and is stored in `description`.
 - **Requisition summary.** Requisitions do not return their contract (`contract: { id, reference, status, status_display }`); the requester's Fulfilment progress needs it, see `service-confirmation-api-contract.md`.
