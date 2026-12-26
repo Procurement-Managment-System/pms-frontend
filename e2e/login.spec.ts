@@ -165,16 +165,20 @@ test('a rejected SSO callback remains on the sign-in screen after refresh', asyn
 test('a hung initial session request offers a bounded retry', async ({ page }) => {
   await page.clock.install();
   let requested = false;
-  await page.route('**/api/auth/session/', (route) => {
+  let releaseFirst!: () => void;
+  const firstResponse = new Promise<void>(resolve => { releaseFirst = resolve; });
+  await page.route('**/api/auth/session/', async (route) => {
     if (requested) return route.fulfill({ json: { authenticated: false, user: null, ssoEnabled: true } });
     requested = true;
-    // Intentionally let the first request hang; the application must time it out.
-    return new Promise<void>(() => {});
+    await firstResponse;
+    await route.abort().catch(() => {});
   });
   await page.goto('/');
   await expect(page.getByRole('status')).toContainText('Opening PMS');
+  await expect.poll(() => requested).toBe(true);
   await page.clock.fastForward(13_000);
   await expect(page.getByRole('alert')).toContainText('could not check your session');
+  releaseFirst();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to PMS' })).toBeVisible();
 });
