@@ -10,7 +10,7 @@ import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
 import { emptyDashboard } from '../../data/admin-dashboard/emptyDashboard.ts';
-import { accessProfileForRoles } from '../../access/roleProfiles.ts';
+import type { AccessProfile } from '../../access/roleProfiles.ts';
 import {
   CurrentSessionContext,
   type CurrentSessionUser,
@@ -285,7 +285,7 @@ export function AdminApp({
   authenticatedAccess,
   sessionUser,
 }: {
-  authenticatedAccess: NonNullable<ReturnType<typeof accessProfileForRoles>>;
+  authenticatedAccess: AccessProfile;
   sessionUser?: CurrentSessionUser | null;
 }) {
   const now = useCurrentTime();

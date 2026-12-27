@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessProfileForRoles, can, roleProfiles } from '../src/access/roleProfiles.ts';
+import { can, roleProfiles, workspaceProfiles } from '../src/access/roleProfiles.ts';
 import { navigationForAccess } from '../src/config/navigation.ts';
 import { pageForPath, pathForPage } from '../src/app/routes/pagePaths.ts';
 import { canOpenWorkspaceAddress } from '../src/app/routes/workspaceAddress.ts';
@@ -42,25 +42,17 @@ test.afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-test('auditor group names open the Internal Auditor workspace', () => {
-  for (const role of [
-    'Internal Auditor',
-    'internal_auditor',
-    'Auditor',
-    'INTERNAL-AUDITOR',
-    'Internal Audit',
-  ]) {
-    assert.equal(accessProfileForRoles([role])?.id, 'internal-auditor', role);
-  }
-  assert.equal(profile.landingPage, 'Audit activity');
+test('the Internal Auditor workspace lands on audit activity', () => {
+  const [profile] = workspaceProfiles(['internal-auditor']);
+  assert.equal(profile?.id, 'internal-auditor');
+  assert.equal(profile?.landingPage, 'Audit activity');
 });
 
-test('an account that also holds an operational role keeps that role', () => {
-  assert.equal(accessProfileForRoles(['Auditor', 'Finance'])?.id, 'finance');
-  assert.equal(
-    accessProfileForRoles(['Procurement Officer', 'Internal Auditor'])?.id,
-    'procurement-officer',
-  );
+test('an account that also holds an operational workspace lands there first', () => {
+  assert.deepEqual(workspaceProfiles(['finance', 'internal-auditor']).map(({ id }) => id), [
+    'finance',
+    'internal-auditor',
+  ]);
 });
 
 test('the auditor has read-only access: no create, review or approve capability', () => {

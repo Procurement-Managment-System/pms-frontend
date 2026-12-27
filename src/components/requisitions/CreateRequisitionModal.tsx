@@ -6,8 +6,7 @@ import { useCatalogueCart } from '../procurement/useCatalogueCart.ts';
 import { cartToRequisition, consumeCartSelection } from '../../utils/catalogueCart.ts';
 import { LuMessageCircle, LuPlus } from 'react-icons/lu';
 import type { LineKind } from '../../types';
-import { lineKind } from '../../utils/requisitionFormUtils.ts';
-import { requestKindLabel } from '../../types/requisition.ts';
+import { classificationLabel, lineKind } from '../../utils/requisitionFormUtils.ts';
 import { NonCatalogueRequestForm } from '../reviewer/NonCatalogueRequestForm.tsx';
 import { CatalogueSuggestionForm } from './CatalogueSuggestionForm.tsx';
 import { ClarificationPanel } from './ClarificationPanel.tsx';
@@ -20,7 +19,7 @@ import { catalogueRoutingFields } from '../../utils/catalogueRouting.ts';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { CatalogueItemPicker } from './CatalogueItemPicker.tsx';
 import { RequiredDateField } from './RequiredDateField.tsx';
-import { RequestKindSelector } from './RequestKindSelector.tsx';
+import { RequestClassificationSelector } from './RequestClassificationSelector.tsx';
 import {
   PRIORITIES,
   inputClass,
@@ -103,8 +102,6 @@ export function CreateRequisitionForm({
     submitting,
     getFieldError,
     setField,
-    chooseCategory,
-    chooseKind,
     addItem,
     updateItem,
     removeItem,
@@ -138,7 +135,6 @@ export function CreateRequisitionForm({
       const selected = cartToRequisition(basket);
       setCartSelection(basket);
       setField('items', selected.items);
-      setField('category', selected.category);
       setField('requestKind', selected.requestKind);
     };
     window.addEventListener('greenhill:catalogue-cart-checkout', applyCheckout);
@@ -148,11 +144,10 @@ export function CreateRequisitionForm({
   const {
     campuses,
     departments,
-    categories,
     catalogue,
     error: lookupError,
     loading: lookupsLoading,
-  } = useLookups(form.requestKind, form.campus, form.department, form.category, undefined,
+  } = useLookups(form.requestKind, form.campus, form.department, undefined,
     form.routingMode === 'catalogue' ? { school: form.school, shop: form.shop } : {});
   // Saved drafts do not yet include routing display fields. Refresh their
   // catalogue facts even when opening directly on the review step.
@@ -258,7 +253,6 @@ export function CreateRequisitionForm({
     }
     void submit(event);
   };
-  const categoryOptions = [...new Set([...categories.map(({ name }) => name), 'Other'])];
 
   const openOtherItemFlow = () => {
     if (ownerScoped) setShowOtherRequestForm(true);
@@ -272,7 +266,6 @@ export function CreateRequisitionForm({
   const closeCatalogueSuggestion = () => {
     setShowCatalogueSuggestion(false);
     setField('items', form.items.filter((item) => !item.isCustom));
-    if (form.category === 'Other') setField('category', '');
   };
 
   const documentPreviews = useLocalFilePreviews(form.supportingDocuments);
@@ -291,6 +284,10 @@ export function CreateRequisitionForm({
   const mixedSummary = `${goodsLines} goods ${goodsLines === 1 ? 'line' : 'lines'}, ${serviceLines} service ${serviceLines === 1 ? 'line' : 'lines'}`;
   const isEmergency = form.priority === 'emergency';
   const isNonCatalogue = form.items.some((item) => item.isCustom);
+  // A request may hold items from several categories; they come from its items.
+  const requestCategories = [...new Set(form.items.flatMap((item) =>
+    catalogueCategories(item.catalogue ?? catalogue.find((option) => option.id === item.catalogueItemId) ?? {}),
+  ))];
 
   if (submittedRequestId !== null) {
     return (
@@ -302,7 +299,7 @@ export function CreateRequisitionForm({
           requestId={submittedRequestId}
           title={form.title}
           itemCount={form.items.length}
-          category={form.category}
+          category={requestCategories.join(', ')}
           items={form.items.map((item) => ({
             name: item.name,
             amount: lineKind(item, kind) === 'services' ? item.duration : item.quantity,
@@ -433,12 +430,13 @@ export function CreateRequisitionForm({
                     )}
                     <FormField
                       id="campus"
-                      label={!destinations.length && form.routingMode === 'catalogue' && form.shop ? 'Campus' : 'School'}
+                      label={!destinations.length && form.routingMode === 'catalogue' && form.shop ? 'Campus' : 'School or shop'}
                       error={getFieldError('school') || getFieldError('campus') || organisationError}
                     >
                       {(control) => destinations.length > 0 ? (
                         <SearchableSelect
                           {...control}
+                          searchThreshold={0}
                           value={currentDestination}
                           onChange={(event) => {
                             const destination = destinations.find((item) => item.key === event.target.value);
@@ -482,43 +480,7 @@ export function CreateRequisitionForm({
                         {(control) => <Input {...control} readOnly value={sectionName} />}
                       </FormField>
                     )}
-                    {(draftAssignment?.shop_name || organisation?.shop_name) && (
-                      <FormField id="shop" label="Shop">
-                        {(control) => <Input {...control} readOnly value={draftAssignment?.shop_name || organisation?.shop_name || ''} />}
-                      </FormField>
-                    )}
 
-                    <FormField id="category" label="Category" error={getFieldError('category')}>
-                      {(control) => (
-                        <SearchableSelect
-                          {...control}
-                          value={form.category}
-                          onChange={(e) => {
-                            if (e.target.value === 'Other') {
-                              chooseCategory('');
-                              setShowCatalogueSuggestion(true);
-                            } else {
-                              chooseCategory(e.target.value);
-                            }
-                          }}
-                        >
-                          <option value="">All categories</option>
-                          {categoryOptions.map((name) => (
-                            <option
-                              key={name}
-                              value={name}
-                              data-pinned={name === 'Other' ? '' : undefined}
-                            >
-                              {name === 'Other' ? 'Suggest a catalogue item' : name}
-                            </option>
-                          ))}
-                        </SearchableSelect>
-                      )}
-                    </FormField>
-
-                    <p className="requisition-field-wide m-0 text-sm text-muted">
-                      Category filters help you find items. One request can contain items from several categories.
-                    </p>
 
                     <RequiredDateField
                       value={form.requiredDate}
@@ -559,11 +521,13 @@ export function CreateRequisitionForm({
                     )}
                   </div>
 
-                  <RequestKindSelector
-                    value={kind}
-                    error={getFieldError('requestKind')}
-                    onChange={chooseKind}
-                  />
+                  {!form.shop && (
+                    <RequestClassificationSelector
+                      value={form.classification}
+                      error={getFieldError('classification')}
+                      onChange={(value) => setField('classification', value)}
+                    />
+                  )}
                 </SectionCard>
               )}
 
@@ -614,8 +578,6 @@ export function CreateRequisitionForm({
                   {kind && showCataloguePicker && (
                     <CatalogueItemPicker
                       items={catalogueFor(kind === 'mixed' ? pickerKind : null)}
-                      category={form.category}
-                      onCategory={chooseCategory}
                       selectedIds={
                         new Set(
                           form.items.flatMap((item) =>
@@ -678,7 +640,6 @@ export function CreateRequisitionForm({
                           ]}
                           canRemove={form.items.length > 1}
                           catalogueWorkflow={form.routingMode === 'catalogue'}
-                          destination={form.shop ? 'shop' : 'school'}
                           unavailable={
                             form.routingMode === 'catalogue' && !lookupsLoading && !lookupError &&
                             item.catalogueItemId !== null && !catalogue.some((option) => option.id === item.catalogueItemId)
@@ -840,15 +801,13 @@ export function CreateRequisitionForm({
                           ]] : []),
                           ...(form.shop ? [['Shop', draftAssignment?.shop_name || organisation?.shop_name || String(form.shop)]] : []),
                           ...(sectionName ? [['Section', sectionName]] : []),
-                          ['Categories', [...new Set(form.items.flatMap((item) =>
-                            catalogueCategories(item.catalogue ?? catalogue.find((option) => option.id === item.catalogueItemId) ?? {}),
-                          ))].join(', ') || form.category || 'Not supplied'],
+                          ['Categories', requestCategories.join(', ') || 'Not supplied'],
                           [
                             'Priority',
                             PRIORITIES.find((item) => item.value === form.priority)?.label ||
                               form.priority,
                           ],
-                          ['Request type', requestKindLabel(kind, 'Goods')],
+                          ['Request type', form.shop ? 'Shop services' : classificationLabel(form.classification) || 'Not supplied'],
                           ...(isEmergency
                             ? [['Emergency justification', form.emergencyJustification]]
                             : []),
@@ -1053,7 +1012,6 @@ export function CreateRequisitionForm({
           onClose={closeCatalogueSuggestion}
           onSubmitted={() => {
             setField('items', form.items.filter((item) => !item.isCustom));
-            if (form.category === 'Other') setField('category', '');
           }}
         />
       )}

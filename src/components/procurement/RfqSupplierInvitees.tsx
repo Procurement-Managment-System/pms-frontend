@@ -14,7 +14,7 @@ export function RfqSupplierInvitees({ solicitation, canInvite }: {
   canInvite: boolean;
 }) {
   const user = useCurrentSessionUser();
-  const access = supplierInvitationAccess(user?.roles ?? []);
+  const access = supplierInvitationAccess(user);
   const [inviting, setInviting] = useState(false);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);

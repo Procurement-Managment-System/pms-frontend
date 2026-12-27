@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LineKind, RequestKind } from '../../types';
 import {
   lookupService,
-  type LookupCategory,
   type LookupOption,
   type LookupService,
   type RequestDestination,
@@ -13,7 +12,6 @@ export function useLookups(
   kind: RequestKind | '',
   campus: string,
   department: string,
-  category: string,
   service: LookupService = lookupService,
   destination: RequestDestination = {},
 ) {
@@ -30,13 +28,11 @@ export function useLookups(
     options: LookupOption[];
     error: string;
   }>();
-  const [categories, setCategories] = useState<LookupCategory[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const nonCatalogue = category === 'Other';
   const activeCatalogue = catalogueResult?.kind === kind && catalogueResult.destinationKey === destinationKey &&
     catalogueResult.service === service ? catalogueResult : undefined;
-  const catalogueLoading = Boolean(kind && category !== 'Other' && !activeCatalogue);
+  const catalogueLoading = Boolean(kind && !activeCatalogue);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,25 +60,8 @@ export function useLookups(
     };
   }, [service]);
 
-  // Categories follow the selected school or shop.
-  const [categoriesError, setCategoriesError] = useState('');
   useEffect(() => {
-    let cancelled = false;
-    service
-      .categories({ school, shop })
-      .then((records) => {
-        if (!cancelled) { setCategories(records); setCategoriesError(''); }
-      })
-      .catch(() => {
-        if (!cancelled) setCategoriesError("Couldn't load catalogue categories.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [service, school, shop]);
-
-  useEffect(() => {
-    if (!kind || nonCatalogue) return;
+    if (!kind) return;
     let cancelled = false;
     const scope = { kind, service, destinationKey };
     // A Goods & services request draws on both catalogues; each option remembers which one.
@@ -103,7 +82,7 @@ export function useLookups(
     return () => {
       cancelled = true;
     };
-  }, [kind, nonCatalogue, service, school, shop, destinationKey]);
+  }, [kind, service, school, shop, destinationKey]);
 
   const campusDepartments = useMemo(
     () => departments.filter((item) => !campus || item.campus === campus),
@@ -123,12 +102,8 @@ export function useLookups(
     campuses,
     departments: campusDepartments,
     costCenters: departmentCostCenters,
-    categories: categories.filter((item) => item.status === 'Active'),
-    catalogue:
-      kind && category !== 'Other'
-        ? (activeCatalogue?.options ?? [])
-        : [],
-    error: activeCatalogue?.error || [error, categoriesError].filter(Boolean).join(' '),
+    catalogue: kind ? (activeCatalogue?.options ?? []) : [],
+    error: activeCatalogue?.error || error,
     loading: loading || catalogueLoading,
   };
 }

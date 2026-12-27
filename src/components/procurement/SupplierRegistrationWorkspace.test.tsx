@@ -5,6 +5,7 @@ import { CurrentSessionContext } from '../../access/CurrentSessionContext.ts';
 import { ApiError, request } from '../../api/client.ts';
 import { SupplierRegistrationWorkspace } from './SupplierRegistrationWorkspace.tsx';
 import { supplierInvitationAccess } from './supplierInvitationAccess.ts';
+import { PMS_PERMISSIONS } from '../../access/permissions.ts';
 
 vi.mock('../../api/client.ts', async (original) => ({
   ...(await original<typeof import('../../api/client.ts')>()), request: vi.fn(),
@@ -18,9 +19,9 @@ const invitation = {
   email_sent_at: null,
 };
 
-function openWorkspace(roles = ['Procurement']) {
+function openWorkspace(permissions: string[] = [PMS_PERMISSIONS.procurementManage]) {
   return render(
-    <CurrentSessionContext.Provider value={{ id: '1', email: 'user@example.test', name: 'User', roles }}>
+    <CurrentSessionContext.Provider value={{ id: '1', email: 'user@example.test', name: 'User', roles: [], permissions }}>
       <SupplierRegistrationWorkspace onSaved={vi.fn()} />
     </CurrentSessionContext.Provider>,
   );
@@ -112,17 +113,18 @@ describe('SupplierRegistrationWorkspace', () => {
   });
 
   it('lets auditors read with no invitations actions and denies unrelated roles', async () => {
-    const { unmount } = openWorkspace(['Internal Auditor', 'Procurement']);
+    const { unmount } = openWorkspace([PMS_PERMISSIONS.auditRead, PMS_PERMISSIONS.procurementManage]);
     expect(await screen.findByText('School Supplies')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Invite Supplier|Resend|Revoke/ })).not.toBeInTheDocument();
     unmount();
 
     mocked.mockClear();
-    openWorkspace(['Finance']);
+    openWorkspace([PMS_PERMISSIONS.financeAccess]);
     expect(screen.getByText(/do not have access/)).toBeInTheDocument();
     expect(mocked).not.toHaveBeenCalled();
-    expect(supplierInvitationAccess(['Store Manager', 'Procurement'])).toBeNull();
-    expect(supplierInvitationAccess(['Supplier', 'Administrator'])).toBeNull();
-    expect(supplierInvitationAccess(['Procurement Manager'])).toBe('write');
+    expect(supplierInvitationAccess({ permissions: [PMS_PERMISSIONS.storeManage] })).toBeNull();
+    expect(supplierInvitationAccess({ permissions: [] })).toBeNull();
+    expect(supplierInvitationAccess(null)).toBeNull();
+    expect(supplierInvitationAccess({ permissions: [PMS_PERMISSIONS.procurementManage] })).toBe('write');
   });
 });

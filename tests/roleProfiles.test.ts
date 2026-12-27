@@ -3,15 +3,15 @@ import test from 'node:test';
 import { navigationForAccess } from '../src/config/navigation.ts';
 
 import {
-  accessProfileForRoles,
-  assignedWorkspaceProfiles,
+  INVITED_BOARD_WORKSPACE,
   roleProfileOptions,
   roleProfiles,
   usesNonApproverLayout,
+  workspaceProfiles,
 } from '../src/access/roleProfiles.ts';
 
 test('Budget Holder sidebar exposes approval, budget submodules and workspace destinations', () => {
-  const profile = accessProfileForRoles(['Budget Holder']);
+  const profile = roleProfiles['budget-holder'];
   assert.ok(profile);
   assert.deepEqual(
     navigationForAccess(profile.pages).map(({ label, displayLabel }) => [
@@ -76,16 +76,10 @@ test('Reviewer is available as a ready preview role', () => {
   assert.ok(profile.capabilities.includes('createRequisition'));
 });
 
-test('Finance role opens the finance workspace while CFO roles keep their existing workspace', () => {
-  assert.equal(accessProfileForRoles(['Finance'])?.id, 'finance');
-  assert.equal(accessProfileForRoles(['Finance Officer'])?.id, 'finance');
-  assert.equal(accessProfileForRoles(['finance-officer']), null);
-  assert.equal(accessProfileForRoles(['finance_officer']), null);
-  assert.equal(accessProfileForRoles(['  FINANCE  '])?.landingPage, 'Finance Dashboard');
-  assert.equal(accessProfileForRoles(['CFO'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['Chief Financial Officer'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['chief financial officer'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['Finance', 'CFO'])?.id, 'cfo');
+test('the Finance and CFO workspaces land on their own dashboards', () => {
+  assert.deepEqual(workspaceProfiles(['finance']).map(({ id }) => id), ['finance']);
+  assert.equal(workspaceProfiles(['finance'])[0]?.landingPage, 'Finance Dashboard');
+  assert.deepEqual(workspaceProfiles(['cfo', 'finance']).map(({ id }) => id), ['cfo', 'finance']);
 });
 
 test('the original frame is reserved for System Admin, General User and Supplier', () => {
@@ -108,7 +102,7 @@ test('the original frame is reserved for System Admin, General User and Supplier
 });
 
 test('contract officers resolve to one shared operational workspace with all contract destinations', () => {
-  const profile = accessProfileForRoles(['Contract Officer']);
+  const profile = roleProfiles['contract-officer'];
   assert.ok(profile);
   assert.equal(profile.id, 'contract-officer');
   assert.equal(profile.landingPage, 'Contract Overview');
@@ -128,7 +122,7 @@ test('contract officers resolve to one shared operational workspace with all con
 });
 
 test('Store Manager has requester tools without Procurement Officer access', () => {
-  const profile = accessProfileForRoles(['Store Manager']);
+  const profile = roleProfiles['store-manager'];
   assert.ok(profile);
   assert.equal(profile.id, 'store-manager');
   assert.equal(profile.screenStatus, 'ready');
@@ -162,25 +156,12 @@ test('Store Manager has requester tools without Procurement Officer access', () 
   assert.equal(usesNonApproverLayout(profile), false);
 });
 
-test('Budget Holder role names resolve to the Budget Holder workspace', () => {
-  for (const role of ['Budget Holder', 'budget_holder', 'budget-holder']) {
-    assert.equal(accessProfileForRoles([role])?.id, 'budget-holder');
-  }
-});
-
-test('missing or unknown roles do not receive an access profile', () => {
-  assert.equal(accessProfileForRoles([]), null);
-  assert.equal(accessProfileForRoles(['Unrecognized Role']), null);
-});
-
-test('restrictive backend groups take priority and unknown groups grant no access', () => {
-  assert.equal(accessProfileForRoles(['Procurement Manager'])?.id, 'procurement-officer');
-  assert.equal(accessProfileForRoles(['System Administrator', 'Supplier'])?.id, 'supplier');
-  assert.equal(accessProfileForRoles(['Finance', 'Store Manager'])?.id, 'store-manager');
-  assert.equal(accessProfileForRoles(['Store Manager', 'Supplier'])?.id, 'supplier');
-  assert.equal(accessProfileForRoles(['Unrecognised group']), null);
-  assert.equal(accessProfileForRoles(['System Administrator', 'Finance'])?.id, 'system-admin');
-  assert.equal(accessProfileForRoles(['General User', 'Finance'])?.id, 'general-user');
+test('the backend\'s workspace ids map to profiles; unknown ids grant nothing', () => {
+  assert.deepEqual(workspaceProfiles(undefined), []);
+  assert.deepEqual(workspaceProfiles([]), []);
+  assert.deepEqual(workspaceProfiles(['Finance', 'admin', 'unknown']), []);
+  assert.deepEqual(workspaceProfiles(['budget-holder'])[0], roleProfiles['budget-holder']);
+  assert.deepEqual(workspaceProfiles(['supplier']).map(({ id }) => id), ['supplier']);
 });
 
 test('workspaces expose supported destinations and omit unavailable destinations', () => {
@@ -191,26 +172,23 @@ test('workspaces expose supported destinations and omit unavailable destinations
   }
 });
 
-test('accounts can switch among assigned workspaces while restrictive roles retain precedence', () => {
-  const ids = (roles: string[]) => assignedWorkspaceProfiles(roles).map((role) => role.id);
-  assert.deepEqual(ids(['General User', 'Finance Officer', 'Finance']), [
-    'finance',
+test('accounts switch among the assigned workspaces in the order the backend gives', () => {
+  const ids = (workspaces: string[]) => workspaceProfiles(workspaces).map(({ id }) => id);
+  assert.deepEqual(ids(['finance', 'general-user']), ['finance', 'general-user']);
+  assert.deepEqual(ids(['procurement-officer', 'general-user', 'procurement-officer']), [
+    'procurement-officer',
     'general-user',
   ]);
-  assert.deepEqual(ids(['Supplier', 'Finance Officer']), ['supplier']);
-  assert.deepEqual(ids(['Store Manager', 'General User']), ['store-manager']);
+});
+
+test('an invited Board member gets only the Board approvals page', () => {
+  const [profile] = workspaceProfiles([INVITED_BOARD_WORKSPACE]);
+  assert.equal(profile?.id, 'board-member');
+  assert.deepEqual(profile?.pages, ['Board approvals']);
+  assert.deepEqual(profile?.capabilities, []);
 });
 
 test('Budget Holder can open the configuration changes assigned to them', () => {
   // Cost centre and budget line changes wait for the owning budget holder's approval.
   assert.ok(roleProfiles['budget-holder'].pages.includes('Configuration approvals'));
-});
-
-test('default workspace is Procurement when Auth also grants request creation', () => {
-  const roles = ['General User', 'Procurement Officer'];
-  assert.equal(accessProfileForRoles(roles)?.id, 'procurement-officer');
-  assert.deepEqual(assignedWorkspaceProfiles(roles).map(({ id }) => id), [
-    'procurement-officer',
-    'general-user',
-  ]);
 });

@@ -8,11 +8,6 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { DashboardStats } from '../admin-dashboard/DashboardStats.tsx';
 import {
-  CatalogueAvailabilityEditor,
-  CatalogueSchoolTypes,
-  type CatalogueAssignment,
-} from './CatalogueAvailabilityEditor.tsx';
-import {
   Fragment,
   useCallback,
   useEffect,
@@ -62,6 +57,9 @@ import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, Input, PageHeader, Tabs, type DataTableColumn } from '../../design-system/index.ts';
 import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 import { ConfigurationContext, useConfiguration } from './useConfiguration.ts';
+
+/** Catalogue categories carry no scope, effective date or school limits. */
+const CATALOGUE_TAB = 'Catalogue & categories';
 
 type Area = (typeof referenceSections)[number]['id'];
 const normalizeArea = (area: Area | 'workflows' | 'suppliers'): Area =>
@@ -1114,12 +1112,13 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   );
                 }
                 // Saving also submits approval-required changes on the server.
+                // Categories have no effective date: they apply once approved.
                 return adminConfigurationApi.saveChange(
                   {
                     tab,
                     record: draft,
                     reason: changeReason,
-                    effective,
+                    ...(tab === CATALOGUE_TAB ? {} : { effective }),
                   },
                   editingChangeId,
                 );
@@ -1199,7 +1198,12 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                 />
               </label>
-              {!['Schools & departments', 'Cost centres', 'Budget lines'].includes(tab) && (
+              {![
+                'Schools & departments',
+                'Cost centres',
+                'Budget lines',
+                CATALOGUE_TAB,
+              ].includes(tab) && (
                 <label>
                   Scope
                   <SearchableSelect
@@ -1212,15 +1216,17 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
                   </SearchableSelect>
                 </label>
               )}
-              <label>
-                Effective date
-                <input
-                  required
-                  type="date"
-                  value={effective}
-                  onChange={(e) => setEffective(e.target.value)}
-                />
-              </label>
+              {tab !== CATALOGUE_TAB && (
+                <label>
+                  Effective date
+                  <input
+                    required
+                    type="date"
+                    value={effective}
+                    onChange={(e) => setEffective(e.target.value)}
+                  />
+                </label>
+              )}
               {editing.budget !== undefined && (
                 <label>
                   {tab === 'Budget lines' ? 'Budget line amount (UGX)' : 'Budget allocation (UGX)'}
@@ -2062,14 +2068,6 @@ function WorkspaceFields({
       )}
       {tab === 'Catalogue & categories' && (
         <>
-          <CatalogueSchoolTypes
-            value={(details.school_types ?? []) as string[]}
-            onChange={(school_types) => setDetail('school_types', school_types)}
-          />
-          <CatalogueAvailabilityEditor
-            value={(details.availability ?? []) as CatalogueAssignment[]}
-            onChange={(availability) => setDetail('availability', availability)}
-          />
           <label>
             Category type
             <SearchableSelect

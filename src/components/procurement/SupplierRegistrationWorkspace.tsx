@@ -21,7 +21,7 @@ const pageSize = 20;
 
 export function SupplierRegistrationWorkspace({ onSaved }: { onSaved: () => void }) {
   const user = useCurrentSessionUser();
-  const access = supplierInvitationAccess(user?.roles ?? []);
+  const access = supplierInvitationAccess(user);
   const [page, setPage] = useState(1);
   const [q, setQuery] = useState('');
   const [status, setStatus] = useState<SupplierInvitationStatus | ''>('');

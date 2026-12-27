@@ -250,83 +250,28 @@ export const roleProfileOptions: AccessProfile[] = [
   roleProfiles['internal-auditor'],
 ];
 
-/** Resolve backend role names through the same registry used by the preview switcher. */
-export function accessProfileForRoles(roles: readonly string[]): AccessProfile | null {
-  const names = new Set(roles.map((role) => role.trim().toLowerCase()));
-  // Django denies internal access when either of these exact groups is present.
-  if (names.has('supplier')) return roleProfiles.supplier;
-  if (names.has('store manager')) return roleProfiles['store-manager'];
-  if (names.has('board member (invited)'))
-    return { ...roleProfiles['board-member'], pages: ['Board approvals'], capabilities: [] };
+/** The workspace the backend names for a Board member invited to particular requests. */
+export const INVITED_BOARD_WORKSPACE = 'board-invited';
 
-  if (
-    ['system administrator', 'system admin', 'administrator', 'admin'].some((name) =>
-      names.has(name),
-    )
-  )
-    return roleProfiles['system-admin'];
-  if (names.has('approver') || names.has('budget holder')) return roleProfiles['budget-holder'];
-  if (names.has('reviewer'))
-    return roleProfiles.reviewer;
-  const generalUser = ['general user', 'general-user', 'requester', 'staff'].some((name) => names.has(name));
-  const procurement = ['procurement officer', 'procurement manager', 'procurement'].some((name) => names.has(name));
-  if (generalUser && !procurement) return roleProfiles['general-user'];
-  if (
-    ['department head', 'department_head', 'department-head', 'hod', 'head of department'].some(
-      (name) => names.has(name),
-    )
-  )
-    return roleProfiles.reviewer;
-  if (['budget holder', 'budget_holder', 'budget-holder', 'approver'].some((name) => names.has(name)))
-    return roleProfiles['budget-holder'];
-  if (procurement) return roleProfiles['procurement-officer'];
-  if (['supplier', 'supplier user', 'vendor'].some((name) => names.has(name)))
-    return roleProfiles.supplier;
-  if (['contract officer', 'contracts officer', 'contract manager'].some((name) => names.has(name)))
-    return roleProfiles['contract-officer'];
-  if (['cfo', 'chief financial officer', 'executive'].some((name) => names.has(name)))
-    return roleProfiles.cfo;
-  if (['finance', 'finance officer'].some((name) => names.has(name))) return roleProfiles.finance;
-  if (['store manager', 'storekeeper', 'stores officer'].some((name) => names.has(name)))
-    return roleProfiles['store-manager'];
-  // Read-only roles are checked last, so an account that also holds another role keeps that
-  // role's workspace.
-  if (
-    ['internal auditor', 'internal-auditor', 'internal_auditor', 'auditor', 'internal audit'].some(
-      (name) => names.has(name),
-    )
-  )
-    return roleProfiles['internal-auditor'];
-  if (
-    // "Board member (invited)": someone the CFO invited to review specific requests.
-    ['board member', 'board members', 'board-member', 'board_member', 'board', 'board member (invited)'].some((name) =>
-      names.has(name),
-    )
-  )
-    return roleProfiles['board-member'];
-  return null;
-}
+const invitedBoardProfile: AccessProfile = {
+  ...roleProfiles['board-member'],
+  pages: ['Board approvals'],
+  capabilities: [],
+};
 
-export function assignedWorkspaceProfiles(roles: readonly string[]): AccessProfile[] {
-  const resolved = accessProfileForRoles(roles);
-  if (roles.some(role => role.trim().toLowerCase() === 'board member (invited)')) {
-    return resolved ? [resolved] : [];
-  }
-  // Supplier and Store Manager are restrictive profiles; they must not gain
-  // another workspace from any additional group on the account.
-  if (!resolved || resolved.id === 'supplier' || resolved.id === 'store-manager') {
-    return resolved ? [resolved] : [];
-  }
-
-  const genericRoles = new Set(['general user', 'general-user', 'requester', 'staff']);
-  const specificRoles = roles.filter((role) => !genericRoles.has(role.trim().toLowerCase()));
-  // PMS also grants General User for request creation. Prefer the user's
-  // specific workspace when present, and keep General User available second.
-  const preferred = accessProfileForRoles(specificRoles) ?? resolved;
-  const profiles = new Map<AccessProfile['id'], AccessProfile>([[preferred.id, preferred]]);
-  for (const role of roles) {
-    const profile = accessProfileForRoles([role]);
-    if (profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
+/**
+ * The profiles of the workspaces the backend assigns (`workspaces` in the session).
+ *
+ * The backend works them out from the person's permissions, in the order they are
+ * offered: the first is where the person lands. Unknown ids are ignored.
+ */
+export function workspaceProfiles(workspaces: readonly string[] | null | undefined): AccessProfile[] {
+  const profiles = new Map<string, AccessProfile>();
+  for (const workspace of workspaces ?? []) {
+    const profile = workspace === INVITED_BOARD_WORKSPACE
+      ? invitedBoardProfile
+      : roleProfiles[workspace as PreviewRoleId];
+    if (profile && !profiles.has(workspace)) profiles.set(workspace, profile);
   }
   return [...profiles.values()];
 }

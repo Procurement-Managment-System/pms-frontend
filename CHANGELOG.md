@@ -2,6 +2,30 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-23
+
+### Catalogue categories have no school limits, scope or effective date
+
+- The category dialog (System Admin → Catalogue & categories) no longer shows school types, campus/department availability, Scope or Effective date. Category changes are sent without an effective date and apply when Finance approves them.
+- The categories table drops its School types and Available at columns, and the delete dialog drops Available at. `CatalogueCategory` no longer has `school_types` or `availability`.
+- Items keep their own school types and availability; those still decide who sees an item.
+- Needs the backend change that removes category availability (migration `catalogue/0016_remove_category_availability`).
+- Verification: TypeScript, lint, `check:ui`, `check:boundaries`, Node tests (301), Vitest (682).
+
+### Access follows permissions, not role names
+
+- The workspaces a person can open now come from the session's `workspaces`, which the backend works out from their PMS permissions (`core/workspace.py: assigned_workspaces`). The role-name table (`accessProfileForRoles`, `assignedWorkspaceProfiles`) is gone; `workspaceProfiles(ids)` maps the backend's ids to profiles, and `board-invited` gives the invited Board member's single-page profile.
+- Screen checks read permission codes (`access/permissions.ts`): deleting catalogue categories needs `pms.system.admin`; supplier invitations are read with `pms.audit.read` and managed with `pms.procurement.manage`; reviewer assignment in Users & Permissions needs the person's `requisition.review` (the user list now returns each account's `permissions`).
+- Needs the backend change that adds `workspaces` and `permissions` to the session and `permissions` to `/api/users/`.
+- Verification: TypeScript, lint, `check:ui`, `check:boundaries`, Node tests (301), Vitest (682).
+
+### Roles & permissions tab
+
+- Users & Permissions has a second tab, Roles & permissions (`components/users/RolesPermissionsPanel.tsx`, dialogs in `RoleDialogs.tsx`). The System Admin picks a role, ticks its permissions (grouped by section) and saves; adds roles; deletes roles they added, moving the people who hold them to another role first. "Add missing defaults" and "Reset to defaults" apply PMS's defaults again.
+- Roles and permissions are stored in GreenHill Auth. PMS's defaults are in the backend's `shared_auth/authorization.py`. The System Administrator role always keeps its locked permissions (their checkboxes are disabled), and PMS's own roles cannot be deleted.
+- Needs the PMS backend's `roles/permissions/` endpoints and the Auth backend's `systems/<scope>/catalogue/` endpoints.
+- Verification: TypeScript, lint, `check:ui`, `check:boundaries`; Vitest for the panel and the Users & Permissions page.
+
 ## 2026-12-22
 
 ### CI checks pass again

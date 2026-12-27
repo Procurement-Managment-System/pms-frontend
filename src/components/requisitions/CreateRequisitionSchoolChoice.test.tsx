@@ -37,7 +37,7 @@ vi.mock('../../api/requisitions/clarifications.ts', () => ({
 
 it('lets the requester choose among only their own schools, then a section of that school', async () => {
   render(<CreateRequisitionForm onCancel={vi.fn()} />);
-  const school = await screen.findByLabelText('School');
+  const school = await screen.findByLabelText('School or shop');
   expect(within(school).getAllByRole('option').map((option) => option.textContent)).toEqual([
     'Greenhill Nursery Buwaate', 'Greenhill Primary Kampala', 'Uniform Shop (shop)',
   ]);
@@ -45,7 +45,7 @@ it('lets the requester choose among only their own schools, then a section of th
   expect(screen.queryByLabelText('Organisation assignment')).not.toBeInTheDocument();
 
   await userEvent.selectOptions(school, 'school:6');
-  expect(screen.getByLabelText('School')).toHaveValue('school:6');
+  expect(school).toHaveValue('school:6');
   const sections = screen.getByLabelText('Organisation assignment');
   expect(within(sections).getAllByRole('option').map((option) => option.textContent)).toEqual([
     'Greenhill Primary Kampala / Lower Primary', 'Greenhill Primary Kampala / Upper Primary',
@@ -55,8 +55,23 @@ it('lets the requester choose among only their own schools, then a section of th
 it('shows the dropdown with the single school a requester belongs to', async () => {
   assignments = [{ routing_mode: 'catalogue' as const, school: 4, campus: 'Greenhill Nursery Buwaate', department: '', department_name: '' }];
   render(<CreateRequisitionForm onCancel={vi.fn()} />);
-  const school = await screen.findByLabelText('School');
+  const school = await screen.findByLabelText('School or shop');
   expect(school.tagName).toBe('SELECT');
   expect(within(school).getAllByRole('option').map((option) => option.textContent)).toEqual(['Greenhill Nursery Buwaate']);
   expect(school).toHaveValue('school:4');
+});
+
+it('asks Academic or Non-academic for a school, but not for a shop', async () => {
+  assignments = [
+    { routing_mode: 'catalogue' as const, school: 4, campus: 'Greenhill Nursery Buwaate', department: '', department_name: '' },
+    { routing_mode: 'catalogue' as const, shop: 9, shop_name: 'Uniform Shop', campus: '', department: '', department_name: '' },
+  ];
+  render(<CreateRequisitionForm onCancel={vi.fn()} />);
+  const destination = await screen.findByLabelText('School or shop');
+  expect(screen.getByRole('radio', { name: /^Academic/ })).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: /^Non-academic/ })).toBeInTheDocument();
+  expect(screen.queryByRole('radio', { name: /^Goods/ })).not.toBeInTheDocument();
+
+  await userEvent.selectOptions(destination, 'shop:9');
+  expect(screen.queryByRole('radio', { name: /^Academic/ })).not.toBeInTheDocument();
 });
