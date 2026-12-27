@@ -340,7 +340,7 @@ export function CfoApprovalQueuePage({
                 <span className="block line-clamp-2">{record.title || 'Purchase request'}</span>
                 <WorkActivitySummary record={record}/>
                 {record.is_emergency && (
-                  <span className="mt-1 inline-flex rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-700">
+                  <span className="mt-1 inline-flex rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">
                     Emergency request
                   </span>
                 )}
@@ -372,7 +372,7 @@ export function CfoApprovalQueuePage({
               const exception = isException(record);
               return (
                 <span
-                  className={`inline-block max-w-full whitespace-normal break-words rounded-full px-2 py-1 text-center text-[9px] font-semibold ${
+                  className={`inline-block max-w-full whitespace-normal break-words rounded-full px-2 py-1 text-center text-xs font-semibold ${
                     !budget?.has_budget || exception
                       ? 'bg-amber-100 text-amber-800'
                       : 'bg-emerald-100 text-emerald-800'
@@ -413,7 +413,7 @@ export function CfoApprovalQueuePage({
                 <>
                   {stage}
                   {record.is_emergency && (
-                    <small className="block text-[9px] text-muted">Emergency request</small>
+                    <small className="block text-xs text-muted">Emergency request</small>
                   )}
                 </>
               );
@@ -442,7 +442,7 @@ export function CfoApprovalQueuePage({
                       ? setExceptionDetailId(record.id)
                       : setDetailId(record.id)
                   }
-                  className="inline-flex max-w-full whitespace-normal break-words rounded-md border border-line px-2.5 py-1.5 text-center text-[10px] font-semibold text-content hover:border-accent hover:bg-surface"
+                  className="inline-flex max-w-full whitespace-normal break-words rounded-md border border-line px-2.5 py-1.5 text-center text-xs font-semibold text-content hover:border-accent hover:bg-surface"
                 >
                   {handleException ? 'Handle exception' : 'View'}
                 </button>
@@ -664,7 +664,7 @@ function CfoExceptionReviewScreen({
 function ExceptionMetric({ label, value }: { label: string; value: string }) {
   return (
     <article className="rounded-xl border border-line bg-panel p-4">
-      <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
       <strong className="mt-2 block text-base">{value}</strong>
     </article>
   );

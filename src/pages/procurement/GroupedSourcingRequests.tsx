@@ -61,7 +61,7 @@ export function GroupedSourcingRequests({ records, documents, search, onCreate }
     <div className="overflow-x-auto">
       <table className="w-full min-w-[680px] border-collapse text-left text-xs">
         <thead className="bg-table text-muted"><tr>{['Requisition', 'Department', 'Estimate', 'Action'].map((heading) =>
-          <th key={heading} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>
+          <th key={heading} className="px-4 py-3 text-xs font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>
         <tbody>{visible.map((record) => <tr key={record.id} className="border-t border-line text-content hover:bg-surface/70">
           <td className="px-4 py-3"><strong className="block">{record.title}</strong><span className="text-muted">{requestCode(record.id)}</span></td>
           <td className="px-4 py-3">{record.department_name || '—'}</td>

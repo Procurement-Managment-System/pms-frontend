@@ -549,7 +549,7 @@ export function DepartmentManagement({
                 readOnly
                 aria-describedby="department-code-hint"
               />
-              <span id="department-code-hint" className="text-[10px] text-subtle">
+              <span id="department-code-hint" className="text-xs text-subtle">
                 Assigned automatically in sequence.
               </span>
             </label>

@@ -140,3 +140,9 @@
 #root .app.app-shell .supplier-opportunity-filters > .min-w-0 .module-search-frame > input::placeholder {
   font-size: 12px !important;
 }
+
+/* UAT 22 Dec: the price table scrolls inside its card, so the form (and its
+   Submit bar) never grows wider than the screen. */
+.supplier-quote-page,.supplier-quote-form,.supplier-quote-form>*,.supplier-quote-section{min-width:0;max-width:100%}
+.supplier-quote-table-wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){.supplier-quote-form-actions{justify-content:stretch}.supplier-quote-form-actions button{flex:1 1 0}}

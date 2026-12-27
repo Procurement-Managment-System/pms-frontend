@@ -412,7 +412,7 @@ export function ReportsPage({
         <section className="card">
           <div className="flex items-center justify-between gap-2"><h2 className="text-base">Recent activity</h2><button type="button" className="report-link" onClick={() => setModal('activity')}>View recent <LuArrowRight size={13} /></button></div>
           <div className="mt-3 space-y-3">
-            {(overview?.recent_activity ?? []).slice(0, 3).map((item) => <div key={item.id} className="border-b border-line pb-2 last:border-0"><strong className="block text-xs capitalize">{item.details || `${item.action} · ${item.module}`}</strong><span className="text-[10px] text-muted">{item.actor} · {new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.created_at))} · {item.module}</span></div>)}
+            {(overview?.recent_activity ?? []).slice(0, 3).map((item) => <div key={item.id} className="border-b border-line pb-2 last:border-0"><strong className="block text-xs capitalize">{item.details || `${item.action} · ${item.module}`}</strong><span className="text-xs text-muted">{item.actor} · {new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(item.created_at))} · {item.module}</span></div>)}
             {!overview?.recent_activity.length && <p>No recent activity records.</p>}
           </div>
         </section>

@@ -178,7 +178,7 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
           </div> },
           { key: 'contact', header: 'Contact', cell: (supplier) => <>
             <span className="block font-semibold text-content">{supplier.contact_person || '—'}</span>
-            <span className="mt-0.5 block max-w-44 truncate text-[10px] text-muted" title={supplier.email}>{supplier.email}</span>
+            <span className="mt-0.5 block max-w-44 truncate text-xs text-muted" title={supplier.email}>{supplier.email}</span>
           </> },
           { key: 'phone', header: 'Phone', className: 'text-muted', cell: (supplier) => supplier.phone || '—' },
           { key: 'status', header: 'Status', cell: (supplier) => <StatusBadge status={supplierAccountStatus(supplier.status)} /> },
@@ -203,15 +203,15 @@ export function ProcurementSuppliersSection({ createRequest }: { createRequest: 
               </div>
             </div>
             <dl className="mb-0 mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-3 text-xs">
-              <div className="min-w-0"><dt className="text-[10px] text-muted">Contact</dt><dd className="m-0 truncate font-semibold">{supplier.contact_person || '—'}</dd></div>
-              <div className="min-w-0"><dt className="text-[10px] text-muted">Phone</dt><dd className="m-0 truncate font-semibold">{supplier.phone || '—'}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-muted">Contact</dt><dd className="m-0 truncate font-semibold">{supplier.contact_person || '—'}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-muted">Phone</dt><dd className="m-0 truncate font-semibold">{supplier.phone || '—'}</dd></div>
             </dl>
             <button type="button" className={`${openButton} mt-3 w-full justify-center`} aria-label={`${openLabel(supplier)} ${supplier.name}`} onClick={() => open(supplier)}>
               {openLabel(supplier)}<LuChevronRight size={14} aria-hidden="true" />
             </button>
           </li>)}</ul>
           : <p className="m-0 px-3 py-6 text-center text-sm text-muted">{emptyMessage}</p>}
-        <p className="m-0 border-t border-line px-3 py-2 text-[10px] text-muted">{summary}</p>
+        <p className="m-0 border-t border-line px-3 py-2 text-xs text-muted">{summary}</p>
       </div>
     </div>
 

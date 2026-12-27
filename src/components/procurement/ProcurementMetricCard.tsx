@@ -19,7 +19,7 @@ export function ProcurementMetricCard({
       <div className="min-w-0">
         <p className="m-0 text-xs text-muted">{label}</p>
         <strong className="mt-1 block truncate text-xl text-content">{value}</strong>
-        <small className="mt-1 block text-[10px] text-muted">{detail}</small>
+        <small className="mt-1 block text-xs text-muted">{detail}</small>
       </div>
     </article>
   );

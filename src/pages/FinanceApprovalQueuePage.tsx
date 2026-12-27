@@ -7,6 +7,8 @@ import { BudgetSubmissions } from '../components/budget-holder/BudgetSubmissions
 import RequestDetailsPage from './RequestDetailsPage.tsx';
 import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
+import { AwardBudgetRevisionQueue } from '../components/finance/AwardBudgetRevisionQueue.tsx';
+import { CatalogueDecisionQueue } from '../components/approvals/CatalogueDecisionQueue.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
 import { Badge, SearchInput } from '../design-system/ui/index.ts';
@@ -223,6 +225,9 @@ export function FinanceApprovalQueuePage() {
     {error && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>{error}</span><button type="button" className="font-semibold underline" onClick={refresh}>Retry</button></div></FinanceAlert>}
     {notice && <FinanceAlert tone="success">{notice}</FinanceAlert>}
     <WorkActivityFilter filter={activity}/>
+    {/* Catalogue requests reach Finance after the school or shop approver. */}
+    <CatalogueDecisionQueue />
+    <AwardBudgetRevisionQueue />
 
     <section className="faq-summary" aria-label="Finance approval summary">
       <span className="faq-summary-icon"><LuFileText size={22} aria-hidden="true" /></span>

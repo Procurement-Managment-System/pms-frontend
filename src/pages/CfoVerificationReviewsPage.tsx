@@ -213,9 +213,9 @@ export function CfoVerificationReviewsPage() {
               <card.icon size={16} aria-hidden="true" />
             </span>
             <div>
-              <p className="mb-0 text-[10px] text-muted">{card.label}</p>
+              <p className="mb-0 text-xs text-muted">{card.label}</p>
               <strong className="block text-base leading-5">{loading ? '—' : card.value}</strong>
-              <small className="text-[9px] text-muted">{card.detail}</small>
+              <small className="text-xs text-muted">{card.detail}</small>
             </div>
           </article>
         ))}
@@ -304,7 +304,7 @@ export function CfoVerificationReviewsPage() {
               <>
                 <span className="block line-clamp-2">{row.name}</span>
                 {row.record.is_emergency && (
-                  <span className="mt-1 inline-block rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-700">
+                  <span className="mt-1 inline-block rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">
                     Emergency
                   </span>
                 )}
@@ -334,7 +334,7 @@ export function CfoVerificationReviewsPage() {
             header: 'SAGE budget check',
             cell: (row) => (
               <span
-                className={`rounded-full px-2 py-1 text-[9px] font-semibold ${
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${
                   row.exception
                     ? 'bg-amber-100 text-amber-800'
                     : row.budgetLabel === 'Within budget'
@@ -364,7 +364,7 @@ export function CfoVerificationReviewsPage() {
               <button
                 type="button"
                 onClick={() => setSelected(row.record)}
-                className="rounded-md border border-accent px-2.5 py-1.5 text-[10px] font-semibold text-accent hover:bg-accent hover:text-white"
+                className="rounded-md border border-accent px-2.5 py-1.5 text-xs font-semibold text-accent hover:bg-accent hover:text-white"
               >
                 Review
               </button>
@@ -426,7 +426,7 @@ export function CfoVerificationReviewsPage() {
               ))}
             </ul>
           </div>
-          <p className="mb-0 mt-4 text-[10px] text-muted">
+          <p className="mb-0 mt-4 text-xs text-muted">
             Read-only review screen. Verification decisions are handled in the assigned approval
             workflow.
           </p>

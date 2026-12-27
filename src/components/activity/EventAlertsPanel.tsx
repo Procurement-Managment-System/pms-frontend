@@ -75,7 +75,7 @@ export function EventAlertsPanel({
           <LuBellRing size={16} className="text-accent" aria-hidden="true" />
           <h2 className="m-0 text-sm font-bold text-content">Event alerts</h2>
         </div>
-        <span className="text-[10px] text-muted">{alerts.filter((item) => !item.is_read).length} unread</span>
+        <span className="text-xs text-muted">{alerts.filter((item) => !item.is_read).length} unread</span>
       </header>
       {loading ? <p className="m-0 text-xs text-muted" role="status">Loading event alerts…</p> : alerts.length ? (
         <ul className="m-0 grid list-none gap-2 p-0">
@@ -89,7 +89,7 @@ export function EventAlertsPanel({
                   <div className="min-w-0">
                     <p className="m-0 text-xs font-semibold text-content">{eventLabels[event]} · {item.title}</p>
                     <p className="mb-0 mt-1 text-xs leading-5 text-muted">{item.message}</p>
-                    <time className="mt-1 block text-[10px] text-muted" dateTime={item.created_at}>{formatDateTime(item.created_at)}</time>
+                    <time className="mt-1 block text-xs text-muted" dateTime={item.created_at}>{formatDateTime(item.created_at)}</time>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
