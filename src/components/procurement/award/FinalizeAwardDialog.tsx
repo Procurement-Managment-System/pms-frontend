@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   LuAward,
   LuBanknote,
@@ -29,8 +30,11 @@ export function FinalizeAwardDialog({
   onCancel,
   onConfirm,
   next = 'PURCHASE_ORDER',
+  choices = [],
 }: {
   next?: NextDocument;
+  /** When more than one, Procurement picks the one document the award leads to. */
+  choices?: Array<'PURCHASE_ORDER' | 'CONTRACT'>;
   award: AwardRecord | null;
   quotes: SupplierQuoteRecord[];
   evaluations: BidEvaluationRecord[];
@@ -38,8 +42,11 @@ export function FinalizeAwardDialog({
   busy: boolean;
   error?: string;
   onCancel: () => void;
-  onConfirm: (award: AwardRecord) => void;
+  onConfirm: (award: AwardRecord, document?: 'PURCHASE_ORDER' | 'CONTRACT') => void;
 }) {
+  const [chosenDocument, setChosenDocument] = useState<'PURCHASE_ORDER' | 'CONTRACT'>(
+    choices.includes(next as 'PURCHASE_ORDER' | 'CONTRACT') ? (next as 'PURCHASE_ORDER' | 'CONTRACT') : choices[0] ?? 'PURCHASE_ORDER');
+  const shown: NextDocument = choices.length ? chosenDocument : next;
   const facts = award ? awardFacts(award, quotes, evaluations) : null;
   const others = award ? quotes.filter((quote) => quote.id !== award.winning_quote).length : 0;
   const cancel = () => {
@@ -66,7 +73,7 @@ export function FinalizeAwardDialog({
           </button>
           <button
             type="button"
-            onClick={() => award && onConfirm(award)}
+            onClick={() => award && onConfirm(award, choices.length ? chosenDocument : undefined)}
             disabled={busy}
             className="inline-flex min-w-30 items-center justify-center gap-2 rounded-lg bg-success-strong px-5 py-2.5 text-sm font-semibold text-white hover:bg-success-strong-hover disabled:opacity-50"
           >
@@ -117,6 +124,19 @@ export function FinalizeAwardDialog({
               </div>
             </dl>
           </section>
+          {choices.length > 1 && (
+            <fieldset className="m-0 mt-5 rounded-xl border border-line p-4">
+              <legend className="px-1 text-sm font-bold text-content">Follow with one document</legend>
+              <p className="m-0 mb-2 text-xs text-muted">It covers every item on the award. A purchase order suits goods such as books; a contract suits works and services such as construction.</p>
+              {choices.map((choice) => (
+                <label key={choice} className="flex items-center gap-2 py-1 text-sm text-content">
+                  <input type="radio" name="next-document" value={choice} checked={chosenDocument === choice}
+                    disabled={busy} onChange={() => setChosenDocument(choice)} />
+                  {nextDocumentWords[choice].stage}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <h3 className="m-0 mt-5 text-sm font-bold text-content">What happens next</h3>
           <ul className="m-0 mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
             <li>{facts.supplier} is told they won.</li>
@@ -126,7 +146,7 @@ export function FinalizeAwardDialog({
                 weren’t selected.
               </li>
             )}
-            <li>{`${nextDocumentWords[next].sentence.charAt(0).toUpperCase()}${nextDocumentWords[next].sentence.slice(1)}`} can then be prepared.</li>
+            <li>{`${nextDocumentWords[shown].sentence.charAt(0).toUpperCase()}${nextDocumentWords[shown].sentence.slice(1)}`} can then be prepared.</li>
           </ul>
           <p className="m-0 mt-4 flex items-center gap-2 text-sm font-semibold text-warning-text">
             <LuTriangleAlert size={16} aria-hidden="true" />

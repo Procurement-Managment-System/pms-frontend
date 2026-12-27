@@ -7,7 +7,7 @@ import type {
 } from '../../../api/procurement/evaluations.ts';
 import { Badge } from '../../../design-system/ui/index.ts';
 import { cx } from '../../../lib/cx.ts';
-import { formatDate, formatDateTime } from '../../../lib/format/index.ts';
+import { formatDate, formatDateTime, formatMoney } from '../../../lib/format/index.ts';
 import { awardFacts, initials } from './awardFacts.ts';
 
 /** One award as a card: the supplier, its status, the figures, the justification and one action. */
@@ -65,12 +65,29 @@ export function AwardSummaryCard({
           <Badge tone="success" icon={<LuCheck aria-hidden="true" />} className="self-start">
             Final award
           </Badge>
+        ) : award.budget_revision_status === 'PENDING' ? (
+          <Badge tone="warning" className="self-start">
+            Above approved amount · waiting for Finance
+          </Badge>
+        ) : award.budget_revision_status === 'REJECTED' ? (
+          <Badge tone="danger" className="self-start">
+            Higher amount rejected by Finance
+          </Badge>
         ) : (
           <Badge tone="warning" className="self-start">
             Draft · suppliers not told yet
           </Badge>
         )}
       </div>
+      {!final && award.budget_revision_status && award.budget_revision_status !== 'NOT_REQUIRED' && (
+        <p role="status" className="m-0 px-4 pt-3 text-xs text-muted sm:px-5">
+          {award.budget_revision_status === 'PENDING'
+            ? `This award (${formatMoney(award.budget_revision_amount)}) is above the approved ${formatMoney(award.approved_amount)}. Finance must approve the higher amount before you can finalize it.`
+            : award.budget_revision_status === 'APPROVED'
+              ? `Finance approved the higher amount${award.budget_revision_decided_by_name ? ` (${award.budget_revision_decided_by_name})` : ''}. You can finalize the award.`
+              : `Finance rejected the higher amount: ${award.budget_revision_note || 'no reason given'}. Revise the request or choose another quotation.`}
+        </p>
+      )}
       <dl className="m-0 grid grid-cols-2 gap-3 p-4 sm:p-5 lg:grid-cols-4">
         {tiles.map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-lg border border-line bg-surface px-3.5 py-3">

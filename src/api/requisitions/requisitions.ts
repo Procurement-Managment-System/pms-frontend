@@ -176,7 +176,23 @@ export interface WorkActivityEvent {
   timestamp: string;
 }
 
+export interface RequestHolder {
+  stage: string;
+  role: string;
+  people: { id: number; name: string; role: string }[];
+  more_people: boolean;
+  /** One person has claimed the work. */
+  claimed: boolean;
+  /** For example "Finance – Martha". */
+  label: string;
+  next_action: string;
+}
+
 export interface RequisitionRecord {
+  /** Reviewers check specifications only: the server sends them no prices (UAT 22 Dec). */
+  prices_hidden?: boolean;
+  /** Who holds the request now and the next action; null when finished (or in lists). */
+  current_holder?: RequestHolder | null;
   work_activity?: WorkActivityEvent[];
   /** The category the requester chose to browse by, saved with the draft. */
   selected_category?: string;

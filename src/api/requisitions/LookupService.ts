@@ -102,15 +102,29 @@ export class LookupService {
     return this.all<LookupCategory>(`/api/frontend/categories/?for_request=true${query ? `&${query}` : ''}`);
   }
 
-  async catalogue(kind: LineKind, category = '', destination: RequestDestination = {}): Promise<LookupOption[]> {
+  /** Recent catalogue listings, so switching category or line type does not reload them (UAT 22 Dec). */
+  private catalogueCache = new Map<string, { at: number; options: Promise<LookupOption[]> }>();
+
+  catalogue(kind: LineKind, category = '', destination: RequestDestination = {}): Promise<LookupOption[]> {
     const query = new URLSearchParams({
       type: kind,
       is_active: 'true',
       for_request: 'true',
-      page_size: '100',
+      // One request for the whole list: the server allows up to 1000 a page.
+      page_size: '1000',
     });
     if (category && category !== 'Other') query.set('category', category);
     new URLSearchParams(destinationQuery(destination)).forEach((value, key) => query.set(key, value));
+    const key = query.toString();
+    const cached = this.catalogueCache.get(key);
+    if (cached && Date.now() - cached.at < 5 * 60_000) return cached.options;
+    const options = this.loadCatalogue(query);
+    this.catalogueCache.set(key, { at: Date.now(), options });
+    options.catch(() => this.catalogueCache.delete(key));
+    return options;
+  }
+
+  private async loadCatalogue(query: URLSearchParams): Promise<LookupOption[]> {
     const options: LookupOption[] = [];
     for (let page = 1; ; page += 1) {
       const result = await this.client.get<Listing<LookupOption>>(

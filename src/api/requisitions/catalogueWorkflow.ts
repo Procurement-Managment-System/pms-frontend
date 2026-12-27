@@ -9,7 +9,8 @@ export interface CatalogueApprovalGroup {
   /** Who decided the group; null until an approver acts. */
   approver: number | null;
   reason: string;
-  reserved_amount: string;
+  /** Null for reviewers, who get no prices. */
+  reserved_amount: string | null;
   fulfilment_request: number | null;
   can_correct: boolean;
   /** An approver must claim the group before deciding it. */
@@ -46,6 +47,16 @@ export interface CatalogueWorkflowSummary {
     required_approvals: number;
     can_decide: boolean;
   }[];
+  /** For approvers while the request is open: the school or shop budget. */
+  budget?: {
+    id: number;
+    name: string;
+    amount: string;
+    spent: string;
+    reserved: string;
+    /** Left after every reservation, this request's included. */
+    available: string;
+  } | null;
 }
 
 export function correctCatalogueGroup(id: number, revision: number, items: unknown[]) {

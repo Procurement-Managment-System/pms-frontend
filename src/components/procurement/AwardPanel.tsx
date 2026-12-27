@@ -26,7 +26,7 @@ import { AwardProgress, type AwardStage } from './award/AwardProgress.tsx';
 import { AwardSummaryCard } from './award/AwardSummaryCard.tsx';
 import { FinalizeAwardDialog } from './award/FinalizeAwardDialog.tsx';
 import { Button } from '../../design-system/index.ts';
-import { nextDocumentFor, nextDocumentWords } from '../../utils/nextDocument.ts';
+import { documentChoices, nextDocumentFor, nextDocumentWords } from '../../utils/nextDocument.ts';
 
 export interface AwardPanelProps {
   /** The closed solicitation of the selected requisition, or null when none has closed yet. */
@@ -111,14 +111,14 @@ export function AwardPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solicitationId]);
 
-  async function finalize(award: AwardRecord) {
+  async function finalize(award: AwardRecord, document?: 'PURCHASE_ORDER' | 'CONTRACT') {
     if (!solicitation) return;
     setSaving(true);
     setError('');
     setNotice('');
     setFinalizeError('');
     try {
-      const saved = await awardsApi.finalize(solicitation.id, award.id);
+      const saved = await awardsApi.finalize(solicitation.id, award.id, document);
       setAwards((current) => current.map((item) => (item.id === saved.id ? saved : item)));
       setNotice(
         `Award ${saved.reference} is final. The suppliers have been notified of the outcome.`,
@@ -370,7 +370,8 @@ export function AwardPanel({
         busy={saving}
         error={finalizeError}
         onCancel={() => setConfirming(null)}
-        onConfirm={(award) => void finalize(award)}
+        choices={documentChoices(requestType)}
+        onConfirm={(award, document) => void finalize(award, document)}
       />
     </section>
   );
