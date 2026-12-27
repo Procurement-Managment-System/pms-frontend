@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-27
 
+### Dev site HTTPS restored
+
+- The dev site (`DEV_SITE_ADDRESS`) failed with a TLS error: the merge of 13 December (`32b5bc14`) dropped its Caddy block and the `DEV_SITE_ADDRESS` variable, so Caddy had no certificate for the dev host. Both are back. The dev host proxies to `pms-backend-dev:8001` and `pms-frontend-dev:8081`, with the same security headers as production.
+
 ### Delete approval routes
 
 - System Admin → Approval matrix: each saved route has a **Delete route** button. A confirmation dialog explains that the route's stages and escalation rules go with it and that past requests keep their approval history. The route is then deleted through `DELETE /api/workflow-routes/<id>/`.
