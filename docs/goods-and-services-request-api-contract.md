@@ -1,12 +1,12 @@
 # Goods & services request API contract
 
-The Create requisition form lets a requester choose **Goods**, **Services** or **Goods & services** as the request type. A Goods & services request is one requisition with one approval. Each line says whether it is goods or a service. After approval, its goods lines go to a purchase order and its service lines to a contract.
+The backend supports goods, services and mixed requests and persisted per-line item types. This document describes the earlier mixed-request contract; for new catalogue workflows, follow [catalogue workflow integration](requester-catalogue-routing-handoff.md). Catalogue group routing, reviewer claims and higher stages are not equivalent to one approval.
 
-The frontend already sends and reads the shape below. Until the backend accepts it, saving a Goods & services request fails with a validation error on `request_type`. Goods-only and services-only requests are unchanged.
+Backend dev 1bdeb58 defines `Requisition.RequestType.MIXED`, stores `RequisitionItem.item_type`, and validates types in `requisitions/serializers.py` and `requisitions/services.py`. The historical examples below are not a request to add fields that already exist. Verify each current payload and fulfilment journey against the selected routing mode.
 
 ## Request type
 
-`request_type` on requisitions gains a third value:
+`request_type` includes these values:
 
 | Value      | Display (`request_type_display`) |
 | ---------- | -------------------------------- |

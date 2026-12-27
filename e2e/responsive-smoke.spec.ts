@@ -3,7 +3,7 @@ import { roleProfiles } from '../src/access/roleProfiles.ts';
 import { pathForPage } from '../src/app/routes/pagePaths.ts';
 import { auditorOverrides } from './support/auditorFixture.ts';
 import { emptyDashboard } from '../src/data/admin-dashboard/emptyDashboard.ts';
-import { mockApi } from './support/mockApi.ts';
+import { mockApi, setTheme } from './support/mockApi.ts';
 
 test('admin dashboard fits phones, tablets and short desktop windows', async ({ page }) => {
   await mockApi(page, {
@@ -12,6 +12,7 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
       '/api/frontend/dashboard': {
         ...emptyDashboard,
         stats: { ...emptyDashboard.stats, configuredRoles: 12 },
+        users: [{ id: 'fixture-user-1', initials: 'TU', name: 'Fictional Test Administrator With Long Name', role: 'System Administrator', email: 'long.test.account@example.test', status: 'Active', time: '', color: 'green' }],
       },
       '/api/configuration/workspace': {
         schools: [],
@@ -59,6 +60,11 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
         .querySelector('.dashboard-slot--modules .card')!
         .getBoundingClientRect();
       const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
+      const grid = document.querySelector('.system-admin-dashboard .dashboard-layout')!.getBoundingClientRect();
+      const directory = document.querySelector('.dashboard-users-card')!.getBoundingClientRect();
+      const userRow = document.querySelector('.dashboard-users-card .user-row');
+      const avatar = userRow?.querySelector('.avatar');
+      const avatarRect = avatar?.getBoundingClientRect();
       return {
         fits:
           lines.length > 0 &&
@@ -73,11 +79,18 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
         activityBottom: activity.bottom,
         chartAlignment: Math.abs(activity.top - structure.top),
         topbarHeight: topbar.height,
+        directoryRatio: directory.width / grid.width,
+        userRowFits: !userRow || userRow.scrollWidth <= userRow.clientWidth + 1,
+        avatarFits: !!avatarRect && avatarRect.width === avatarRect.height && avatarRect.width >= 28 && getComputedStyle(avatar!).whiteSpace === 'nowrap',
       };
     });
     const viewport = `${width}×${height}`;
     expect.soft(layout.fits, `Role count fits at ${viewport}`).toBe(true);
     expect.soft(layout.columns, `Card columns at ${viewport}`).toBe(columns);
+    expect.soft(layout.userRowFits, `User directory row fits at ${viewport}`).toBe(true);
+    expect.soft(layout.avatarFits, `User directory avatar stays on one line at ${viewport}`).toBe(true);
+    if (width <= 600) expect.soft(layout.directoryRatio, `User directory uses full mobile width at ${viewport}`).toBeGreaterThan(0.9);
+    else if (width <= 900) expect.soft(layout.directoryRatio, `User directory is not compressed at ${viewport}`).toBeGreaterThan(0.42);
     if (width >= 1024) {
       expect.soft(layout.chartAlignment, `Chart alignment at ${viewport}`).toBeLessThan(1);
       expect.soft(layout.activityBottom, `Chart fits at ${viewport}`).toBeLessThanOrEqual(height);
@@ -93,13 +106,19 @@ test('admin dashboard fits phones, tablets and short desktop windows', async ({ 
   }
 });
 
-const viewports = [
-  { width: 360, height: 780 },
-  { width: 768, height: 1024 },
-  { width: 1024, height: 600 },
-  { width: 1280, height: 640 },
-  { width: 1920, height: 1080 },
-];
+const visualAudit = process.env.PMS_VISUAL_AUDIT === '1';
+const viewports = visualAudit
+  ? [
+      { width: 390, height: 844 },
+      { width: 1366, height: 768 },
+    ]
+  : [
+      { width: 360, height: 780 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 600 },
+      { width: 1280, height: 640 },
+      { width: 1920, height: 1080 },
+    ];
 
 const reviewerPaths = [
   '/reviewer',
@@ -108,15 +127,12 @@ const reviewerPaths = [
   '/reviewer/technical-specifications',
   '/reviewer/reports',
   '/reviewer/help-support',
-  '/reviewer/profile',
   '/reviewer/notifications',
   '/reviewer/item-categorization',
   '/reviewer/drafts',
   '/reviewer/my-requests',
   '/reviewer/create-request',
   '/reviewer/new-request',
-  '/budgets',
-  '/budgets/allocation?budgetMetric=allocation',
 ];
 
 const supplierProfile = {
@@ -159,6 +175,8 @@ test.describe('role route sweep', () => {
       const { width } = viewport;
       test(`${profile.label} at ${width}px`, async ({ page }) => {
         await page.setViewportSize(viewport);
+        if (visualAudit)
+          await setTheme(page, process.env.PMS_AUDIT_DARK === '1' ? 'dark' : 'light');
         await mockApi(page, {
           roles: [profile.label],
           overrides: {
@@ -212,6 +230,39 @@ test.describe('role route sweep', () => {
               .first()
               .evaluate((main) => main.scrollWidth - main.clientWidth);
             expect.soft(mainOverflow, `Workspace content clips on ${path}`).toBeLessThanOrEqual(1);
+            if (visualAudit) {
+              const geometry = await page
+                .locator('main.workspace-main')
+                .first()
+                .evaluate((main) => {
+                  const rect = main.getBoundingClientRect();
+                  const bar = document.querySelector('.topbar')!.getBoundingClientRect();
+                  return {
+                    rootOverflow: document.documentElement.scrollHeight - innerHeight,
+                    bottomOverflow: rect.bottom - innerHeight,
+                    topGap: rect.top - bar.bottom,
+                    scrollHeight: main.scrollHeight,
+                    clientHeight: main.clientHeight,
+                    headings: [...main.querySelectorAll('h1')].map((h) => h.textContent?.trim()),
+                    pad: getComputedStyle(main).paddingInlineStart,
+                  };
+                });
+              const name = path.replace(/[^a-z0-9]+/gi, '-') || 'home';
+              await page.screenshot({
+                path: test.info().outputPath(`${name}.png`),
+                animations: 'disabled',
+              });
+              console.log('PMS_AUDIT ' + JSON.stringify({ role, path, width, ...geometry }));
+              expect
+                .soft(geometry.rootOverflow, `Document overflow on ${path}`)
+                .toBeLessThanOrEqual(1);
+              expect
+                .soft(geometry.bottomOverflow, `Content exceeds viewport on ${path}`)
+                .toBeLessThanOrEqual(1);
+              expect
+                .soft(geometry.topGap, `Content overlaps header on ${path}`)
+                .toBeGreaterThanOrEqual(-1);
+            }
           });
         }
       });

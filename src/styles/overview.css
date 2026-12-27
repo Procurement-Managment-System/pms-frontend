@@ -792,3 +792,45 @@
   ) {
   padding: var(--dashboard-panel-padding);
 }
+
+/* Executive metrics and agenda rows should size to their contents, not the remaining viewport. */
+#root .app.app-shell .executive-dashboard {
+  min-height: 0;
+  align-content: start;
+}
+#root .app.app-shell .executive-dashboard .overview-metrics > article {
+  min-height: 96px;
+}
+#root .app.app-shell .executive-dashboard .executive-awaiting-list {
+  padding-inline: 0;
+}
+#root .app.app-shell .executive-dashboard .executive-awaiting-list strong {
+  font-size: 14px;
+}
+#root .app.app-shell .executive-dashboard .executive-awaiting-list small {
+  font-size: 12px;
+}
+
+/* The Procurement next-step table must not stretch to the height of the complete task list. */
+#root .app.app-shell .procurement-officer-dashboard .procurement-work-grid {
+  align-items: start;
+}
+@container (min-width: 1050px) {
+  #root .app.app-shell .procurement-officer-dashboard .procurement-work-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+#root .app.app-shell .procurement-officer-dashboard .procurement-task-list > button {
+  padding-block: var(--space-2);
+}
+#root .app.app-shell .procurement-officer-dashboard .procurement-task-list > button strong {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+#root .app.app-shell .procurement-officer-dashboard .procurement-task-list > button strong + span {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+#root .app.app-shell :is(.executive-dashboard, .procurement-officer-dashboard) .card-heading > button.text-accent {
+  color: var(--accent-ink) !important;
+}

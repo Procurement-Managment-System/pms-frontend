@@ -26,6 +26,7 @@ function setup(
   profile: AccessProfile,
   requesterDashboardSearch = false,
   createRequest?: () => void,
+  photo?: string,
 ) {
   const navigate = vi.fn(),
     openSidebar = vi.fn(),
@@ -34,7 +35,7 @@ function setup(
     <AccessProvider value={{ profile, isDevelopmentPreview: false }}>
       <CreateRequestContext.Provider value={createRequest ?? null}>
         <CurrentSessionContext.Provider
-          value={{ id: 'test-user', name: 'Janet Kato', email: '', roles: [profile.label] }}
+          value={{ id: 'test-user', name: 'Janet Kato', email: 'janet@example.test', roles: [profile.label], photo_url: photo }}
         >
           <Header
             data={null}
@@ -87,8 +88,10 @@ it('keeps permitted page navigation, profile, notifications, cart and mobile men
   expect(actions.navigate).toHaveBeenCalledWith('Budget availability');
   await userEvent.click(screen.getByRole('button', { name: 'Open user profile' }));
   expect(screen.getByText('Janet Kato')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
-  expect(actions.navigate).toHaveBeenCalledWith('Personal settings');
+  expect(screen.getByText('janet@example.test')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'View profile' })).not.toBeInTheDocument();
+  expect(screen.getByText('Contact your administrator to update account details.')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Close profile' }));
   await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
   expect(screen.getByRole('region', { name: 'Notifications' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Cart' }));
@@ -138,4 +141,28 @@ it('keeps settings and disallowed destinations out of restricted user controls',
   expect(screen.queryByRole('button', { name: 'View profile' })).not.toBeInTheDocument();
   await userEvent.type(screen.getByRole('searchbox'), 'users');
   expect(screen.getByRole('status')).toHaveTextContent('No matching pages.');
+});
+
+it('uses the current authenticated account photo for Store Manager and initials when absent', async () => {
+  const photo = 'https://lh3.googleusercontent.com/a/current-account';
+  const view = setup(roleProfiles['store-manager'], false, undefined, photo);
+  const trigger = screen.getByRole('button', { name: 'Open user profile' });
+  expect(trigger.querySelector('img')).toHaveAttribute('src', photo);
+  await userEvent.click(trigger);
+  expect(screen.getAllByRole('img', { name: 'Janet Kato' })).toHaveLength(2);
+  view.unmount();
+  setup(roleProfiles['store-manager'], false, undefined, '');
+  const emptyTrigger = screen.getByRole('button', { name: 'Open user profile' });
+  expect(emptyTrigger).toHaveTextContent('JK');
+  expect(emptyTrigger.querySelector('img')).toBeNull();
+});
+
+
+it('does not use stored or demo pictures when the authenticated session has no verified photo', async () => {
+  setup(roleProfiles['system-admin']);
+  const trigger = screen.getByRole('button', { name: 'Open user profile' });
+  expect(trigger).toHaveTextContent('JK');
+  await userEvent.click(trigger);
+  expect(screen.queryByRole('img', { name: 'Janet Kato' })).not.toBeInTheDocument();
+  expect(screen.getAllByText('JK')).toHaveLength(2);
 });

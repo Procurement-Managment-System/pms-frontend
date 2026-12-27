@@ -19,7 +19,7 @@ export function DashboardMetricCard({
   valuePrefix?: string;
 }) {
   return (
-    <article className={`dashboard-metric-card dashboard-metric-card--${tone}`}>
+    <article className={`dashboard-metric-card dashboard-metric-card--${tone} semantic-metric-card semantic-metric-card--${tone}`}>
       <span className="dashboard-metric-card__icon">
         <Icon size={19} aria-hidden="true" />
       </span>

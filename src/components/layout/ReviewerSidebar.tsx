@@ -25,7 +25,6 @@ interface ReviewerSidebarProps {
 const reviewerItems = [
   { label: 'overview', displayLabel: 'Overview', icon: LuLayoutDashboard },
   { label: 'approvals', displayLabel: 'Approvals', icon: LuCircleCheck },
-  { label: 'contracts', displayLabel: 'Contracts', icon: LuFileText },
   { label: 'reports', displayLabel: 'Reports', icon: LuChartColumn },
 ];
 export function ReviewerSidebar(props: ReviewerSidebarProps) {

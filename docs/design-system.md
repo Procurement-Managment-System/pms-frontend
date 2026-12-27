@@ -2,9 +2,9 @@
 
 ## Direction and adoption
 
-The approved requester dashboard is the visual reference: `docs/references/requester-dashboard-concept.svg`. Use the same green actions, restrained surfaces, readable hierarchy, consistent cards, real Lucide icons, and short labels across roles. Business content and the arrangement of panels may differ by role.
+The current rendered application, shared design tokens and components, and latest approved user requirements define the working design. Historical mockups and screenshots are not active design references. Share green actions, restrained surfaces, readable hierarchy, accessible controls, meaningful Lucide icons and concise wording. Each role should show the content and layout that support its actual work.
 
-The **admin dashboard is the first migration pilot** using `DashboardFrame`. The requester reference implementation is already live. Other dashboards retain their current implementation until migrated and reviewed individually. A shared design system does not mean showing the same metrics or removing useful controls from every role.
+The earlier admin and requester pilots established shared components. The December 25–26 review extended the design across workspaces. Continue reviewing each role individually, keeping useful controls and data rather than forcing identical dashboards. Prefer improvements to the shared design system when they solve recurring problems.
 
 The current palette is recorded in [Greenhill brand colors](decisions/0005-greenhill-brand-colors.md): green primary controls, GH indigo accents, and the original logo.
 
@@ -49,7 +49,7 @@ The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do n
 ## Colors, actions and status
 
 - Primary actions, links, focus indicators and selected navigation use brand green.
-- Summary tiles use the approved indigo, apple-green, gold and red palette. These are overview colors; each tile must have a text label and an icon so its meaning does not depend on color.
+- The shared requester dashboard retains its original indigo, green, gold and red summary-card palette. Reviewer, approver and Finance dashboards use distinct neutral theme-aware metric cards, with meaningful icons and role-specific data. Labels and icons make meaning clear without relying on color. For actual status metrics, use green for completed/approved, amber for pending or in progress, and red for returned/rejected or items requiring attention.
 - Actual status badges use semantic tokens: approved/completed is success, pending is warning, returned/rejected is danger. Do not reuse the positional tile palette for status meanings.
 - Use theme-aware `panel`, `surface`, `content`, `muted` and `line` tokens. Do not add raw hex colors outside `tokens.css`.
 - Use `bg-accent-soft` and `text-accent-ink` for selected rows, filter chips and green icon tiles. Use `bg-accent-soft-hover` for hover and `border-accent-soft-border` for a quiet outline. In CSS, use the corresponding `--accent-soft-bg`, `--accent-ink`, `--accent-soft-hover` and `--accent-soft-border` variables. `--accent-indicator` gives a stronger selection outline or rail.
@@ -61,7 +61,7 @@ The shared font token uses Montserrat, with Arial and sans-serif fallbacks. Do n
 
 `PageHeader` owns the title markup. `DashboardFrame` composes it so a page has one visible h1. Static reusable title/description pairs can live in `content.ts`; dynamic values are props. There is no need for a global state store for titles.
 
-Use short labels such as “Recent activity”, “View all”, “New request”, and “Action needed”. Include a description only when it helps a user decide or act. Remove repeated instructions, decorative numbering, repeated tab summaries, and implementation explanations. Keep validation messages, reasons for returned/rejected requests, units, date ranges, accessibility labels, and instructions needed to complete an action.
+Use short labels such as “Recent activity”, “View all”, “New request”, and “Action needed”. Include a description only when it conveys essential context, a meaningful constraint, or a next action that is not evident from the visible controls. Do not add a subtitle merely to repeat a page title or explain familiar buttons. Remove repeated instructions, decorative numbering, repeated tab summaries, and implementation explanations. Keep validation messages, reasons for returned/rejected requests, units, date ranges, accessibility labels, and instructions needed to complete an action.
 
 Do not turn a static checklist into a count of pending decisions. Do not change a metric's query just to make its label fit; label the real data or fix and verify the query.
 
@@ -88,7 +88,7 @@ export function ExampleDashboard({ total, onViewAll, children }) {
 }
 ```
 
-Use role-specific layout composition inside the frame. The admin pilot currently adapts its existing `DashboardLayout` slots; that is migration scaffolding, not a requirement for new dashboards. Its `showTitle={false}` avoids a second h1, and `showCalendar={false}` removes the decorative calendar. New pages should use the frame directly.
+Use role-specific layout composition inside the frame. The admin pilot adapted its existing `DashboardLayout` slots; that historical scaffolding is not a requirement for new dashboards. Its `showTitle={false}` avoids a second h1, and `showCalendar={false}` removes the decorative calendar. New pages should use the frame directly.
 
 For forms, use `FormField` with `Input`, `Select`, `SearchableSelect`, `NumberInput`, `DatePicker` or `Textarea`. Keep visible labels, errors connected to controls, and disabled/loading states. Use `Dialog`/`Drawer` for overlays. Reuse the existing domain `StatusBadge` for requisition statuses rather than hand-mapping them in a page.
 
@@ -105,7 +105,7 @@ In System Administrator forms, put fields the administrator enters or chooses fi
 7. Run the appropriate focused tests, `npm run build`, and `git diff --check`. Update `CHANGELOG.md` with the migrated page and remaining work.
 8. Commit completed critical work under the user's Git name/email. **Never push.**
 
-All role sidebars share the navigation design. Review the main-content pilot before expanding page-content changes to Budget Holder, Finance, Procurement Officer, Department Head, Executive/CFO, Store Manager, Supplier and Board. Do not remove legacy CSS until every consumer has migrated.
+All roles share the navigation design. Review each changed workspace on its own merits rather than imposing one dashboard geometry, and remove legacy CSS only after every consumer has migrated.
 
 ## Maintenance rules
 
@@ -122,7 +122,7 @@ Apply changes at these shared entry points, not in per-role copies:
 
 Procurement sourcing/RFQ drafts and approval queues are different workflows. Do not replace them with owner requisition lists or change access rights to achieve a visual match. The non-catalogue request form shares the five-step styling and controls while retaining delegation and Finance routing.
 
-The approved requester detail reference is `docs/references/requester-requisition-details-reference.png`. `RequestDetailsPage` opts personal-request routes into `requesterView`; dedicated approver routes continue to use their existing review presentation and permissions. Reuse `RequisitionSummaryCard` and `RequisitionItemsCard` for both views. They contain presentation only and must not own approval decisions, budget queries or role checks.
+`RequestDetailsPage` opts personal-request routes into `requesterView`; dedicated approver routes continue to use their existing review presentation and permissions. Reuse `RequisitionSummaryCard` and `RequisitionItemsCard` for both views. They contain presentation only and must not own approval decisions, budget queries or role checks.
 
 `RequesterRequisitionDetails` composes the summary, live configured-route progress, items, justification and supporting documents. Exclude Notes & Activity, messages, budget information, item budgets and reviewer decision controls. Put the permitted Edit request action for an editable draft at the top right through the page-header `actions` slot; do not duplicate it below. Keep a returned/rejected reason and permitted requester correction actions as contextual notices; do not hide the route back to resubmission. Preserve missing-data states instead of inventing prices, dates or approval stages. Supporting documents use `AttachmentPreviewList layout="list"` with the existing authenticated preview/download handling. Wide item tables and progress tracks scroll within their panels.
 
@@ -130,7 +130,7 @@ Normal, catalogue-prefilled and saved-draft submissions use `RequisitionSubmissi
 
 ### List-page tables
 
-The approved My Requests / My Drafts reference is `docs/references/request-tables-reference.png`. These pages pilot the common table structure; migrate other lists individually while preserving role-specific data and actions.
+Use the working My Requests and My Drafts views and the shared table components as the baseline. Improve other lists by their actual role-specific data and actions, not a fixed screenshot.
 
 - Import `ListTable`, `TableToolbar`, `SearchInput`, `Select` and buttons from `src/design-system/index.ts`. `ListTable` composes the existing `DataTable` and `Pagination`; do not build another table or pagination component for a new page.
 - Use `DashboardFrame` for one page title. Keep KPI cards only where they provide useful overview information. My Requests retains its four metrics; My Drafts has no metrics, calendar or separate filter card.
@@ -147,25 +147,25 @@ The approved My Requests / My Drafts reference is `docs/references/request-table
 
 ### Requisition form content
 
-The inner-content reference is `docs/references/requisition-form-reference.png`. Its sidebar and top bar are outside the form migration scope. Keep the shared navigation intact.
+Improve the arrangement of fields, spacing and controls based on actual task needs; preserve shared navigation and working form behavior.
 
 All standard create, draft-edit and returned-request screens use `CreateRequisitionPage` and `CreateRequisitionForm`. The non-catalogue dialog uses the same five-step presentation while retaining its Finance and technical-delegation workflow. Reuse `RequisitionStepper` and `REQUISITION_STEPS`, `SectionCard`, `FormField` and `RequestKindSelector`; actions use the public `Button` or `buttonClasses` helpers. Do not create another role-specific form layout.
 
 `src/styles/requisitionForm.css` scopes the presentation to `.requisition-workflow` and its dialog. Use `data-theme="light"` or `"dark"` with the corresponding theme class. Keep the form content-sized: a compact horizontal stepper above one bordered card, 20px panel padding, two-column field groups and a single-column layout on narrow screens. Avoid stretching the request-type choices or card to fill the viewport. The form owns one `PageHeader`.
 
-Use `--dashboard-content-max-width` (1500px) for wide page content; `--requisition-content-max-width` aliases it so forms match the dashboard content area. `workspace-main` on the shared app shells owns the outer gutter through `workspaceSpacing.css`: 24px desktop and 16px at 760px and below. Common nested dashboard frames surrender their outer padding; retain internal panel padding (20px). Do not introduce another narrow form wrapper or per-role gutter. Editable inputs, selects and textareas stay transparent with a border; grey fill is reserved for read-only and disabled fields. Preserve autofill treatment, visible focus and validation borders.
+Use `--dashboard-content-max-width` (1500px) for wide page content; `--requisition-content-max-width` aliases it so forms match the dashboard content area. `workspace-main` on the shared app shells owns the outer gutter through `workspaceSpacing.css`: 24px desktop and 16px at 760px and below. Common nested dashboard frames surrender their outer padding; retain internal panel padding (20px). Do not introduce another narrow form wrapper or per-role gutter. Editable requisition inputs, selects and textareas stay transparent with a border; other editable controls use the panel surface. Muted fill and legible secondary text distinguish read-only and disabled fields in both themes. Preserve autofill treatment, visible focus and validation borders. Native date/time controls open from the whole enabled field while retaining browser keyboard editing and validation. Keep role dashboards task-focused; retain existing controls and operational information, and do not add analytics or other features solely for visual decoration.
 
 Shared form controls carry `data-ds` so legacy native-field fills do not override them, including file uploads and dropdown search inputs. Retain that marker when extending the form.
 
-Basic information follows the approved `docs/references/catalogue-spacing-reference.png`: full-width title; School and Department; Category and "When do you need this?"; Goods/Services radio cards. School and Department remain account-assigned. Reuse `RequiredDateField` in catalogue and non-catalogue flows. A date is required to proceed and submit; past dates are rejected. `requisitionUrgency.ts` classifies today through three calendar days ahead as emergency, using Africa/Kampala dates; day four onward is normal. Show a read-only urgency indicator and the existing emergency explanation when needed. Do not restore a manual Priority dropdown or Emergency checkbox. Optional non-catalogue cost-centre details belong in Additional details.
+Basic information includes title, School, Department, Category, required date, and Goods/Services selection where applicable. Layout is responsive and follows the actual workflow rather than a mandatory grid. Keep labels and choices clear, and adjust field arrangement for readability and responsive use. School and Department remain account-assigned. Reuse `RequiredDateField` in catalogue and non-catalogue flows. A date is required to proceed and submit; past dates are rejected. `requisitionUrgency.ts` classifies today through three calendar days ahead as emergency, using Africa/Kampala dates; day four onward is normal. Show a read-only urgency indicator and the existing emergency explanation when needed. Do not restore a manual Priority dropdown or Emergency checkbox. Optional non-catalogue cost-centre details belong in Additional details.
 
-This change is frontend-only. The UI derives the existing API `is_emergency` flag from the selected date. The current backend does not persist `required_date`, so reopening a saved draft may require entering the date again, and the server does not enforce the date-based classification independently. Do not claim database persistence, add hidden local date storage or change backend files as part of this rollout. Preserve existing API errors, including the emergency justification required when saving an emergency draft.
+The current backend persists `required_date` in `Requisition` and returns it through serializers; the frontend mapper writes and restores it. The backend's `apply_emergency_deadline_policy` validates the configured `emergency_deadline_days` policy before submission when configured. Treat the frontend's urgency display as guidance and the server decision as authoritative. Verify that the UI's date classification matches configured policy; preserve date, workflow and emergency-justification errors. Do not introduce hidden local date storage.
 
 Keep Cancel at the left and Save draft, Back and Next/review/submit at the right. Preserve draft saving, step validation, editing from review, error/retry states, owner-scoped requests, selected catalogue/cart data, file limits and uploaded filenames. Technical delegation saves a draft until specifications return; it must not submit to Finance early. Review displays the selected date, derived urgency and attachments.
 
 ### Item categorization
 
-The approved catalogue preview is `docs/references/catalogue-spacing-reference.png`. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
+Refine search, filters and grouping consistently across the working catalogue and requisition forms using shared controls. Keep the API-backed catalogue browser, category and item searches, item-type controls, progressive loading, permitted administration actions and the Other flow. Keep items in alphabetical order and omit a separate sort dropdown; users can locate items with the catalogue search. Remove the demand charts, campus/department/date scope filters and inline current/saved requisition panels. Cart review and checkout remain in the shared cart, while saved requests stay accessible through My drafts. The page's Requisition count must come from the active basket, not saved drafts. Use catalogue-supplied request counts for demand display; do not fetch request history solely for removed analytics.
 
 ### Shared sidebar and top navigation
 
@@ -173,11 +173,11 @@ Admin sidebar categories are defined by `adminGroups` in `src/components/layout/
 
 Every page and role uses the same grouped sidebar through `Sidebar` and `WorkspaceSidebar` and the same top bar through `Header`. `AppShell` and `DepartmentHeadFrame` enable `.reference-sidebar-shell` and `.reference-topbar-shell`; the older `.reference-navigation` marker only scopes migrated main-content presentation. Shared navigation rules live in `src/design-system/referenceNavigation.css`.
 
-The approved navigation reference is `docs/references/sidebar-navigation-reference.png`. It approves the sidebar and navbar only; its illustrative dashboard content must not replace page content, data, filters, form layouts or workflows. Keep the expanded sidebar at 248px and the icon rail at 72px. Use the shared edge-chevron control, 20px icons in separate 44px rows, and hide visual count badges in the rail while keeping accessible names and titles. Only the menu scrolls; footer controls, the edge toggle and account popover remain reachable. Preserve category accordions and all permitted destinations.
+Use the actual shared sidebar and navigation components, not illustrative mockup content. Keep the expanded sidebar at 248px and the icon rail at 72px. Use the shared edge-chevron control, 20px icons in separate 44px rows, and hide visual count badges in the rail while keeping accessible names and titles. Only the menu scrolls; footer controls, the edge toggle and account popover remain reachable. Preserve category accordions and all permitted destinations.
 
 `useSidebarCollapse` persists the desktop choice across pages and reloads. Below 1024px, navigation opens as a full labelled drawer; closing it with the edge control, backdrop or Escape must not overwrite the desktop preference. Respect reduced-motion preferences.
 
-`referenceSidebarMenu` groups the caller's permitted destinations by role and keeps its dashboard/overview directly accessible. It must preserve each supplied destination exactly once. Department Head adapters retain their original route callbacks and approval badges. Empty groups are omitted; one group opens at a time, and the current page opens its group. Account controls retain signed-in identity, appearance, role preview, settings and sign-out. The older operations and purchase-request sidebars are compatibility adapters, not separate UI implementations.
+`referenceSidebarMenu` groups the caller's permitted destinations by role and keeps its dashboard/overview directly accessible. It must preserve each supplied destination exactly once. Department Head adapters retain their original route callbacks and approval badges. Empty groups are omitted; one group opens at a time, and the current page opens its group. Account controls retain signed-in identity, appearance and sign-out. Role preview is for authorized local/testing contexts; identity changes remain with Auth administration, not personal settings. The older operations and purchase-request sidebars are compatibility adapters, not separate UI implementations.
 
 The page finder searches each account's allowed navigation destinations locally. The requester Dashboard keeps its live request search in the same header position; its other pages use the page finder. Department Head page names use the existing workspace callbacks. Searches do not bypass access checks.
 
@@ -185,7 +185,7 @@ Use the same 72px desktop top bar, tokenized padding, utility-button sizes, noti
 
 The navbar owns the create-request quick action for every account with `createRequisition` access. Reuse `CreateRequestButton` with the existing Lucide `LuFilePlus2` icon, a 40px target, accessible name "Create new request", and the shared `Tooltip` below it on hover or keyboard focus. Pass the existing create callback through `Header.onCreateRequest` or `CreateRequestContext`; do not replace role-specific routing with a new flow. Do not add duplicate standalone New request buttons to page headings. Sidebar destinations and contextual request actions, such as returned-request editing and catalogue checkout, retain their existing behaviour. Supplier quotation actions are separate and stay unchanged.
 
-The admin main-content pilot uses the same panel, background, border, type and padding tokens. Other pages keep their existing main-content composition and remaining page actions while sharing the sidebar and top navigation.
+All workspaces use the shared panel, background, border, type and spacing tokens. Role-specific composition may evolve for usability while preserving the shared navigation and actual permitted actions.
 
 This guide and ADR 0005 supersede old guidance that requires every role to have identical panels or hardcodes one dashboard geometry. Token, primitive and interaction accessibility tests remain applicable. Avoid tests that force unrelated dashboards to have identical pixels or content.
 

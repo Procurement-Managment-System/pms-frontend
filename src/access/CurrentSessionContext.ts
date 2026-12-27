@@ -5,6 +5,7 @@ export interface CurrentSessionUser {
   id: string;
   email: string;
   name: string;
+  photo_url?: string;
   /** Role names, for display. Access is decided from `permissions` and `workspaces`. */
   roles: string[];
   /** The PMS permission codes the person holds (see `access/permissions.ts`). */

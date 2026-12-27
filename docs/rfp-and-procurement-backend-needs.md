@@ -1,5 +1,7 @@
 # RFQ, RFP and procurement: backend handover
 
+> Historical handover proposal from 7 December 2026. Backend `requisitions/urls.py` now registers solicitation publication, documents, quotes, committee and award actions. Reconcile individual remaining needs with current routes and actual test evidence before creating another backend request.
+
 **For:** the backend team. **From:** the frontend, 7 Dec 2026.
 
 The frontend screens for these changes are drawn on the design canvas "RFP and procurement fixes — proposed screens":
@@ -270,7 +272,7 @@ A goods request (REQ-0006) and a services request (REQ-0007) were run from reque
 
 ## B19. Roles and access set-up
 
-**Today.**
+**Historical findings on 7 December (not current configuration).**
 - Every user had `is_staff`, which counts as admin in many views. It was turned off locally for everyone except the system admin.
 - `PMS_OPEN_ACCESS=True` in the local `.env` opens contracts and other areas to every staff user. Testing with it on hides real permission gaps.
 - Owning a school (`owned_campuses`) adds "Budget Holder" to the session roles (commit 9f0482b). jemma owned a school, so she was shown the budget holder app instead of procurement.

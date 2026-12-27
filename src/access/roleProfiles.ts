@@ -52,7 +52,7 @@ const adminPages = navigation.map((item) => item.label);
 const requestPages = requestNavigation.map((item) =>
   item.label === 'Drafts' ? 'My Drafts' : item.label,
 );
-const personalPages = ['Notifications', 'Personal settings'];
+const personalPages = ['Notifications', 'Help & Support'];
 
 export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
   'system-admin': {
@@ -92,9 +92,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Item Categorization',
       'My Drafts',
       'Reports',
-      'Contracts',
       'Technical specifications',
-      'Help & Support',
       ...personalPages,
     ],
     landingPage: 'Reviewer Workspace',
@@ -164,7 +162,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       'Purchase Orders',
       'Deliveries',
       'Supplier Requisition Details',
-      'Notifications',
+      ...personalPages,
     ],
     landingPage: 'Dashboard',
     capabilities: [],
@@ -210,6 +208,7 @@ export const roleProfiles: Record<PreviewRoleId, AccessProfile> = {
       ...storeManagerNavigation.map((item) => item.label),
       'Create Requisition',
       ...requestPages,
+      ...personalPages,
     ],
     landingPage: 'Dashboard',
     capabilities: ['createRequisition'],

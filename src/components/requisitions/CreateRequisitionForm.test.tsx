@@ -73,7 +73,7 @@ beforeEach(() => {
   mocks.organisation.routing_mode = undefined;
   mocks.organisation.school = undefined;
   mocks.organisation.department = '7';
-  mocks.preview.mockResolvedValue(undefined);
+  mocks.preview.mockResolvedValue([]);
   mocks.save.mockResolvedValue({ id: 42, status: 'DRAFT' });
   mocks.ownerSave.mockResolvedValue({ id: 42, status: 'DRAFT' });
   mocks.submit.mockResolvedValue({ id: 42, status: 'SUBMITTED' });
@@ -179,6 +179,44 @@ it('previews a catalogue draft before submission without requiring a department'
   expect(mocks.preview).toHaveBeenCalledWith(42);
   expect(mocks.submit).toHaveBeenCalledWith(42);
   expect(mocks.preview.mock.invocationCallOrder[0]).toBeLessThan(mocks.submit.mock.invocationCallOrder[0]);
+});
+
+it('shows non-blocking staffing warnings after confirmed catalogue submission', async () => {
+  mocks.organisation.routing_mode = 'catalogue';
+  mocks.organisation.school = 8;
+  mocks.organisation.department = '';
+  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null, classification: 'academic' });
+  const warning = 'No reviewer other than you can review ICT yet. The request waits until one is assigned.';
+  mocks.preview.mockResolvedValue([warning]);
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await screen.findByRole('heading', { name: 'Requisition submitted' });
+  expect(mocks.submit).toHaveBeenCalledWith(42);
+  expect(screen.queryByText(warning)).not.toBeInTheDocument();
+  expect(screen.getByText('Awaiting assignment')).toBeVisible();
+  expect(screen.getByText('Your request was accepted. No action is needed from you at this time.')).toBeVisible();
+  expect(screen.getByText('Pending approval')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Create another' }));
+  expect(screen.queryByText(warning)).not.toBeInTheDocument();
+});
+
+it('keeps a blocked catalogue request as a draft despite staffing warnings', async () => {
+  mocks.organisation.routing_mode = 'catalogue';
+  mocks.organisation.school = 8;
+  mocks.organisation.department = '';
+  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null, classification: 'academic' });
+  mocks.preview.mockRejectedValue(new ApiError('Complete catalogue routing setup', 400, {
+    routing_issues: [], setup_issues: [{budget: 'The school/shop budget cannot cover this request.'}],
+  }));
+  render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
+  await screen.findByText('Saved clinic supplies');
+  await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
+  await waitFor(() => expect(screen.getAllByRole('alert').some(alert =>
+    alert.textContent?.includes('The school/shop budget cannot cover this request.'),
+  )).toBe(true));
+  expect(mocks.submit).not.toHaveBeenCalled();
+  expect(screen.queryByRole('heading', { name: 'Requisition submitted' })).not.toBeInTheDocument();
 });
 
 it.each([false, true])(

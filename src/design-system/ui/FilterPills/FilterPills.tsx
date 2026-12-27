@@ -39,7 +39,7 @@ export function FilterPills({ options, value, onValueChange, label, className }:
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={cx('flex flex-wrap gap-2', className)}>
+    <div role="radiogroup" aria-label={label} className={cx('shared-filter-pills flex flex-wrap gap-1.5', className)}>
       {options.map((option, index) => {
         const checked = option.value === value;
         return (
@@ -51,15 +51,16 @@ export function FilterPills({ options, value, onValueChange, label, className }:
             type="button"
             role="radio"
             aria-checked={checked}
+            aria-label={option.count === undefined ? option.label : `${option.label} (${option.count})`}
             tabIndex={checked ? 0 : -1}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cx(
-              'inline-flex h-(--control-height-sm) items-center rounded-pill border px-4 text-sm font-semibold whitespace-nowrap transition-colors',
+              'inline-flex min-h-(--control-height-sm) items-center gap-2 rounded-control border px-3 text-sm font-semibold whitespace-nowrap transition-colors',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
               checked
-                ? 'border-brand-500 bg-brand-500 text-white'
-                : 'border-line bg-panel text-content hover:border-brand-300 hover:text-brand-600 dark:hover:text-brand-300',
+                ? 'border-brand-500 bg-accent-soft text-accent-ink'
+                : 'border-line bg-panel text-content hover:border-brand-300 hover:text-accent-ink',
             )}
           >
             {option.count === undefined ? option.label : `${option.label} (${option.count})`}

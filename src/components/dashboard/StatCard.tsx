@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconType } from 'react-icons';
 
-export type StatTone = 'green' | 'violet' | 'amber' | 'blue';
+export type StatTone = 'green' | 'violet' | 'amber' | 'blue' | 'red';
 export type TintedStatColour = 'purple' | 'green' | 'yellow' | 'lavender';
 
 interface StatCardBase {
@@ -47,7 +47,7 @@ export function StatCard(props: StatCardProps) {
   const { detail, tone = 'green', onClick } = props;
   const Element = onClick ? 'button' : 'div';
   return (
-    <article className="rounded-xl border border-line bg-panel p-4 shadow-sm">
+    <article className={`semantic-metric-card semantic-metric-card--${tone} rounded-xl border border-line bg-panel p-4 shadow-sm`}>
       <Element
         type={onClick ? 'button' : undefined}
         onClick={onClick}

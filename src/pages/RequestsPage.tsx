@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LuClipboardList, LuClock, LuPackageCheck, LuTriangleAlert } from 'react-icons/lu';
+import { LuClipboardList, LuClock, LuCircleCheck, LuTriangleAlert } from 'react-icons/lu';
 import {
   requisitionsApi,
   resolveRequesterVisibleStatuses,
@@ -110,6 +110,7 @@ export function RequestsPage({
         'RETURNED',
         'RETURNED_FOR_REVISION',
         'REJECTED',
+        'APPROVED',
         'DELIVERED',
         'VERIFIED',
         'DISPUTED',
@@ -118,9 +119,7 @@ export function RequestsPage({
   const returnedOrRejected = requests.filter((item) =>
     ['RETURNED', 'RETURNED_FOR_REVISION', 'REJECTED'].includes(item.status),
   ).length;
-  const delivered = requests.filter((item) =>
-    ['DELIVERED', 'VERIFIED', 'DISPUTED'].includes(item.status),
-  ).length;
+  const approved = requests.filter((item) => item.status === 'APPROVED').length;
   const retry = () => {
     setLoading(true);
     setError('');
@@ -141,13 +140,13 @@ export function RequestsPage({
             label="In progress"
             value={loading ? '—' : inProgress}
             icon={LuClock}
-            tone="success"
+            tone="warning"
           />
           <DashboardMetricCard
-            label="Delivered"
-            value={loading ? '—' : delivered}
-            icon={LuPackageCheck}
-            tone="warning"
+            label="Approved"
+            value={loading ? '—' : approved}
+            icon={LuCircleCheck}
+            tone="success"
           />
           <DashboardMetricCard
             label="Returned / rejected"

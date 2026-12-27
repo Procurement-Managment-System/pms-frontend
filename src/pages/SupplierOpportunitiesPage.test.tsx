@@ -83,3 +83,16 @@ it('shows a tender type in words, not as a code', async () => {
   expect(screen.getAllByText('Restricted Tender').length).toBeGreaterThan(0);
   expect(screen.queryByText('RESTRICTED_TENDER')).not.toBeInTheDocument();
 });
+
+it('keeps one page title and a return action for unselected RFQ details', async () => {
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+  vi.spyOn(supplierPortalApi, 'profile').mockResolvedValue({ status: 'ACTIVE' } as SupplierProfile);
+  vi.spyOn(supplierPortalApi, 'rfqs').mockResolvedValue([rfq]);
+  const navigate = vi.fn();
+  render(<SupplierOpportunitiesPage navigate={navigate} initialScreen="details" />);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Opportunity details' })).toBeVisible();
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Back to RFQs' }));
+  expect(navigate).toHaveBeenCalledWith('Opportunities / RFQs');
+});

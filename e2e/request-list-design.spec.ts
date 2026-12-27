@@ -57,6 +57,8 @@ test('Requester shared list design and narrow layouts', async ({
     await expect(panel).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByText('Medical supplies', { exact: true })).toBeVisible();
+    expect(await panel.locator('table :is(th, td)').evaluateAll(cells => cells.map(cell => getComputedStyle(cell).textAlign))).toEqual(expect.arrayContaining(['left']));
+    expect(await panel.locator('table :is(th, td)').evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).textAlign !== 'left').length)).toBe(0);
     await expect(page.locator('.request-list-metrics > article')).toHaveCount(4);
     await expect(page.locator('.requests-insight-grid, .requests-filter-panel')).toHaveCount(0);
     await expect(panel.getByRole('combobox', { name: 'Filter by department' })).toHaveCount(0);
@@ -85,6 +87,7 @@ test('Requester shared list design and narrow layouts', async ({
     await expect(panel).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'My drafts' })).toHaveCount(1);
     await expect(page.getByText('Medical supplies draft', { exact: true })).toBeVisible();
+    expect(await panel.locator('table :is(th, td)').evaluateAll(cells => cells.filter(cell => getComputedStyle(cell).textAlign !== 'left').length)).toBe(0);
     await expect(page.locator('.drafts-stats, .drafts-calendar, .drafts-filter-card')).toHaveCount(
       0,
     );
@@ -132,7 +135,12 @@ test('Requester list panels support dark mode and border-only editable filters',
         const backgrounds = await tiles.evaluateAll((nodes) =>
           nodes.map((node) => getComputedStyle(node).backgroundColor),
         );
+        // Consistent semantic colored cards; labels and icons retain their status meaning.
         expect(new Set(backgrounds).size).toBe(4);
+        const icons = await tiles.locator('.dashboard-metric-card__icon').evaluateAll((nodes) =>
+          nodes.map((node) => getComputedStyle(node).backgroundColor),
+        );
+        expect(icons.every(color => color !== "rgba(0, 0, 0, 0)")).toBe(true);
       }
       await page.screenshot({
         path: test.info().outputPath(`${path.slice(1)}-dark.png`),

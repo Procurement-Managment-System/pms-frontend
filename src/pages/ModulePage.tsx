@@ -33,15 +33,12 @@ export function ModulePage({
   page,
   accessPages,
   financeView = false,
-  supplierView = false,
   eventRole,
   data,
-  dark,
   navigate,
   onOpenRequest,
   onOpenDelivery,
   onViewRequest,
-  toggleTheme,
   procurementCreateRequest,
   onProcurementSectionChange,
   onSupportReplySent,
@@ -55,7 +52,7 @@ export function ModulePage({
           ? 'configuration-module'
           : page === 'Support & activity' || page === 'System settings'
             ? 'support-module'
-            : 'card detail-card'
+            : page === 'Notifications' ? 'notification-module' : 'card detail-card'
       }
     >
       {page === 'Procurement configuration' ? (
@@ -71,20 +68,12 @@ export function ModulePage({
         />
       ) : page === 'System settings' ? (
         <SystemSettingsPage onSaved={onSystemSettingsSaved} />
-      ) : page === 'Personal settings' ? (
-        <>
-          <h2>Appearance</h2>
-          <p>Choose how your administration workspace looks.</p>
-          <button className="primary-button" onClick={() => toggleTheme()}>
-            Switch to {dark ? 'light' : 'dark'} mode
-          </button>
-        </>
       ) : page === 'Notifications' ? (
         financeView
           ? <FinanceNotificationsPage onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} onOpenCatalogue={() => navigate('Catalogue approvals')} />
           : eventRole === 'budget-holder'
             ? <FinanceNotificationsPage workspace="budget-holder" onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} />
-          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={!supplierView} />
+          : <ApiNotificationsList onOpenRequest={onOpenRequest} onOpenDelivery={onOpenDelivery} eventRole={eventRole} showAssignedApprovals={false} pageHeading />
       ) : page === 'Emergencies' ? (
         <EmergenciesPage onViewRequest={onViewRequest} />
       ) : page === 'Log out' ? (

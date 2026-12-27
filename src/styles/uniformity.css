@@ -367,12 +367,12 @@
   line-height: 1.5 !important;
 }
 
-/* Text-entry controls use grey; dropdowns use the white panel surface. */
+/* Editable entry fields use the panel surface; search and fixed fields are quiet. */
 #root :is(.app.app-shell.light, .reviewer-screen.theme-light) :is(
-  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']):not(:disabled):not([readonly]),
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='file']):not([type='search']):not(:disabled):not([readonly]),
   textarea:not(:disabled):not([readonly])
 ) {
-  background-color: var(--table) !important;
+  background-color: var(--panel) !important;
 }
 #root :is(.app.app-shell.light, .reviewer-screen.theme-light) select:not([multiple]):not(:disabled) {
   background-color: var(--panel) !important;
@@ -419,11 +419,8 @@
 #root .app.app-shell[data-role='system-admin'] table thead th.text-left {
   text-align: left !important;
 }
-#root .app.app-shell[data-role='system-admin'] table thead th.text-right {
-  text-align: right !important;
-}
-#root .app.app-shell[data-role='system-admin'] table thead th.text-center {
-  text-align: center !important;
+#root .app.app-shell[data-role='system-admin'] table thead th:is(.text-right,.text-center) {
+  text-align: left !important;
 }
 #root .app[data-role='system-admin'] .sa-readonly-value {
   border: 1px solid var(--line);

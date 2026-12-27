@@ -15,6 +15,7 @@ import {
   DataTable,
   Dialog,
   IconButton,
+  PageHeader,
   SearchInput,
   SearchableSelect,
   Tabs,
@@ -141,6 +142,7 @@ export default function UsersPermissionsPage() {
 
   const usersTab = (
     <div className="space-y-4">
+      <PageHeader title="Users & Permissions" />
       <ApiFeedback {...organisations} />
       <p className="text-sm text-muted">
         {byAuth

@@ -58,7 +58,7 @@ export function CatalogueItemPicker({
           <LuX size={18} />
         </button>
       </header>
-      <div className="min-w-0"><SearchInput value={query} onValueChange={(value) => {
+      <div className="min-w-0"><SearchInput className="catalogue-search-control" value={query} onValueChange={(value) => {
             setQuery(value);
             setLimit(20);
           }} placeholder="Search by name, code or category" aria-label="Search catalogue items" autoFocus /></div>

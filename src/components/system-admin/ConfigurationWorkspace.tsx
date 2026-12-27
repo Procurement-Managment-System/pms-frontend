@@ -681,8 +681,8 @@ export function ConfigurationWorkspace({ page, navigate }: { page: string; navig
   return (
     <div className={`sa-workspace ${area === 'policies' ? 'sa-procurement-page' : ''}`}>
       <ConfigurationStatus />
-      {isSchoolModule ? (
-        <PageHeader title="Organisations" actions={workspaceActions} />
+      {area !== 'policies' ? (
+        <PageHeader title={areaPages[area]} actions={workspaceActions} />
       ) : (
         <div className="sa-page-heading">{workspaceActions}</div>
       )}

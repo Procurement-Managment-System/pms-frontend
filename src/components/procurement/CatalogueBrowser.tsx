@@ -138,6 +138,7 @@ export function CatalogueBrowser({
       <TableToolbar
         search={
           <SearchInput
+            className="catalogue-search-control"
             value={query}
             onValueChange={onQuery}
             placeholder="Find an item, code or description"

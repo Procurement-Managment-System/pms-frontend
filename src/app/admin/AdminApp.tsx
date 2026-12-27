@@ -1,5 +1,4 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
-import { authPortalUrl } from '../../config/authPortal.ts';
 /**
  * The signed-in app for every role except the Reviewer workspace. Moved unchanged from
  * src/App.tsx in Phase 3c-2; its page content is split into areas in Phases 6–8.
@@ -7,6 +6,8 @@ import { authPortalUrl } from '../../config/authPortal.ts';
 import { CatalogueRequisitionsTable } from '../../components/approvals/CatalogueRequisitionsTable.tsx';
 import { CatalogueDecisionHistory } from '../../components/approvals/CatalogueDecisionHistory.tsx';
 import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
+import { PageHeader } from '../../design-system/index.ts';
+import { HelpGuidePage } from '../../pages/help/HelpGuidePage.tsx';
 import { BudgetSubmissions } from '../../components/budget-holder/BudgetSubmissions.tsx';
 import { DashboardFeedback } from '../../components/admin-dashboard/DashboardFeedback.tsx';
 import { emptyDashboard } from '../../data/admin-dashboard/emptyDashboard.ts';
@@ -48,7 +49,6 @@ import {
 } from '../../components/system-admin/ConfigurationWorkspace.tsx';
 import { isConfigurationPage } from '../../data/system-admin/navigation.ts';
 import { ErrorBoundary, PageErrorFallback } from '../errors/index.ts';
-import { useLanguagePreference } from '../preferences/useLanguagePreference.ts';
 import { useThemePreference } from '../preferences/useThemePreference.ts';
 import { useAdminNavigation } from './useAdminNavigation.ts';
 import { AUDITOR_PAGES, SHELL_NAVIGATE_EVENT } from '../../pages/auditor/auditorPages.ts';
@@ -104,9 +104,6 @@ const UsersPermissionsPage = lazy(() =>
 );
 const CreateRequisitionPage = lazy(() =>
   import('../../pages/requisitions/CreateRequisitionPage.tsx').then(({ CreateRequisitionPage }) => ({ default: CreateRequisitionPage })),
-);
-const PersonalSettingsPage = lazy(() =>
-  import('../../pages/PersonalSettings.tsx').then(({ PersonalSettingsPage }) => ({ default: PersonalSettingsPage })),
 );
 const CatalogueSelectionPage = lazy(() =>
   import('../../pages/CatalogueSelectionPage.tsx').then(({ CatalogueSelectionPage }) => ({ default: CatalogueSelectionPage })),
@@ -341,7 +338,6 @@ export function AdminApp({
   } = useDashboard(access.id === 'system-admin');
   const data = loadedData ?? emptyDashboard;
   const { toast, notify } = useToast();
-  const { language, setLanguage } = useLanguagePreference();
   const [orderRequisitionId, setOrderRequisitionId] = useState<number | null>(null);
   const navigation = useAdminNavigation({
     access,
@@ -447,7 +443,7 @@ export function AdminApp({
             sidebar={{
               // Department approvals is a tab of the Budget Holder's Approvals page.
               page:
-                access.id === 'budget-holder' && page === 'Department approvals'
+                access.id === 'budget-holder' && (page === 'Department approvals' || page === 'Incoming requests')
                   ? 'Approval queue'
                   : page,
               dark,
@@ -463,7 +459,7 @@ export function AdminApp({
               profileRole: access.label,
               showCreateRequisition: can(access, 'createRequisition'),
               onCreateRequisition: openNewRequisition,
-              onNeedHelp: () => setReportIssueOpen(true),
+              onNeedHelp: () => access.pages.includes('Help & Support') ? shellNavigate('Help & Support') : setReportIssueOpen(true),
             }}
             header={{
               onCheckoutCart: openNewRequisition,
@@ -549,7 +545,7 @@ export function AdminApp({
                 )}
               >
                 {access.id === 'budget-holder' &&
-                  (page === 'Approval queue' || page === 'Department approvals') && (
+                  (page === 'Approval queue' || page === 'Department approvals' || page === 'Incoming requests') && (
                     <nav
                       className="cfo-approval-tabs budget-holder-approval-sections mb-5"
                       aria-label="Approval sections"
@@ -557,6 +553,7 @@ export function AdminApp({
                       {(
                         [
                           ['Approval queue', 'Request approvals'],
+                          ['Incoming requests', 'Request history'],
                           ['Department approvals', 'Department approvals'],
                         ] as const
                       ).map(([target, label]) => (
@@ -575,7 +572,7 @@ export function AdminApp({
                           {label}
                         </button>
                       ))}
-                      {page !== 'Approval queue' && (
+                      {page === 'Department approvals' && (
                         <button type="button" className="secondary-button ml-auto my-1 inline-flex items-center gap-2" disabled={!budgetHolderApprovalExport} onClick={() => budgetHolderApprovalExport?.()}>
                           <LuDownload aria-hidden="true" size={14} /> Export
                         </button>
@@ -595,7 +592,12 @@ export function AdminApp({
                   <OrganisationApprovalRequests excludeDepartments />
                 )}
                 {access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) && (
-                  <BudgetSubmissions author />
+                  <>
+                    <PageHeader
+                      title={budgetTab}
+                      className="mb-5 w-full"
+                    />
+                  </>
                 )}
                 {access.id !== 'contract-officer' &&
                   !selectedRequestId &&
@@ -656,6 +658,7 @@ export function AdminApp({
                   page !== 'Users & Permissions' &&
                   page !== 'System settings' &&
                   page !== 'Personal settings' &&
+                  page !== 'Help & Support' &&
                   page !== 'Item Categorization' &&
                   page !== 'Notifications' &&
                   !(access.id === 'system-admin' && page === 'Archive & retention') &&
@@ -1108,7 +1111,7 @@ export function AdminApp({
                   // Requisitions are listed above, in the catalogue Requisitions table.
                   null
                 ) : access.id === 'budget-holder' && page === 'Incoming requests' ? (
-                  <RequestReviewPage budgetHolder title="Incoming requests" />
+                  <RequestReviewPage budgetHolder title="Request history" />
                 ) : access.id === 'budget-holder' && page === 'Review request' ? (
                   <RequestReviewPage
                     budgetHolder
@@ -1135,7 +1138,8 @@ export function AdminApp({
                     onBackToQueue={() => navigate('Approval queue')}
                   />
                 ) : access.id === 'budget-holder' && (page === 'Budget availability' || isDirectBudgetSubmodule) ? (
-                  budgetTab === 'Allocated Budget' ? (
+                  <>
+                  {budgetTab === 'Allocated Budget' ? (
                     <BudgetHolderAllocatedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : budgetTab === 'Committed Budget' ? (
                     <BudgetHolderCommittedBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
@@ -1143,7 +1147,9 @@ export function AdminApp({
                     <BudgetHolderExceptionalBudgetPage onToolbarActionsChange={registerBudgetToolbarActions} />
                   ) : (
                     <BudgetHolderBudgetAvailabilityPage onToolbarActionsChange={registerBudgetToolbarActions} />
-                  )
+                  )}
+                  <BudgetSubmissions author />
+                  </>
                 ) : access.id === 'budget-holder' && page === 'Purchase orders' ? (
                   <BudgetHolderPurchaseOrdersPage />
                 ) : access.pages.includes('Requisitions') && page === 'Requisitions' ? (
@@ -1268,19 +1274,10 @@ export function AdminApp({
                   ) : (
                     <DraftsPage onEditDraft={openDraft} canDelete={access.id !== 'store-manager'} />
                   )
-                ) : page === 'Personal settings' ? (
-                  <PersonalSettingsPage
-                    dark={dark}
-                    onToggleTheme={toggleTheme}
-                    language={language}
-                    onLanguageChange={setLanguage}
-                    currentUser={{
-                      fullName: data.profile.name,
-                      role: access.id === 'supplier' ? access.label : undefined,
-                    }}
-                    onManageAccess={
-                      authPortalUrl ? () => window.location.assign(authPortalUrl) : undefined
-                    }
+                ) : page === 'Help & Support' ? (
+                  <HelpGuidePage
+                    navigate={(destination) => destination === 'Create Requisition' ? openNewRequisition() : shellNavigate(destination)}
+                    onContactAdministrator={access.id !== 'store-manager' ? () => setReportIssueOpen(true) : undefined}
                   />
                 ) : (
                   <ModulePage

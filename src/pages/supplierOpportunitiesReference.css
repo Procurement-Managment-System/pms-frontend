@@ -13,12 +13,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.supplier-opportunity-subtabs h1 {
-  margin: 0;
-  font-size: inherit;
-  line-height: inherit;
-}
-
 .supplier-opportunity-subtabs button {
   min-height: 36px;
   padding: 0 2px 8px;
@@ -35,7 +29,7 @@
 .supplier-opportunity-subtabs button.selected {
   border-bottom-color: var(--color-brand-500);
   background: transparent;
-  color: var(--color-brand-700);
+  color: var(--accent-ink);
   font-weight: 700;
 }
 

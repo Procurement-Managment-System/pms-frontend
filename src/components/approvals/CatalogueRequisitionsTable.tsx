@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, Card, SearchInput } from '../../design-system/index.ts';
+import { Badge, Button, DashboardPanel, DashboardTable, FilterPills, SearchInput } from '../../design-system/index.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { CATALOGUE_QUEUE_PATH, type CatalogueQueueEntry } from '../../api/requisitions/catalogueWorkflow.ts';
@@ -77,63 +77,35 @@ export function CatalogueRequisitionsTable({ title = 'Requisitions' }: { title?:
   const error = queue.error || history.error;
 
   return (
-    <Card as="section" padding="sm" className="catalogue-requisitions-table mb-5 w-full" aria-label={title}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold">{title}</h2>
-        <SearchInput
-          aria-label="Search requisitions"
-          placeholder="Search by number, title, requester or school"
-          value={search}
-          onValueChange={setSearch}
-        />
+    <DashboardPanel title={title} className="catalogue-requisitions-table mb-5 w-full approval-queue-surface">
+      <div className="mb-4 grid gap-3">
+        <SearchInput aria-label="Search requisitions" placeholder="Find a request" value={search} onValueChange={setSearch} />
+        <FilterPills label="Requisition views" value={tab} onValueChange={(value)=>setTab(value as Tab)} options={tabs.map(([key,label])=>({value:key,label,count:loading||error?undefined:counts(key)}))}/>
       </div>
-      <nav className="mt-3 flex flex-wrap gap-2" aria-label="Requisition views">
-        {tabs.map(([key, label]) => (
-          <Button
-            key={key}
-            size="sm"
-            variant={tab === key ? 'primary' : 'outline'}
-            aria-pressed={tab === key}
-            onClick={() => setTab(key)}
-          >
-            {label} ({counts(key)})
-          </Button>
-        ))}
-      </nav>
       {error && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-danger-text">
           {error}
           <Button size="sm" variant="outline" onClick={() => { queue.reload(); history.reload(); }}>Try again</Button>
         </div>
       )}
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-          <thead className="bg-table text-xs text-muted">
-            <tr>
-              {['Request No.', 'Description', 'School or shop', 'Requested by', 'Value (UGX)', 'Status', 'Needed by', 'Action'].map((label) => (
-                <th key={label} scope="col" className="px-3 py-2 font-semibold">{label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
+      <div className="mt-3">
+        <DashboardTable className="approval-queue-table" headers={['Request','School or shop','Requested by','Value (UGX)','Status','Needed by','Action']}>
             {shown.map(({ entry, status, tab: rowTab }) => (
               <tr key={entry.id} className="border-t border-line">
-                <td className="px-3 py-2 font-semibold">{reference(entry.id)}</td>
-                <td className="px-3 py-2">{entry.title || 'Untitled request'}</td>
+                <td><strong>{entry.title || 'Untitled request'}</strong>{entry.is_emergency&&<Badge tone="warning">Emergency</Badge>}<small className="block text-muted">{reference(entry.id)}</small></td>
                 <td className="px-3 py-2">{entry.destination || '—'}</td>
                 <td className="px-3 py-2">{entry.requester_name || '—'}</td>
-                <td className="px-3 py-2">{formatMoney(entry.total ?? 0)}</td>
+                <td className="px-3 py-2">{entry.total == null ? '—' : formatMoney(entry.total)}</td>
                 <td className="px-3 py-2">{rowTab === 'waiting' ? <Badge>{status}</Badge> : status}</td>
                 <td className="px-3 py-2">{formatDate(entry.required_date)}</td>
                 <td className="px-3 py-2">
                   <Button size="sm" variant={rowTab === 'waiting' ? 'primary' : 'outline'} aria-label={`Open ${reference(entry.id)}`} onClick={() => setOpenId(entry.id)}>
-                    Open
+                    {rowTab==='waiting'?'Review':'View'}
                   </Button>
                 </td>
               </tr>
             ))}
-          </tbody>
-        </table>
+        </DashboardTable>
         {!loading && !error && !shown.length && (
           <p className="m-0 py-6 text-center text-sm text-muted">
             {tab === 'waiting' ? 'Nothing is waiting for you right now.' : 'No requisitions match this view.'}
@@ -149,6 +121,6 @@ export function CatalogueRequisitionsTable({ title = 'Requisitions' }: { title?:
           onChanged={() => { queue.reload(); history.reload(); }}
         />
       )}
-    </Card>
+    </DashboardPanel>
   );
 }

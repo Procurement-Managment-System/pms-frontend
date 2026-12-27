@@ -9,11 +9,9 @@ import { CreateRequestContext } from './CreateRequestContext.ts';
 import {
   LuBell,
   LuMessageSquare,
-  LuArrowRight,
   LuMenu,
   LuX,
   LuClipboardList,
-  LuSettings,
   LuTruck,
   LuMoon,
   LuSun,
@@ -22,13 +20,9 @@ import {
 import { logout } from '../../services/logout.ts';
 import type { DashboardData, Navigate } from '../../types';
 import {
-  getProfileDisplayName,
+  emptyUserProfile,
   getProfileInitials,
-  readUserProfile,
-  saveUserProfile,
-  subscribeToUserProfile,
 } from '../../services/profileStore.ts';
-import { request } from '../../api/client.ts';
 import {
   notificationAuditIssueId,
   openOversightIssue,
@@ -80,7 +74,6 @@ interface HeaderProps {
 export function Header({
   onCheckoutCart,
   onCreateRequest,
-  data,
   navigate,
   openSidebar,
   onOpenRequest,
@@ -98,10 +91,34 @@ export function Header({
   const createRequest = useContext(CreateRequestContext);
   const sessionUser = useCurrentSessionUser();
   const sessionWorkspaces = useContext(SessionWorkspaceContext);
-  const showPersonalSettings = accessProfile.pages.includes('Personal settings');
   const operational = !usesNonApproverLayout(accessProfile);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileTrigger = useRef<HTMLButtonElement>(null);
+  const profileMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!profileOpen) return;
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (profileTrigger.current?.contains(target) || profileMenu.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[data-searchable-select-panel]') &&
+          profileMenu.current?.querySelector('select[aria-expanded="true"]')) return;
+      setProfileOpen(false);
+    }
+    function dismissWithEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setProfileOpen(false);
+      profileTrigger.current?.focus();
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('keydown', dismissWithEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissWithEscape);
+    };
+  }, [profileOpen]);
+
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   async function signOut() {
@@ -118,37 +135,13 @@ export function Header({
   }
   const [clarificationId, setClarificationId] = useState<number | null>(null);
   const [notificationActionError, setNotificationActionError] = useState('');
-  const [savedProfile, setSavedProfile] = useState(readUserProfile);
+  // Photo is supplied by the verified session; no independent profile lookup
+  // or old browser-local identity may supply a different person's image.
   const [failedPhoto, setFailedPhoto] = useState('');
-  useEffect(() => subscribeToUserProfile(() => setSavedProfile(readUserProfile())), []);
-  useEffect(() => {
-    if (!showPersonalSettings) return;
-    let active = true;
-    request<{ username: string; full_name: string; email: string; photo_url: string }>(
-      '/api/users/me/',
-    )
-      .then((user) => {
-        if (active)
-          saveUserProfile({
-            username: user.username,
-            fullName: user.full_name,
-            email: user.email,
-            photoUrl: user.photo_url || '',
-          });
-      })
-      .catch(() => {
-        /* The existing cached profile remains available while offline. */
-      });
-    return () => {
-      active = false;
-    };
-  }, [showPersonalSettings]);
-  const hasSavedProfile =
-    showPersonalSettings && Boolean(savedProfile.fullName || savedProfile.username);
-  const profileName =
-    sessionUser?.name ||
-    (hasSavedProfile ? getProfileDisplayName(savedProfile) : data?.profile.name || 'User');
-  const profileInitials = getProfileInitials({ ...savedProfile, fullName: profileName });
+  const profileEmail = sessionUser?.email ?? '';
+  const profileName = sessionUser?.name || profileEmail || 'User';
+  const photoUrl = sessionUser?.photo_url ?? '';
+  const profileInitials = getProfileInitials({ ...emptyUserProfile, fullName: profileName });
   const notifications = useApiCollection<NotificationRecord>('/api/notifications/');
   const reloadNotifications = notifications.reload;
   const unreadNotifications = notifications.records.filter((item) => !item.is_read);
@@ -284,6 +277,7 @@ export function Header({
         <button
           type="button"
           className="profile"
+          ref={profileTrigger}
           aria-label="Open user profile"
           aria-expanded={profileOpen}
           onClick={() => {
@@ -291,13 +285,12 @@ export function Header({
             setNotificationsOpen(false);
           }}
         >
-          {showPersonalSettings &&
-          savedProfile.photoUrl &&
-          failedPhoto !== savedProfile.photoUrl ? (
+          {photoUrl && failedPhoto !== photoUrl ? (
             <img
-              src={savedProfile.photoUrl}
+              src={photoUrl}
               alt={profileName}
-              onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+              referrerPolicy="no-referrer"
+              onError={() => setFailedPhoto(photoUrl)}
             />
           ) : (
             profileInitials
@@ -307,6 +300,7 @@ export function Header({
         {/* Profile dropdown */}
         {profileOpen && (
           <div
+            ref={profileMenu}
             className={`absolute right-4 top-full z-50 mt-3 w-[300px]
       max-w-[calc(100vw-24px)] rounded-xl border p-4
       shadow-2xl transition-colors duration-300
@@ -329,14 +323,13 @@ export function Header({
           text-white transition-colors duration-300
           bg-brand-500 dark:bg-brand-600`}
               >
-                {showPersonalSettings &&
-                savedProfile.photoUrl &&
-                failedPhoto !== savedProfile.photoUrl ? (
+                {photoUrl && failedPhoto !== photoUrl ? (
                   <img
                     className="h-full w-full rounded-full object-cover"
-                    src={savedProfile.photoUrl}
+                    src={photoUrl}
                     alt={profileName}
-                    onError={() => setFailedPhoto(savedProfile.photoUrl || '')}
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailedPhoto(photoUrl)}
                   />
                 ) : (
                   profileInitials
@@ -350,6 +343,7 @@ export function Header({
                 >
                   {profileName}
                 </p>
+                {profileEmail && <p className="break-all text-xs text-muted">{profileEmail}</p>}
                 {!(sessionWorkspaces && sessionWorkspaces.profiles.length > 1) && (
                   <p className="truncate text-xs text-muted">{accessProfile.label}</p>
                 )}
@@ -395,36 +389,7 @@ export function Header({
                 </SearchableSelect>
               </label>
             )}
-            {/* Description */}
-            {showPersonalSettings && (
-              <>
-                <p
-                  className={`mb-4 text-xs leading-5 transition-colors duration-300
-        text-muted`}
-                >
-                  View your full profile in Settings.
-                </p>
-
-                {/* View profile action */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileOpen(false);
-                    navigate('Personal settings');
-                  }}
-                  className="flex w-full items-center justify-center gap-2
-        rounded-lg bg-brand-500 px-4 py-2.5
-        text-sm font-semibold text-white
-        transition-colors duration-300 hover:bg-brand-600
-        focus:outline-none focus:ring-2 focus:ring-brand-200"
-                >
-                  View profile
-                  <LuArrowRight size={16} />
-                </button>
-              </>
-            )}
-
-            <div className="my-4 border-t border-line" />
+            <p className="mb-3 text-xs text-muted">Contact your administrator to update account details.</p>
             <div className="grid gap-1">
               {operational && previewAction}
               {toggleTheme && (
@@ -474,21 +439,6 @@ export function Header({
                 <h2 className="text-lg font-semibold text-content">Notifications</h2>
 
                 <div className="flex items-center gap-1">
-                  {showPersonalSettings && (
-                    <button
-                      type="button"
-                      aria-label="Notification settings"
-                      title="Personal settings"
-                      className="rounded-full p-2 text-muted transition hover:bg-table hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      onClick={() => {
-                        setNotificationsOpen(false);
-                        navigate('Personal settings');
-                      }}
-                    >
-                      <LuSettings size={19} />
-                    </button>
-                  )}
-
                   <button
                     type="button"
                     aria-label="Close notifications"

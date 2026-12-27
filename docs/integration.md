@@ -1,78 +1,60 @@
 # Frontend and backend integration
 
-Existing Django apps and endpoint paths are retained. A `frontend_api` URL
-namespace provides compatibility aliases for the session, staff, dashboard,
-campus, cost-centre, and catalogue endpoints. It reuses existing views and
-serializers where possible; it does not add category, support-ticket, invitation,
-or supplier-document storage.
+Reviewed 26 December 2026 against backend dev `1bdeb58` and the current frontend
+workspace. The registered Django URLs, serializers, permission classes and
+runtime responses are the contract. The frontend API client and integration
+tests must be updated with any backend changes. Old compatibility aliases are
+not a separate API architecture.
 
-## API mapping
+## Current API entry points
 
-| Feature                  | API                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| Session/CSRF bootstrap   | `/api/frontend/session/`                                                              |
-| Staff                    | `/api/frontend/staff/`, `/api/frontend/staff/{id}/`, `/api/frontend/staff/{id}/role/` |
-| Dashboard                | `/api/frontend/dashboard/`, `/api/frontend/dashboard/summary/`                        |
-| Campuses/cost centres    | `/api/frontend/campuses/`, `/api/frontend/cost-centers/`                              |
-| Departments/heads        | `/api/departments/`, `/api/department-head-candidates/`                               |
-| Catalogue                | `/api/frontend/catalogue/`, `/api/catalogue/items/`                                   |
-| Suppliers                | `/api/suppliers/`                                                                     |
-| Approval matrix          | `/api/approval-rules/`                                                                |
-| Department budget        | `/api/requisitions/budget/?financial_year={id}`                                       |
-| Delegation/escalation    | `/api/delegations/`, `/api/escalation-rules/`                                         |
-| Settings/notifications   | `/api/system-settings/`, `/api/notifications/`                                        |
-| Read-only audit activity | `/api/audit-logs/`                                                                    |
+| Capability | Current route and source |
+| --- | --- |
+| Native session and CSRF | `GET /api/auth/session/`; `users/urls.py`, `users/auth_views.py`. Frontend `src/api/client.ts` and `src/app/session/useSession.ts`. |
+| Staff shared Auth | `/api/auth/sso/login/`, `/api/auth/callback/`; `shared_auth/urls.py`, configured through `PMS_SSO_ENABLED`. |
+| Users and roles | `/api/users/management/`, `/api/users/`, `/api/roles/` in `users/urls.py`; enforce permissions and Auth ownership. |
+| Dashboard and configuration | `/api/frontend/dashboard/`, `/api/configuration/workspace/` and scoped role endpoints. Use real permitted data and availability states. |
+| Catalogue and suppliers | `/api/catalogue/items/`, `/api/frontend/categories/`, `/api/suppliers/`, `/api/suppliers/invitations/`; use scoped catalogue workflows and supplier ownership. |
+| Requisitions | `/api/requisitions/`, its owner-scoped and catalogue workflow routes, routing preview and action endpoints. See [catalogue workflow integration](requester-catalogue-routing-handoff.md). |
+| Approval and Finance | Backend `approvals/urls.py`, `dashboard/urls.py`, `requisitions/urls.py` and `invoices/urls.py`. Check current decisions and permissions instead of inferring from roles or document labels. |
+| Notifications and reports | `/api/notifications/`, scoped reporting and audit routes. Actual assigned work and recipient scope are server-controlled. |
+| Health | `GET /healthz` proves process liveness; `GET /healthz/ready` verifies database reachability. These are public status-only endpoints outside `/api/`, used by deployment tooling. |
 
-These are URL aliases, not separate frontend serializers. In particular,
-staff, cost-centre, and catalogue write payloads still need frontend-to-backend
-field mapping before every existing form can use them end to end.
+See [current backend requests and integration status](backend-requests.md) for
+verified capabilities and unresolved frontend/backend gaps.
 
-The frontend also calls `/api/frontend/categories/`, `/api/frontend/roles/`,
-`/api/frontend/staff/{id}/invite/`, `/api/frontend/support-tickets/`,
-`/api/frontend/supplier-invitations/`, `/api/frontend/supplier-documents/`,
-`/api/frontend/supplier-onboarding/`, `/api/frontend/approval-rules/`, and
-`/api/frontend/suppliers/`. The categories, roles, staff invite, support, supplier
-invitation, document, and onboarding routes do not exist in this backend.
-Approval rules and supplier CRUD do exist at `/api/approval-rules/` and
-`/api/suppliers/`, respectively, but the `/api/frontend/` aliases do not.
+## Authentication and cross-system access
 
-Compatibility collection endpoints use the existing paginated response format.
-Writes use JSON, session cookies and CSRF tokens.
+PMS checks its session through `/api/auth/session/`; the shared GreenHill Auth
+integration controls staff identity and grants when SSO is enabled. The current
+backend defaults to `PMS_OPEN_ACCESS=False` and explicitly rejects enabling it
+alongside SSO. Keep open access disabled in normal environments. Do not grant
+permissions from UI navigation or preview mode. Account names/email/photos are
+read-only in normal PMS workspaces, with changes managed through the appropriate
+Auth administrator. Theme preference is a presentation setting.
 
-### Item Categorization frontend contract
+Session cookies and CSRF protection remain required for applicable writes. The
+frontend may use fictional fixture data for local tests and role previews, but
+must not enable an identity bypass or assume a historical debug header is
+supported in current production. Verify shared Auth session and grants on the
+deployed environment before changing authentication or permission behavior.
 
-The Item Categorization page reads active catalogue records from
-`GET /api/catalogue/items/`. Each item includes `id`, `name`, `description`,
-`category`, `type` (`goods` or `services`) and `is_active`; `code` and `unit`
-are displayed when supplied.
+## Catalogue and requisition behavior
 
-The demand charts and request-count sorting aggregate non-draft records returned
-by `GET /api/requisitions/`. Each catalogue item counts at most once per
-requisition, regardless of its quantity. Date, campus and department filters
-are applied in the frontend. The frontend shows an explicit unavailable state
-when demand data cannot be loaded. Adding items to
-“Your request draft” is currently browser-only; request creation and persistence
-are intentionally outside this frontend change.
+The catalogue is API-backed. Keep permitted catalogue searches and item types,
+active basket/cart, saved drafts, and actual server-provided availability.
+Do not invent analytics, prices, assignment names or successful operations.
+The current catalogue routing supports a preview and non-blocking warnings for
+missing eligible personnel. The final submit is authoritative; preserve blocking
+validation, approval segregation and authorized fulfilment. Missing approvers may
+be assigned later; the notification reconciliation is a separate backend contract.
 
-The shared GreenHill portal owns sign-in, account management and role assignment.
-Opening PMS (including from the portal workspace card) now renders the dashboard
-without a second PMS session check. PMS no longer exposes role assignment or the
-Users & Permissions menu. Sign out clears any PMS session and returns to
-`VITE_AUTH_PORTAL_URL`; global portal logout remains the portal's responsibility.
+## Deployment, testing and compatibility
 
-During integration `PMS_OPEN_ACCESS=True` (backend default) permits workspace and
-configuration access without a PMS account. This applies on localhost and Render.
-Set it to `False` when shared authentication is connected. Role-assignment API
-checks and supplier OTP verification are retained. An unavailable API leaves the
-screen visible with an explicit connection message and empty records.
-
-This backend checkout does not implement several `/api/frontend/` collection
-adapters listed above. Those panels display API errors until the adapters are
-restored; opening access does not create missing endpoints.
-
-### Department Head role preview
-
-In local development (`DEBUG=True`), Role Preview can send the selected Department Head's database user ID in `X-PMS-Preview-User`. Frontend API calls in that local identity-preview mode omit cookies and do not call `/auth/session/`; requisition and department-budget APIs resolve that identity only when `PMS_PREVIEW_IDENTITY=True` (the backend default is disabled). For a private Render demo, set the frontend build variable `VITE_ENABLE_ROLE_PREVIEW=true` to show the role selector. This production option changes only the displayed frontend role: API calls remain authenticated as the signed-in user and never send `X-PMS-Preview-User`. Keep `PMS_PREVIEW_IDENTITY` disabled in normal deployments. The Department Head approvals API is `/api/requisitions/review/`; it returns actionable submissions for that head's departments, with per-request `can_review` / `can_return` flags.
+Use the backend `docs/deployment-runbook.md` as the authoritative deployment
+guide and verify the actual deployed revisions. The historical detailed notes
+below should be checked against current code when extending each module. Never
+treat a mock browser test as a hosted end-to-end test.
 
 ## SMTP later
 

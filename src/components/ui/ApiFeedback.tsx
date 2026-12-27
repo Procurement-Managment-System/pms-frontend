@@ -1,3 +1,5 @@
+import { InlineAlert } from '../../design-system/index.ts';
+
 export function ApiFeedback({
   loading,
   busy,
@@ -11,14 +13,20 @@ export function ApiFeedback({
 }) {
   return (
     <>
-      {(loading || busy) && <p role="status">{loading ? 'Loading records…' : 'Saving changes…'}</p>}
+      {(loading || busy) && (
+        <InlineAlert tone="progress">
+          {loading ? 'Loading records…' : 'Saving changes…'}
+        </InlineAlert>
+      )}
       {error && (
-        <p role="alert" className="api-error">
-          {error}{' '}
-          <button type="button" className="text-button" onClick={reload}>
-            Retry loading
-          </button>
-        </p>
+        <InlineAlert tone="error">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            <button type="button" className="font-semibold underline" onClick={reload}>
+              Retry loading
+            </button>
+          </div>
+        </InlineAlert>
       )}
     </>
   );

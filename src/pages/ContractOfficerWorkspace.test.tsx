@@ -22,6 +22,23 @@ describe('Contract Officer workspace', () => {
     expect(screen.queryByText(/sample data/i)).not.toBeInTheDocument();
   });
 
+  it('keeps the work queue nonempty when only changes or evidence are pending', async () => {
+    const record = {
+      id: 35, reference: 'CT-DEMO-35', title: 'Electrical maintenance', supplier: 1,
+      supplier_name: 'Fictional services', department: 1, department_name: 'Operations',
+      kind: 'SERVICES', value: '250000.00', currency: 'UGX', start_date: '2026-12-01',
+      end_date: '2030-12-01', notice_days: 30, description: '', obligations: '',
+      status: 'APPROVED', display_status: 'Active', added_by: 'demo',
+      created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+      pending_changes: 1, pending_evidence: 1,
+    };
+    vi.mocked(request).mockResolvedValue([record]);
+    render(<ContractOfficerWorkspace page="Contract Overview" navigate={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: /Review proposed contract changes/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Review service-delivery evidence/ })).toBeVisible();
+    expect(screen.queryByText('No contract actions are waiting.')).not.toBeInTheDocument();
+  });
+
   it('shows a backend error instead of substituting sample records', async () => {
     vi.mocked(request).mockRejectedValue(new Error('Contract register unavailable'));
     render(<ContractOfficerWorkspace page="Contract Overview" navigate={vi.fn()} />);

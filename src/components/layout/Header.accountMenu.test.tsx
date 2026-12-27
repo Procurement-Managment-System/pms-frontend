@@ -49,15 +49,15 @@ async function openMenu(profile: AccessProfile, profiles: AccessProfile[] = [pro
   return { navigate, toggleTheme };
 }
 
-it('offers the theme, settings and log out actions in the profile menu', async () => {
-  const { navigate, toggleTheme } = await openMenu(roleProfiles['system-admin']);
+it('offers the theme and log out actions without account editing', async () => {
+  const { toggleTheme } = await openMenu(roleProfiles['system-admin']);
   expect(screen.getByText(roleProfiles['system-admin'].label)).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Dark mode' }));
   expect(toggleTheme).toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
   expect(logout).toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
-  expect(navigate).toHaveBeenCalledWith('Personal settings');
+  expect(screen.queryByRole('button', { name: 'View profile' })).not.toBeInTheDocument();
+  expect(screen.getByText('Contact your administrator to update account details.')).toBeVisible();
 });
 
 it('shows the workspace picker when the account has several workspaces', async () => {
@@ -80,4 +80,18 @@ it('reports a failed log out in the menu', async () => {
   await openMenu(roleProfiles['system-admin']);
   await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed.');
+});
+
+it('closes the profile popover on an outside click or Escape while keeping inside actions accessible', async () => {
+  const { toggleTheme } = await openMenu(roleProfiles['system-admin']);
+  const trigger = screen.getByRole('button', { name: 'Open user profile' });
+  await userEvent.click(screen.getByRole('button', { name: 'Dark mode' }));
+  expect(toggleTheme).toHaveBeenCalledOnce();
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.click(document.body);
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(trigger);
+  await userEvent.keyboard('{Escape}');
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(trigger).toHaveFocus();
 });

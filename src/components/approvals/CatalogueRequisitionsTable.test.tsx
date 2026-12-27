@@ -16,7 +16,7 @@ vi.mock('../../hooks/useApiCollection.ts', () => ({
       ? [{ id: 9, requisition: 4, title: 'Chairs', request_status: 'COMPLETED', decision: 'approved', stage: 'approval',
            detail: '', procurement_class: 'non_academic', reason: '', decided_at: '2026-12-21T08:00:00Z' }]
       : [
-          entry(1, 'Fridge', [group({ can_claim: true })]),
+          { ...entry(1, 'Fridge', [group({ can_claim: true })]), is_emergency: true },
           entry(2, 'Laptops', [group({ id: 2, claimed_by: 8, claimed_by_name: 'Other Approver' })]),
           entry(3, 'Paint', [group({ id: 3, status: 'REVIEW' })]),
           entry(4, 'Chairs', [group({ id: 4, status: 'APPROVED' })]),
@@ -29,19 +29,20 @@ it('shows every requisition in one table with tabs for what waits, what is in re
   render(<CatalogueRequisitionsTable />);
   const table = screen.getByRole('region', { name: 'Requisitions' });
   // Opens on what is waiting for the signed-in approver, with its claim state.
-  expect(within(table).getByRole('button', { name: 'Waiting for you (1)' })).toHaveAttribute('aria-pressed', 'true');
-  const fridge = within(table).getByRole('row', { name: /REQ-0001.*Fridge.*Greenhill International.*General User.*Waiting for you · not claimed/ });
+  expect(within(table).getByRole('radio', { name: 'Waiting for you (1)' })).toHaveAttribute('aria-checked', 'true');
+  const fridge = within(table).getByRole('row', { name: /Fridge.*Emergency.*REQ-0001.*Greenhill International.*General User.*Waiting for you · not claimed/ });
   expect(within(fridge).getByRole('button', { name: 'Open REQ-0001' })).toBeVisible();
+  expect(within(fridge).getByText('Emergency')).toBeVisible();
   expect(within(table).queryByText('Laptops')).not.toBeInTheDocument();
 
-  await userEvent.click(within(table).getByRole('button', { name: 'In review (2)' }));
+  await userEvent.click(within(table).getByRole('radio', { name: 'In review (2)' }));
   expect(within(table).getByRole('row', { name: /Laptops.*Claimed by Other Approver/ })).toBeVisible();
   expect(within(table).getByRole('row', { name: /Paint.*In review/ })).toBeVisible();
 
-  await userEvent.click(within(table).getByRole('button', { name: 'Approved (1)' }));
+  await userEvent.click(within(table).getByRole('radio', { name: 'Approved (1)' }));
   expect(within(table).getByRole('row', { name: /Chairs.*You approved/ })).toBeVisible();
 
-  await userEvent.click(within(table).getByRole('button', { name: 'All (4)' }));
+  await userEvent.click(within(table).getByRole('radio', { name: 'All (4)' }));
   await userEvent.type(within(table).getByLabelText('Search requisitions'), 'paint');
   expect(within(table).getAllByRole('row')).toHaveLength(2); // header + Paint
 });

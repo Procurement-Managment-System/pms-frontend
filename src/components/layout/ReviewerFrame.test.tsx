@@ -97,8 +97,8 @@ describe('ReviewerFrame', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Purchase Requests' }));
     expect(topBar.openPage).toHaveBeenCalledWith('Purchase Requests');
     await userEvent.click(screen.getByRole('button', { name: 'Open user profile' }));
-    await userEvent.click(screen.getByRole('button', { name: 'View profile' }));
-    expect(topBar.openPage).toHaveBeenCalledWith('Personal settings');
+    expect(screen.queryByRole('button', { name: 'View profile' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeVisible();
   });
 
   it('opens and closes the menu on small screens', async () => {

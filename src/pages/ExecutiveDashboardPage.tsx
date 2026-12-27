@@ -129,7 +129,7 @@ export function ExecutiveDashboardPage({
     <RoleDashboardLayout
       eyebrow="Home / Dashboard"
       title={greeting}
-      description="Monitor budgets, approvals and purchase orders."
+      description=""
       actions={
         isCfo ? (
           <Button
@@ -171,13 +171,9 @@ export function ExecutiveDashboardPage({
                     REQ-{String(request.id).padStart(4, '0')} ·{' '}
                     {request.department_name || 'Department not specified'}
                   </small>
-                  <button
-                    type="button"
-                    className="executive-request-view"
-                    onClick={onOpenApprovals}
-                  >
+                  <Button size="sm" variant="outline" className="mt-2" onClick={onOpenApprovals}>
                     Open approval queue
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -200,13 +196,9 @@ export function ExecutiveDashboardPage({
                   <small>
                     {item.school_name || 'All schools'} · {formatMoney(Number(item.total))}
                   </small>
-                  <button
-                    type="button"
-                    className="executive-request-view"
-                    onClick={onOpenApprovals}
-                  >
+                  <Button size="sm" variant="outline" className="mt-2" onClick={onOpenApprovals}>
                     Open approval queue
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -214,7 +206,7 @@ export function ExecutiveDashboardPage({
         </DashboardPanel>
       </div>
       <DashboardPanel
-        title="Recent decisions"
+        title="Decision history"
         action={<PanelLink onClick={onOpenAuditTrail}>Open audit trail</PanelLink>}
       >
         <p>View recorded decisions in the audit trail.</p>

@@ -9,7 +9,7 @@ import '../styles/financeApprovalQueue.css';
 import { FinanceAlert } from '../components/finance/FinanceAlert.tsx';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { requisitionLinesTotal } from '../lib/requisitions/index.ts';
-import { SearchInput } from '../design-system/ui/index.ts';
+import { Badge, SearchInput } from '../design-system/ui/index.ts';
 import { downloadCsv } from '../api/reports/tabularExport.ts';
 
 type FinanceFilter = 'Pending' | 'All requests' | 'Approved' | 'Returned' | 'Rejected';
@@ -205,7 +205,7 @@ export function FinanceApprovalQueuePage() {
   return <DashboardPageLayout
     eyebrow="Finance workspace"
     title="Approvals"
-    description="Review requests and budgets assigned to Finance."
+    description=""
     className="finance-dashboard finance-approval-page"
     controls={<button type="button" className="faq-export" onClick={() => downloadCsv(
       'finance-request-approvals',
@@ -242,7 +242,7 @@ export function FinanceApprovalQueuePage() {
       <div className="faq-card-heading">
         <div>
           <h2>Request approvals</h2>
-          <p>Check each request’s supporting documents, budget impact and financial coding before deciding.</p>
+
         </div>
         <button type="button" className="faq-sort" onClick={() => setOldestFirst((value) => !value)} aria-label="Change request sorting">
           {oldestFirst ? 'Oldest first' : 'Newest first'} <LuChevronDown size={14} />
@@ -313,8 +313,9 @@ export function FinanceApprovalQueuePage() {
               const submitted = record.submitted_at || record.created_at;
               return <tr key={record.id}>
                 <td>
-                  <span className="faq-request-code">{requestCode(record.id)}</span>
                   <strong className="faq-request-title">{record.title || 'Purchase request'}</strong>
+                  {record.is_emergency&&<Badge tone="warning">Emergency</Badge>}
+                  <span className="faq-request-code">{requestCode(record.id)}</span>
                   <span className="faq-request-meta">{record.items.length} item{record.items.length === 1 ? '' : 's'} · {record.current_level_name || 'Finance review'}</span>
                 </td>
                 <td>
@@ -338,8 +339,8 @@ export function FinanceApprovalQueuePage() {
       </div>
       <p className="faq-table-footer">Showing {displayed.length ? '1–' + displayed.length : '0'} of {displayed.length} request{displayed.length === 1 ? '' : 's'}</p>
       <div className="faq-reminder">
-        <span className="faq-reminder-icon" aria-hidden="true">!</span>
-        <span><strong>Finance review reminder</strong><small>Review attachments and validate budget and cost centre details before approving.</small></span>
+
+        <span><strong>Budget availability</strong></span>
         <a href="/budget-availability">Open budget availability <span aria-hidden="true">→</span></a>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { FieldError } from '../../design-system/index.ts';
 import { fieldClass, labelClass, sectionClass } from '../../config/requisitions/formConfig.ts';
 
 export interface FieldControlProps {
@@ -40,9 +41,7 @@ export function FormField({ id, label, error, hint, className, children }: FormF
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="requisition-field-error">
-          {error}
-        </p>
+        <FieldError id={errorId} className="requisition-field-error">{error}</FieldError>
       )}
     </div>
   );
@@ -51,7 +50,7 @@ export function FormField({ id, label, error, hint, className, children }: FormF
 interface SectionCardProps {
   step: number;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   className?: string;
   hidden?: boolean;
@@ -71,7 +70,7 @@ export function SectionCard({
       <div className="requisition-section-heading">
         <div>
           <h2>{title}</h2>
-          <p>{description}</p>
+          {description && <p>{description}</p>}
         </div>
         {action}
       </div>

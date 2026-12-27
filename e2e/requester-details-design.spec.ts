@@ -78,6 +78,7 @@ const tracking = {
   needs_changes: false,
   reviews: [],
   approval_stages: stages,
+  pending_approvers: [{ id: 5, name: 'Alex Finance' }],
 };
 const overrides = {
   '/api/requisitions/my/1048/attachments/': [file],
@@ -131,6 +132,7 @@ for (const dark of [false, true]) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('heading', { name: 'Approval progress' })).toBeVisible();
       await expect(page.getByText('Currently in Finance')).toBeVisible();
+      await expect(page.getByText('Alex Finance')).toBeVisible();
       await expect(page.getByText('UGX 500,000').first()).toBeVisible();
       for (const heading of ['Notes & Activity', 'Budget Information', 'Item budget details'])
         await expect(page.getByRole('heading', { name: heading })).toHaveCount(0);

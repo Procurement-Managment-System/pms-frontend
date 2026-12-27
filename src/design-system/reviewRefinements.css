@@ -1,0 +1,147 @@
+/* Original requester palette applies only to the shared requester workspace, not role dashboards. */
+.semantic-metric-card--brand { --metric-fill: var(--color-brand-blue-500); --metric-ink: white; }
+.semantic-metric-card--success { --metric-fill: var(--requester-green); --metric-ink: #142c20; }
+.semantic-metric-card--warning { --metric-fill: var(--requester-gold); --metric-ink: #342b10; }
+.semantic-metric-card--danger { --metric-fill: var(--requester-red); --metric-ink: #38131d; }
+#root .app.app-shell :is(.requester-dashboard,.request-list-page) article.dashboard-metric-card {
+  background: var(--metric-fill) !important;
+  border-color: transparent !important;
+  color: var(--metric-ink) !important;
+}
+#root .app.app-shell :is(.requester-dashboard,.request-list-page) .dashboard-metric-card :is(.dashboard-metric-card__body, .dashboard-metric-card__value, .dashboard-metric-card__value strong, .dashboard-metric-card__value small) {
+  color: var(--metric-ink) !important;
+}
+#root .app.app-shell :is(.requester-dashboard,.request-list-page) .dashboard-metric-card__icon {
+  color: var(--metric-ink) !important;
+  background: color-mix(in srgb, var(--metric-ink) 12%, transparent) !important;
+}
+/* Role overview metrics retain neutral surfaces and their original semantic icon tiles. */
+#root .app.app-shell .role-dashboard .overview-metrics article {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+}
+/* Compact, readable catalogue scopes and matched search field in every requester workspace. */
+.shared-filter-pills { align-items: center; }
+#root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control {
+  min-width: 0;
+  min-height: var(--control-height-md);
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
+}
+#root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control > input {
+  min-width: 0;
+  min-height: var(--control-height-md);
+  color: var(--content) !important;
+  background: transparent !important;
+}
+#root :is(.catalogue-browser, .requisition-catalogue-picker) .catalogue-search-control:focus-within {
+  outline: 2px solid var(--accent-indicator);
+  outline-offset: 1px;
+}
+
+/* Review workspace: common table treatment and responsive overview panels. */
+.reviewer-focused-dashboard .reviewer-queue-table { min-width: 540px; width: 100%; }
+.reviewer-focused-dashboard .reviewer-queue-table :is(th,td) { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.reviewer-focused-dashboard .reviewer-queue-table th { background: var(--table); color: var(--muted); }
+@media (max-width: 900px) {
+  .reviewer-focused-dashboard .requester-primary-grid { grid-template-columns: minmax(0,1fr); }
+  .reviewer-focused-dashboard .requester-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* Shared notification workspace: one full-width feed with consistent rows and actions. */
+#root :is(.app, .reviewer-screen) .notification-workspace {
+  display: grid;
+  gap: var(--dashboard-section-gap);
+  width: 100%;
+  min-width: 0;
+  max-width: var(--dashboard-content-max-width);
+  margin-inline: auto;
+}
+.notification-feed { display: grid; min-width: 0; gap: 10px; }
+#root :is(.app, .reviewer-screen) .notification-feed-row {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px;
+  padding: 16px; margin: 0; background: var(--panel); color: var(--content);
+  border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.notification-feed-copy { flex: 1 1 380px; min-width: 0; overflow-wrap: anywhere; }
+#root :is(.app, .reviewer-screen) .notification-feed-copy strong { font-size: 14px!important; font-weight: 650; color: var(--content); }
+#root :is(.app, .reviewer-screen) .notification-feed-copy p { margin: 4px 0; font-size: 13px!important; color: var(--muted); }
+.notification-feed-row small { color: var(--muted); }
+.notification-feed-row > :is(button, .text-button) { margin: 0; align-self: center; }
+@media (max-width: 620px) { .notification-feed-copy { flex-basis: 100%; } }
+
+/* Prevent older role typography and table-search rules from undoing the shared visual contract. */
+#root .app.app-shell .reviewer-focused-dashboard .dashboard-metric-card__value strong {
+  font-size: 27px !important;
+  line-height: 1.2;
+}
+#root .app.app-shell .reviewer-focused-dashboard > .workspace-dashboard-header {
+  margin: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+#root .app.app-shell .reviewer-focused-dashboard > .workspace-dashboard-header h1 {
+  color: var(--content) !important;
+  font-size: var(--dashboard-heading-size) !important;
+}
+#root .app.app-shell .notification-workspace > .workspace-dashboard-header {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  align-items: center;
+}
+#root .app.app-shell .notification-workspace > .workspace-dashboard-header h1 {
+  color: var(--content) !important;
+  font-size: 24px !important;
+}
+#root .app.app-shell .notification-workspace :is(.text-button,.notification-mark-read):not(:disabled) {
+  color: var(--accent-ink) !important;
+}
+#root .app.app-shell :is(.catalogue-browser,.requisition-catalogue-picker) .catalogue-search-control {
+  height: var(--control-height-md) !important;
+  min-height: var(--control-height-md) !important;
+  max-width: 100%;
+  padding: 0 3px;
+  background: var(--panel) !important;
+  border-radius: var(--radius-control) !important;
+}
+#root .app.app-shell :is(.catalogue-browser,.requisition-catalogue-picker) .catalogue-search-control > input {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding-block: 0 !important;
+}
+#root .app.app-shell .catalogue-browser .list-table-filters select[data-ds] {
+  height: var(--control-height-md) !important;
+  min-height: var(--control-height-md) !important;
+  box-shadow: none !important;
+}
+
+.reviewer-overview-panels { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; }
+.reviewer-status-list { display:grid; gap:0; margin:0; }
+.reviewer-status-list > div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+.reviewer-status-list > div:last-child { border-bottom:0; }
+.reviewer-task-list { display:grid; gap:0; }
+.reviewer-task-list > button { display:flex; align-items:center; gap:12px; text-align:left; padding:12px 0; border-bottom:1px solid var(--line); width:100%; }
+@media(max-width:900px) { .reviewer-overview-panels { grid-template-columns:minmax(0,1fr); } }
+
+.report-summary-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; width:100%; }
+.report-summary-tile { display:grid; gap:7px; padding:14px 16px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--panel); color:var(--muted); font-size:13px; }
+.report-summary-tile strong { font-size:24px; line-height:1.15; color:var(--content); }
+.report-assigned-details { border:1px solid var(--line); border-radius:var(--radius-card); background:var(--panel); padding:12px 16px; }
+.report-assigned-details summary { cursor:pointer; font-weight:600; color:var(--content); }
+.report-assigned-details[open] summary { margin-bottom:12px; }
+.reviewer-reports-table-section .reviewer-reports-toolbar { margin-bottom:12px; }
+
+.approval-queue-table { min-width:760px; width:100%; }
+.approval-queue-table :is(th,td) { padding:12px; border-bottom:1px solid var(--line); text-align:left; }
+.approval-queue-table th { background:var(--table); color:var(--muted); }
+.approval-queue-table td > [data-ds="badge"], .reviewer-queue-table td > [data-ds="badge"] { margin-inline-start:8px; }
+#root .app.app-shell .finance-approval-page .faq-summary { background:var(--panel); color:var(--content); border:1px solid var(--line); box-shadow:none; }
+#root .app.app-shell .finance-approval-page .faq-summary :is(strong,.faq-label) { color:var(--content); }
+#root .app.app-shell .finance-approval-page .faq-caption { color:var(--muted); }
+#root .app.app-shell .finance-approval-page .faq-tabs { display:flex; flex-wrap:wrap; gap:8px; border:none; }
+#root .app.app-shell .finance-approval-page .faq-tabs button { border:1px solid var(--line); border-radius:var(--radius-control); background:var(--panel); color:var(--content); min-height:32px; padding:6px 12px; }
+#root .app.app-shell .finance-approval-page .faq-tabs button.is-active { background:var(--accent-soft); color:var(--accent-ink); border-color:var(--accent-indicator); }
+#root .app.app-shell .finance-approval-page .faq-tabs button.is-active::after { display:none; }

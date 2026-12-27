@@ -169,7 +169,7 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
     <RoleDashboardLayout
       eyebrow="Stores"
       title={greeting}
-      description="Monitor stock, deliveries and receiving activity."
+      description=""
       className="store-manager-dashboard"
       metrics={metrics}
     >
@@ -178,86 +178,6 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
           <span>Some live information could not be loaded: {failed.join(', ')}.</span>
         </div>
       )}
-
-      <div className="operations-chart-grid">
-        <DashboardPanel title="Delivery status">
-          {loading ? (
-            <p className="operations-empty" role="status">
-              Loading delivery status…
-            </p>
-          ) : (
-            <OverviewStatusChart
-              label="Purchase order delivery status"
-              value={`${completePercent}%`}
-              caption="complete"
-              items={deliveryStatus}
-            />
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel title="Recent receipt activity">
-          {loading ? (
-            <p className="operations-empty" role="status">
-              Loading receipt activity…
-            </p>
-          ) : receiptActivity.length ? (
-            <div
-              className="operations-chart"
-              role="img"
-              aria-label="Recent goods receipts by month"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={receiptActivity}
-                  margin={{ top: 12, right: 8, left: -24, bottom: 0 }}
-                >
-                  <CartesianGrid stroke="var(--line)" vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
-                  />
-                  <Tooltip cursor={{ fill: 'var(--table)' }} />
-                  <Bar
-                    dataKey="count"
-                    name="Receipts"
-                    fill={CHART_COLOURS.purple}
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="operations-empty">
-              <strong>No receipt activity yet</strong>
-              <p>Monthly receipt activity will appear here.</p>
-            </div>
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel title="Inventory health">
-          {loading ? (
-            <p className="operations-empty" role="status">
-              Loading inventory health…
-            </p>
-          ) : (
-            <OverviewGauge
-              percent={inventoryHealth}
-              caption="In stock"
-              left={{ value: value(unitsOnHand), label: 'Units on hand' }}
-              right={{ value: value(lowStockCount), label: 'Low stock' }}
-              description="Share of inventory items above their reorder level"
-            />
-          )}
-        </DashboardPanel>
-      </div>
 
       <div className="operations-bottom-grid">
         <DashboardPanel
@@ -369,6 +289,86 @@ export function StoreManagerDashboard({ navigate }: { navigate: Navigate }) {
           </div>
         </DashboardPanel>
       </div>
+      <div className="operations-chart-grid">
+        <DashboardPanel title="Delivery status">
+          {loading ? (
+            <p className="operations-empty" role="status">
+              Loading delivery status…
+            </p>
+          ) : (
+            <OverviewStatusChart
+              label="Purchase order delivery status"
+              value={`${completePercent}%`}
+              caption="complete"
+              items={deliveryStatus}
+            />
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel title="Recent receipt activity">
+          {loading ? (
+            <p className="operations-empty" role="status">
+              Loading receipt activity…
+            </p>
+          ) : receiptActivity.length ? (
+            <div
+              className="operations-chart"
+              role="img"
+              aria-label="Recent goods receipts by month"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={receiptActivity}
+                  margin={{ top: 12, right: 8, left: -24, bottom: 0 }}
+                >
+                  <CartesianGrid stroke="var(--line)" vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                  />
+                  <Tooltip cursor={{ fill: 'var(--table)' }} />
+                  <Bar
+                    dataKey="count"
+                    name="Receipts"
+                    fill={CHART_COLOURS.purple}
+                    radius={[6, 6, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="operations-empty">
+              <strong>No receipt activity yet</strong>
+              <p>Monthly receipt activity will appear here.</p>
+            </div>
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel title="Inventory health">
+          {loading ? (
+            <p className="operations-empty" role="status">
+              Loading inventory health…
+            </p>
+          ) : (
+            <OverviewGauge
+              percent={inventoryHealth}
+              caption="In stock"
+              left={{ value: value(unitsOnHand), label: 'Units on hand' }}
+              right={{ value: value(lowStockCount), label: 'Low stock' }}
+              description="Share of inventory items above their reorder level"
+            />
+          )}
+        </DashboardPanel>
+      </div>
+
     </RoleDashboardLayout>
   );
 }

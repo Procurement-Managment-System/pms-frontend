@@ -20,8 +20,8 @@ for (const width of [360, 768, 1280]) {
     await mockApi(page, { roles: ['Budget Holder'], overrides: { '/api/notifications/': [alert] } });
     await page.goto('/notifications');
 
-    await expect(page.getByRole('heading', { name: 'Notifications & pending actions' })).toBeVisible();
-    await expect(page.getByText('Budget Holder / Notifications')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
+    await expect(page.locator('.notification-workspace')).toBeVisible();
     await expect(page.getByRole('tablist', { name: 'Budget Holder work views' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Budget Holder notifications' }).getByText('Sciences budget alert')).toBeVisible();
     expect(paths).toContain('/api/notifications/');
@@ -36,8 +36,8 @@ test('Finance notifications keep the Finance feed and wording', async ({ page })
   await mockApi(page, { roles: ['Finance Officer'], overrides: { '/api/finance/notifications/': [alert] } });
   await page.goto('/notifications', { waitUntil: 'commit' });
 
-  await expect(page.getByText('Finance / Notifications')).toBeVisible();
-  await expect(page.getByText('Track Finance approvals, unread alerts, and requests that have passed their configured response time.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Finance work views' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Finance notifications' }).getByText('Sciences budget alert')).toBeVisible();
   expect(paths).toContain('/api/finance/notifications/');
   expect(paths.some((path) => path.startsWith('/api/finance/review/'))).toBe(true);
