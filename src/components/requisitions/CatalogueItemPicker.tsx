@@ -13,8 +13,6 @@ export function CatalogueItemPicker({
   onSelect,
   onClose,
   onCustom,
-  category = '',
-  onCategory,
 }: {
   items: LookupOption[];
   selectedIds: Set<number>;
@@ -23,10 +21,10 @@ export function CatalogueItemPicker({
   onSelect: (item: LookupOption) => void;
   onClose: () => void;
   onCustom: () => void;
-  category?: string;
-  onCategory?: (category: string) => void;
 }) {
   const [query, setQuery] = useState('');
+  // Only a browsing aid: a request can mix items from any categories.
+  const [category, setCategory] = useState('');
   const [limit, setLimit] = useState(20);
   const categories = [...new Set(items.flatMap(catalogueCategories))].sort();
   const activeCategory = categories.includes(category) ? category : '';
@@ -64,11 +62,11 @@ export function CatalogueItemPicker({
             setQuery(value);
             setLimit(20);
           }} placeholder="Search by name, code or category" aria-label="Search catalogue items" autoFocus /></div>
-      {onCategory && categories.length > 0 && (
+      {categories.length > 1 && (
         <SearchableSelect
           aria-label="Filter catalogue category"
           value={activeCategory}
-          onChange={(event) => { onCategory(event.target.value); setLimit(20); }}
+          onChange={(event) => { setCategory(event.target.value); setLimit(20); }}
         >
           <option value="">All categories</option>
           {categories.map((name) => <option key={name} value={name}>{name}</option>)}

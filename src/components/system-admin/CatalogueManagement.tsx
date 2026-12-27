@@ -13,7 +13,7 @@ import { listRecords } from '../../hooks/useApiCollection.ts';
 import { adminConfigurationApi } from '../../api/settings/systemSettings.ts';
 import { notifyNotificationsChanged } from '../../api/activity/notifications.ts';
 import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
-import { accessProfileForRoles } from '../../access/roleProfiles.ts';
+import { hasPermission, PMS_PERMISSIONS } from '../../access/permissions.ts';
 import {
   LuCheck,
   LuClock3,
@@ -63,7 +63,7 @@ export function CatalogueManagement({
   onEditCategory?: (name: string) => void;
 }) {
   const session = useCurrentSessionUser();
-  const canDeleteCategory = accessProfileForRoles(session?.roles ?? [])?.id === 'system-admin';
+  const canDeleteCategory = hasPermission(session, PMS_PERMISSIONS.systemAdmin);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<CatalogueCategory[]>([]);

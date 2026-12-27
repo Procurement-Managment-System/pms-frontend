@@ -42,8 +42,9 @@ export const createEmptyForm = (): RequisitionPayload => ({
   campus: '',
   department: '',
   costCentre: '',
-  category: '',
-  requestKind: '',
+  classification: '',
+  // Goods or service comes from each line's catalogue item; the saved type is worked out from the lines.
+  requestKind: 'mixed',
   priority: 'normal',
   emergencyJustification: '',
   justification: '',

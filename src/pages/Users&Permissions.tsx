@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { hasPermission, PMS_PERMISSIONS } from '../access/permissions.ts';
 import { LuBuilding2, LuDownload, LuPencil, LuPlus } from 'react-icons/lu';
 import { request } from '../api/client.ts';
 import { csvCell } from '../api/reports/spreadsheetCells.ts';
@@ -17,7 +18,9 @@ import {
   PageHeader,
   SearchInput,
   SearchableSelect,
+  Tabs,
 } from '../design-system/index.ts';
+import { RolesPermissionsPanel } from '../components/users/RolesPermissionsPanel.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import {
   UserAccountDialog,
@@ -34,6 +37,8 @@ type User = {
   last_name: string;
   full_name: string;
   roles: string[];
+  /** The PMS permissions the roles amount to. */
+  permissions?: string[];
   is_active: boolean;
   status: 'active' | 'pending' | 'inactive';
 };
@@ -51,6 +56,7 @@ export default function UsersPermissionsPage() {
   const [management, setManagement] = useState<UserManagement | null>(null);
   const [managementError, setManagementError] = useState('');
   const [editing, setEditing] = useState<UserAccountDraft | null>(null);
+  const [tab, setTab] = useState('users');
   const byAuth = management?.managed_by === 'greenhill_auth';
   useEffect(() => {
     let active = true;
@@ -58,11 +64,17 @@ export default function UsersPermissionsPage() {
       .then((value) => {
         if (!active) return;
         const roles = Array.isArray(value?.roles) ? value.roles : [];
-        setManagement({ managed_by: value?.managed_by === 'greenhill_auth' ? 'greenhill_auth' : 'pms', roles });
+        setManagement({
+          managed_by: value?.managed_by === 'greenhill_auth' ? 'greenhill_auth' : 'pms',
+          roles,
+        });
         setManagementError(value?.detail ?? '');
       })
       .catch((reason: unknown) => {
-        if (active) setManagementError(reason instanceof Error ? reason.message : 'The roles could not be loaded.');
+        if (active)
+          setManagementError(
+            reason instanceof Error ? reason.message : 'The roles could not be loaded.',
+          );
       });
     return () => {
       active = false;
@@ -110,7 +122,9 @@ export default function UsersPermissionsPage() {
         user.username,
         user.email,
         (user.roles ?? []).join('; '),
-        organisationLocations(organisations.records.find((entry) => entry.id === user.id)).join('; '),
+        organisationLocations(organisations.records.find((entry) => entry.id === user.id)).join(
+          '; ',
+        ),
         statusLabels[user.status],
       ]),
     ];
@@ -126,7 +140,7 @@ export default function UsersPermissionsPage() {
     URL.revokeObjectURL(url);
   }
 
-  return (
+  const usersTab = (
     <div className="space-y-4">
       <PageHeader title="Users & Permissions" />
       <ApiFeedback {...organisations} />
@@ -196,7 +210,12 @@ export default function UsersPermissionsPage() {
             <Button type="button" variant="outline" iconStart={<LuDownload />} onClick={exportCsv}>
               Export CSV
             </Button>
-            <Button type="button" iconStart={<LuPlus />} disabled={!management} onClick={() => openAccount()}>
+            <Button
+              type="button"
+              iconStart={<LuPlus />}
+              disabled={!management}
+              onClick={() => openAccount()}
+            >
               Add user
             </Button>
           </div>
@@ -300,7 +319,7 @@ export default function UsersPermissionsPage() {
           <UserOrganisationAssignments
             key={organisation.id}
             user={organisation}
-            reviewerEligible={Boolean(assignmentUser?.roles?.includes('Reviewer'))}
+            reviewerEligible={hasPermission(assignmentUser, PMS_PERMISSIONS.review)}
             onSaved={(entry) =>
               organisations.setRecords((current) =>
                 current.map((item) => (item.id === entry.id ? entry : item)),
@@ -312,5 +331,17 @@ export default function UsersPermissionsPage() {
         )}
       </Dialog>
     </div>
+  );
+
+  return (
+    <Tabs
+      label="Users and permissions"
+      value={tab}
+      onValueChange={setTab}
+      items={[
+        { value: 'users', label: 'Users', content: usersTab },
+        { value: 'roles', label: 'Roles & permissions', content: <RolesPermissionsPanel /> },
+      ]}
+    />
   );
 }

@@ -26,7 +26,6 @@ const requisition: RequisitionPayload = {
   campus: 'Primary',
   department: 'Library',
   costCentre: 'CC-100',
-  category: 'Office supplies',
   requestKind: 'goods',
   priority: 'normal',
   emergencyJustification: '',
@@ -86,8 +85,7 @@ test('accepts a request without an ordinary justification', () => {
   assert.deepEqual(validateRequisition({ ...requisition, justification: '   ' }), []);
 });
 
-test('a catalogue category is an optional filter and use-dependent lines require a purpose', () => {
-  assert.deepEqual(validateRequisition({ ...requisition, category: '' }), []);
+test('use-dependent lines require a purpose', () => {
   const issues = validateRequisition({ ...requisition, items: [{
     ...item, specification: '', catalogue: { classification_depends_on_use: true },
   }] });

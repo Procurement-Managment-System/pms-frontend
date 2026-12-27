@@ -7,7 +7,7 @@ import { lineKind } from './requisitionFormUtils.ts';
  * tagged with the old type; leaving it keeps the lines of the new type. Any other switch starts again.
  */
 export function itemsForKind(
-  form: Pick<RequisitionPayload, 'category' | 'items' | 'requestKind'>,
+  form: Pick<RequisitionPayload, 'items' | 'requestKind'>,
   kind: RequestKind,
 ): RequisitionItem[] {
   const previous = form.requestKind;
@@ -20,7 +20,7 @@ export function itemsForKind(
       .map(({ itemKind: _itemKind, ...item }) => item);
     if (kept.length) return kept;
   }
-  return [form.category === 'Other' ? { ...createItem(), isCustom: true } : createItem()];
+  return [createItem()];
 }
 
 export function insertSelectedItem(

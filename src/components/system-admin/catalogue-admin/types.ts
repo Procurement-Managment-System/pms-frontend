@@ -1,5 +1,4 @@
 import type { CataloguePreviewRow } from '../CataloguePreviewItem.tsx';
-import type { CatalogueAssignment } from '../CatalogueAvailabilityEditor.tsx';
 import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 
 export type CatalogueRow = CataloguePreviewRow;
@@ -13,8 +12,6 @@ export type CatalogueCategory = {
   code?: string;
   description?: string;
   itemCount?: number;
-  school_types?: string[];
-  availability?: CatalogueAssignment[];
   reviewer_category?: number | null;
   reviewer_category_name?: string | null;
 };
@@ -40,17 +37,6 @@ const schoolLabel = (type: string) => type.charAt(0).toLocaleUpperCase() + type.
 /** School types as labels; an empty list means every school. */
 export const schoolTypeLabels = (types: string[] | undefined) =>
   types?.length ? types.map(schoolLabel) : ['All schools'];
-
-/** "Kibuli · Science; Buwaate", or "All schools" when unrestricted. */
-export function availabilityLabel(scopes: CatalogueAssignment[] | undefined) {
-  if (!scopes?.length) return 'All schools';
-  return scopes
-    .map(
-      (scope) =>
-        `${scope.school_name || 'School-specific'}${scope.department_name ? ` · ${scope.department_name}` : ''}`,
-    )
-    .join('; ');
-}
 
 /** Item ids that have an edit waiting in a pending Finance submission. */
 export function pendingItemIds(submissions: CatalogueSubmission[]) {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accessProfileForRoles, roleProfiles } from '../src/access/roleProfiles.ts';
+import { roleProfiles } from '../src/access/roleProfiles.ts';
 import { canOpenWorkspaceAddress } from '../src/app/routes/workspaceAddress.ts';
 
 const cases = [
@@ -16,7 +16,7 @@ const cases = [
 for (const [role, allowed, denied] of cases) {
   test(role + ' can mount only its own workspace addresses', () => {
     const profile = role === 'Reviewer'
-      ? accessProfileForRoles(['Reviewer'])
+      ? roleProfiles.reviewer
       : roleProfiles[role as keyof typeof roleProfiles];
     assert.ok(profile);
     assert.equal(canOpenWorkspaceAddress(profile, '/'), true);

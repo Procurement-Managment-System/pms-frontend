@@ -18,16 +18,16 @@ it('fills and locks the catalogue unit even when the catalogue sends its id as t
   expect(screen.getByLabelText(/Duration unit/)).toHaveAttribute('readonly');
 });
 
-it('captures intended use and classification for a use-dependent catalogue line', () => {
+it('captures the intended use of a use-dependent catalogue line, without a per-line classification', () => {
   const onChange = vi.fn();
   const item = { ...createItem(), id: 'purpose-line', catalogueItemId: 12, name: 'Computer', unit: 'Each' };
   render(<ItemRow item={item} index={0} kind="goods" catalogue={[
     { id: 12, name: 'Computer', unit: 'Each', classification_depends_on_use: true },
   ]} canRemove={false} catalogueWorkflow getError={() => undefined} onChange={onChange} onRemove={() => {}} />);
   fireEvent.change(screen.getByLabelText('Intended use'), { target: { value: 'Reception office' } });
-  fireEvent.change(screen.getByLabelText('Classification for this use'), { target: { value: 'non_academic' } });
   expect(onChange).toHaveBeenCalledWith('purpose-line', { purpose: 'Reception office' });
-  expect(onChange).toHaveBeenCalledWith('purpose-line', { requestedClassification: 'non_academic' });
+  // The requisition's own Academic / Non-academic choice classifies every line.
+  expect(screen.queryByLabelText('Classification for this use')).not.toBeInTheDocument();
 });
 
 it('warns when the selected school may not order the item', () => {

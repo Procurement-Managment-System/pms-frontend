@@ -171,7 +171,7 @@ it('previews a catalogue draft before submission without requiring a department'
   mocks.organisation.routing_mode = 'catalogue';
   mocks.organisation.school = 8;
   mocks.organisation.department = '';
-  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null });
+  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null, classification: 'academic' });
   render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
   await screen.findByText('Saved clinic supplies');
   await userEvent.click(screen.getByRole('button', { name: 'Submit requisition' }));
@@ -185,7 +185,7 @@ it('shows non-blocking staffing warnings after confirmed catalogue submission', 
   mocks.organisation.routing_mode = 'catalogue';
   mocks.organisation.school = 8;
   mocks.organisation.department = '';
-  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null });
+  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null, classification: 'academic' });
   const warning = 'No reviewer other than you can review ICT yet. The request waits until one is assigned.';
   mocks.preview.mockResolvedValue([warning]);
   render(<CreateRequisitionForm draftId={42} startAtReview onCancel={vi.fn()} />);
@@ -205,7 +205,7 @@ it('keeps a blocked catalogue request as a draft despite staffing warnings', asy
   mocks.organisation.routing_mode = 'catalogue';
   mocks.organisation.school = 8;
   mocks.organisation.department = '';
-  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null });
+  mocks.get.mockResolvedValue({ ...completeDraft(), routing_mode: 'catalogue', school: 8, department: null, classification: 'academic' });
   mocks.preview.mockRejectedValue(new ApiError('Complete catalogue routing setup', 400, {
     routing_issues: [], setup_issues: [{budget: 'The school/shop budget cannot cover this request.'}],
   }));
@@ -304,15 +304,12 @@ it('keeps reviewed details and retry available after the server rejects submissi
   await screen.findByRole('heading', { name: 'Requisition submitted' });
 });
 
-async function basic(kind = 'goods') {
+async function basic() {
   fireEvent.change(screen.getByLabelText('When do you need this?'), {
     target: { value: '2030-01-10' },
   });
   await userEvent.type(screen.getByLabelText('Requisition title'), 'Term medical supplies');
-  await userEvent.selectOptions(screen.getByLabelText('Category'), 'Medical');
-  await userEvent.click(
-    screen.getByRole('radio', { name: kind === 'goods' ? /^Goods(?! &)/ : /^Services/ }),
-  );
+  await userEvent.click(screen.getByRole('radio', { name: /^Academic/ }));
 }
 
 it.each(['goods', 'services'])(
@@ -321,15 +318,18 @@ it.each(['goods', 'services'])(
     render(<CreateRequisitionForm onCancel={vi.fn()} />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.queryByLabelText(/Emergency justification/)).not.toBeInTheDocument();
-    await basic(kind);
-    expect(screen.getByLabelText('School')).toHaveValue('GreenHill Academy');
+    await basic();
+    expect(screen.getByLabelText('School or shop')).toHaveValue('GreenHill Academy');
     expect(screen.getByLabelText('Department')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Section')).toHaveValue('Lower Primary');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await userEvent.selectOptions(
-      screen.getByLabelText(kind === 'goods' ? /^Item\s*$/ : /^Service\s*$/),
-      kind === 'goods' ? '7' : '8',
-    );
+    if (kind === 'goods') {
+      await userEvent.selectOptions(screen.getByLabelText(/^Item\s*$/), '7');
+    } else {
+      // Goods or service comes from the catalogue item the requester adds.
+      await userEvent.click(screen.getByRole('button', { name: 'Add service' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Add Equipment maintenance' }));
+    }
     await userEvent.type(screen.getByLabelText(/Specification/), 'Suitable for the school clinic.');
     if (kind === 'services') {
       await userEvent.clear(screen.getByLabelText(/Duration\s*$/));
@@ -355,7 +355,7 @@ it.each(['goods', 'services'])(
     await screen.findByRole('heading', { name: 'Requisition submitted' });
     expect(mocks.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        requestKind: kind,
+        classification: 'academic',
         title: 'Term medical supplies',
         comments: 'Deliver to the clinic.',
         section: 5,
@@ -372,7 +372,6 @@ it.each(['goods', 'services'])(
 it('lets a Goods & services request add goods and service lines, each with its own fields', async () => {
   render(<CreateRequisitionForm onCancel={vi.fn()} />);
   await basic();
-  await userEvent.click(screen.getByRole('radio', { name: /^Goods & services/ }));
   expect(screen.queryByText(/One approval covers the whole request/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Next' }));
   await userEvent.click(screen.getByRole('button', { name: 'Add service' }));
@@ -385,19 +384,6 @@ it('lets a Goods & services request add goods and service lines, each with its o
   expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
   expect(screen.getByLabelText(/Quantity\s*$/)).toBeInTheDocument();
   expect(screen.getByText(/1 goods line, 1 service line/)).toBeVisible();
-});
-
-it('keeps selected catalogue lines and their specifications when the category filter changes', async () => {
-  render(<CreateRequisitionForm onCancel={vi.fn()} />);
-  await basic();
-  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-  await userEvent.selectOptions(screen.getByLabelText(/^Item\s*$/), '7');
-  await userEvent.type(screen.getByLabelText('Specification / Description'), 'For the school clinic');
-  await userEvent.click(screen.getByRole('button', { name: 'Basic information' }));
-  await userEvent.selectOptions(screen.getByLabelText('Category'), 'Stationery');
-  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-  expect(screen.getByLabelText(/^Item\s*$/)).toHaveValue('7');
-  expect(screen.getByLabelText('Specification / Description')).toHaveValue('For the school clinic');
 });
 
 it('validates each step and requires an emergency explanation before continuing', async () => {

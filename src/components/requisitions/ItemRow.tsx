@@ -36,7 +36,6 @@ interface ItemRowProps {
   kind: LineKind;
   catalogue: LookupOption[];
   canRemove: boolean;
-  destination?: 'school' | 'shop';
   catalogueWorkflow?: boolean;
   /** Set when the selected school or shop may not order this catalogue item. */
   unavailable?: string;
@@ -54,7 +53,6 @@ export function ItemRow({
   getError,
   onChange,
   onRemove,
-  destination = 'school',
   catalogueWorkflow = false,
   unavailable,
 }: ItemRowProps) {
@@ -161,16 +159,6 @@ export function ItemRow({
                 {(control) => <Textarea {...control} rows={2} maxLength={10000}
                   value={item.purpose ?? ''} placeholder="Where and how will this be used?"
                   onChange={(event) => onChange(item.id, { purpose: event.target.value })} />}
-              </FormField>
-              <FormField id={idFor('classification')} label="Classification for this use" error={errorFor('requestedClassification')}>
-                {(control) => <SearchableSelect {...control} value={item.requestedClassification ?? ''}
-                  onChange={(event) => onChange(item.id, { requestedClassification: event.target.value as RequisitionItem['requestedClassification'] })}>
-                  <option value="">Choose a classification</option>
-                  {destination === 'shop' ? <option value="shop_services">Shop services</option> : <>
-                    <option value="academic">Academic</option>
-                    <option value="non_academic">Non-academic</option>
-                  </>}
-                </SearchableSelect>}
               </FormField>
             </>
           )}

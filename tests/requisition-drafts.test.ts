@@ -16,9 +16,9 @@ test('incomplete requisition form maps to a valid draft payload shape', () => {
   assert.deepEqual(payload.items, []);
 });
 
-test('catalogue workflow sends purpose and use classification without a requester department', () => {
+test('catalogue workflow sends purpose and the request classification without a requester department', () => {
   const form = createEmptyForm();
-  form.routingMode = 'catalogue'; form.school = 8; form.requestKind = 'goods';
+  form.routingMode = 'catalogue'; form.school = 8; form.classification = 'non_academic';
   form.items = [{ ...createItem(), catalogueItemId: 12, purpose: 'Reception use',
     requestedClassification: 'non_academic', catalogue: { classification_depends_on_use: true } }];
   const payload = RequisitionMapper.toRequest(form);
@@ -27,7 +27,11 @@ test('catalogue workflow sends purpose and use classification without a requeste
   assert.equal(payload.department, null);
   assert.equal('campus' in payload, false);
   assert.equal(payload.items[0].purpose, 'Reception use');
-  assert.equal(payload.items[0].requested_classification, 'non_academic');
+  assert.equal(payload.classification, 'non_academic');
+  // The request's classification routes every line; lines no longer carry their own.
+  assert.equal(payload.items[0].requested_classification, '');
+  assert.equal(RequisitionMapper.toRequest({ ...form, school: null, shop: 3 }).classification, '');
+  assert.equal(RequisitionMapper.toRequest({ ...form, school: null, shop: 3 }).items[0].requested_classification, 'shop_services');
 });
 
 test('saved catalogue purposes survive normalization and draft reopening', () => {

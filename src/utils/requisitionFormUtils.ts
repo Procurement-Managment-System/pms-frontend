@@ -25,6 +25,17 @@ export interface RequisitionItem {
   requestedClassification?: 'academic' | 'non_academic' | 'shop_services' | '';
 }
 
+/** Academic or non-academic: routes every line of a school request. Shops have none. */
+export type RequestClassification = 'academic' | 'non_academic' | '';
+
+export const CLASSIFICATION_OPTIONS: { value: Exclude<RequestClassification, ''>; label: string; description: string }[] = [
+  { value: 'academic', label: 'Academic', description: 'Teaching, learning and classroom use' },
+  { value: 'non_academic', label: 'Non-academic', description: 'Administration, operations and facilities' },
+];
+
+export const classificationLabel = (value: RequestClassification | undefined) =>
+  CLASSIFICATION_OPTIONS.find((option) => option.value === value)?.label ?? '';
+
 export interface RequisitionPayload {
   routingMode?: 'legacy' | 'catalogue';
   school?: number | null;
@@ -34,7 +45,7 @@ export interface RequisitionPayload {
   campus: string;
   department: string;
   costCentre: string;
-  category: string;
+  classification?: RequestClassification;
   requestKind: RequestKind;
   priority: 'emergency' | 'normal';
   emergencyJustification: string;
@@ -91,6 +102,9 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (data.routingMode !== 'catalogue' && !data.department) {
     addIssue('department', 'Ask your administrator to assign your department.');
   }
+  if (data.routingMode === 'catalogue' && !data.shop && !data.classification) {
+    addIssue('classification', 'Choose whether this request is academic or non-academic.');
+  }
   if (!isRequestKind(data.requestKind)) {
     addIssue(
       'requestKind',
@@ -126,7 +140,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
     }
     if (data.routingMode === 'catalogue' && item.catalogue?.classification_depends_on_use) {
       if (!item.purpose?.trim()) addIssue(`${prefix}.purpose`, 'Explain the intended use.');
-      if (!item.requestedClassification) addIssue(`${prefix}.requestedClassification`, 'Choose the classification for this use.');
     }
 
     const kind = data.requestKind ? lineKind(item, data.requestKind) : null;

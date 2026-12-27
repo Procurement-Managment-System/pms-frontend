@@ -20,7 +20,6 @@ const mixedForm = (): RequisitionPayload => ({
   title: 'Science lab refurbishment',
   campus: 'Primary',
   department: '4',
-  category: 'Laboratory',
   requestKind: 'mixed',
   requiredDate: '2099-12-31',
   items: [
@@ -63,9 +62,14 @@ test('saving a mixed request sends item_type and each line’s own amount', () =
   );
 });
 
-test('goods and services requests do not send item_type', () => {
-  const body = RequisitionMapper.toRequest({ ...mixedForm(), requestKind: 'goods' });
-  assert.ok(body.items.every((item) => !('item_type' in item)));
+test('the saved request type comes from the lines', () => {
+  const form = mixedForm();
+  assert.equal(RequisitionMapper.toRequest(form).request_type, 'mixed');
+  const goodsOnly = { ...form, items: form.items.filter((item) => item.itemKind === 'goods') };
+  assert.equal(RequisitionMapper.toRequest(goodsOnly).request_type, 'goods');
+  const servicesOnly = { ...form, items: form.items.filter((item) => item.itemKind === 'services') };
+  assert.equal(RequisitionMapper.toRequest(servicesOnly).request_type, 'services');
+  assert.equal(RequisitionMapper.toRequest({ ...form, items: [] }).request_type, '');
 });
 
 test('a saved mixed draft reopens with each line type', () => {
@@ -97,7 +101,7 @@ test('a cart with goods and services opens as a mixed request', () => {
   const form = cartToRequisition([entry(1, 'Goods'), entry(2, 'Service')]);
   assert.equal(form.requestKind, 'mixed');
   assert.deepEqual(form.items.map((item) => item.itemKind), ['goods', 'services']);
-  assert.equal(cartToRequisition([entry(1, 'Goods')]).items[0].itemKind, undefined);
+  assert.equal(cartToRequisition([entry(1, 'Goods')]).items[0].itemKind, 'goods');
 });
 
 test('purchase orders take goods requests and the goods lines of mixed requests', () => {

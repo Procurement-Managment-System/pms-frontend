@@ -6,6 +6,7 @@ import { request } from '../../api/client.ts';
 import type { SupplierInvitation } from '../../api/supplierInvitations.ts';
 import { RfqSupplierInvitees } from './RfqSupplierInvitees.tsx';
 import { rfqInviteeState } from './rfqInviteeState.ts';
+import { PMS_PERMISSIONS } from '../../access/permissions.ts';
 
 vi.mock('../../api/client.ts', async (original) => ({
   ...(await original<typeof import('../../api/client.ts')>()), request: vi.fn(),
@@ -19,9 +20,9 @@ const pending: SupplierInvitation = {
 };
 const registered = { ...pending, status: 'REGISTERED' as const };
 
-function renderPanel(roles = ['Procurement'], canInvite = true) {
+function renderPanel(permissions: string[] = [PMS_PERMISSIONS.procurementManage], canInvite = true) {
   return render(
-    <CurrentSessionContext.Provider value={{ id: '1', email: 'user@example.test', name: 'User', roles }}>
+    <CurrentSessionContext.Provider value={{ id: '1', email: 'user@example.test', name: 'User', roles: [], permissions }}>
       <RfqSupplierInvitees solicitation={42} canInvite={canInvite} />
     </CurrentSessionContext.Provider>,
   );
@@ -59,11 +60,11 @@ it('only shows approved-and-invited when RFQ delivery was sent', () => {
 });
 
 it('allows auditors to read and hides creation on closed RFQs', async () => {
-  const { unmount } = renderPanel(['Auditor']);
+  const { unmount } = renderPanel([PMS_PERMISSIONS.auditRead]);
   expect(await screen.findByText('Waiting for registration')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Invite someone/ })).not.toBeInTheDocument();
   unmount();
-  renderPanel(['Procurement'], false);
+  renderPanel([PMS_PERMISSIONS.procurementManage], false);
   expect(await screen.findByText('Waiting for registration')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Invite someone/ })).not.toBeInTheDocument();
 });

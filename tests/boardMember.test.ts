@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessProfileForRoles, can, roleProfiles } from '../src/access/roleProfiles.ts';
+import { can, INVITED_BOARD_WORKSPACE, roleProfiles, workspaceProfiles } from '../src/access/roleProfiles.ts';
 import { navigationForAccess } from '../src/config/navigation.ts';
 import { pageForPath, pathForPage } from '../src/app/routes/pagePaths.ts';
 import {
@@ -37,17 +37,16 @@ function installFetch(handler: (url: string, init?: RequestInit) => Response) {
 
 const pathOf = (url: string) => new URL(url, 'http://localhost').pathname;
 
-test('Board group names open the Board Member workspace', () => {
-  for (const role of ['Board', 'Board Member', 'board members', 'board-member', 'BOARD_MEMBER']) {
-    assert.equal(accessProfileForRoles([role])?.id, 'board-member', role);
-  }
+test('the Board Member workspace lands on Board approvals', () => {
+  assert.equal(workspaceProfiles(['board-member'])[0]?.id, 'board-member');
   assert.equal(roleProfiles['board-member'].landingPage, 'Board approvals');
 });
 
-test('an account with another role as well keeps that role', () => {
-  assert.equal(accessProfileForRoles(['Board', 'Budget Holder'])?.id, 'budget-holder');
-  assert.equal(accessProfileForRoles(['CFO', 'Board Member'])?.id, 'cfo');
-  assert.equal(accessProfileForRoles(['Reviewer', 'Board'])?.id, 'reviewer');
+test('an account with another workspace as well lands there first', () => {
+  assert.deepEqual(workspaceProfiles(['budget-holder', 'board-member']).map(({ id }) => id), [
+    'budget-holder',
+    'board-member',
+  ]);
 });
 
 test('Board members see Board pages only and cannot create requisitions', () => {
@@ -273,7 +272,7 @@ test('decision history lists reviews and returns, newest first, marking Board st
 
 
 test('invited Board members see only their assigned approval workspace', () => {
-  const profile = accessProfileForRoles(['Board member (invited)']);
+  const [profile] = workspaceProfiles([INVITED_BOARD_WORKSPACE]);
   assert.deepEqual(profile?.pages, ['Board approvals']);
   assert.equal(profile && can(profile, 'viewReports'), false);
 });
