@@ -10,6 +10,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - **Reviewers see no prices.** Catalogue review cards and drawers hide amounts when the server marks the request `prices_hidden`; approvers keep them.
 - **Approvers read the cost against the budget.** Approval cards show the school or shop budget, this request's total and what is left after it (`catalogue_workflow.budget`).
 - **Finance approvals.** Finance's Approvals page lists catalogue requests waiting for the Finance step, and awards above the approved amount, which Finance approves or rejects with a reason (`AwardBudgetRevisionQueue`).
+- **Awards above the approved amount panel** uses the shared Card, Badge, Button and Input, like Pending requisition approvals above it: each award is a row with the approved and award amounts, a reason field and Approve/Reject. On phones the row stacks (`e2e/award-budget-revision-panel.spec.ts`, light and dark, 1440px and 390px).
 - **Award cards** say when an award is above the approved amount and waiting for Finance, or was rejected.
 - **One post-award document.** Finalizing an award asks for a purchase order or a contract when the request allows both; that one document covers every line.
 - **Supplier quote form on phones.** The price table scrolls inside its card, so the form and its Submit bar stay on screen (`e2e/supplier-quote-layout.spec.ts`).
