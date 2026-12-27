@@ -2,7 +2,7 @@ import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
 import { ApiFeedback } from '../ui/ApiFeedback.tsx';
 import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
-import { accessProfileForRoles } from '../../access/roleProfiles.ts';
+import { hasPermission, PMS_PERMISSIONS } from '../../access/permissions.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuArrowRight,
@@ -64,7 +64,7 @@ export function ProcurementCategoriesSection({
   catalogueApiBusy,
 }: ProcurementCategoriesSectionProps) {
   const session = useCurrentSessionUser();
-  const canDeleteCategory = accessProfileForRoles(session?.roles ?? [])?.id === 'system-admin';
+  const canDeleteCategory = hasPermission(session, PMS_PERMISSIONS.systemAdmin);
   const lastCreateRequest = useRef(createRequest);
   const detailRef = useRef<HTMLElement>(null);
   const api = useApiCollection<ProcurementCategory>('/api/frontend/categories/');

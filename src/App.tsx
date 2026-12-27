@@ -1,6 +1,6 @@
 import { lazy, useEffect, useState } from 'react';
 import { setActiveWorkspace } from './api/client.ts';
-import { assignedWorkspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
+import { workspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
 import { pathForPage } from './app/routes/pagePaths.ts';
 import { publicScreenFor } from './app/public/publicLinks.tsx';
@@ -77,7 +77,7 @@ export default function App() {
   }
 
   const user = session.user;
-  const profiles = assignedWorkspaceProfiles(user.roles);
+  const profiles = workspaceProfiles(user.workspaces);
   const access = (workspace?.userId === user.id && profiles.find((profile) => profile.id === workspace.profileId))
     || profiles[0];
   const selectWorkspace = (profileId: AccessProfile['id']) => {

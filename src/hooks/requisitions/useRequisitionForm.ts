@@ -71,7 +71,7 @@ export function useRequisitionForm({
   const [isReturned, setIsReturned] = useState(false);
   const [loadRevision, setLoadRevision] = useState(0);
   const draftLoadKey = `${draftId ?? ''}:${loadRevision}`;
-  // Draft this form just saved: it is not reloaded, which would reset the category filter.
+  // Draft this form just saved: it is not reloaded, which would reset the form.
   const ownSavedDraftId = useRef<number | undefined>(undefined);
   const formLoading = draftId !== undefined && draftLoadResult?.key !== draftLoadKey;
   const draftLoadError = draftLoadResult?.key === draftLoadKey ? draftLoadResult.error : '';
@@ -114,24 +114,6 @@ export function useRequisitionForm({
   const setField = <K extends keyof RequisitionPayload>(key: K, value: RequisitionPayload[K]) => {
     setActionError('');
     setForm((current) => ({ ...current, [key]: value }));
-  };
-
-  const chooseCategory = (category: string) => {
-    setActionError('');
-    setForm((current) => {
-      return {
-        ...current,
-        category,
-        requestKind: category === 'Other' ? current.requestKind || 'goods' : current.requestKind,
-        items: current.items.map((item) =>
-          item.catalogueItemId === null && !item.name.trim() && !item.specification.trim()
-            ? { ...item, isCustom: category === 'Other' }
-            : item,
-        ),
-      };
-    });
-    clearIssue('category');
-    clearIssue('requestKind');
   };
 
   const getFieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
@@ -180,7 +162,6 @@ export function useRequisitionForm({
               ...current.items,
               {
                 ...createItem(),
-                ...(current.category === 'Other' ? { isCustom: true } : {}),
                 ...kindPatch,
               },
             ],
@@ -383,7 +364,6 @@ export function useRequisitionForm({
     validateFields,
     getItemTotal,
     setField,
-    chooseCategory,
     chooseKind,
     addItem,
     updateItem,

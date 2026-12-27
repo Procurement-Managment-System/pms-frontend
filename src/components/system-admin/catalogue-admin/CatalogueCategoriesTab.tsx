@@ -10,7 +10,7 @@ import {
   type DataTableColumn,
 } from '../../../design-system/index.ts';
 import { TypeLabel } from '../../procurement/CatalogueItemParts.tsx';
-import { availabilityLabel, isService, schoolTypeLabels, type CatalogueCategory } from './types.ts';
+import { isService, type CatalogueCategory } from './types.ts';
 
 const ALL = 'all';
 type CategoryRow = CatalogueCategory & { items: number };
@@ -100,26 +100,6 @@ export function CatalogueCategoriesTab({
       header: 'Reviewer team',
       hideBelow: 'lg',
       cell: (category) => category.reviewer_category_name || 'Unassigned',
-    },
-    {
-      key: 'schools',
-      header: 'School types',
-      hideBelow: 'xl',
-      cell: (category) => (
-        <div className="catalogue-admin-chips">
-          {schoolTypeLabels(category.school_types).map((label) => (
-            <span key={label}>{label}</span>
-          ))}
-        </div>
-      ),
-    },
-    {
-      key: 'availability',
-      header: 'Available at',
-      hideBelow: 'lg',
-      cell: (category) => (
-        <span className="text-muted">{availabilityLabel(category.availability)}</span>
-      ),
     },
     {
       key: 'status',

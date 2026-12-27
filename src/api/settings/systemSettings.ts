@@ -404,7 +404,7 @@ export const adminConfigurationApi = {
     });
   },
   saveChange(
-    change: { tab: string; record: AdminWorkspaceRecord; reason: string; effective: string },
+    change: { tab: string; record: AdminWorkspaceRecord; reason: string; effective?: string },
     id?: string,
   ) {
     return request<AdminConfigurationChange>(

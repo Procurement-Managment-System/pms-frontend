@@ -529,7 +529,7 @@ function OpenNonCatalogueRequestForm({
                     <label className="purchase-field">
                       Organisation assignment
                       <SearchableSelect
-                        enableSearch={false}
+                        searchThreshold={0}
                         data-ds=""
                         value={selectedIndex ?? 0}
                         onChange={(event) => selectAssignment?.(Number(event.target.value))}
@@ -566,12 +566,6 @@ function OpenNonCatalogueRequestForm({
                     <label className="purchase-field">
                       <span>Section</span>
                       <Input readOnly value={organisation.section_name} />
-                    </label>
-                  )}
-                  {organisation?.shop_name && (
-                    <label className="purchase-field">
-                      Shop
-                      <Input readOnly value={organisation.shop_name} />
                     </label>
                   )}
 

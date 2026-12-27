@@ -19,18 +19,16 @@ export interface RequisitionRequest {
   title: string;
   campus?: string;
   cost_centre: string;
-  category: string;
-  selected_category: string;
   justification: string;
   required_date: string | null;
   comments: string;
   department: number | null;
   request_type: RequestKind | '';
+  classification?: 'academic' | 'non_academic' | '';
   is_emergency: boolean;
   is_non_catalogue: boolean;
   emergency_justification: string;
   items: {
-    /** Sent only when `request_type` is `mixed`. */
     item_type?: LineKind;
     catalogue_item: number | null;
     custom_name: string;
@@ -51,12 +49,12 @@ const TOP_LEVEL_FIELDS: Record<string, string> = {
   title: 'title',
   campus: 'campus',
   cost_centre: 'costCentre',
-  category: 'category',
   justification: 'justification',
   required_date: 'requiredDate',
   comments: 'comments',
   department: 'department',
   request_type: 'requestKind',
+  classification: 'classification',
   is_emergency: 'priority',
   emergency_justification: 'emergencyJustification',
   estimated_unit_cost: 'items',
@@ -82,6 +80,19 @@ export class RequisitionMapper {
     const isEmergency = urgencyForDate(form.requiredDate) === 'emergency';
     const kind = form.requestKind || 'goods';
     const amountKey = (item: RequisitionItem) => amountKeyFor(lineKind(item, kind));
+    const lines = form.items.filter(
+      (item) =>
+        item.catalogueItemId !== null ||
+        item.name.trim() !== '' ||
+        item.specification.trim() !== '' ||
+        item.unit.trim() !== '' ||
+        item.unitPrice !== 0 ||
+        item[amountKey(item)] !== 1,
+    );
+    // The requester no longer picks goods or services: the lines decide it.
+    const lineKinds = new Set(lines.map((item) => lineKind(item, kind)));
+    const requestType = lineKinds.size > 1 ? 'mixed' : lineKinds.has('services') ? 'services' : lineKinds.size ? 'goods' : '';
+    const forShop = Boolean(form.shop);
     return {
       title: form.title,
       ...(form.routingMode ? { routing_mode: form.routingMode } : {}),
@@ -90,28 +101,18 @@ export class RequisitionMapper {
       ...(form.shop === undefined ? {} : { shop: form.shop }),
       ...(form.section === undefined ? {} : { section: form.section }),
       cost_centre: form.costCentre,
-      category: form.category,
-      selected_category: form.category,
       justification: form.justification,
       required_date: form.requiredDate || null,
       comments: form.comments,
       department: form.routingMode === 'catalogue' ? null : form.department ? Number(form.department) : null,
-      request_type: form.requestKind,
+      request_type: requestType,
+      ...(form.routingMode === 'catalogue' ? { classification: forShop ? '' : form.classification ?? '' } : {}),
       is_emergency: isEmergency,
       is_non_catalogue: form.items.some((item) => item.isCustom),
       emergency_justification: form.emergencyJustification,
-      items: form.items
-        .filter(
-          (item) =>
-            item.catalogueItemId !== null ||
-            item.name.trim() !== '' ||
-            item.specification.trim() !== '' ||
-            item.unit.trim() !== '' ||
-            item.unitPrice !== 0 ||
-            item[amountKey(item)] !== 1,
-        )
+      items: lines
         .map((item) => ({
-          ...(kind === 'mixed' ? { item_type: lineKind(item, kind) } : {}),
+          item_type: lineKind(item, kind),
           catalogue_item: item.isCustom ? null : item.catalogueItemId,
           custom_name: item.isCustom ? item.name.trim() : '',
           custom_details: item.isCustom ? item.specification : '',
@@ -124,7 +125,8 @@ export class RequisitionMapper {
           notes: item.specification,
           ...(form.routingMode === 'catalogue' ? {
             purpose: item.purpose?.trim() || '',
-            requested_classification: item.catalogue?.classification_depends_on_use ? item.requestedClassification || '' : '',
+            // A school request's own classification routes every line; a shop's use-dependent lines are Shop services.
+            requested_classification: item.catalogue?.classification_depends_on_use && forShop ? 'shop_services' : '',
           } : {}),
         })),
     };
@@ -141,11 +143,8 @@ export class RequisitionMapper {
       ...(record.section == null ? {} : { section: record.section }),
       department: record.department == null ? '' : String(record.department),
       costCentre: record.cost_centre ?? '',
-      // Reopen on the category the requester chose. Older drafts have none:
-      // fall back to the items' categories, and several ("A, B") open as "All categories".
-      category: record.selected_category ||
-        ((record.category ?? '').includes(', ') ? '' : record.category ?? ''),
-      requestKind: record.request_type ?? '',
+      classification: record.classification === 'academic' || record.classification === 'non_academic' ? record.classification : '',
+      requestKind: 'mixed',
       priority: record.is_emergency ? 'emergency' : 'normal',
       emergencyJustification: record.emergency_justification ?? '',
       justification: record.justification ?? '',
@@ -165,9 +164,7 @@ export class RequisitionMapper {
               unit: item.unit ?? '',
               purpose: item.purpose || '',
               requestedClassification: item.requested_classification || '',
-              ...(record.request_type === 'mixed'
-                ? { itemKind: item.item_type === 'services' ? 'services' : 'goods' }
-                : {}),
+              itemKind: (item.item_type || record.request_type) === 'services' ? 'services' : 'goods',
             }))
           : [createItem()],
       clarificationRecipient: '',

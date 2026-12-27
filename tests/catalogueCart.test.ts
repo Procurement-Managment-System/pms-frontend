@@ -18,8 +18,7 @@ const pens: CartEntry = {
 };
 test('checkout preselects catalogue IDs, quantities and type without copying source text into specifications', () => {
   const form = cartToRequisition([pens]);
-  assert.equal(form.requestKind, 'goods');
-  assert.equal(form.category, 'Office');
+  assert.equal(form.items[0].itemKind, 'goods');
   assert.equal(form.items.length, 1);
   assert.equal(form.items[0].catalogueItemId, 7);
   assert.equal(form.items[0].quantity, 2);
@@ -29,7 +28,7 @@ test('checkout preselects catalogue IDs, quantities and type without copying sou
 });
 test('service checkout carries cart quantity into duration', () => {
   const form = cartToRequisition([{ ...pens, item: { ...pens.item, type: 'Service' } }]);
-  assert.equal(form.requestKind, 'services');
+  assert.equal(form.items[0].itemKind, 'services');
   assert.equal(form.items[0].duration, 2);
 });
 
@@ -44,7 +43,6 @@ test('mixed-category checkout keeps each line type and catalogue routing facts',
     } },
   ]);
   assert.equal(form.requestKind, 'mixed');
-  assert.equal(form.category, '');
   assert.deepEqual(form.items.map((item) => item.itemKind), ['goods', 'services']);
   assert.equal(form.items[0].catalogue?.procurement_class, 'academic');
   assert.equal(form.items[1].duration, 3);

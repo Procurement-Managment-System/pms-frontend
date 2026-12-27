@@ -201,6 +201,7 @@ export interface RequisitionRecord {
   school?: number | null;
   shop?: number | null;
   shop_name?: string | null;
+  classification?: 'academic' | 'non_academic' | '';
   section?: number | null;
   section_name?: string | null;
   physical_campus_name?: string | null;

@@ -4,7 +4,6 @@ import { LuCircleCheck, LuPackage, LuTrash2, LuTriangleAlert, LuWrench, LuX } fr
 import { Badge } from '../../../design-system/index.ts';
 import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 import {
-  availabilityLabel,
   isService,
   schoolTypeLabels,
   type CatalogueCategory,
@@ -110,7 +109,6 @@ export function CatalogueDeleteDialog({
       facts: [
         ['Type', service ? 'Services' : 'Goods'],
         ['Items', itemsText(category.itemCount ?? inCategory.length)],
-        ['Available at', availabilityLabel(category.availability)],
       ],
     };
     warning = removed
