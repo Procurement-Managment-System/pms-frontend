@@ -4,6 +4,12 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-27
 
+### Delete approval routes
+
+- System Admin → Approval matrix: each saved route has a **Delete route** button. A confirmation dialog explains that the route's stages and escalation rules go with it and that past requests keep their approval history. The route is then deleted through `DELETE /api/workflow-routes/<id>/`.
+- The server refuses to delete a route that has requests waiting for approval; the dialog stays open and shows its reason.
+- Verification: TypeScript, lint, Chromium test `e2e/approval-route-delete.spec.ts` (deletes in light and dark, refusal message).
+
 ### UAT 22 December fixes (report sections 1, 2, 4, 6, 8)
 
 - **Who has the request now.** Request details, the requester's tracking view and the decision drawer show the current holder and the next action, e.g. "Finance – Martha · Check the budget and approve the request for Procurement" (`CurrentHolder`). The backend works it out from review to payment (`current_holder`).

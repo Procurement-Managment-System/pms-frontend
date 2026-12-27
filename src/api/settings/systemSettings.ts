@@ -424,6 +424,10 @@ export const adminConfigurationApi = {
   discardChange(id: string) {
     return request<void>(`/api/configuration/changes/${id}/`, { method: 'DELETE' });
   },
+  /** Delete a saved approval route. The server refuses while requests are in progress on it. */
+  deleteWorkflowRoute(id: string) {
+    return request<void>(`/api/workflow-routes/${encodeURIComponent(id)}/`, { method: 'DELETE' });
+  },
   simulate(scenario: {
     amount: number;
     available?: number;
