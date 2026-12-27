@@ -55,7 +55,7 @@ import type { Navigate } from '../../types';
 import './workspace.css';
 import { formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { DataTable, Input, PageHeader, Tabs, type DataTableColumn } from '../../design-system/index.ts';
-import { Dialog, IconButton, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
+import { Button, Dialog, IconButton, InlineAlert, SearchInput, Textarea, SearchableSelect } from '../../design-system/ui/index.ts';
 import { ConfigurationContext, useConfiguration } from './useConfiguration.ts';
 
 /** Catalogue categories carry no scope, effective date or school limits. */
@@ -3555,7 +3555,9 @@ function ApprovalRoutesPage({
   onAdd: (row: RecordItem) => void;
   scope: string;
 }) {
-  const { data } = useConfiguration();
+  const { data, busy, mutate } = useConfiguration();
+  const [deletingRoute, setDeletingRoute] = useState<RecordItem | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('All requisition types');
   const [statusFilter, setStatusFilter] = useState('All statuses');
@@ -3641,10 +3643,39 @@ function ApprovalRoutesPage({
             title="Edit route"
             onClick={() => onEdit(row)}
           />
+          {row.id.startsWith('route:') && (
+            <IconButton
+              variant="outline"
+              size="sm"
+              icon={<LuTrash2 />}
+              aria-label={`Delete ${row.name}`}
+              title="Delete route"
+              disabled={busy}
+              onClick={() => {
+                setDeleteError('');
+                setDeletingRoute(row);
+              }}
+            />
+          )}
         </div>
       ),
     },
   ];
+
+  async function deleteRoute() {
+    if (!deletingRoute) return;
+    let failure = '';
+    const deleted = await mutate(async () => {
+      try {
+        await adminConfigurationApi.deleteWorkflowRoute(deletingRoute.id.slice('route:'.length));
+      } catch (reason) {
+        failure = reason instanceof Error ? reason.message : '';
+        throw reason;
+      }
+    });
+    if (deleted) setDeletingRoute(null);
+    else setDeleteError(failure || 'The route could not be deleted.');
+  }
 
   function createRoute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -3799,6 +3830,32 @@ function ApprovalRoutesPage({
             }) : <p className="m-0 text-muted">No approval stages have been configured for this route.</p>}
           </div>
         )}
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deletingRoute)}
+        onClose={() => setDeletingRoute(null)}
+        title={`Delete ${deletingRoute?.name || 'route'}?`}
+        description="New requests will no longer use this route. This cannot be undone."
+        size="sm"
+        className="sa-approval-route-dialog"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeletingRoute(null)} disabled={busy}>Cancel</Button>
+            <Button variant="danger" loading={busy} onClick={() => void deleteRoute()}>
+              <LuTrash2 aria-hidden="true" /> Delete route
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-3">
+          <p className="m-0">
+            Its approval stages ({deletingRoute ? stageList(deletingRoute).length : 0}) and escalation rules are deleted with it.
+            Past requests keep their approval history. A route with requests waiting for approval cannot be deleted:
+            deactivate it once they finish.
+          </p>
+          {deleteError && <InlineAlert tone="error">{deleteError}</InlineAlert>}
+        </div>
       </Dialog>
 
       <RouteSimulator scope={scope} open={simulatorOpen} onClose={() => setSimulatorOpen(false)} />
