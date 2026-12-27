@@ -109,12 +109,12 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
   const toolbar = <div className="grid gap-3">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-[190px] flex-1"><SearchInput value={search} onValueChange={setSearch} placeholder="Search by request, RFQ, supplier…" aria-label="Search supplier quotations" /></div>
-      {tab === 'Opened' && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-[10px] text-muted"><span>Status</span><SearchableSelect aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option>{Object.entries(quoteStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SearchableSelect></label>}
+      {tab === 'Opened' && <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2 text-xs text-muted"><span>Status</span><SearchableSelect aria-label="Filter quotations by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="bg-transparent text-xs text-content"><option value="all">All statuses</option>{Object.entries(quoteStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</SearchableSelect></label>}
     </div>
     <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Quotation visibility">
-      {tabs.map(([item, total]) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${tab === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-[10px]">({total})</span></button>)}
+      {tabs.map(([item, total]) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${tab === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-xs">({total})</span></button>)}
     </div>
-    <p className="m-0 text-[10px] text-muted">{tab === 'Opened' ? 'Price bars compare quotations received for the same RFQ or tender. Green marks the lowest offer; red marks the highest.' : 'Supplier responses to these RFQs and tenders can’t be read until they open.'}</p>
+    <p className="m-0 text-xs text-muted">{tab === 'Opened' ? 'Price bars compare quotations received for the same RFQ or tender. Green marks the lowest offer; red marks the highest.' : 'Supplier responses to these RFQs and tenders can’t be read until they open.'}</p>
   </div>;
   const backButton = <Button variant="ghost" size="sm" iconStart={<LuArrowLeft aria-hidden="true" />} onClick={onBack}>Back to requisitions</Button>;
 
@@ -138,18 +138,18 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
       summary={`${rows.length} quotation${rows.length === 1 ? '' : 's'}`}
       footerNote={backButton}
       columns={[
-        { key: 'requisition', header: 'Request / RFQ', className: 'whitespace-nowrap', cell: ({ solicitation }) => <><strong className="block">{requestCode(solicitation.requisition)}</strong><span className="text-[10px] text-muted">{solicitation.reference}</span></> },
+        { key: 'requisition', header: 'Request / RFQ', className: 'whitespace-nowrap', cell: ({ solicitation }) => <><strong className="block">{requestCode(solicitation.requisition)}</strong><span className="text-xs text-muted">{solicitation.reference}</span></> },
         { key: 'supplier', header: 'Supplier', cell: ({ quote }) => quote.supplier_name },
         { key: 'amount', header: 'Quoted amount', align: 'end', className: 'whitespace-nowrap', cell: ({ quote }) => `${quote.currency} ${formatAmount(quote.amount)}` },
         { key: 'comparison', header: 'Price comparison', className: 'min-w-38', cell: ({ comparison }) => comparison ? <div className="space-y-1" title={`${comparison.label} for this RFQ; ${comparison.spread.toFixed(1)}% above its lowest offer`}>
-          <div className="flex items-center justify-between gap-2 text-[9px]">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <span className={`font-semibold ${comparison.label === 'Lowest' ? 'text-emerald-600 dark:text-emerald-300' : comparison.label === 'Highest' ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>{comparison.label}</span>
             <span className="text-muted">{comparison.spread.toFixed(1)}% above low</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-surface" role="img" aria-label={`${comparison.label} quotation price, ${comparison.spread.toFixed(1)} percent above the lowest quote`}>
             <div className={`h-full rounded-full ${comparison.tone}`} style={{ width: `${Math.max(5, comparison.position)}%` }}/>
           </div>
-        </div> : <span className="text-[9px] text-muted">Only quotation received</span> },
+        </div> : <span className="text-xs text-muted">Only quotation received</span> },
         { key: 'delivery', header: 'Delivery', className: 'text-muted', cell: ({ quote }) => deliveryLabel(quote) },
         { key: 'validity', header: 'Valid until', className: 'whitespace-nowrap text-muted', cell: ({ quote }) => formatDate(quote.valid_until) },
         { key: 'status', header: 'Status', cell: ({ quote }) => <Badge tone={quoteStatusTone(quote.status)}>{quoteStatusLabel[quote.status] ?? quote.status}</Badge> },
@@ -167,7 +167,7 @@ export function SupplierQuotationsPage({ onBack, onNavigateStage, requisitionVie
       summary={`${sealedRows.length} sealed`}
       footerNote={backButton}
       columns={[
-        { key: 'requisition', header: 'Request / RFQ', className: 'whitespace-nowrap', cell: ({ solicitation }) => <><strong className="block">{requestCode(solicitation.requisition)}</strong><span className="text-[10px] text-muted">{solicitation.reference}</span></> },
+        { key: 'requisition', header: 'Request / RFQ', className: 'whitespace-nowrap', cell: ({ solicitation }) => <><strong className="block">{requestCode(solicitation.requisition)}</strong><span className="text-xs text-muted">{solicitation.reference}</span></> },
         { key: 'title', header: 'Title', cell: ({ solicitation }) => solicitation.title || solicitation.requisition_title },
         { key: 'closing', header: 'Closes', className: 'whitespace-nowrap text-muted', cell: ({ solicitation }) => formatDateTime(solicitation.closing_at) },
         { key: 'opens', header: 'Responses open', className: 'whitespace-nowrap', cell: ({ opensAt: opening }) => <span className="inline-flex items-center gap-1.5"><LuLock size={12} aria-hidden="true"/>{formatDateTime(opening)}</span> },

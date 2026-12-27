@@ -205,15 +205,15 @@ export function DashboardPage({
             >
               {procurementView ? (
                 <div className="space-y-2">
-                  <p className="text-[9px] text-muted">
+                  <p className="text-xs text-muted">
                     Pending action totals are not available yet.
                   </p>
                   {procurementLoading ? (
-                    <p role="status" className="text-[10px] text-muted">
+                    <p role="status" className="text-xs text-muted">
                       Loading approved requisitions…
                     </p>
                   ) : procurementError ? (
-                    <p role="alert" className="text-[10px] text-rose-600">
+                    <p role="alert" className="text-xs text-rose-600">
                       {procurementError}
                       <button
                         type="button"
@@ -230,14 +230,14 @@ export function DashboardPage({
                         className="flex items-center justify-between gap-2 border-b border-line pb-2 last:border-0 last:pb-0"
                       >
                         <div className="min-w-0">
-                          <strong className="block text-[10px] font-semibold">{item.title}</strong>
-                          <span className="text-[9px] text-muted">{requestCode(item.id)}</span>
+                          <strong className="block text-xs font-semibold">{item.title}</strong>
+                          <span className="text-xs text-muted">{requestCode(item.id)}</span>
                         </div>
                         <Badge>{item.status_display || 'Approved'}</Badge>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[10px] text-muted">
+                    <p className="text-xs text-muted">
                       No approved requisitions are available.
                     </p>
                   )}
@@ -259,7 +259,7 @@ export function DashboardPage({
             >
               {procurementView ? (
                 <div className="space-y-2">
-                  <p className="text-[10px] text-muted">
+                  <p className="text-xs text-muted">
                     RFQ closing dates and sourcing activity are not available yet.
                   </p>
                 </div>

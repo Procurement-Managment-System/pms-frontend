@@ -14,7 +14,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - **One post-award document.** Finalizing an award asks for a purchase order or a contract when the request allows both; that one document covers every line.
 - **Supplier quote form on phones.** The price table scrolls inside its card, so the form and its Submit bar stay on screen (`e2e/supplier-quote-layout.spec.ts`).
 - **Faster request form.** The catalogue loads in one request (up to 1000 items) and is kept for five minutes, so switching category does not reload it.
-- Needs the backend changes of the same date (migrations `requisitions/0068`, `0069`).
+- **GreenHill contract template.** The contract register has a Contract template panel. Procurement uploads GreenHill's Word contract with `{{placeholders}}` and sees which ones are available. Each contract has **Download contract (Word)**, filled from the contract, to review and edit before dispatch (`ContractTemplatePanel`).
+- **Audit trail download.** The auditor's request page has **Download trail (CSV)**: the whole history of the request and its follow-on requests, oldest first.
+- **Same look across roles.** The Procurement request view shows the "Now with" card like the other roles. Text in 42 role pages that was 7–10px (budget approval, single source, finance, CFO, reviewer and procurement pages) now uses the design system's smallest size, `text-xs`.
+- Needs the backend changes of the same date (migrations `requisitions/0068`, `0069`, `contracts/0006`).
 - Verification: TypeScript, lint, Node tests (304), Vitest (697), Chromium layout test at 1366×768, 1280×720 and 390×844.
 
 ## 2026-12-23

@@ -95,7 +95,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
           toolbar={<div className="grid gap-3">
             <SearchInput value={search} onValueChange={setSearch} placeholder="Search by PO, supplier, request…" aria-label="Search purchase orders" />
             <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Purchase order stage">
-              {stages.map((item) => <button key={item} type="button" role="tab" aria-selected={stage === item} onClick={() => setStage(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${stage === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-[10px]">({counts[item]})</span></button>)}
+              {stages.map((item) => <button key={item} type="button" role="tab" aria-selected={stage === item} onClick={() => setStage(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition-colors ${stage === item ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/50 hover:text-accent'}`}>{item} <span className="ml-1 text-xs">({counts[item]})</span></button>)}
             </div>
           </div>}
           rows={rows}
@@ -104,7 +104,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
           empty={{ title: orders.length ? 'No purchase orders at this stage.' : 'No purchase orders yet.', description: orders.length ? undefined : 'Orders appear here after you generate them from an award or single-source decision.' }}
           summary={`${rows.length} purchase order${rows.length === 1 ? '' : 's'}`}
           columns={[
-            { key: 'reference', header: 'PO', className: 'whitespace-nowrap', cell: (order) => <><strong className="block">{order.reference}</strong><span className="text-[10px] text-muted">{requestCode(order.requisition)}</span></> },
+            { key: 'reference', header: 'PO', className: 'whitespace-nowrap', cell: (order) => <><strong className="block">{order.reference}</strong><span className="text-xs text-muted">{requestCode(order.requisition)}</span></> },
             { key: 'supplier', header: 'Supplier', className: 'min-w-32', cell: (order) => order.supplier_name },
             { key: 'total', header: 'Total', align: 'end', className: 'whitespace-nowrap', cell: (order) => formatMoney(order.total, { currency: order.currency }) },
             { key: 'status', header: 'Status', cell: (order) => { const badge = statusBadge(order); return <Badge tone={badge.tone}>{badge.label}</Badge>; } },

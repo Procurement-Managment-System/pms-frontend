@@ -168,7 +168,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(260px,.8fr)]">
       <div className="grid gap-5">
         <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-budget-details">
-          <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-[10px] text-muted">Review the request and its department budget.</p></div>
+          <div className="mb-4"><h2 id="exception-budget-details" className="m-0 text-sm font-bold">Request and Budget Details</h2><p className="mb-0 mt-1 text-xs text-muted">Review the request and its department budget.</p></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <DetailItem label="Request reference" value={selected ? `REQ-${String(selected.id).padStart(4, '0')}` : '—'} />
             <DetailItem label="Request title" value={selected?.title || '—'} />
@@ -182,7 +182,7 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
             ['Committed', formatMoney(budget?.committed ?? 0)],
             ['Available', formatMoney(Number(available ?? 0))],
             ['After request', formatMoney(Number(available ?? 0) - (requested ?? 0))],
-          ].map(([label, value]) => <div key={label} className="rounded-lg bg-surface p-3"><span className="block text-[9px] text-muted">{label}</span><strong className="mt-1 block text-[10px]">{value}</strong></div>)}</div>
+          ].map(([label, value]) => <div key={label} className="rounded-lg bg-surface p-3"><span className="block text-xs text-muted">{label}</span><strong className="mt-1 block text-xs">{value}</strong></div>)}</div>
           {codeRows.length > 0 && <div className="mt-4"><DataTable label="Assigned budget codes" framed={false} minWidthClass="min-w-0" rows={codeRows} rowKey={(row) => row.id}
             columns={[
               { key: 'code', header: 'Assigned budget code', className: 'font-semibold', cell: (row) => row.code },
@@ -194,10 +194,10 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
       </div>
 
       <aside className="grid gap-5">
-        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-[10px] text-muted">Follow the progress of this request.</p>
+        <section className="rounded-xl border border-line bg-panel p-4" aria-labelledby="exception-timeline"><h2 id="exception-timeline" className="m-0 text-sm font-bold">Request Timeline</h2><p className="mb-4 mt-1 text-xs text-muted">Follow the progress of this request.</p>
           {trackingError && <p role="alert" className="text-xs text-amber-800">{trackingError}</p>}
           {trackingLoading && <p className="text-xs text-muted">Loading timeline…</p>}
-          {!trackingLoading && tracking && <ol className="grid gap-4 border-l border-line pl-4 text-[10px]">
+          {!trackingLoading && tracking && <ol className="grid gap-4 border-l border-line pl-4 text-xs">
             <TimelineItem title="Request submitted" detail={formatDateTime(tracking.submitted_at)} done={Boolean(tracking.submitted_at)} />
             {reviews.map((review) => <TimelineItem key={review.id} title={`${review.level_name || 'Approval'} · ${review.decision_display}`} detail={`${review.reviewer_name || 'Reviewer'} · ${formatDateTime(review.created_at)}${review.comment ? ` · ${review.comment}` : ''}`} done={review.decision === 'approved'} current={review.decision === 'rejected'} />)}
             <TimelineItem title={tracking.current_level_name || tracking.status_display} detail={`Current request status: ${tracking.status_display}`} current={!['APPROVED', 'REJECTED', 'RECEIVED', 'DELIVERED'].includes(tracking.status)} />
@@ -209,12 +209,12 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
             : !reviewable ? <p role="status" className="mb-0 mt-3 text-xs text-muted">Loading available actions…</p>
             : !(canApprove || canReturn || canReject || canRefer || approveBlocked) ? <p className="mb-0 mt-3 text-xs text-muted">No decision is currently available for this request.</p>
             : <div className="mt-3 grid gap-2"><div className="flex flex-wrap justify-end gap-2">
-              {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Send back for changes</button>}
-              {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Reject</button>}
-              {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-[10px] font-semibold">Request exception</button>}
-              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
-            </div><ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-[10px] text-muted" /></div>}
-          <p className="mb-0 mt-3 border-t border-line pt-3 text-[10px] text-muted">Supplementary funding and budget reallocation are handled by Finance.</p></section>
+              {canReturn && <button type="button" onClick={() => setDecision('return')} className="rounded-md border border-line px-3 py-2 text-xs font-semibold">Send back for changes</button>}
+              {canReject && <button type="button" onClick={() => setDecision('reject')} className="rounded-md border border-line px-3 py-2 text-xs font-semibold">Reject</button>}
+              {canRefer && <button type="button" onClick={() => setDecision('exception')} className="rounded-md border border-line px-3 py-2 text-xs font-semibold">Request exception</button>}
+              {(canApprove || approveBlocked) && <button type="button" disabled={!canApprove} title={approveBlocked ?? undefined} aria-describedby={approveBlocked ? 'exception-approval-blocked-reason' : undefined} onClick={() => setDecision('approve')} className="rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Approve</button>}
+            </div><ApprovalBlockedNote id="exception-approval-blocked-reason" reason={approveBlocked} className="m-0 text-right text-xs text-muted" /></div>}
+          <p className="mb-0 mt-3 border-t border-line pt-3 text-xs text-muted">Supplementary funding and budget reallocation are handled by Finance.</p></section>
       </aside>
     </div>
 
@@ -227,5 +227,5 @@ export function BudgetHolderExceptionalBudgetPage({ onToolbarActionsChange }: {
 }
 
 function TimelineItem({ title, detail, done = false, current = false }: { title: string; detail: string; done?: boolean; current?: boolean }) {
-  return <li className="relative"><span className={`absolute -left-[21px] top-0.5 grid size-3 place-items-center rounded-full ring-4 ring-panel ${done ? 'bg-emerald-600 text-white' : current ? 'bg-amber-500' : 'border border-muted bg-panel'}`}>{done && <LuCheck size={8}/>}</span><strong className={current ? 'text-amber-700 dark:text-amber-300' : 'text-content'}>{title}</strong><p className="mb-0 mt-1 text-[9px] text-muted">{detail}</p></li>;
+  return <li className="relative"><span className={`absolute -left-[21px] top-0.5 grid size-3 place-items-center rounded-full ring-4 ring-panel ${done ? 'bg-emerald-600 text-white' : current ? 'bg-amber-500' : 'border border-muted bg-panel'}`}>{done && <LuCheck size={8}/>}</span><strong className={current ? 'text-amber-700 dark:text-amber-300' : 'text-content'}>{title}</strong><p className="mb-0 mt-1 text-xs text-muted">{detail}</p></li>;
 }

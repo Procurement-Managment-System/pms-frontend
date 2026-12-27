@@ -194,7 +194,7 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
 <Drawer open onClose={closeDetails} title={selected.object_repr || selected.action} description="Audit Record Details" closeLabel="Close audit details">
 <div className="mt-4 flex items-center gap-3 rounded-lg border border-line bg-surface p-3">
           <span className={`grid size-10 place-items-center rounded-lg ${toneFor(selected.status) === 'success' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-accent/10 text-accent'}`}><LuFileText size={19}/></span>
-          <div className="min-w-0 flex-1"><strong className="block truncate text-xs">{selected.action}</strong><small className="text-[9px] text-muted">Audit record AUD-{selected.id}</small></div>
+          <div className="min-w-0 flex-1"><strong className="block truncate text-xs">{selected.action}</strong><small className="text-xs text-muted">Audit record AUD-{selected.id}</small></div>
           <span className={`finance-audit-status ${toneFor(selected.status)}`}>{selected.status || 'Recorded'}</span>
         </div>
         <DetailSection title="Activity Information">
@@ -210,8 +210,8 @@ export function FinanceAuditTrailPage({ audience = 'Finance' }: { audience?: str
           </DetailList>
         </DetailSection>}
         <DetailSection title="Change Details">
-          <div className="rounded-lg border border-line bg-surface p-3"><span className="text-[9px] font-semibold uppercase text-muted">Reason or comments</span><p className="mb-0 mt-2 whitespace-pre-wrap text-[10px] leading-relaxed">{selected.details || 'No reason or comments recorded.'}</p></div>
-          {Object.entries(selected.changes ?? {}).length ? <div className="mt-2 grid gap-2">{Object.entries(selected.changes ?? {}).map(([field, raw]) => {const change = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};return <div key={field} className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-3"><div><span className="block text-[9px] text-muted">{field.replace(/_/g, ' ')} · previous</span><strong className="mt-1 block break-words text-[10px]">{printValue(change.from)}</strong></div><div><span className="block text-[9px] text-muted">{field.replace(/_/g, ' ')} · new</span><strong className="mt-1 block break-words text-[10px]">{printValue(change.to)}</strong></div></div>;})}</div> : <p className="mb-0 mt-2 text-[10px] text-muted">No changes are recorded for this activity.</p>}
+          <div className="rounded-lg border border-line bg-surface p-3"><span className="text-xs font-semibold uppercase text-muted">Reason or comments</span><p className="mb-0 mt-2 whitespace-pre-wrap text-xs leading-relaxed">{selected.details || 'No reason or comments recorded.'}</p></div>
+          {Object.entries(selected.changes ?? {}).length ? <div className="mt-2 grid gap-2">{Object.entries(selected.changes ?? {}).map(([field, raw]) => {const change = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};return <div key={field} className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-3"><div><span className="block text-xs text-muted">{field.replace(/_/g, ' ')} · previous</span><strong className="mt-1 block break-words text-xs">{printValue(change.from)}</strong></div><div><span className="block text-xs text-muted">{field.replace(/_/g, ' ')} · new</span><strong className="mt-1 block break-words text-xs">{printValue(change.to)}</strong></div></div>;})}</div> : <p className="mb-0 mt-2 text-xs text-muted">No changes are recorded for this activity.</p>}
         </DetailSection>
         <DetailSection title="System Information"><DetailItem label="Object type" value={selected.object_type || '—'}/></DetailSection>
         <button type="button" onClick={closeDetails} className="mt-4 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-content hover:bg-surface">Close</button>

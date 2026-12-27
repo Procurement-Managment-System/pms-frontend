@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { LuCheck, LuFlag, LuLock, LuTriangleAlert } from 'react-icons/lu';
+import { LuCheck, LuDownload, LuFlag, LuLock, LuTriangleAlert } from 'react-icons/lu';
+import { download } from '../../api/client.ts';
 import type { AuditActivityRecord } from '../../api/activity.ts';
 import {
   auditRequestsApi,
@@ -61,6 +62,7 @@ export function AuditRequestPage({
     'linked records',
   );
   const [historyPages, setHistoryPages] = useState(1);
+  const [exportError, setExportError] = useState('');
   const history = useAuditResource(
     (signal) => auditRequestsApi.history(id, 1, HISTORY_PAGE * historyPages, signal),
     [id, historyPages],
@@ -173,11 +175,26 @@ export function AuditRequestPage({
         <DashboardPanel
           title="History"
           action={
-            <Badge tone="neutral" icon={<LuLock aria-hidden="true" />}>
-              Locked
-            </Badge>
+            <span className="inline-flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setExportError('');
+                  void download(`/api/audit/requests/${id}/history/export/`, `${requestCode(id)}-audit-trail.csv`)
+                    .catch(() => setExportError('The audit trail could not be downloaded. Try again.'));
+                }}
+              >
+                <LuDownload aria-hidden="true" />
+                Download trail (CSV)
+              </Button>
+              <Badge tone="neutral" icon={<LuLock aria-hidden="true" />}>
+                Locked
+              </Badge>
+            </span>
           }
         >
+          {exportError && <AuditNotice>{exportError}</AuditNotice>}
           {openIssues.map((issue) => (
             <OpenIssue key={issue.id} issue={issue} onOpen={() => onOpenIssue(issue.id)} />
           ))}

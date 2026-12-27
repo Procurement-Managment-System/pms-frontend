@@ -15,7 +15,7 @@ export function PurchaseRequestsProfileMenu({ onOpenProfile }: { onOpenProfile: 
     : getProfileInitials(profile);
   return <div className="relative">
     <button className="flex items-center gap-2.5 rounded-md text-left hover:bg-table" type="button" aria-label="Open user profile" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-[10px] font-semibold text-muted" aria-hidden="true">{initials || 'DH'}</span><span className="max-[760px]:hidden"><strong className="block text-[11px] font-semibold text-content">{displayName}</strong></span>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-table text-xs font-semibold text-muted" aria-hidden="true">{initials || 'DH'}</span><span className="max-[760px]:hidden"><strong className="block text-[11px] font-semibold text-content">{displayName}</strong></span>
     </button>
     {open && <section className="absolute right-0 top-[calc(100%+12px)] z-[60] w-64 rounded-xl border border-line bg-panel text-content shadow-xl" aria-label="User profile">
       <div className="flex items-center justify-between border-b border-line px-4 py-3 text-sm font-semibold"><span>{displayName}</span><button className="rounded p-1 text-muted hover:bg-table" type="button" onClick={() => setOpen(false)} aria-label="Close profile"><LuX size={16} /></button></div>

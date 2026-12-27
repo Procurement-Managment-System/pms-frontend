@@ -108,7 +108,7 @@ export default function SourcingDraftsPage({
   return (
     <section className="mx-auto max-w-6xl space-y-4">
       <header>
-        <p className="mb-1 text-[10px] font-semibold text-muted">Sourcing / My drafts</p>
+        <p className="mb-1 text-xs font-semibold text-muted">Sourcing / My drafts</p>
         <h1 className="m-0 text-xl font-bold text-content">My drafts</h1>
         <p className="mb-0 mt-1 max-w-2xl text-xs text-muted">
           Sourcing work you started but have not sent for approval. Continue where you left off.
@@ -176,7 +176,7 @@ export default function SourcingDraftsPage({
           rowKey={({ record }) => record.id}
           empty={{ title: search || routeFilter ? 'No drafts match these filters.' : 'No sourcing drafts yet. Start from a prepared RFQ or RFP.' }}
           columns={[
-            { key: 'draft', header: 'Draft', cell: ({ record }) => <><strong className="block">{record.title || 'Untitled sourcing draft'}</strong><span className="mt-1 block text-[10px] text-muted">{requestCode(record.id)}</span></> },
+            { key: 'draft', header: 'Draft', cell: ({ record }) => <><strong className="block">{record.title || 'Untitled sourcing draft'}</strong><span className="mt-1 block text-xs text-muted">{requestCode(record.id)}</span></> },
             { key: 'route', header: 'Route', cell: ({ route }) => route },
             { key: 'missing', header: 'What is missing', cell: ({ missing }) => <Badge tone={missing.length ? 'warning' : 'success'}>{missing.length ? `Needs ${missing.join(', ')}` : 'Ready to publish'}</Badge> },
             { key: 'saved', header: 'Last saved', className: 'text-muted', cell: ({ record }) => savedLabel(record.updated_at, now) },

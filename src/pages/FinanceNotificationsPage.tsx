@@ -277,11 +277,11 @@ export function FinanceNotificationsPage({
       </div>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label={`Filter ${label} work`}>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Search<Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Request, department, message" /></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Urgency<Select value={urgencyFilter} onChange={(event) => setUrgencyFilter(event.target.value as UrgencyFilter)}><option value="all">All urgency</option><option value="urgent">Emergency / urgent</option><option value="standard">Standard</option></Select></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Age<Select value={ageFilter} onChange={(event) => setAgeFilter(event.target.value as AgeFilter)}>{ageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Department<Select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{departments.map((department) => <option key={department} value={department}>{department}</option>)}</Select></label>
-        <label className="grid gap-1 text-[10px] font-semibold text-muted">Status<Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
+        <label className="grid gap-1 text-xs font-semibold text-muted">Search<Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Request, department, message" /></label>
+        <label className="grid gap-1 text-xs font-semibold text-muted">Urgency<Select value={urgencyFilter} onChange={(event) => setUrgencyFilter(event.target.value as UrgencyFilter)}><option value="all">All urgency</option><option value="urgent">Emergency / urgent</option><option value="standard">Standard</option></Select></label>
+        <label className="grid gap-1 text-xs font-semibold text-muted">Age<Select value={ageFilter} onChange={(event) => setAgeFilter(event.target.value as AgeFilter)}>{ageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
+        <label className="grid gap-1 text-xs font-semibold text-muted">Department<Select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">All departments</option>{departments.map((department) => <option key={department} value={department}>{department}</option>)}</Select></label>
+        <label className="grid gap-1 text-xs font-semibold text-muted">Status<Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select></label>
       </section>
 
       {tab === 'notifications' ? (
@@ -300,12 +300,12 @@ export function FinanceNotificationsPage({
               <div className="notification-feed-copy">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{item.title}</h2><FinanceStatusBadge status={item.is_read ? 'Read' : 'Unread'}/>{urgent && <FinanceStatusBadge status="Urgent"/>}{overdue === true && <FinanceStatusBadge status="Overdue"/>}</div>
                 <p className="mb-2 mt-2 text-xs text-muted">{item.message}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {formatDateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"><span className="inline-flex items-center gap-1"><LuClock3 size={12}/>{ageLabel(item.created_at)} · {formatDateTime(item.created_at)}</span><span>{department || 'Department not available'}</span>{requestId != null && <span>{requestCode(requestId)}</span>}</div>
               </div>
               <div className="flex items-start gap-2 sm:justify-end">
                 {notificationIsCatalogue(item) && onOpenCatalogue && <button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-white" disabled={busyNotificationId !== null} onClick={() => void openNotification(item)}>Review catalogue & categories</button>}
-                {requestId != null && <button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white" disabled={busyNotificationId !== null} onClick={() => void openNotification(item)}><LuExternalLink size={12}/>{notificationIsDelivery(item) ? 'Review delivery' : 'Open request'}</button>}
-                {!item.is_read && <button type="button" className="h-8 rounded-lg border border-line px-3 text-[10px] font-semibold" disabled={busyNotificationId === item.id} onClick={() => void markRead(item)}>{busyNotificationId === item.id ? 'Saving…' : 'Mark read'}</button>}
+                {requestId != null && <button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-white" disabled={busyNotificationId !== null} onClick={() => void openNotification(item)}><LuExternalLink size={12}/>{notificationIsDelivery(item) ? 'Review delivery' : 'Open request'}</button>}
+                {!item.is_read && <button type="button" className="h-8 rounded-lg border border-line px-3 text-xs font-semibold" disabled={busyNotificationId === item.id} onClick={() => void markRead(item)}>{busyNotificationId === item.id ? 'Saving…' : 'Mark read'}</button>}
               </div>
             </article>;
           })}
@@ -321,10 +321,10 @@ export function FinanceNotificationsPage({
             return <article key={request.id} className="grid gap-3 rounded-xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-sm font-bold">{request.title || 'Purchase request'}</h2><FinanceStatusBadge status={request.is_emergency ? 'Urgent' : 'Standard'}>{request.is_emergency ? 'Emergency' : 'Standard'}</FinanceStatusBadge><FinanceStatusBadge status={overdue === true ? 'Overdue' : overdue === false ? 'Pending' : 'SLA unavailable'}/></div>
                 <p className="mb-2 mt-2 text-xs text-muted">{requestCode(request.id)} · {request.department_name || 'Department unavailable'} · Requested by {request.requester_name || `User ${request.requester}`}</p>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted"><span>{request.current_level_name || stageFallback}</span><span>Submitted {ageLabel(action.stageStartedAt)}</span><span>Due {formatDateTime(pendingNotifications.get(request.id)?.due_at)}</span><span>{ageLabel(request.submitted_at)} since submission</span></div>
-                {overdue === null && <p className="mb-0 mt-2 text-[10px] text-muted">No deadline is available for this purchase request.</p>}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"><span>{request.current_level_name || stageFallback}</span><span>Submitted {ageLabel(action.stageStartedAt)}</span><span>Due {formatDateTime(pendingNotifications.get(request.id)?.due_at)}</span><span>{ageLabel(request.submitted_at)} since submission</span></div>
+                {overdue === null && <p className="mb-0 mt-2 text-xs text-muted">No deadline is available for this purchase request.</p>}
               </div>
-              <div className="flex items-start sm:justify-end"><button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white" onClick={() => onOpenRequest(request.id)}><LuExternalLink size={12}/>Review request</button></div>
+              <div className="flex items-start sm:justify-end"><button type="button" className="inline-flex h-8 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-white" onClick={() => onOpenRequest(request.id)}><LuExternalLink size={12}/>Review request</button></div>
             </article>;
           })}
         </section>

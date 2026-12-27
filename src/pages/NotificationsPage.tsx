@@ -778,7 +778,7 @@ export function NotificationsPage({ dark }: NotificationsPageProps) {
                               {!item.read && <span className="h-2 w-2 rounded-full bg-brand-500" />}
 
                               {item.important && (
-                                <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-500">
+                                <span className="rounded-md bg-rose-500/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-rose-500">
                                   Important
                                 </span>
                               )}

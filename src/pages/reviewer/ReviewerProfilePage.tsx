@@ -59,7 +59,7 @@ const preferenceRows: { key: keyof NotificationPreferences; title: string; detai
 
 const settingsCard = 'min-w-0 rounded-lg border border-line bg-panel p-3.5 text-content';
 const fieldClass = 'h-8 min-w-0 rounded-md border border-line bg-surface px-2.5 text-[12px] text-content outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-[#203468]/25';
-const labelClass = 'mb-1 block text-[10px] font-semibold text-muted';
+const labelClass = 'mb-1 block text-xs font-semibold text-muted';
 
 function loadSettings(): ProfileSettings {
   let notifications = defaultSettings.notifications;
@@ -215,7 +215,7 @@ export function ReviewerProfilePage({
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="mb-1 text-[11px] text-muted">Reviewer / Profile</p><h1 className="m-0 text-[19px] font-bold leading-tight text-content">Profile &amp; Account Settings</h1><p className="mt-1 text-[11px] text-muted">Manage your contact details and notification preferences.</p></div>
               <div className="flex items-center gap-2">
-                {hasChanges && <span className="text-[10px] text-muted">Unsaved changes</span>}
+                {hasChanges && <span className="text-xs text-muted">Unsaved changes</span>}
                 <button className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#187553] px-2.5 text-[11px] font-semibold text-white hover:bg-[#126347] disabled:opacity-60" type="button" disabled={!profileLoaded || !hasChanges || saving} onClick={() => saveChanges()}><LuSave size={12} />{saving ? 'Saving…' : 'Save Changes'}</button>
               </div>
             </header>
@@ -228,17 +228,17 @@ export function ReviewerProfilePage({
             <div className="grid items-start gap-2.5 xl:grid-cols-[minmax(0,1.45fr)_minmax(290px,1fr)]">
               <div className="grid min-w-0 content-start gap-2.5">
                 {showPersonal && <section className={settingsCard} aria-labelledby="profile-details-title">
-                  <div className="mb-2 flex items-start justify-between gap-2"><div><div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuUserRound size={13} /></span><h2 id="profile-details-title" className="m-0 text-[13px] font-semibold">Personal Details</h2></div><p className="mt-1 text-[10px] text-muted">Edit the information users across approvals, notifications and procurement records see.</p></div>
-                    {!editing ? <button className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line px-2 text-[10px] font-semibold text-content hover:bg-table" type="button" disabled={!profileLoaded} onClick={() => { setEditing(true); setProfile(savedProfile); }}><LuPencil size={10} />Edit Profile</button> : <button className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line px-2 text-[10px] font-semibold text-content hover:bg-table" type="button" onClick={cancelProfileEdit}><LuX size={10} />Cancel</button>}
+                  <div className="mb-2 flex items-start justify-between gap-2"><div><div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuUserRound size={13} /></span><h2 id="profile-details-title" className="m-0 text-[13px] font-semibold">Personal Details</h2></div><p className="mt-1 text-xs text-muted">Edit the information users across approvals, notifications and procurement records see.</p></div>
+                    {!editing ? <button className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line px-2 text-xs font-semibold text-content hover:bg-table" type="button" disabled={!profileLoaded} onClick={() => { setEditing(true); setProfile(savedProfile); }}><LuPencil size={10} />Edit Profile</button> : <button className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line px-2 text-xs font-semibold text-content hover:bg-table" type="button" onClick={cancelProfileEdit}><LuX size={10} />Cancel</button>}
                   </div>
                   <form className="grid gap-1.5" onSubmit={saveChanges}>
-                    {profileFields.map((field) => <label className="grid gap-1" key={field.key}><span className={labelClass}>{field.title}</span><input className={`${fieldClass} ${field.readOnly ? 'cursor-not-allowed opacity-80' : ''}`} type={field.type} value={profile[field.key]} readOnly={!editing || field.readOnly} onChange={(event) => updateProfile(field.key, event.target.value)} aria-invalid={Boolean(errors[field.key as keyof typeof errors])} />{errors[field.key as keyof typeof errors] && <span className="text-[10px] text-red-600" role="alert">{errors[field.key as keyof typeof errors]}</span>}</label>)}
-                    {editing && <div className="flex justify-end gap-1.5 border-t border-line pt-2"><button className="h-7 rounded-md border border-line px-2.5 text-[10px] font-medium text-content hover:bg-table" type="button" onClick={cancelProfileEdit}>Cancel</button><button className="inline-flex h-7 items-center gap-1 rounded-md bg-[#187553] px-2.5 text-[10px] font-semibold text-white hover:bg-[#126347]" type="submit"><LuCheck size={10} />Save Profile</button></div>}
+                    {profileFields.map((field) => <label className="grid gap-1" key={field.key}><span className={labelClass}>{field.title}</span><input className={`${fieldClass} ${field.readOnly ? 'cursor-not-allowed opacity-80' : ''}`} type={field.type} value={profile[field.key]} readOnly={!editing || field.readOnly} onChange={(event) => updateProfile(field.key, event.target.value)} aria-invalid={Boolean(errors[field.key as keyof typeof errors])} />{errors[field.key as keyof typeof errors] && <span className="text-xs text-red-600" role="alert">{errors[field.key as keyof typeof errors]}</span>}</label>)}
+                    {editing && <div className="flex justify-end gap-1.5 border-t border-line pt-2"><button className="h-7 rounded-md border border-line px-2.5 text-xs font-medium text-content hover:bg-table" type="button" onClick={cancelProfileEdit}>Cancel</button><button className="inline-flex h-7 items-center gap-1 rounded-md bg-[#187553] px-2.5 text-xs font-semibold text-white hover:bg-[#126347]" type="submit"><LuCheck size={10} />Save Profile</button></div>}
                   </form>
                 </section>}
 
                 {showAuthorization && <section className={settingsCard} aria-labelledby="profile-authority-title">
-                  <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuShieldCheck size={13} /></span><div><h2 id="profile-authority-title" className="m-0 text-[13px] font-semibold">Role &amp; Authorization</h2><p className="mt-0.5 text-[10px] text-muted">Review your current role, approval limits and delegation scope.</p></div></div>
+                  <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuShieldCheck size={13} /></span><div><h2 id="profile-authority-title" className="m-0 text-[13px] font-semibold">Role &amp; Authorization</h2><p className="mt-0.5 text-xs text-muted">Review your current role, approval limits and delegation scope.</p></div></div>
                   <div className="grid gap-1.5">
                     <p className="m-0 text-sm">Reviewer. Approval limits are unavailable here.</p>
                   </div>
@@ -247,22 +247,22 @@ export function ReviewerProfilePage({
 
               <div className="grid min-w-0 content-start gap-2.5">
                 {showNotifications && <section className={settingsCard} aria-labelledby="profile-notifications-title">
-                  <div className="mb-1 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuBell size={13} /></span><div><h2 id="profile-notifications-title" className="m-0 text-[13px] font-semibold">Notification Preferences</h2><p className="mt-0.5 text-[10px] text-muted">Choose which updates should reach your inbox and mobile.</p></div></div>
-                  <div className="divide-y divide-line">{visiblePreferenceRows.map((item) => <div className="flex items-center gap-2 py-2" key={item.key}><div className="min-w-0 flex-1"><p className="m-0 text-[11px] font-semibold">{item.title}</p><p className="mt-0.5 text-[9px] text-muted">{reviewer && item.key === 'weeklyDigest' ? 'Summary of assigned review activity' : item.detail}</p></div><button type="button" role="switch" aria-checked={notifications[item.key]} aria-label={item.title} onClick={() => updatePreference(item.key)} className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${notifications[item.key] ? 'justify-end bg-[#187553]' : 'justify-start bg-slate-300 dark:bg-slate-600'}`}><span className="size-3 rounded-full bg-white shadow-sm" /></button><span className={`w-5 text-right text-[9px] ${notifications[item.key] ? 'text-[#187553]' : 'text-muted'}`}>{notifications[item.key] ? 'On' : 'Off'}</span></div>)}</div>
+                  <div className="mb-1 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuBell size={13} /></span><div><h2 id="profile-notifications-title" className="m-0 text-[13px] font-semibold">Notification Preferences</h2><p className="mt-0.5 text-xs text-muted">Choose which updates should reach your inbox and mobile.</p></div></div>
+                  <div className="divide-y divide-line">{visiblePreferenceRows.map((item) => <div className="flex items-center gap-2 py-2" key={item.key}><div className="min-w-0 flex-1"><p className="m-0 text-[11px] font-semibold">{item.title}</p><p className="mt-0.5 text-xs text-muted">{reviewer && item.key === 'weeklyDigest' ? 'Summary of assigned review activity' : item.detail}</p></div><button type="button" role="switch" aria-checked={notifications[item.key]} aria-label={item.title} onClick={() => updatePreference(item.key)} className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${notifications[item.key] ? 'justify-end bg-[#187553]' : 'justify-start bg-slate-300 dark:bg-slate-600'}`}><span className="size-3 rounded-full bg-white shadow-sm" /></button><span className={`w-5 text-right text-xs ${notifications[item.key] ? 'text-[#187553]' : 'text-muted'}`}>{notifications[item.key] ? 'On' : 'Off'}</span></div>)}</div>
                 </section>}
 
                 {showSecurity && <section className={settingsCard} aria-labelledby="profile-security-title">
-                  <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLockKeyhole size={13} /></span><div><h2 id="profile-security-title" className="m-0 text-[13px] font-semibold">Security</h2><p className="mt-0.5 text-[10px] text-muted">Password, session and access controls for this account.</p></div></div>
+                  <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLockKeyhole size={13} /></span><div><h2 id="profile-security-title" className="m-0 text-[13px] font-semibold">Security</h2><p className="mt-0.5 text-xs text-muted">Password, session and access controls for this account.</p></div></div>
                   <p className="m-0 text-sm">Sign-in and device settings are unavailable here.</p>
                 </section>}
 
                 {showDelegation && <section className={settingsCard} aria-labelledby="profile-delegation-title">
-                  <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLaptop size={13} /></span><div><h2 id="profile-delegation-title" className="m-0 text-[13px] font-semibold">Delegation Context</h2><p className="mt-0.5 text-[10px] text-muted">Review who can approve requests for your account.</p></div></div>
+                  <div className="mb-2 flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-md bg-[#edf3fa] text-[#203468] dark:bg-[#243c58] dark:text-blue-200"><LuLaptop size={13} /></span><div><h2 id="profile-delegation-title" className="m-0 text-[13px] font-semibold">Delegation Context</h2><p className="mt-0.5 text-xs text-muted">Review who can approve requests for your account.</p></div></div>
                   <p className="m-0 text-sm">Delegation details are unavailable here.</p>
                 </section>}
               </div>
             </div>
-            <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-[10px] text-subtle"><span>GreenHill PMS · Profile &amp; Account Settings</span><span>Role and authorization changes require an administrator.</span></footer>
+            <footer className="flex flex-wrap items-center justify-between gap-2 pb-1 text-xs text-subtle"><span>GreenHill PMS · Profile &amp; Account Settings</span><span>Role and authorization changes require an administrator.</span></footer>
           </div>
     </ReviewerFrame>
   );
