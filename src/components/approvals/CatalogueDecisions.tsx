@@ -50,6 +50,7 @@ export function CatalogueDecisions({
   const [error, setError] = useState('');
   const pending = useRef(false);
   const items = catalogueWorkItems(record.catalogue_workflow);
+  const budget = record.prices_hidden ? null : record.catalogue_workflow?.budget;
   if (!items.length) return null;
 
   async function claim(item: CatalogueWorkItem) {
@@ -93,6 +94,17 @@ export function CatalogueDecisions({
           {error}
         </p>
       )}
+      {budget && items.some((item) => item.kind !== 'review') && (
+        <p role="note" className="mt-2 rounded-lg border border-line bg-surface p-3 text-sm">
+          <strong>Budget: {budget.name || 'School or shop budget'}</strong>
+          <span className="block">
+            This request {formatMoney(requisitionLinesTotal(record.items) ?? 0)} · Budget {formatMoney(budget.amount)} ·{' '}
+            <span className={Number(budget.available) < 0 ? 'font-semibold text-danger-text' : 'font-semibold'}>
+              {Number(budget.available) < 0 ? 'Over budget by ' + formatMoney(String(-Number(budget.available))) : 'Left after this request ' + formatMoney(budget.available)}
+            </span>
+          </span>
+        </p>
+      )}
       <div className="mt-3 grid gap-3">
         {items.map((item) => {
           const lines = record.items.filter((line) => !item.lineIds || item.lineIds.includes(line.id));
@@ -102,13 +114,13 @@ export function CatalogueDecisions({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="m-0 font-semibold">{item.title}</h3>
               {/* The value of these lines, whether or not a budget reserved it. */}
-              <strong className="text-sm">{total == null ? 'Value not set' : formatMoney(total)}</strong>
+              {!record.prices_hidden && <strong className="text-sm">{total == null ? 'Value not set' : formatMoney(total)}</strong>}
             </div>
             <ul className="mt-2 list-disc pl-5 text-sm">
               {lines
                 .map((line) => (
                   <li key={line.id}>
-                    {line.item_name || line.catalogue_item_name} · {line.quantity} {line.unit} · {lineAmountText(line)}
+                    {line.item_name || line.catalogue_item_name} · {line.quantity} {line.unit}{record.prices_hidden ? '' : ` · ${lineAmountText(line)}`}
                     {line.purpose && <span className="block">Intended use: {line.purpose}</span>}
                     {line.notes && (
                       <span className="block whitespace-pre-wrap text-muted">{line.notes}</span>

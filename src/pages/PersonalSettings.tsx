@@ -614,7 +614,7 @@ export function PersonalSettingsPage({
                         })}
                       </div>
                     )}
-                    <span className={`text-center text-[10px] ${muted}`}>{t.photo}</span>
+                    <span className={`text-center text-xs ${muted}`}>{t.photo}</span>
                   </div>
 
                   <div className="min-w-0 space-y-3">
@@ -708,7 +708,7 @@ export function PersonalSettingsPage({
                 </div>
 
                 {profile.role.toLowerCase().includes('admin') && (
-                  <span className="shrink-0 rounded-md border border-amber-300 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                  <span className="shrink-0 rounded-md border border-amber-300 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
                     Super Admin
                   </span>
                 )}

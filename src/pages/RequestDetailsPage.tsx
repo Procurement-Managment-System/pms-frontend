@@ -20,6 +20,7 @@ import {
   type WorkflowRoute,
 } from '../api/requisitions/requisitions.ts';
 import ProgressTracker from '../components/Requests/ProgressTracker.tsx';
+import { CurrentHolder } from '../components/Requests/CurrentHolder.tsx';
 import { buildRequestProgress, requestProgressNotice } from '../utils/requestProgressTracker.ts';
 import { RequestMessages } from '../components/Requests/RequestMessages.tsx';
 import '../styles/requests/requests.css';
@@ -619,6 +620,7 @@ export default function RequestDetailsPage({
       </section>
 
       {/* 2. REQUEST PROGRESS TRACKER */}
+      <CurrentHolder record={request} />
       <ProgressTracker
         stages={trackerStages}
         currentLabel={trackerCurrentLabel}

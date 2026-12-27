@@ -14,6 +14,7 @@ import ProgressTracker from './ProgressTracker.tsx';
 import { RequisitionItemsCard, RequisitionSummaryCard } from './RequisitionDetailCards.tsx';
 import { CatalogueDecisions } from '../approvals/CatalogueDecisions.tsx';
 import { CatalogueGroupProgress } from './CatalogueGroupProgress.tsx';
+import { CurrentHolder } from './CurrentHolder.tsx';
 import './requesterRequisitionDetails.css';
 
 interface Props {
@@ -87,6 +88,7 @@ export function RequesterRequisitionDetails({
     >
       <RequisitionSummaryCard request={request} status={status} total={total} />
       <CatalogueDecisions record={request} onChanged={onChanged} />
+      <CurrentHolder record={request} />
       <CatalogueGroupProgress record={request} onChanged={onChanged} onOpenRequest={onOpenRequest} />
       {request.routing_mode !== 'catalogue' && <ProgressTracker
         title="Approval progress"

@@ -29,7 +29,7 @@ export function ProgressCell({ percent, digits = 0, tone = 'accent' }: ProgressC
           style={{ width: `${width}%` }}
         />
       </span>
-      <span className="text-[10px] font-semibold text-muted">{percent.toFixed(digits)}%</span>
+      <span className="text-xs font-semibold text-muted">{percent.toFixed(digits)}%</span>
     </div>
   );
 }

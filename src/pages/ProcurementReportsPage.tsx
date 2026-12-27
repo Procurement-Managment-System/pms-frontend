@@ -132,7 +132,7 @@ export function ProcurementReportsPage({ onOpenRequest }: Props) {
         ['Bid evaluations', counts.evaluations, 'Recorded evaluations', <LuCheck key="evaluations" size={16}/>],
         ['COI declarations', counts.declarations, 'Completed declarations', <LuShieldCheck key="declarations" size={16}/>],
         ['COI coverage', counts.requisitions ? `${Math.round(counts.coiComplete / counts.requisitions * 100)}%` : '—', `${counts.coiComplete} declarations on file`, <LuActivity key="coverage" size={16}/>],
-      ].map(([label, value, note, icon]) => <article key={String(label)} className="procurement-report-stat card flex min-w-0 items-center gap-2.5 p-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0 flex-1"><p className="m-0 truncate text-[10px] text-muted" title={String(label)}>{label}</p><strong className="block text-lg font-bold leading-tight text-content">{value}</strong><small className="block truncate text-[10px] text-muted" title={String(note)}>{note}</small></div></article>)}
+      ].map(([label, value, note, icon]) => <article key={String(label)} className="procurement-report-stat card flex min-w-0 items-center gap-2.5 p-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">{icon}</span><div className="min-w-0 flex-1"><p className="m-0 truncate text-xs text-muted" title={String(label)}>{label}</p><strong className="block text-lg font-bold leading-tight text-content">{value}</strong><small className="block truncate text-xs text-muted" title={String(note)}>{note}</small></div></article>)}
       </section>
 
     <section className="procurement-report-builder card" aria-label="Reports and filters">

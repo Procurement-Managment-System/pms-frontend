@@ -448,7 +448,7 @@ export function CostCenterManagement({
                 readOnly
                 aria-describedby="cost-centre-code-hint"
               />
-              <span id="cost-centre-code-hint" className="text-[10px] text-subtle">
+              <span id="cost-centre-code-hint" className="text-xs text-subtle">
                 Assigned automatically in sequence.
               </span>
             </label>

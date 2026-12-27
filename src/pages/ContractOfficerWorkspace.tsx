@@ -28,6 +28,7 @@ import {
 } from 'recharts';
 import { contractsApi, type ContractDetail, type ContractRecord } from '../api/contracts.ts';
 import { download } from '../api/client.ts';
+import { ContractTemplatePanel } from '../components/procurement/ContractTemplatePanel.tsx';
 import { useApiCollection } from '../hooks/useApiCollection.ts';
 import { RoleDashboardLayout } from '../components/layout/RoleDashboardLayout.tsx';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
@@ -788,6 +789,7 @@ export function ContractOfficerWorkspace({
         >
           {feedback}
           <div className="contract-workspace-body">
+            <ContractTemplatePanel />
             <Panel title="All contracts">
               <div className="operations-toolbar contract-register-toolbar">
                 <div className="contract-register-search">
@@ -844,10 +846,23 @@ export function ContractOfficerWorkspace({
                 : 'Loading the selected contract.'
             }
             controls={
-              <button type="button" className={buttonClass} onClick={() => open(null)}>
-                <LuArrowLeft size={16} />
-                Close details
-              </button>
+              <>
+                {detail && (
+                  // UAT 22 Dec: the contract in GreenHill's Word template, to review and edit before dispatch.
+                  <button type="button" className={buttonClass} onClick={() => {
+                    void download(`/api/contracts/${detail.id}/export/`, `${detail.reference}.docx`)
+                      .then(() => setNotice('Contract downloaded in the GreenHill template. Review it, then upload the signed copy under Documents.'))
+                      .catch((reason) => setNotice(errorMessage(reason)));
+                  }}>
+                    <LuDownload size={16} />
+                    Download contract (Word)
+                  </button>
+                )}
+                <button type="button" className={buttonClass} onClick={() => open(null)}>
+                  <LuArrowLeft size={16} />
+                  Close details
+                </button>
+              </>
             }
           >
             {notice && (

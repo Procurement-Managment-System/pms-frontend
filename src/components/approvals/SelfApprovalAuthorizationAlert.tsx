@@ -38,7 +38,7 @@ export function SelfApprovalAuthorizationAlert({
         <span className="flex size-12 items-center justify-center rounded-full bg-rose-50 text-rose-700 ring-8 ring-rose-50/60 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-950/20 sm:size-14">
           <LuShieldAlert aria-hidden="true" size={25} />
         </span>
-        <span className="mt-5 rounded-full bg-rose-50 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+        <span className="mt-5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
           Approval blocked
         </span>
         <h1 className="mt-3 text-xl font-bold tracking-tight text-content sm:text-2xl" id="self-approval-alert-title">
@@ -55,7 +55,7 @@ export function SelfApprovalAuthorizationAlert({
       <dl className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
         {detailItems(request).map(({ label, value }) => (
           <div className="min-w-0 bg-panel px-3 py-3 sm:px-4" key={label}>
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</dt>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
             <dd className="mt-1 break-words text-sm font-semibold text-content">{value || 'Unavailable'}</dd>
           </div>
         ))}

@@ -2,6 +2,25 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-27
+
+### UAT 22 December fixes (report sections 1, 2, 4, 6, 8)
+
+- **Who has the request now.** Request details, the requester's tracking view and the decision drawer show the current holder and the next action, e.g. "Finance – Martha · Check the budget and approve the request for Procurement" (`CurrentHolder`). The backend works it out from review to payment (`current_holder`).
+- **Reviewers see no prices.** Catalogue review cards and drawers hide amounts when the server marks the request `prices_hidden`; approvers keep them.
+- **Approvers read the cost against the budget.** Approval cards show the school or shop budget, this request's total and what is left after it (`catalogue_workflow.budget`).
+- **Finance approvals.** Finance's Approvals page lists catalogue requests waiting for the Finance step, and awards above the approved amount, which Finance approves or rejects with a reason (`AwardBudgetRevisionQueue`).
+- **Awards above the approved amount panel** uses the shared Card, Badge, Button and Input, like Pending requisition approvals above it: each award is a row with the approved and award amounts, a reason field and Approve/Reject. On phones the row stacks (`e2e/award-budget-revision-panel.spec.ts`, light and dark, 1440px and 390px).
+- **Award cards** say when an award is above the approved amount and waiting for Finance, or was rejected.
+- **One post-award document.** Finalizing an award asks for a purchase order or a contract when the request allows both; that one document covers every line.
+- **Supplier quote form on phones.** The price table scrolls inside its card, so the form and its Submit bar stay on screen (`e2e/supplier-quote-layout.spec.ts`).
+- **Faster request form.** The catalogue loads in one request (up to 1000 items) and is kept for five minutes, so switching category does not reload it.
+- **GreenHill contract template.** The contract register has a Contract template panel. Procurement uploads GreenHill's Word contract with `{{placeholders}}` and sees which ones are available. Each contract has **Download contract (Word)**, filled from the contract, to review and edit before dispatch (`ContractTemplatePanel`).
+- **Audit trail download.** The auditor's request page has **Download trail (CSV)**: the whole history of the request and its follow-on requests, oldest first.
+- **Same look across roles.** The Procurement request view shows the "Now with" card like the other roles. Text in 42 role pages that was 7–10px (budget approval, single source, finance, CFO, reviewer and procurement pages) now uses the design system's smallest size, `text-xs`.
+- Needs the backend changes of the same date (migrations `requisitions/0068`, `0069`, `contracts/0006`).
+- Verification: TypeScript, lint, Node tests (304), Vitest (697), Chromium layout test at 1366×768, 1280×720 and 390×844.
+
 ## 2026-12-23
 
 ### Catalogue categories have no school limits, scope or effective date

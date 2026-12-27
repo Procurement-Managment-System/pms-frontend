@@ -36,7 +36,7 @@ export function ProcurementWorkflowStages({
             type="button"
             aria-current={active ? 'step' : undefined}
             onClick={() => (onStageClick ? onStageClick(label, page) : navigate(page))}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold transition-colors ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
               active
                 ? 'bg-[#2fa8d8] text-[#102a43] hover:bg-[#2497c5]'
                 : complete

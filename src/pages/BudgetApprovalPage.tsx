@@ -921,19 +921,19 @@ export function BudgetApprovalPage({
               <span key={department.name} style={{ width: `${department.share}%`, backgroundColor: department.color }} title={`${department.name}: ${formatMoney(department.amount)}`} />
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             {visibleDepartmentShares.slice(0, 3).map((department) => (
               <span key={department.name}><i className="mr-1.5 inline-block size-2 rounded-full" style={{ backgroundColor: department.color }} />{department.name} {Math.round(department.share)}%</span>
             ))}
             {!visibleDepartmentShares.length && <span>Department values appear when requests are available.</span>}
           </div>
-          <p className="mb-0 mt-2 text-[10px] text-muted">{filter === 'Approved' ? `${approved.length} approved requests` : filter === 'Returned' ? `${returned.length} returned requests` : filter === 'Rejected' ? `${rejected.length} rejected requests` : filter === 'All' ? `${records.length} requests across ${allDepartmentShares.length} departments` : `${counts.pending} pending requests across ${departmentShares.length} departments`}</p>
+          <p className="mb-0 mt-2 text-xs text-muted">{filter === 'Approved' ? `${approved.length} approved requests` : filter === 'Returned' ? `${returned.length} returned requests` : filter === 'Rejected' ? `${rejected.length} rejected requests` : filter === 'All' ? `${records.length} requests across ${allDepartmentShares.length} departments` : `${counts.pending} pending requests across ${departmentShares.length} departments`}</p>
         </section>
 
         <section className="budget-approval-summary-card rounded-xl border border-line bg-panel p-4">
           <h2 className="mb-2 text-xs font-semibold">This session</h2>
           <div className="mt-1 grid min-h-[116px] grid-rows-[auto_1fr_auto]">
-            <div className="flex justify-between text-[10px] text-muted">
+            <div className="flex justify-between text-xs text-muted">
               <span>Approved</span>
               <span>Remaining</span>
             </div>
@@ -962,7 +962,7 @@ export function BudgetApprovalPage({
                 resolved
               </text>
             </svg>
-            <div className="flex justify-between px-[18%] text-[9px] text-muted">
+            <div className="flex justify-between px-[18%] text-xs text-muted">
               <span>{sessionApproved}</span>
               <span>{sessionTotal}</span>
             </div>
@@ -982,8 +982,8 @@ export function BudgetApprovalPage({
           <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(270px,1fr)]">
             <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-label={`${filter} requests`}>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[650px] border-collapse text-left text-[10px]">
-                  <thead className="text-[9px] font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">{filter === 'All' ? 'Status' : filter}</th><th className="px-3 py-2">{filter === 'All' ? 'Updated' : 'Decided on'}</th></tr></thead>
+                <table className="w-full min-w-[650px] border-collapse text-left text-xs">
+                  <thead className="text-xs font-semibold uppercase tracking-wide text-muted"><tr><th className="px-3 py-2">Request</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Cost centre</th><th className="px-3 py-2">Amount</th><th className="px-3 py-2">{filter === 'All' ? 'Status' : filter}</th><th className="px-3 py-2">{filter === 'All' ? 'Updated' : 'Decided on'}</th></tr></thead>
                   <tbody>{displayed.map((record) => {
                     const latest = [...(record.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
                     const active = selectedReadOnlyId === record.id;
@@ -1006,19 +1006,19 @@ export function BudgetApprovalPage({
               const latest = [...(detail.reviews ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
               const extras = detail as RequisitionRecord & { budget_line?: string; budget_line_name?: string };
               return <aside className="rounded-xl border border-line bg-panel p-4" aria-label={`Selected ${filter.toLocaleLowerCase()} request`}>
-                <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-muted">Selected request</p>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Selected request</p>
                 <h2 className="m-0 text-sm font-bold">{detail.title || 'Purchase request'}</h2>
-                <p className="mb-4 mt-1 text-[10px] text-muted">{detail.department_name || 'Department'} · {requestReference(detail.id)}</p>
-                {loadingDetailsId === detail.id && <p role="status" className="mb-3 text-[10px] text-muted">Loading request details…</p>}
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[10px]">
+                <p className="mb-4 mt-1 text-xs text-muted">{detail.department_name || 'Department'} · {requestReference(detail.id)}</p>
+                {loadingDetailsId === detail.id && <p role="status" className="mb-3 text-xs text-muted">Loading request details…</p>}
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs">
                   <div><dt className="text-muted">Amount</dt><dd className="mb-0 mt-1 font-bold">{amountIsComplete(detail) ? formatMoney(requestAmount(detail)) : 'Price pending'}</dd></div>
                   <div><dt className="text-muted">Budget line</dt><dd className="mb-0 mt-1 font-bold">{extras.budget_line_name || extras.budget_line || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-bold">{detail.department_name || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}>{attachment.download_url ? <button type="button" className="text-sky-800 dark:text-sky-300 underline" onClick={() => downloadAttachment(attachment.download_url, attachment.original_name)}>{attachment.original_name || 'Download attachment'}</button> : <span>{attachment.original_name || 'Attachment'} · Download unavailable</span>}</li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Decision</h3><Badge>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</Badge></div>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-success-bg' : detail.status === 'REJECTED' ? 'bg-danger-bg' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-accent-soft' : 'bg-warning-bg'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
+                <div className="mt-3 text-xs"><h3 className="mb-1 text-xs font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}>{attachment.download_url ? <button type="button" className="text-sky-800 dark:text-sky-300 underline" onClick={() => downloadAttachment(attachment.download_url, attachment.original_name)}>{attachment.original_name || 'Download attachment'}</button> : <span>{attachment.original_name || 'Attachment'} · Download unavailable</span>}</li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
+                <div className="mt-3 text-xs"><h3 className="mb-1 text-xs font-medium text-muted">Decision</h3><Badge>{detail.status === 'SUBMITTED' ? 'Pending' : detail.status_display || (detail.status === 'APPROVED' ? 'Approved' : detail.status === 'REJECTED' ? 'Rejected' : detail.status === 'RETURNED_FOR_REVISION' ? 'Returned' : 'Pending')}</Badge></div>
+                <div className="mt-3 text-xs"><h3 className="mb-1 text-xs font-medium text-muted">{filter === 'Approved' ? 'Approval comment' : filter === 'Returned' ? 'Return reason' : filter === 'Rejected' ? 'Rejection reason' : 'Notes'}</h3><p className={`m-0 rounded-lg p-2 text-content ${detail.status === 'APPROVED' ? 'bg-success-bg' : detail.status === 'REJECTED' ? 'bg-danger-bg' : detail.status === 'RETURNED_FOR_REVISION' ? 'bg-accent-soft' : 'bg-warning-bg'}`}>{filter === 'Approved' ? latest?.comment || 'No approval comment recorded.' : filter === 'Returned' ? detail.return_reason || latest?.comment || 'No return reason recorded.' : filter === 'Rejected' ? detail.rejection_reason || latest?.comment || 'No rejection reason recorded.' : detail.comments || detail.justification || latest?.comment || 'No notes recorded.'}</p></div>
               </aside>;
             })()}
           </div>
@@ -1097,22 +1097,22 @@ export function BudgetApprovalPage({
               const extras = detail as RequisitionRecord & { budget_line?: string; budget_line_name?: string };
               const after = budgetAfter(detail);
               return <aside className="rounded-xl border border-line bg-panel p-4" aria-label="Selected pending request">
-                <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-muted">Selected request</p>
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Selected request</p>
                 <h2 className="m-0 text-sm font-bold">{detail.title || 'Purchase request'}</h2>
-                <p className="mb-4 mt-1 text-[10px] text-muted">{detail.department_name || 'Department'} · {requestReference(detail.id)}</p>
-                {loadingDetailsId === detail.id && <p role="status" className="mb-3 text-[10px] text-muted">Loading request details…</p>}
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[10px]">
+                <p className="mb-4 mt-1 text-xs text-muted">{detail.department_name || 'Department'} · {requestReference(detail.id)}</p>
+                {loadingDetailsId === detail.id && <p role="status" className="mb-3 text-xs text-muted">Loading request details…</p>}
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs">
                   <div><dt className="text-muted">Amount</dt><dd className="mb-0 mt-1 font-bold">{amountIsComplete(detail) ? formatMoney(requestAmount(detail)) : 'Price pending'}</dd></div>
                   <div><dt className="text-muted">Budget line</dt><dd className="mb-0 mt-1 font-bold">{extras.budget_line_name || extras.budget_line || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-bold">{detail.department_name || 'Not provided'}</dd></div>
                   <div><dt className="text-muted">Cost centre</dt><dd className="mb-0 mt-1 font-bold">{detail.cost_centre || 'Not provided'}</dd></div>
                 </dl>
-                <div className="mt-3 text-[10px]"><h3 className="mb-1 text-[10px] font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}>{attachment.download_url ? <button type="button" className="text-sky-800 dark:text-sky-300 underline" onClick={() => downloadAttachment(attachment.download_url, attachment.original_name)}>{attachment.original_name || 'Download attachment'}</button> : <span>{attachment.original_name || 'Attachment'} · Download unavailable</span>}</li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
-                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-[10px] font-semibold text-danger-text">This request exceeds the remaining department budget by {formatMoney(Math.abs(after ?? 0))}.</p>}
+                <div className="mt-3 text-xs"><h3 className="mb-1 text-xs font-medium text-muted">Attachments</h3>{detail.attachments?.length ? <ul className="m-0 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}>{attachment.download_url ? <button type="button" className="text-sky-800 dark:text-sky-300 underline" onClick={() => downloadAttachment(attachment.download_url, attachment.original_name)}>{attachment.original_name || 'Download attachment'}</button> : <span>{attachment.original_name || 'Attachment'} · Download unavailable</span>}</li>)}</ul> : <p className="m-0 text-muted">No attachments</p>}</div>
+                {detail.department_budget?.exceeds_available && <p role="alert" className="mb-0 mt-2 text-xs font-semibold text-danger-text">This request exceeds the remaining department budget by {formatMoney(Math.abs(after ?? 0))}.</p>}
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || detail.can_review !== true} onClick={() => openApprovalDialog(detail)}>Approve</button>
-                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || detail.can_return !== true} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Send back for changes</button>
-                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-[10px] font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || detail.can_review !== true || detail.can_reject === false} onClick={() => { setActionError(''); setNoteAction('reject'); setNoteForId(selected.id); }}>Reject</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-xs font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || detail.can_review !== true} onClick={() => openApprovalDialog(detail)}>Approve</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-xs font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || detail.can_return !== true} onClick={() => { setActionError(''); setActionPage({ type: 'return', record: selected }); }}>Send back for changes</button>
+                  <button type="button" className="budget-holder-decision-button rounded-lg border px-2 py-2 text-xs font-semibold text-white disabled:opacity-50" disabled={savingId === selected.id || detail.can_review !== true || detail.can_reject === false} onClick={() => { setActionError(''); setNoteAction('reject'); setNoteForId(selected.id); }}>Reject</button>
                 </div>
               </aside>;
             })()}
@@ -1137,23 +1137,23 @@ export function BudgetApprovalPage({
               <article id={`approval-request-${record.id}`} key={record.id} className={`budget-approval-request-card rounded-xl border bg-panel p-3 sm:p-4 ${focusRequestId === record.id ? 'border-accent ring-2 ring-accent/20' : 'border-line'}`}>
                 <header className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-[10px] font-bold text-muted">BH</span>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-xs font-bold text-muted">BH</span>
                     <div className="min-w-0">
                       <h2 className="m-0 truncate text-sm font-semibold">{record.title || 'Purchase request'} <span className="font-normal text-muted">• {requestReference(record.id)}</span></h2>
-                      <p className="mb-0 mt-1 text-[10px] text-muted">Requester · {record.department_name || 'Department not set'}</p>
-                      <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-[9px] font-semibold ${record.is_emergency ? 'bg-warning-bg text-warning-text' : 'bg-warning-bg text-warning-text'}`}>{record.is_emergency ? 'Priority review' : 'Budget review'}</span>
+                      <p className="mb-0 mt-1 text-xs text-muted">Requester · {record.department_name || 'Department not set'}</p>
+                      <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${record.is_emergency ? 'bg-warning-bg text-warning-text' : 'bg-warning-bg text-warning-text'}`}>{record.is_emergency ? 'Priority review' : 'Budget review'}</span>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="m-0 text-base font-bold">{priced ? formatMoney(amount) : 'Price pending'}</p>
-                    <p className="mb-0 mt-0.5 text-[9px] text-muted">{requestReference(record.id)}</p>
-                    <p className="mb-0 text-[9px] text-muted">{waitingDecision ? 'Waiting for your decision' : record.status_display || record.status}</p>
+                    <p className="mb-0 mt-0.5 text-xs text-muted">{requestReference(record.id)}</p>
+                    <p className="mb-0 text-xs text-muted">{waitingDecision ? 'Waiting for your decision' : record.status_display || record.status}</p>
                   </div>
                 </header>
 
                 {record.workflow_route_is_exception && <div className="mt-3"><ExceptionAuthorizationNotice {...record} /></div>}
 
-                <div className="budget-approval-workflow mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-3 py-2 text-[9px]" aria-label={`Workflow for ${requestReference(record.id)}`}>
+                <div className="budget-approval-workflow mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface px-3 py-2 text-xs" aria-label={`Workflow for ${requestReference(record.id)}`}>
                   {workflowStages.length ? workflowStages.map((stage, index) => <span key={stage.id} className="contents">
                     {index > 0 && <span className="px-1 text-subtle" aria-hidden="true">→</span>}
                     <span className={`rounded-full px-3 py-1.5 text-center font-semibold ${stage.state === 'completed' ? 'bg-success-bg text-success-text' : stage.state === 'current' ? 'bg-warning-bg text-warning-text' : 'text-muted'}`}>
@@ -1162,7 +1162,7 @@ export function BudgetApprovalPage({
                   </span>) : <span className="text-muted">{record.current_level_name || 'Approval stage unavailable'}</span>}
                 </div>
 
-                <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-[9px]">
+                <div className="mt-1.5 flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-xs">
                   <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent-soft text-sm font-bold text-accent-ink" aria-hidden="true">✣</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">Department budget{requestBudget?.financial_year?.name ? ` · ${requestBudget.financial_year.name}` : ''}</span>
@@ -1186,13 +1186,13 @@ export function BudgetApprovalPage({
                     returnForRevision={waitingDecision && record.can_return !== false ? { disabled: savingId === record.id, onClick: () => { setActionError(''); setActionPage({ type: 'return', record }); } } : undefined}
                     returnLabel="Request changes"
                   />
-                  {!waitingDecision && <span className="rounded-full bg-surface px-2.5 py-1 text-[9px] font-semibold text-muted">{record.status_display || record.status}</span>}
-                  <button type="button" className="ml-auto text-[10px] font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
+                  {!waitingDecision && <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-muted">{record.status_display || record.status}</span>}
+                  <button type="button" className="ml-auto text-xs font-medium text-muted hover:text-content" disabled={loadingDetailsId === record.id} onClick={() => void toggleRequestDetails(record)}>{expandedRequestId === record.id ? 'Hide details' : 'View details'}</button>
                 </div>
 
 
-                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-[10px] font-semibold text-danger-text">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Approver approval is blocked.</p>}
-                {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-[10px] font-semibold text-warning-text">No department budget is available for this financial year. Approver approval is blocked.</p>}
+                {requestBudget?.has_budget && requestBudget.exceeds_available && <p role="alert" className="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-xs font-semibold text-danger-text">Insufficient department budget: this request exceeds the available balance by {formatMoney(Math.abs(after ?? 0))}. Approver approval is blocked.</p>}
+                {requestBudget && !requestBudget.has_budget && <p role="alert" className="mb-0 mt-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-xs font-semibold text-warning-text">No department budget is available for this financial year. Approver approval is blocked.</p>}
 
                 {expandedRequestId === record.id && (
                   <section className="mt-3 rounded-md border border-line bg-surface p-3" aria-label={`Details for ${requestReference(record.id)}`}>
@@ -1201,7 +1201,7 @@ export function BudgetApprovalPage({
                       if (!detail) return <p className="m-0 text-xs text-muted">Request details are unavailable.</p>;
                       return <div className="grid gap-3 text-xs">
                         <div><h3 className="m-0 text-xs font-semibold">Justification</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.justification || detail.emergency_justification || 'No justification was provided.'}</p></div>
-                        <div><h3 className="m-0 text-xs font-semibold">Items</h3>{detail.items.length ? <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-line text-[10px] text-muted"><th className="py-1.5 pr-3">Item</th><th className="px-2 py-1.5 text-right">Quantity</th><th className="px-2 py-1.5 text-right">Unit cost</th><th className="py-1.5 pl-2 text-right">Line total</th></tr></thead><tbody>{detail.items.map((item, index) => { const unitCost = item.unit_price == null ? null : Number(item.unit_price); const lineTotal = unitCost == null ? null : unitCost * item.quantity; return <tr key={item.id || index} className="border-b border-line last:border-0"><td className="py-2 pr-3">{item.item_name || item.custom_name || item.catalogue_item_name || 'Request item'}{item.custom_details && <small className="block text-muted">{item.custom_details}</small>}</td><td className="px-2 py-2 text-right">{item.quantity} {item.unit || ''}</td><td className="px-2 py-2 text-right">{unitCost == null ? 'Price pending' : formatMoney(unitCost)}</td><td className="py-2 pl-2 text-right">{lineTotal == null ? '—' : formatMoney(lineTotal)}</td></tr>; })}</tbody></table></div> : <p className="mb-0 mt-1 text-muted">No items listed.</p>}</div>
+                        <div><h3 className="m-0 text-xs font-semibold">Items</h3>{detail.items.length ? <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[420px] text-left"><thead><tr className="border-b border-line text-xs text-muted"><th className="py-1.5 pr-3">Item</th><th className="px-2 py-1.5 text-right">Quantity</th><th className="px-2 py-1.5 text-right">Unit cost</th><th className="py-1.5 pl-2 text-right">Line total</th></tr></thead><tbody>{detail.items.map((item, index) => { const unitCost = item.unit_price == null ? null : Number(item.unit_price); const lineTotal = unitCost == null ? null : unitCost * item.quantity; return <tr key={item.id || index} className="border-b border-line last:border-0"><td className="py-2 pr-3">{item.item_name || item.custom_name || item.catalogue_item_name || 'Request item'}{item.custom_details && <small className="block text-muted">{item.custom_details}</small>}</td><td className="px-2 py-2 text-right">{item.quantity} {item.unit || ''}</td><td className="px-2 py-2 text-right">{unitCost == null ? 'Price pending' : formatMoney(unitCost)}</td><td className="py-2 pl-2 text-right">{lineTotal == null ? '—' : formatMoney(lineTotal)}</td></tr>; })}</tbody></table></div> : <p className="mb-0 mt-1 text-muted">No items listed.</p>}</div>
                         {detail.technical_specifications && <div><h3 className="m-0 text-xs font-semibold">Specifications</h3><p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{detail.technical_specifications}</p></div>}
                         <div><h3 className="m-0 text-xs font-semibold">Supporting documents</h3>{detail.attachments?.length ? <ul className="mb-0 mt-1 grid list-none gap-1 p-0">{detail.attachments.map((attachment) => <li key={attachment.id}>{attachment.download_url ? <button type="button" className="text-sky-800 dark:text-sky-300 underline" onClick={() => downloadAttachment(attachment.download_url, attachment.original_name)}>{attachment.original_name || 'Download attachment'}</button> : <span>{attachment.original_name || 'Attachment'} · Download unavailable</span>}</li>)}</ul> : <p className="mb-0 mt-1 text-muted">No supporting documents attached.</p>}</div>
                         {detail.reviews?.length ? <div><h3 className="m-0 text-xs font-semibold">Decision history</h3><ol className="mb-0 mt-1 grid list-none gap-2 p-0">{detail.reviews.map((review) => <li key={review.id} className="rounded-md border border-line bg-panel p-2"><p className="m-0 font-medium">{review.decision_display} · {review.level_name || 'Approval stage'}</p><p className="mb-0 mt-1 text-muted">{review.reviewer_name || 'Reviewer'} · {formatDateTime(review.created_at)}</p>{review.comment && <p className="mb-0 mt-1 whitespace-pre-wrap text-muted">{review.comment}</p>}</li>)}</ol></div> : null}

@@ -51,10 +51,10 @@ export function RfqClarificationsPanel({ solicitationId, reference, onClose }: {
     {notice && <p role="status" className="m-0 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</p>}
     {!loading && items.length === 0 && !displayedError && <p className="m-0 rounded-lg bg-surface p-4 text-sm text-muted">No supplier has asked a question about this document.</p>}
     <ol className="m-0 grid list-none gap-3 p-0">{items.map((item, index) => <li key={item.id} className="rounded-lg border border-line bg-surface p-3">
-      <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Question {index + 1} · asked {formatDateTime(item.asked_at)}</p>
+      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Question {index + 1} · asked {formatDateTime(item.asked_at)}</p>
       <p className="mb-0 mt-1 whitespace-pre-wrap text-sm text-content">{item.question}</p>
       {item.answered_at ? <div className="mt-3 border-l-2 border-accent pl-3">
-        <p className="m-0 text-[10px] font-semibold uppercase tracking-wide text-muted">Answered {formatDateTime(item.answered_at)} · {item.shared_with_all_invitees ? 'shared with all invited suppliers' : 'sent to this supplier only'}</p>
+        <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted">Answered {formatDateTime(item.answered_at)} · {item.shared_with_all_invitees ? 'shared with all invited suppliers' : 'sent to this supplier only'}</p>
         <p className="mb-0 mt-1 whitespace-pre-wrap text-sm">{item.answer}</p>
       </div> : <form className="mt-3 space-y-2" onSubmit={(event) => void answer(event, item)} noValidate>
         <label className="block text-xs font-semibold" htmlFor={`clarification-answer-${item.id}`}>Your answer</label>

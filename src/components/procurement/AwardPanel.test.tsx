@@ -219,7 +219,7 @@ describe('AwardPanel', () => {
     expect(within(dialog).getByText('This can’t be undone.')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Finalize award' }));
 
-    expect(awardsApi.finalize).toHaveBeenCalledWith(5, 9);
+    expect(awardsApi.finalize).toHaveBeenCalledWith(5, 9, 'PURCHASE_ORDER');
     expect(await screen.findByText(/AWD-0009 is final/)).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Final award AWD-0009' })).toHaveTextContent(
       'Suppliers were notified',

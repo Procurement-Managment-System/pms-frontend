@@ -164,7 +164,7 @@ export function SupplierPerformanceWorkspace({ suppliers }: { suppliers: Perform
           type="button"
           onClick={exportPerformance}
           disabled={loading || !!error}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[10px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Export
         </button>

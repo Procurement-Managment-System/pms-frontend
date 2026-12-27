@@ -90,7 +90,7 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
       <SageSupplierSync />
 
       <nav className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-line bg-panel p-1.5" aria-label="Supplier management sections" role="tablist">
-        {sections.map((item) => <button key={item} type="button" role="tab" aria-selected={section === item} onClick={() => setSection(item)} className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold transition-colors ${section === item ? 'bg-accent text-white' : 'text-muted hover:bg-surface hover:text-content'}`}>{item}</button>)}
+        {sections.map((item) => <button key={item} type="button" role="tab" aria-selected={section === item} onClick={() => setSection(item)} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${section === item ? 'bg-accent text-white' : 'text-muted hover:bg-surface hover:text-content'}`}>{item}</button>)}
       </nav>
 
       {api.error && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" role="alert"><span>Supplier records could not be loaded: {api.error}</span><button type="button" onClick={api.reload} className="font-semibold underline">Try again</button></div>}
@@ -118,7 +118,7 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
             empty={{ title: 'No suppliers are registered yet.' }}
             summary={`Showing ${latest.length ? 1 : 0}–${latest.length} of ${suppliers.length} suppliers`}
             columns={[
-              { key: 'supplier', header: 'Supplier', cell: (supplier) => <><strong className="block font-semibold">{supplier.name}</strong><span className="mt-0.5 block text-[10px] text-muted">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</span></> },
+              { key: 'supplier', header: 'Supplier', cell: (supplier) => <><strong className="block font-semibold">{supplier.name}</strong><span className="mt-0.5 block text-xs text-muted">{supplier.code || `SUP-${String(supplier.id).padStart(4, '0')}`}</span></> },
               { key: 'category', header: 'Category', className: 'text-muted', cell: (supplier) => supplier.category || 'Not categorized' },
               { key: 'contact', header: 'Contact', className: 'text-muted', cell: (supplier) => <span className="block max-w-44 truncate" title={supplier.contact || ''}>{supplier.contact || '—'}</span> },
               { key: 'location', header: 'Location', className: 'text-muted', cell: (supplier) => <span className="block max-w-36 truncate" title={supplier.location || ''}>{supplier.location || '—'}</span> },
@@ -140,5 +140,5 @@ export function SupplierManagementWorkspace({ createRequest, onRegisterSupplier 
 
 function SummaryCard({ label, value, icon, tone }: { label: string; value: number | string; icon: React.ReactNode; tone: 'purple' | 'green' | 'amber' | 'rose' }) {
   const tones = { purple: 'border-brand-500/40 bg-brand-500/10 text-accent-ink', green: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500', amber: 'border-amber-500/40 bg-amber-500/10 text-amber-500', rose: 'border-rose-500/40 bg-rose-500/10 text-rose-500' };
-  return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg border ${tones[tone]}`}>{icon}</span><div className="min-w-0"><p className="m-0 truncate text-[9px] text-muted">{label}</p><strong className="block text-lg font-bold leading-tight text-content">{value}</strong></div></article>;
+  return <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-lg border ${tones[tone]}`}>{icon}</span><div className="min-w-0"><p className="m-0 truncate text-xs text-muted">{label}</p><strong className="block text-lg font-bold leading-tight text-content">{value}</strong></div></article>;
 }

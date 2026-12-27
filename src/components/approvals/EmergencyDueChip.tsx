@@ -11,7 +11,7 @@ export function EmergencyDueChip({ requiredDate }: { requiredDate?: string | nul
       : 'bg-amber-100 text-amber-900';
 
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-semibold ${toneClass}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${toneClass}`}>
       {due.label}
     </span>
   );
