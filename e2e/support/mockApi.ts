@@ -71,7 +71,16 @@ export async function mockApi(
   { roles, name = 'Demo User', overrides = {} }: MockApiOptions,
 ): Promise<MockApi> {
   const unhandled = new Set<string>();
-  const user = { id: '1', email: 'demo.user@greenhill.ac.ug', name, roles };
+  // Real sessions include server-assigned workspace IDs alongside display roles.
+  const aliases: Record<string, string> = {
+    'System Administrator': 'system-admin',
+    'Finance Officer': 'finance',
+    'Chief Financial Officer': 'cfo',
+    'Procurement Manager': 'procurement-officer',
+    Approver: 'budget-holder',
+  };
+  const workspaces = roles.map((role) => aliases[role] ?? role.toLowerCase().replaceAll(' ', '-'));
+  const user = { id: '1', email: 'demo.user@greenhill.ac.ug', name, roles, workspaces };
 
   const handler = async (route: Route) => {
     const request = route.request();
