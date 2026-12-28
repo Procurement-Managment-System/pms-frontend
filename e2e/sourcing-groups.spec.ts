@@ -48,14 +48,13 @@ for (const dark of [false, true]) {
       kind: 'RFQ',
       items: [11, 13],
       required_delivery_date: '2026-12-11',
-      instructions: 'Prices must stay valid for 30 days.',
+      instructions: '',
       delivery_place: '',
-      price_valid_days: 30,
-      payment_terms: '',
     });
     await expect(preview.getByRole('cell').filter({ hasText: 'Exercise books' })).toBeVisible();
     await expect(preview.getByRole('row').filter({ hasText: 'Ballpoint pens' })).toHaveCount(0);
-    await expect(preview.getByText('Unit cost', { exact: true })).toBeVisible();
+    await expect(preview.getByRole('columnheader')).toHaveText(['No.', 'Item / specification', 'UOM', 'Qty']);
+    await expect(preview.getByText('Unit cost', { exact: true })).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath(`rfq-file-${dark ? 'dark' : 'light'}.png`), fullPage: true });
     for (const [label, extension] of [['Download Excel', 'xlsx'], ['Download Word', 'docx']] as const) {
       const promise = page.waitForEvent('download');
