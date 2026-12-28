@@ -5,7 +5,7 @@ import type { LineKind, RequisitionItem } from '../../types';
 import type { LookupOption } from '../../api/requisitions/LookupService.ts';
 import { amountKeyFor } from '../../types/requisition.ts';
 import { FormField } from './formPrimitives.tsx';
-import { SearchableSelect, Textarea } from '../../design-system/index.ts';
+import { SearchableSelect } from '../../design-system/index.ts';
 import { catalogueRoutingFields } from '../../utils/catalogueRouting.ts';
 
 const COPY = {
@@ -36,7 +36,6 @@ interface ItemRowProps {
   kind: LineKind;
   catalogue: LookupOption[];
   canRemove: boolean;
-  catalogueWorkflow?: boolean;
   /** Set when the selected school or shop may not order this catalogue item. */
   unavailable?: string;
   getError: (field: string) => string | undefined;
@@ -53,7 +52,6 @@ export function ItemRow({
   getError,
   onChange,
   onRemove,
-  catalogueWorkflow = false,
   unavailable,
 }: ItemRowProps) {
   const copy = COPY[kind === 'services' ? 'services' : 'goods'];
@@ -69,7 +67,6 @@ export function ItemRow({
   // Like the unit, a catalogue item's price comes from the catalogue. It is saved with the line
   // but not shown: requesters and reviewers do not see catalogue prices.
   const cataloguePrice = Number(selectedOption?.unit_price) || 0;
-  const details = selectedOption ? catalogueRoutingFields(selectedOption) : item.catalogue;
   useEffect(() => {
     if (!item.isCustom && catalogueUnit && item.unit !== catalogueUnit) {
       onChange(item.id, { unit: catalogueUnit });
@@ -147,21 +144,6 @@ export function ItemRow({
               </SearchableSelect>
             )}
           </FormField>
-
-          {!item.isCustom && details?.classification_depends_on_use && !catalogueWorkflow && (
-            <p className="text-sm text-muted">
-              Describe where and how this will be used in the specification below.
-            </p>
-          )}
-          {!item.isCustom && details?.classification_depends_on_use && catalogueWorkflow && (
-            <>
-              <FormField id={idFor('purpose')} label="Intended use" error={errorFor('purpose')}>
-                {(control) => <Textarea {...control} rows={2} maxLength={10000}
-                  value={item.purpose ?? ''} placeholder="Where and how will this be used?"
-                  onChange={(event) => onChange(item.id, { purpose: event.target.value })} />}
-              </FormField>
-            </>
-          )}
 
           {item.isCustom && (
             <FormField

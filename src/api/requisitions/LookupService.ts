@@ -40,6 +40,8 @@ export interface RequesterAssignment {
   shop_name?: string;
   section?: number;
   section_name?: string;
+  /** The requester's departments at this school, for a non-academic request. */
+  departments?: { id: number; name: string }[];
 }
 
 export interface RequesterOrganisation extends RequesterAssignment {

@@ -44,6 +44,8 @@ export interface RequisitionPayload {
   title: string;
   campus: string;
   department: string;
+  /** Set by the form: a non-academic school request must name one of the requester's departments. */
+  departmentRequired?: boolean;
   costCentre: string;
   classification?: RequestClassification;
   requestKind: RequestKind;
@@ -102,6 +104,9 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
   if (data.routingMode !== 'catalogue' && !data.department) {
     addIssue('department', 'Ask your administrator to assign your department.');
   }
+  if (data.routingMode === 'catalogue' && data.departmentRequired && !data.department) {
+    addIssue('department', 'Choose the department this request is for.');
+  }
   if (data.routingMode === 'catalogue' && !data.shop && !data.classification) {
     addIssue('classification', 'Choose whether this request is academic or non-academic.');
   }
@@ -134,12 +139,6 @@ export function validateRequisition(data: RequisitionPayload): RequisitionValida
     const prefix = `items.${item.id}`;
     if (!item.name.trim()) {
       addIssue(`${prefix}.name`, 'Enter a description for this item.');
-    }
-    if (data.routingMode !== 'catalogue' && item.catalogue?.classification_depends_on_use && !item.specification.trim()) {
-      addIssue(`${prefix}.specification`, 'Describe where and how this item or service will be used.');
-    }
-    if (data.routingMode === 'catalogue' && item.catalogue?.classification_depends_on_use) {
-      if (!item.purpose?.trim()) addIssue(`${prefix}.purpose`, 'Explain the intended use.');
     }
 
     const kind = data.requestKind ? lineKind(item, data.requestKind) : null;

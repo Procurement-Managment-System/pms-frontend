@@ -17,7 +17,6 @@ const items: CatalogueItem[] = [
     unit: 'Ream',
     description: '80gsm',
     procurement_class: 'academic',
-    reviewer_category: 1,
   },
   {
     id: 2,
@@ -116,7 +115,6 @@ describe('CatalogueAdminWorkspace', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       expect.stringContaining('Approved catalogue'),
       expect.stringContaining('Approved categories'),
-      'Reviewer categories',
       expect.stringContaining('Submissions'),
     ]);
     expect(screen.getByText('Change pending')).toBeVisible();
@@ -153,7 +151,7 @@ describe('CatalogueAdminWorkspace', () => {
     expect(props.onSend).toHaveBeenCalledOnce();
   });
 
-  it('blocks missing catalogue categories while allowing an unconfigured reviewer category', () => {
+  it('blocks rows that are missing a catalogue category', () => {
     setup({
       fileName: 'term3.xlsx',
       rows: [
@@ -165,8 +163,7 @@ describe('CatalogueAdminWorkspace', () => {
           description: '',
           code: '',
           procurement_class: 'academic',
-          reviewer_category: 1,
-        },
+              },
         {
           category: '',
           name: 'Bunsen burner',
@@ -175,8 +172,7 @@ describe('CatalogueAdminWorkspace', () => {
           description: '',
           code: '',
           procurement_class: 'academic',
-          reviewer_category: 1,
-        },
+              },
       ],
     });
     expect(screen.getByRole('heading', { name: 'Review upload' })).toBeVisible();
@@ -185,7 +181,7 @@ describe('CatalogueAdminWorkspace', () => {
     expect(screen.getByRole('button', { name: 'Send 2 rows to Finance' })).toBeDisabled();
   });
 
-  it('allows sending a catalogue row with an unconfigured reviewer label', () => {
+  it('sends a catalogue row without any reviewer category', () => {
     setup({
       fileName: 'term3.xlsx',
       rows: [{
@@ -196,11 +192,9 @@ describe('CatalogueAdminWorkspace', () => {
         description: '',
         code: '',
         procurement_class: 'academic',
-        reviewer_category: null,
-        reviewer_category_label: 'Art and craft',
       }],
     });
-    expect(screen.getByText('Reviewer category to map: Art and craft')).toBeVisible();
+    expect(screen.queryByText(/reviewer category/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send 1 row to Finance' })).toBeEnabled();
   });
 });

@@ -5,7 +5,6 @@ import { Badge } from '../../../design-system/index.ts';
 import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 import {
   isService,
-  schoolTypeLabels,
   type CatalogueCategory,
   type CatalogueItem,
 } from './types.ts';
@@ -86,7 +85,6 @@ export function CatalogueDeleteDialog({
       facts: [
         ['Category', catalogueCategories(item).join(', ') || '—'],
         ['Unit', item.unit || '—'],
-        ['Schools', schoolTypeLabels(item.school_types).join(', ')],
       ],
     };
     warning = {

@@ -1,5 +1,5 @@
 import { LuBanknote, LuCalendarDays, LuFileText, LuPackage, LuUserRound, LuWrench } from 'react-icons/lu';
-import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { requisitionItemLabel, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { formatAmount, formatDate, formatMoney } from '../../lib/format/index.ts';
 import type { StatusDisplay } from '../../lib/status/index.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
@@ -147,7 +147,7 @@ export function RequisitionItemsCard({
                       </span>
                       <div>
                         <span className="finance-review-item-name">
-                          {item.custom_name || item.catalogue_item_name || 'Unspecified item'}
+                          {requisitionItemLabel(item)}
                         </span>
                         {request.request_type === 'mixed' && (
                           <small className="finance-review-item-subtitle">{fulfilledBy(item)}</small>
