@@ -12,6 +12,7 @@ import { useRequisitionAttachmentPreviews } from '../components/Requests/useRequ
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
 import {
   requesterCatalogueStatus,
+  requisitionItemLabel,
   requisitionsApi,
   type RequisitionRecord,
   type RequisitionReviewEvent,
@@ -505,7 +506,7 @@ export default function RequestDetailsPage({
         {!hideBudgetInformation && <section className="finance-review-card">
           <h2>Item budget details</h2>
           {items.map((item) => <article key={item.id} className="finance-review-comment">
-            <strong>{item.custom_name || item.catalogue_item_name || 'Unspecified item'}</strong>
+            <strong>{requisitionItemLabel(item)}</strong>
             {item.budget_details?.issue && <p role="status" className="finance-review-alert is-error">{item.budget_details.issue}</p>}
             {item.budget_details ? <dl className="finance-review-budget">
               <div><dt>Cost centre</dt><dd>{item.budget_details.cost_centre}</dd></div>
@@ -712,7 +713,7 @@ export default function RequestDetailsPage({
                 <li key={item.id}>
                   <span>
                     <strong>
-                      {item.custom_name || item.catalogue_item_name || 'Unspecified item'}
+                      {requisitionItemLabel(item)}
                     </strong>
                     {item.notes && <small>{item.notes}</small>}
                   </span>

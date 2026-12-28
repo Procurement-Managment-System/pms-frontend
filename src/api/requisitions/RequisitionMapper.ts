@@ -104,7 +104,7 @@ export class RequisitionMapper {
       justification: form.justification,
       required_date: form.requiredDate || null,
       comments: form.comments,
-      department: form.routingMode === 'catalogue' ? null : form.department ? Number(form.department) : null,
+      department: form.department ? Number(form.department) : null,
       request_type: requestType,
       ...(form.routingMode === 'catalogue' ? { classification: forShop ? '' : form.classification ?? '' } : {}),
       is_emergency: isEmergency,
@@ -126,7 +126,7 @@ export class RequisitionMapper {
           ...(form.routingMode === 'catalogue' ? {
             purpose: item.purpose?.trim() || '',
             // A school request's own classification routes every line; a shop's use-dependent lines are Shop services.
-            requested_classification: item.catalogue?.classification_depends_on_use && forShop ? 'shop_services' : '',
+            requested_classification: '',
           } : {}),
         })),
     };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useCurrentSessionUser } from '../../access/CurrentSessionContext.ts';
 import { AttachmentPreviewList } from '../Requests/AttachmentPreview.tsx';
 import { useLocalFilePreviews } from '../Requests/attachmentPreviews.ts';
@@ -200,13 +200,30 @@ export function CreateRequisitionForm({
     const school = organisation.school ?? (assignments.length ? null : undefined);
     if (form.school !== school) setField('school', school);
     if (form.campus !== organisation.campus) setField('campus', organisation.campus);
-    const department = form.routingMode === 'catalogue' || (!draftId && organisation.routing_mode === 'catalogue') ? '' : organisation.department;
-    if (form.department !== department) {
-      setField('department', department);
+    // Catalogue requests choose their department below.
+    const catalogue = form.routingMode === 'catalogue' || (!draftId && organisation.routing_mode === 'catalogue');
+    if (!catalogue && form.department !== organisation.department) {
+      setField('department', organisation.department);
       setField('costCentre', '');
     }
   }, [organisation, assignments.length, useDraftAssignment, formLoading, draftLoadError,
     form.campus, form.department, form.school, form.section, form.shop, form.routingMode, draftId, setField]);
+  // A non-academic school request names one of the requester's departments at that school.
+  const departmentOptions = useMemo(
+    () => form.routingMode === 'catalogue' && form.school && !form.shop && form.classification === 'non_academic'
+      ? currentAssignment?.departments ?? []
+      : [],
+    [form.routingMode, form.school, form.shop, form.classification, currentAssignment],
+  );
+  useEffect(() => {
+    if (form.routingMode !== 'catalogue' || !organisation || formLoading || draftLoadError) return;
+    const required = departmentOptions.length > 0;
+    if (Boolean(form.departmentRequired) !== required) setField('departmentRequired', required);
+    if (departmentOptions.some((entry) => String(entry.id) === form.department)) return;
+    const department = departmentOptions.length === 1 ? String(departmentOptions[0].id) : '';
+    if (form.department !== department) setField('department', department);
+  }, [departmentOptions, organisation, formLoading, draftLoadError, form.routingMode,
+    form.department, form.departmentRequired, setField]);
   const [showClarification, setShowClarification] = useState(false);
   const [showCataloguePicker, setShowCataloguePicker] = useState(false);
   const [showOtherRequestForm, setShowOtherRequestForm] = useState(false);
@@ -523,6 +540,25 @@ export function CreateRequisitionForm({
                       onChange={(value) => setField('classification', value)}
                     />
                   )}
+                  {departmentOptions.length > 0 && (
+                    <div className="requisition-grid mt-4">
+                      <FormField id="request-department" label="Department" error={getFieldError('department')}>
+                        {(control) => (
+                          <SearchableSelect
+                            {...control}
+                            searchThreshold={0}
+                            value={form.department}
+                            onChange={(event) => setField('department', event.target.value)}
+                          >
+                            {!form.department && <option value="">Choose your department</option>}
+                            {departmentOptions.map((entry) => (
+                              <option key={entry.id} value={String(entry.id)}>{entry.name}</option>
+                            ))}
+                          </SearchableSelect>
+                        )}
+                      </FormField>
+                    </div>
+                  )}
                 </SectionCard>
               )}
 
@@ -632,7 +668,6 @@ export function CreateRequisitionForm({
                               })),
                           ]}
                           canRemove={form.items.length > 1}
-                          catalogueWorkflow={form.routingMode === 'catalogue'}
                           unavailable={
                             form.routingMode === 'catalogue' && !lookupsLoading && !lookupError &&
                             item.catalogueItemId !== null && !catalogue.some((option) => option.id === item.catalogueItemId)
@@ -784,9 +819,10 @@ export function CreateRequisitionForm({
                                 String(item.id) === form.campus || item.name === form.campus,
                             )?.name || form.campus,
                           ],
-                          ...(form.routingMode !== 'catalogue' ? [[
+                          ...(form.routingMode !== 'catalogue' || form.department ? [[
                             'Department',
-                            departments.find((item) => String(item.id) === form.department)?.name ||
+                            departmentOptions.find((item) => String(item.id) === form.department)?.name ||
+                              departments.find((item) => String(item.id) === form.department)?.name ||
                               form.department,
                           ]] : []),
                           ...(form.shop ? [['Shop', draftAssignment?.shop_name || organisation?.shop_name || String(form.shop)]] : []),
@@ -858,7 +894,11 @@ export function CreateRequisitionForm({
                       </ul>
                     </section>
                     {form.routingMode === 'catalogue' && (
-                      <CatalogueRoutingSummary items={form.items} />
+                      <CatalogueRoutingSummary
+                        items={form.items}
+                        classification={form.shop ? 'shop_services' : form.classification}
+                        departmentName={departmentOptions.find((entry) => String(entry.id) === form.department)?.name}
+                      />
                     )}
                     <section className="rounded-xl border border-line p-4">
                       <div className="requisition-review-heading">

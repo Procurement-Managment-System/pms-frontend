@@ -15,7 +15,6 @@ export function CatalogueRowsDrawer({
   onAdd,
   onClose,
   footer,
-  reviewerCategories = [],
 }: {
   open: boolean;
   title: string;
@@ -27,7 +26,6 @@ export function CatalogueRowsDrawer({
   onAdd?: () => void;
   onClose: () => void;
   footer: ReactNode;
-  reviewerCategories?: { id: number; name: string }[];
 }) {
   return (
     <Drawer
@@ -54,7 +52,6 @@ export function CatalogueRowsDrawer({
             onChange={(patch) => onChange(index, patch)}
             onRemove={() => onRemove(index)}
             startEditing
-            reviewerCategories={reviewerCategories}
           />
         ))}
         {onAdd && (

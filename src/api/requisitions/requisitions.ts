@@ -150,6 +150,7 @@ export interface RequisitionDraftItem {
   id: number;
   catalogue_item: number | null;
   catalogue_item_name: string;
+  catalogue_item_code?: string;
   item_name?: string;
   custom_name?: string;
   custom_details?: string;
@@ -385,8 +386,18 @@ export interface WorkflowRoute {
   is_active: boolean;
   stages: WorkflowRouteStage[];
 }
-type RawItem = Partial<Omit<RequisitionDraftItem, 'catalogue_item_name'>> & {
+/** An item's display name with its catalogue code, e.g. "Abacus (ITM-1191)". */
+export function requisitionItemLabel(
+  item: { item_name?: string | null; custom_name?: string | null; catalogue_item_name?: string | null; catalogue_item_code?: string | null },
+  fallback = 'Unspecified item',
+): string {
+  const name = item.custom_name || item.catalogue_item_name || item.item_name || fallback;
+  return item.catalogue_item_code ? `${name} (${item.catalogue_item_code})` : name;
+}
+
+type RawItem = Partial<Omit<RequisitionDraftItem, 'catalogue_item_name' | 'catalogue_item_code'>> & {
   catalogue_item_name?: string | null;
+  catalogue_item_code?: string | null;
   estimated_unit_cost?: number | string | null;
   item_name?: string | null;
 };
@@ -401,6 +412,7 @@ function normalizeItem(raw: RawItem): RequisitionItemRecord {
     id: raw.id ?? 0,
     catalogue_item: raw.catalogue_item ?? null,
     catalogue_item_name: raw.catalogue_item_name ?? (raw.catalogue_item != null ? displayName : ''),
+    catalogue_item_code: raw.catalogue_item_code ?? '',
     item_name: displayName || raw.custom_name || raw.catalogue_item_name || '',
     custom_name: raw.custom_name ?? (raw.catalogue_item == null ? displayName : ''),
     custom_details: raw.custom_details ?? '',

@@ -9,11 +9,6 @@ import {
   LuWrench,
 } from 'react-icons/lu';
 import { catalogueCategories } from '../../utils/catalogueCategories.ts';
-import {
-  CatalogueAvailabilityEditor,
-  CatalogueSchoolTypes,
-  type CatalogueAssignment,
-} from './CatalogueAvailabilityEditor.tsx';
 import { SearchableSelect } from '../../design-system/ui/index.ts';
 
 export type CataloguePreviewRow = {
@@ -29,13 +24,6 @@ export type CataloguePreviewRow = {
   unit?: string;
   /** Price per unit in UGX; requisition lines take it as their estimate. */
   unit_price?: string | number | null;
-  school_types?: string[];
-  availability?: CatalogueAssignment[];
-  procurement_class?: 'academic' | 'non_academic' | 'shop_services' | '';
-  classification_depends_on_use?: boolean;
-  reviewer_category?: number | null;
-  reviewer_category_name?: string | null;
-  reviewer_category_label?: string | null;
   baseline?: {
     name: string;
     category: string;
@@ -52,7 +40,6 @@ export function CataloguePreviewItem({
   onChange,
   onRemove,
   startEditing,
-  reviewerCategories = [],
 }: {
   row: CataloguePreviewRow;
   number: number;
@@ -60,7 +47,6 @@ export function CataloguePreviewItem({
   onRemove: () => void;
   /** Open with the fields showing; by default only rows without a name start open. */
   startEditing?: boolean;
-  reviewerCategories?: { id: number; name: string }[];
 }) {
   const [editing, setEditing] = useState(startEditing ?? !row.name);
   const names = catalogueCategories(row);
@@ -80,23 +66,6 @@ export function CataloguePreviewItem({
             </span>
             {row.item_id && <span>Edit</span>}
             {row.is_active === false && <span>Deactivate on approval</span>}
-            {row.classification_depends_on_use ? (
-              <span className="rounded-full border border-line bg-surface px-2 py-0.5">Depends on use</span>
-            ) : row.procurement_class ? (
-              <span className="rounded-full border border-line bg-surface px-2 py-0.5">
-                {row.procurement_class === 'academic' ? 'Academic' : row.procurement_class === 'non_academic' ? 'Non-academic' : 'Shop services'}
-              </span>
-            ) : (
-              <span className="rounded-full border border-line bg-accent/5 px-2 py-0.5 text-accent">Unclassified</span>
-            )}
-            {row.reviewer_category_name && (
-              <span className="rounded-full border border-line bg-surface px-2 py-0.5">Reviewer: {row.reviewer_category_name}</span>
-            )}
-            {!row.reviewer_category_name && row.reviewer_category_label && (
-              <span className="rounded-full border border-line bg-accent/5 px-2 py-0.5 text-accent">
-                Reviewer category to map: {row.reviewer_category_label}
-              </span>
-            )}
           </div>
           <h4 className="mt-1 break-words text-base font-semibold">
             {row.name || 'New category or item'}
@@ -114,11 +83,6 @@ export function CataloguePreviewItem({
       </div>
       <div className="grid gap-3 p-4">
         {row.unit && <span className="text-sm text-muted">Unit: {row.unit}</span>}
-        <span className="text-xs text-muted">
-          {row.school_types?.length
-            ? row.school_types.map((type) => type[0].toUpperCase() + type.slice(1)).join(' · ')
-            : 'All schools'}
-        </span>
         <div className="flex items-start gap-2">
           <LuLayers size={15} className="mt-1 shrink-0 text-muted" aria-hidden="true" />
           <div className="flex min-w-0 flex-wrap gap-1.5" aria-label="Categories">
@@ -196,56 +160,6 @@ export function CataloguePreviewItem({
                 placeholder="e.g. 25000"
                 onChange={(event) => onChange({ unit_price: event.target.value })}
               />
-            </label>
-            <CatalogueSchoolTypes
-              value={row.school_types ?? []}
-              onChange={(school_types) => onChange({ school_types })}
-            />
-            <CatalogueAvailabilityEditor
-              value={row.availability ?? []}
-              onChange={(availability) => onChange({ availability })}
-            />
-            <label className="grid min-w-0 gap-1 text-sm">
-              Procurement classification
-              <SearchableSelect
-                className={inputClass}
-                aria-label={`Procurement classification for ${row.name || `entry ${number}`}`}
-                value={row.classification_depends_on_use ? 'depends_on_use' : row.procurement_class ?? ''}
-                onChange={(event) => onChange(event.target.value === 'depends_on_use'
-                  ? { procurement_class: '', classification_depends_on_use: true }
-                  : { procurement_class: event.target.value as CataloguePreviewRow['procurement_class'], classification_depends_on_use: false })}
-              >
-                <option value="">Choose a classification</option>
-                <option value="academic">Academic</option>
-                <option value="non_academic">Non-academic</option>
-                <option value="shop_services">Shop services</option>
-                <option value="depends_on_use">Depends on how it is used</option>
-              </SearchableSelect>
-              {row.classification_depends_on_use && (
-                <span className="text-xs text-muted">The requester will choose the purpose on the request line.</span>
-              )}
-            </label>
-            <label className="grid min-w-0 gap-1 text-sm">
-              Reviewer category
-              <SearchableSelect
-                className={inputClass}
-                aria-label={`Reviewer category for ${row.name || `entry ${number}`}`}
-                value={row.reviewer_category ?? ''}
-                onChange={(event) => {
-                  const id = event.target.value ? Number(event.target.value) : null;
-                  const selected = reviewerCategories.find((candidate) => candidate.id === id);
-                  onChange({
-                    reviewer_category: id,
-                    reviewer_category_name: selected?.name ?? null,
-                    reviewer_category_label: '',
-                  });
-                }}
-              >
-                <option value="">Choose a reviewer category</option>
-                {reviewerCategories.map((category) => (
-                  <option key={category.id} value={category.id}>{category.name}</option>
-                ))}
-              </SearchableSelect>
             </label>
             <label className="grid min-w-0 gap-1 text-sm">
               Item name

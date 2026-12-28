@@ -3,7 +3,7 @@ import { DashboardPanel } from '../components/dashboard/index.ts';
 import { Badge } from '../design-system/ui/Badge/index.ts';
 import { DashboardPageLayout } from '../components/layout/DashboardPageLayout.tsx';
 import { ExceptionAuthorizationNotice } from '../components/Requests/ExceptionAuthorizationNotice.tsx';
-import type { RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { requisitionItemLabel, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
 import { formatDate, formatMoney } from '../lib/format/index.ts';
 import { SearchableSelect } from '../design-system/ui/index.ts';
 
@@ -53,7 +53,7 @@ export function BudgetHolderApproveRequestPage({ onViewBudget, onBack, onContinu
           <div><dt>Request amount</dt><dd>{record.estimated_total == null ? 'Price pending' : formatMoney(record.estimated_total)}</dd></div>
         </dl>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th></tr></thead><tbody>
-          {record.items.map((item) => <tr key={item.id}><td>{item.item_name || item.catalogue_item_name || item.custom_name}</td><td>{item.quantity} {item.unit}</td><td>{formatMoney(item.unit_price)}</td></tr>)}
+          {record.items.map((item) => <tr key={item.id}><td>{requisitionItemLabel(item, '')}</td><td>{item.quantity} {item.unit}</td><td>{formatMoney(item.unit_price)}</td></tr>)}
         </tbody></table></div>
       </DashboardPanel>
       <DashboardPanel title="Budget review" className="return-correction-workflow-card" action={<Badge tone={outOfBudget ? 'danger' : waiting ? 'warning' : 'neutral'}>{status}</Badge>}>

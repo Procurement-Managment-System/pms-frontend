@@ -1,5 +1,5 @@
 import { formatMoney } from '../../../lib/format/index.ts';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { LuCircleCheck, LuClock, LuPencil, LuTrash2 } from 'react-icons/lu';
 import {
   Badge,
@@ -8,14 +8,13 @@ import {
   ListTable,
   SearchInput,
   SearchableSelect,
-  Select,
   TableToolbar,
   type DataTableColumn,
 } from '../../../design-system/index.ts';
 import { formatDate } from '../../../lib/format/index.ts';
 import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 import { TypeLabel } from '../../procurement/CatalogueItemParts.tsx';
-import { isService, schoolTypeLabels, type CatalogueItem, type ReviewerCategoryOption } from './types.ts';
+import { isService, type CatalogueItem } from './types.ts';
 
 const ALL = 'all';
 
@@ -23,7 +22,6 @@ const ALL = 'all';
 export function CatalogueItemsTab({
   items,
   categoryNames,
-  reviewerCategories,
   pendingIds,
   category,
   loading,
@@ -34,7 +32,6 @@ export function CatalogueItemsTab({
 }: {
   items: CatalogueItem[];
   categoryNames: string[];
-  reviewerCategories: ReviewerCategoryOption[];
   pendingIds: Set<number>;
   category: string;
   loading: boolean;
@@ -44,14 +41,7 @@ export function CatalogueItemsTab({
   onDelete?: (item: CatalogueItem) => void;
 }) {
   const [query, setQuery] = useState('');
-  const [school, setSchool] = useState(ALL);
   const [scope, setScope] = useState(ALL);
-  const [routingClass, setRoutingClass] = useState(ALL);
-  const [reviewer, setReviewer] = useState(ALL);
-  const schoolTypes = useMemo(
-    () => [...new Set(items.flatMap((item) => item.school_types ?? []))].sort(),
-    [items],
-  );
   const inCategory = items.filter(
     (item) => category === ALL || catalogueCategories(item).includes(category),
   );
@@ -64,27 +54,11 @@ export function CatalogueItemsTab({
     )
     .filter(
       (item) =>
-        school === ALL || !item.school_types?.length || (item.school_types ?? []).includes(school),
-    )
-    .filter(
-      (item) =>
         scope === ALL ||
         (scope === 'goods' && !isService(item.type)) ||
         (scope === 'services' && isService(item.type)) ||
         (scope === 'pending' && pendingIds.has(item.id)),
     )
-    .filter((item) => routingClass === ALL || (
-      routingClass === 'unclassified'
-        ? !item.procurement_class && !item.classification_depends_on_use
-        : routingClass === 'depends_on_use'
-          ? Boolean(item.classification_depends_on_use)
-          : item.procurement_class === routingClass
-    ))
-    .filter((item) => reviewer === ALL || (
-      reviewer === 'unassigned'
-        ? !item.reviewer_category
-        : String(item.reviewer_category) === reviewer
-    ))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const columns: DataTableColumn<CatalogueItem>[] = [
@@ -121,38 +95,6 @@ export function CatalogueItemsTab({
       ),
     },
     {
-      key: 'procurement_class',
-      header: 'Routing class',
-      hideBelow: 'lg',
-      cell: (item) => {
-        const label = item.classification_depends_on_use
-          ? 'Depends on use'
-          : item.procurement_class === 'academic'
-            ? 'Academic'
-            : item.procurement_class === 'non_academic'
-              ? 'Non-academic'
-              : item.procurement_class === 'shop_services'
-                ? 'Shop services'
-                : 'Unclassified';
-        return <Badge tone={item.procurement_class || item.classification_depends_on_use ? 'info' : 'warning'}>{label}</Badge>;
-      },
-    },
-    {
-      key: 'reviewer_category',
-      header: 'Reviewer category',
-      hideBelow: 'xl',
-      cell: (item) => item.reviewer_category_name || (
-        <div className="flex flex-col">
-          <span className="text-muted">Unassigned</span>
-          {item.reviewer_category_label && (
-            <span className="text-xs text-muted" title="This label is saved from the import and can be mapped later">
-              Import label: {item.reviewer_category_label}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
       key: 'type',
       header: 'Type',
       hideBelow: 'xl',
@@ -175,18 +117,6 @@ export function CatalogueItemsTab({
         item.unit_price != null && item.unit_price !== ''
           ? formatMoney(item.unit_price)
           : <span className="text-muted">Not set</span>,
-    },
-    {
-      key: 'schools',
-      header: 'Schools',
-      hideBelow: 'xl',
-      cell: (item) => (
-        <div className="catalogue-admin-chips">
-          {schoolTypeLabels(item.school_types).map((label) => (
-            <span key={label}>{label}</span>
-          ))}
-        </div>
-      ),
     },
     {
       key: 'status',
@@ -276,41 +206,6 @@ export function CatalogueItemsTab({
                     ))}
                   </SearchableSelect>
                 </div>
-                <Select
-                  aria-label="Filter items by school type"
-                  value={school}
-                  onChange={(event) => setSchool(event.target.value)}
-                >
-                  <option value={ALL}>All schools</option>
-                  {schoolTypes.map((type) => (
-                    <option key={type} value={type}>
-                      {schoolTypeLabels([type])[0]}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Filter by procurement classification"
-                  value={routingClass}
-                  onChange={(event) => setRoutingClass(event.target.value)}
-                >
-                  <option value={ALL}>All routing classes</option>
-                  <option value="unclassified">Unclassified</option>
-                  <option value="academic">Academic</option>
-                  <option value="non_academic">Non-academic</option>
-                  <option value="shop_services">Shop services</option>
-                  <option value="depends_on_use">Depends on use</option>
-                </Select>
-                <Select
-                  aria-label="Filter by reviewer category"
-                  value={reviewer}
-                  onChange={(event) => setReviewer(event.target.value)}
-                >
-                  <option value={ALL}>All reviewer categories</option>
-                  <option value="unassigned">Unassigned</option>
-                  {reviewerCategories.map((category) => (
-                    <option key={category.id} value={category.id}>{category.name}</option>
-                  ))}
-                </Select>
               </>
             }
           />
@@ -340,7 +235,7 @@ export function CatalogueItemsTab({
       rows={rows}
       rowKey={(item) => item.id}
       pageSize={20}
-      pageResetKey={JSON.stringify([query, category, school, scope, routingClass, reviewer])}
+      pageResetKey={JSON.stringify([query, category, scope])}
       loading={loading && !items.length}
       empty={{
         title: items.length ? 'No items match these filters' : 'No approved items yet',

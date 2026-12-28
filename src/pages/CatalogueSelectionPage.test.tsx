@@ -19,9 +19,6 @@ vi.mock('../hooks/useApiCollection.ts', () => ({
             type: 'goods',
             unit: 'Roll',
             is_active: true,
-            procurement_class: 'academic',
-            reviewer_category: 3,
-            reviewer_category_name: 'Health and first aid',
           },
           {
             id: 2,
@@ -118,7 +115,6 @@ it('keeps goods and services from different categories together with their catal
   const cart = screen.getByRole('dialog', { name: 'Requisition cart' });
   expect(within(cart).getByText('Adhesive tape')).toBeVisible();
   expect(within(cart).getByText('Cleaning service')).toBeVisible();
-  expect(within(cart).getByText('Academic')).toBeVisible();
-  expect(within(cart).getByText('Health and first aid')).toBeVisible();
+  expect(within(cart).queryByText(/reviewer category/i)).not.toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
