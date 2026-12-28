@@ -1,22 +1,8 @@
-import type { RfpDetails, RfqTerms } from '../../api/procurement/quotationFiles.ts';
+import type { RfpDetails } from '../../api/procurement/quotationFiles.ts';
 import { formatDate, formatDateTime } from '../../lib/format/index.ts';
 
-/**
- * Until the backend stores the RFQ terms (B17) and RFP details (B15), it drops those fields.
- * The forms still send them by name, and also write them into the document's instructions,
- * so suppliers see them on the preview, PDF and email today. Once B15 and B17 are done, stop
- * adding them to the instructions and show the saved fields instead.
- */
 export const withInstructions = (lines: string[], instructions: string) =>
   [...lines.filter(Boolean), instructions.trim()].filter(Boolean).join('\n\n');
-
-export function rfqTermsLines(terms: RfqTerms): string[] {
-  return [
-    terms.delivery_place.trim() && `Deliver to: ${terms.delivery_place.trim()}`,
-    terms.price_valid_days ? `Prices must stay valid for ${terms.price_valid_days} days.` : '',
-    terms.payment_terms.trim() && `Payment terms: ${terms.payment_terms.trim()}`,
-  ].filter(Boolean);
-}
 
 export function rfpDetailsLines(details: RfpDetails): string[] {
   const where = [details.location.trim(), details.work_window.trim() && `during ${details.work_window.trim()}`]

@@ -778,7 +778,7 @@ export function CompetitiveSourcingWorkspace({
               )}
             </div>
             <label>
-              Instructions, delivery requirements and payment terms
+              Instructions and delivery requirements
               <textarea
                 required
                 disabled={Boolean(preparedQuotation)}

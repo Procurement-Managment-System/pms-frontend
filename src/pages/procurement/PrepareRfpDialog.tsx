@@ -42,6 +42,7 @@ export function PrepareRfpDialog({ itemIds, defaultFinish, busy, error, onCancel
   const [location, setLocation] = useState('');
   const [workWindow, setWorkWindow] = useState('');
   const [finishBy, setFinishBy] = useState(defaultFinish);
+  const [overview, setOverview] = useState('');
   const [deliverables, setDeliverables] = useState<Deliverable[]>([{ id: 'd1', name: '' }]);
   const [partA, setPartA] = useState<PartAItem[]>(startingPartA);
   const [qualityWeight, setQualityWeight] = useState<number | null>(70);
@@ -49,12 +50,15 @@ export function PrepareRfpDialog({ itemIds, defaultFinish, busy, error, onCancel
   const [criteria, setCriteria] = useState<Criterion[]>(startingCriteria);
   const [siteVisit, setSiteVisit] = useState('');
   const [questionsBy, setQuestionsBy] = useState('');
+  const [contact, setContact] = useState('');
+  const [contactDetails, setContactDetails] = useState('');
   const [instructions, setInstructions] = useState('');
   const [checked, setChecked] = useState(false);
 
   const quality = qualityWeight ?? 0;
   const details: RfpDetails = {
     work_title: workTitle.trim(),
+    ...(overview.trim() && { overview: overview.trim() }),
     location: location.trim(),
     work_window: workWindow.trim(),
     finish_by: finishBy || null,
@@ -78,6 +82,8 @@ export function PrepareRfpDialog({ itemIds, defaultFinish, busy, error, onCancel
       title: details.work_title,
       kind: 'RFP',
       items: itemIds,
+      ...(contact.trim() && { contact_name: contact.trim() }),
+      ...(contactDetails.trim() && { contact_details: contactDetails.trim() }),
       required_delivery_date: details.finish_by,
       instructions: withInstructions(rfpDetailsLines(details), instructions),
       ...details,
@@ -98,6 +104,7 @@ export function PrepareRfpDialog({ itemIds, defaultFinish, busy, error, onCancel
     >
       <div className="grid gap-5">
         <Section number={1} title="The work">
+          <FormField label="Project overview"><Textarea maxLength={2000} value={overview} onChange={(event) => setOverview(event.target.value)} /></FormField>
           <FormField label="What is the work?" required hint="For example: Science block rewiring">
             <Input value={workTitle} maxLength={150} onChange={(event) => setWorkTitle(event.target.value)} />
           </FormField>
@@ -111,9 +118,15 @@ export function PrepareRfpDialog({ itemIds, defaultFinish, busy, error, onCancel
         <Section number={2} title="What we need">
           <p className="m-0 text-xs text-muted">Each item is also a line on the supplier's price form.</p>
           {deliverables.map((row, index) => (
-            <div key={row.id} className="flex items-end gap-2">
+            <div key={row.id} className="flex flex-wrap items-end gap-2">
               <FormField label={`Item ${index + 1}`} className="flex-1">
                 <Input value={row.name} maxLength={200} onChange={(event) => update(setDeliverables, row.id, { name: event.target.value })} />
+              </FormField>
+              <FormField label={`Acceptance requirement ${index + 1}`} className="flex-1">
+                <Input value={row.acceptance ?? ''} maxLength={255} onChange={(event) => update(setDeliverables, row.id, { acceptance: event.target.value })} />
+              </FormField>
+              <FormField label={`Target date ${index + 1}`}>
+                <Input type="date" value={row.target_date ?? ''} onChange={(event) => update(setDeliverables, row.id, { target_date: event.target.value || undefined })} />
               </FormField>
               <IconButton aria-label={`Remove item ${index + 1}`} icon={<LuTrash2 aria-hidden="true" />} disabled={deliverables.length === 1}
                 onClick={() => setDeliverables((rows) => rows.filter((entry) => entry.id !== row.id))} />
@@ -183,6 +196,10 @@ export function PrepareRfpDialog({ itemIds, defaultFinish, busy, error, onCancel
             <ul className="mb-0 mt-1 pl-5">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
           </div>
         )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Procurement contact"><Input maxLength={150} value={contact} onChange={(event) => setContact(event.target.value)} /></FormField>
+          <FormField label="Email or telephone"><Input maxLength={200} value={contactDetails} onChange={(event) => setContactDetails(event.target.value)} /></FormField>
+        </div>
         {error && <p role="alert" className="m-0 text-danger">{error}</p>}
       </div>
     </Dialog>

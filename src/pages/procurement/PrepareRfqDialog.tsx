@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Button, Dialog, FormField, Input, NumberInput, Textarea } from '../../design-system/index.ts';
+import { Button, Dialog, FormField, Input, Textarea } from '../../design-system/index.ts';
 import type { QuotationFileInput } from '../../api/procurement/quotationFiles.ts';
-import { rfqTermsLines, withInstructions } from './sourcingDocumentText.ts';
 
 type Props = {
   itemIds: number[];
@@ -13,24 +12,24 @@ type Props = {
   onSubmit: (data: QuotationFileInput) => void;
 };
 
-/** Prepare RFQ: a price request for a group of approved items, with the terms suppliers price against. */
 export function PrepareRfqDialog({ itemIds, defaultTitle, defaultDelivery, busy, error, onCancel, onSubmit }: Props) {
   const [title, setTitle] = useState(defaultTitle);
   const [delivery, setDelivery] = useState(defaultDelivery);
   const [deliveryPlace, setDeliveryPlace] = useState('');
-  const [validDays, setValidDays] = useState<number | null>(30);
-  const [paymentTerms, setPaymentTerms] = useState('');
+  const [contact, setContact] = useState('');
+  const [contactDetails, setContactDetails] = useState('');
   const [instructions, setInstructions] = useState('');
 
   const submit = () => {
-    const terms = { delivery_place: deliveryPlace.trim(), price_valid_days: validDays, payment_terms: paymentTerms.trim() };
     onSubmit({
       title: title.trim(),
       kind: 'RFQ',
       items: itemIds,
+      ...(contact.trim() && { contact_name: contact.trim() }),
+      ...(contactDetails.trim() && { contact_details: contactDetails.trim() }),
       required_delivery_date: delivery || null,
-      instructions: withInstructions(rfqTermsLines(terms), instructions),
-      ...terms,
+      delivery_place: deliveryPlace.trim(),
+      instructions: instructions.trim(),
     });
   };
 
@@ -39,7 +38,7 @@ export function PrepareRfqDialog({ itemIds, defaultTitle, defaultDelivery, busy,
       open
       onClose={() => { if (!busy) onCancel(); }}
       title="Prepare RFQ"
-      description={`Request for quotation · ${itemIds.length} items · Supplier prices stay blank.`}
+      description={`Request for quotation · ${itemIds.length} items · Suppliers provide prices, validity and payment terms.`}
       footer={<>
         <Button variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
         <Button loading={busy} disabled={!title.trim() || !itemIds.length} onClick={submit}>Generate RFQ</Button>
@@ -51,10 +50,12 @@ export function PrepareRfqDialog({ itemIds, defaultTitle, defaultDelivery, busy,
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Required delivery date"><Input type="date" value={delivery} onChange={(event) => setDelivery(event.target.value)} /></FormField>
           <FormField label="Deliver to" hint="For example: Buwaate main store"><Input value={deliveryPlace} maxLength={200} onChange={(event) => setDeliveryPlace(event.target.value)} /></FormField>
-          <FormField label="Prices valid for (days)"><NumberInput value={validDays} min={1} max={365} onValueChange={setValidDays} /></FormField>
-          <FormField label="Payment terms" hint="For example: 30 days after delivery"><Input value={paymentTerms} maxLength={200} onChange={(event) => setPaymentTerms(event.target.value)} /></FormField>
         </div>
         <FormField label="Instructions (optional)"><Textarea value={instructions} maxLength={5000} onChange={(event) => setInstructions(event.target.value)} /></FormField>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Procurement contact"><Input maxLength={150} value={contact} onChange={(event) => setContact(event.target.value)} /></FormField>
+          <FormField label="Email or telephone"><Input maxLength={200} value={contactDetails} onChange={(event) => setContactDetails(event.target.value)} /></FormField>
+        </div>
         {error && <p role="alert" className="m-0 text-danger">{error}</p>}
       </div>
     </Dialog>

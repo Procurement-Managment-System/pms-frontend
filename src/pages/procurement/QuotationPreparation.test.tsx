@@ -105,11 +105,11 @@ describe('Quotation file preparation', () => {
     const preview = await screen.findByRole('dialog', { name: 'Request for quotation' });
     expect(quotationFilesApi.create).toHaveBeenCalledWith({
       title: 'Cleaning RFQ', kind: 'RFQ', items: [11, 13], required_delivery_date: '2026-12-11',
-      instructions: 'Prices must stay valid for 30 days.', delivery_place: '', price_valid_days: 30, payment_terms: '',
+      instructions: '', delivery_place: '',
     });
-    expect(within(preview).getByText('Unit cost')).toBeVisible();
+    expect(within(preview).queryByText('Unit cost')).not.toBeInTheDocument();
     const rows = within(preview).getAllByRole('row');
-    expect(within(rows[1]).getAllByRole('cell').slice(-2).every((cell) => cell.textContent === '')).toBe(true);
+    expect(within(rows[1]).getAllByRole('cell')).toHaveLength(4);
     fireEvent.click(within(preview).getByRole('button', { name: 'Download Excel' }));
     await waitFor(() => expect(quotationFilesApi.download).toHaveBeenCalledWith(file, 'xlsx'));
     expect(within(preview).queryByText('Brooms')).not.toBeInTheDocument();
@@ -125,18 +125,19 @@ describe('Quotation file preparation', () => {
     expect(screen.getByRole('button', { name: 'Cleaning (2)' })).toBeInTheDocument();
   });
 
-  it('prepares an RFQ with delivery place, price validity and payment terms', async () => {
+  it('prepares an RFQ with delivery requirements and leaves commercial terms to suppliers', async () => {
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Prepare RFQ' }));
     expect(screen.getByRole('dialog', { name: 'Prepare RFQ' })).toBeVisible();
     expect(screen.queryByLabelText('Document type')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Deliver to/), { target: { value: 'Kibuli main store' } });
-    fireEvent.change(screen.getByLabelText(/Payment terms/), { target: { value: '30 days after delivery' } });
+    expect(screen.queryByLabelText(/Payment terms/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Prices valid/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Instructions (optional)'), { target: { value: 'Quote VAT separately.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Generate RFQ' }));
     await waitFor(() => expect(quotationFilesApi.create).toHaveBeenCalledWith(expect.objectContaining({
-      kind: 'RFQ', delivery_place: 'Kibuli main store', price_valid_days: 30, payment_terms: '30 days after delivery',
-      instructions: 'Deliver to: Kibuli main store\n\nPrices must stay valid for 30 days.\n\nPayment terms: 30 days after delivery\n\nQuote VAT separately.',
+      kind: 'RFQ', delivery_place: 'Kibuli main store',
+      instructions: 'Quote VAT separately.',
     })));
   });
 

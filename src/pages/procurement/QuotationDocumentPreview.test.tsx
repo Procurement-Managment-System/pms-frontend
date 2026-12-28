@@ -19,9 +19,9 @@ describe('Quotation document preview', () => {
     expect(screen.getByRole('img', { name: 'Greenhill Schools crest' })).toBeVisible();
     expect(screen.getByText('REQUEST FOR QUOTATION')).toBeVisible();
     expect(screen.getByText('PREPARED')).toBeVisible();
-    for (const section of ['REQUEST DETAILS', 'KEY DATES', 'ITEMS & SPECIFICATIONS', 'INSTRUCTIONS', 'SUPPLIER CONFIRMATION'])
+    for (const section of ['DOCUMENT DETAILS', 'TIMELINE', 'DELIVERY REQUIREMENTS', 'ITEMS & SPECIFICATIONS', 'SUPPORTING SPECIFICATIONS', 'PROCUREMENT CONTACT'])
       expect(screen.getByRole('heading', { name: new RegExp(section) })).toBeVisible();
-    expect(within(field('Closing date')).getByText('Set when the RFQ is sent')).toBeVisible();
+    expect(within(field('Submission deadline')).getByText('Set when the RFQ is sent')).toBeVisible();
     expect(within(field('Department')).getByText('Operations')).toBeVisible();
   });
 
@@ -31,8 +31,8 @@ describe('Quotation document preview', () => {
     render(<QuotationDocumentPreview file={{ ...file, sourcing_id: 42 }} />);
     expect(await screen.findByText('SENT')).toBeVisible();
     expect(get).toHaveBeenCalledWith(42, expect.any(AbortSignal));
-    expect(within(field('Closing date')).queryByText('Set when the RFQ is sent')).not.toBeInTheDocument();
-    expect(within(field('Closing date')).getByText(/2026/)).toBeVisible();
+    expect(within(field('Submission deadline')).queryByText('Set when the RFQ is sent')).not.toBeInTheDocument();
+    expect(within(field('Submission deadline')).getByText(/2026/)).toBeVisible();
     expect(within(field('Opening date')).getByText(/2026/)).toBeVisible();
   });
   it('does not repeat the school name when the saved address is the same word', () => {

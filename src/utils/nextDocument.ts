@@ -19,9 +19,8 @@ export const nextDocumentWords: Record<NextDocument, { stage: string; sentence: 
   BOTH: { stage: 'Contract & order', sentence: 'the contract for the services and the purchase order for the goods' },
 };
 
-/** The one follow-on document Procurement may choose (UAT 22 Dec): goods go on an order. */
+/** Offer both routes, with the suggested document first. */
 export function documentChoices(requestType: string | null | undefined): Array<'PURCHASE_ORDER' | 'CONTRACT'> {
   if (requestType === 'services') return ['CONTRACT', 'PURCHASE_ORDER'];
-  if (requestType === 'mixed') return ['PURCHASE_ORDER', 'CONTRACT'];
-  return ['PURCHASE_ORDER'];
+  return ['PURCHASE_ORDER', 'CONTRACT'];
 }

@@ -2,6 +2,13 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-29
+
+- Procurement officers can choose either RFQ or RFP and follow an award with either a purchase order or a contract. Recommendations depend on the requested goods or services.
+- Suppliers provide quotation validity and payment terms. The document previews show delivery requirements, contacts and proposal milestones.
+- Procurement can download an editable Word contract draft before uploading the signed document. Earlier mixed awards retain their original split.
+- Verified the production build and 44 focused UI tests across preparation, previews, awards, contracts and orders.
+
 ## 2026-12-27
 
 ### Dev site HTTPS restored

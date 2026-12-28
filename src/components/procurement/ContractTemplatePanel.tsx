@@ -59,7 +59,7 @@ export function ContractTemplatePanel() {
       <p className="m-0 text-sm text-muted">
         {current
           ? `${current.name} · uploaded ${formatDate(current.uploaded_at)}${current.uploaded_by_name ? ` by ${current.uploaded_by_name}` : ''}. Contracts download in this template.`
-          : 'No GreenHill template yet: contracts download as a plain GreenHill service contract. Upload the Word (.docx) contract with placeholders to use your own.'}
+          : 'Contracts use the Greenhill Holdings Word template. Upload a custom template to override it.'}
       </p>
       {message && <p role="status" className="m-0 mt-2 text-sm">{message}</p>}
       {error && <p role="alert" className="m-0 mt-2 text-sm text-danger-text">{error}</p>}

@@ -34,7 +34,7 @@ export function RfpDocumentPreview({ file, details, sourcing }: { file: Quotatio
   return <article className="quotation-document rfp-document" aria-label="Supplier document preview">
     <header className="quotation-document__header">
       <img src={crest} alt="Greenhill Schools crest" />
-      <div><strong>GREENHILL SCHOOLS</strong></div>
+      <div><strong>GREENHILL HOLDINGS</strong></div>
       <div className="quotation-document__ref">
         <small>RFP NO.</small>
         <b>{file.reference}</b>
@@ -55,9 +55,12 @@ export function RfpDocumentPreview({ file, details, sourcing }: { file: Quotatio
       <div><dt>Closes</dt><dd>{closes}</dd></div>
     </dl>
 
-    {heading('What we need')}
+    {details.overview && <>{heading('Project overview')}<p>{details.overview}</p></>}
+    {heading('Scope of services')}
+    {content.items.map((item) => <p key={item.id}>{item.name} {item.details}</p>)}
+    {heading('Deliverables and milestones')}
     <ul className="rfp-document__checks" aria-label="What we need">
-      {details.deliverables.map((item) => <li key={item.id}><span aria-hidden="true">✓</span>{item.name}</li>)}
+      {details.deliverables.map((item) => <li key={item.id}><span aria-hidden="true">✓</span>{item.name} {item.acceptance} {item.target_date && formatDate(item.target_date)}</li>)}
     </ul>
 
     {heading('What to send')}
@@ -104,6 +107,7 @@ export function RfpDocumentPreview({ file, details, sourcing }: { file: Quotatio
       <div><dt>Proposals opened</dt><dd>{sourcing?.opening_at ? formatDateTime(sourcing.opening_at) : notSent}</dd></div>
     </dl>
 
+    {content.contact_details && <p>{content.contact_name || 'Procurement'} ? {content.contact_details}</p>}
     {instructions && <>{heading('Other instructions')}<p className="quotation-document__instructions">{instructions}</p></>}
 
     <footer>
