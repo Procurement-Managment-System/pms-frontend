@@ -28,7 +28,7 @@ export interface CatalogueWorkflowSummary {
     group: number;
     revision: number;
     status: string;
-    /** Both null on a general review of items without a reviewer category. */
+    /** Set only on reviews from before items lost their reviewer categories. */
     reviewer_category: number | null;
     department: number | null;
     line_ids: number[];

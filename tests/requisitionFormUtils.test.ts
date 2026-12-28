@@ -85,13 +85,6 @@ test('accepts a request without an ordinary justification', () => {
   assert.deepEqual(validateRequisition({ ...requisition, justification: '   ' }), []);
 });
 
-test('use-dependent lines require a purpose', () => {
-  const issues = validateRequisition({ ...requisition, items: [{
-    ...item, specification: '', catalogue: { classification_depends_on_use: true },
-  }] });
-  assert.ok(issues.some((issue) => issue.field === 'items.line-1.specification'));
-});
-
 test('a goods line needs a specification', () => {
   assert.deepEqual(
     validateRequisition({ ...requisition, items: [{ ...item, specification: '  ' }] }).map(

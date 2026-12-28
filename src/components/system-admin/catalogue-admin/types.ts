@@ -3,7 +3,6 @@ import { catalogueCategories } from '../../../utils/catalogueCategories.ts';
 
 export type CatalogueRow = CataloguePreviewRow;
 export type CatalogueItem = CatalogueRow & { id: number; updated_at?: string };
-export type ReviewerCategoryOption = { id: number; name: string; reviewers?: number[] };
 export type CatalogueCategory = {
   id: string;
   name: string;
@@ -12,8 +11,6 @@ export type CatalogueCategory = {
   code?: string;
   description?: string;
   itemCount?: number;
-  reviewer_category?: number | null;
-  reviewer_category_name?: string | null;
 };
 export type CatalogueSubmission = {
   id: number;
@@ -32,11 +29,6 @@ export type CatalogueSubmission = {
 
 export const isService = (type: string | undefined) =>
   (type ?? '').toLocaleLowerCase().startsWith('serv');
-
-const schoolLabel = (type: string) => type.charAt(0).toLocaleUpperCase() + type.slice(1);
-/** School types as labels; an empty list means every school. */
-export const schoolTypeLabels = (types: string[] | undefined) =>
-  types?.length ? types.map(schoolLabel) : ['All schools'];
 
 /** Item ids that have an edit waiting in a pending Finance submission. */
 export function pendingItemIds(submissions: CatalogueSubmission[]) {
@@ -69,17 +61,6 @@ export function checkRow(row: CatalogueRow): RowCheck {
     return { tone: 'danger', label: 'Category is missing', blocking: true, kind: 'problem' };
   if (row.name.trim() && !row.unit?.trim())
     return { tone: 'warning', label: 'No unit · optional', blocking: false, kind: 'warning' };
-  if (row.name.trim() && !row.procurement_class && !row.classification_depends_on_use)
-    return { tone: 'danger', label: 'Choose a procurement classification', blocking: true, kind: 'problem' };
-  if (row.name.trim() && !row.reviewer_category)
-    return {
-      tone: 'warning',
-      label: row.reviewer_category_label
-        ? `Reviewer category to map: ${row.reviewer_category_label}`
-        : 'Reviewer category not configured',
-      blocking: false,
-      kind: 'warning',
-    };
   if (row.item_id)
     return {
       tone: 'brand',

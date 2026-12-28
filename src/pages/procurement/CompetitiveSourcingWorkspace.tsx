@@ -929,8 +929,15 @@ export function CompetitiveSourcingWorkspace({
                 )}
               </div>
             )}
-            {documents.filter((item) => ['RFQ', 'RFP', 'RESTRICTED_TENDER'].includes(item.kind)).map((item) => (
+            {documents.filter((item) => ['RFQ', 'RFP', 'RESTRICTED_TENDER'].includes(item.kind)).map((item, index) => (
               <div key={item.id} className="min-w-0">
+                {index === 0 && !published && kind !== 'OPEN_TENDER' && (
+                  <div className="my-3 flex items-center gap-3 text-sm text-muted" role="separator" aria-label="or">
+                    <span className="h-px flex-1 bg-line" />
+                    or
+                    <span className="h-px flex-1 bg-line" />
+                  </div>
+                )}
                 {documents.length > 1 && <h3>{item.reference}</h3>}
                 <RfqSupplierInvitees solicitation={item.id} canInvite={item.effective_status !== 'CLOSED'} />
               </div>

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { CreateRequisitionForm } from './CreateRequisitionModal.tsx';
 
 // The requester belongs to two schools (one of them in two sections) and a shop.
-let assignments = [
+let assignments: Array<Record<string, unknown> & { routing_mode: 'catalogue'; campus: string; department: string; department_name: string }> = [
   { routing_mode: 'catalogue' as const, school: 4, campus: 'Greenhill Nursery Buwaate', department: '', department_name: '' },
   { routing_mode: 'catalogue' as const, school: 6, campus: 'Greenhill Primary Kampala', department: '', department_name: '', section: 2, section_name: 'Lower Primary' },
   { routing_mode: 'catalogue' as const, school: 6, campus: 'Greenhill Primary Kampala', department: '', department_name: '', section: 3, section_name: 'Upper Primary' },
@@ -74,4 +74,34 @@ it('asks Academic or Non-academic for a school, but not for a shop', async () =>
 
   await userEvent.selectOptions(destination, 'shop:9');
   expect(screen.queryByRole('radio', { name: /^Academic/ })).not.toBeInTheDocument();
+});
+
+it('asks for one of the requester’s departments only on a non-academic school request', async () => {
+  const departments = [{ id: 11, name: 'Accounts' }, { id: 12, name: 'Estates' }];
+  assignments = [
+    { routing_mode: 'catalogue' as const, school: 4, campus: 'Greenhill Nursery Buwaate', department: '', department_name: '', departments },
+    { routing_mode: 'catalogue' as const, shop: 9, shop_name: 'Uniform Shop', campus: '', department: '', department_name: '', departments: [] },
+  ];
+  render(<CreateRequisitionForm onCancel={vi.fn()} />);
+  const destination = await screen.findByLabelText('School or shop');
+  expect(screen.queryByLabelText('Department')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('radio', { name: /^Academic/ }));
+  expect(screen.queryByLabelText('Department')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('radio', { name: /^Non-academic/ }));
+  const department = screen.getByLabelText('Department');
+  expect(within(department).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    'Choose your department', 'Accounts', 'Estates',
+  ]);
+  await userEvent.selectOptions(department, '12');
+  expect(department).toHaveValue('12');
+
+  await userEvent.click(screen.getByRole('radio', { name: /^Academic/ }));
+  expect(screen.queryByLabelText('Department')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('radio', { name: /^Non-academic/ }));
+  expect(screen.getByLabelText('Department')).toHaveValue('');
+  await userEvent.selectOptions(destination, 'shop:9');
+  expect(screen.queryByLabelText('Department')).not.toBeInTheDocument();
 });

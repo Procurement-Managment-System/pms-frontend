@@ -20,7 +20,7 @@ test('catalogue workflow sends purpose and the request classification without a 
   const form = createEmptyForm();
   form.routingMode = 'catalogue'; form.school = 8; form.classification = 'non_academic';
   form.items = [{ ...createItem(), catalogueItemId: 12, purpose: 'Reception use',
-    requestedClassification: 'non_academic', catalogue: { classification_depends_on_use: true } }];
+    requestedClassification: 'non_academic', catalogue: {} }];
   const payload = RequisitionMapper.toRequest(form);
   assert.equal(payload.routing_mode, 'catalogue');
   assert.equal(payload.school, 8);

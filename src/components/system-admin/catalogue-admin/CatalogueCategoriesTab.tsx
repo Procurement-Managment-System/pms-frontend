@@ -96,12 +96,6 @@ export function CatalogueCategoriesTab({
       ),
     },
     {
-      key: 'reviewer_category',
-      header: 'Reviewer team',
-      hideBelow: 'lg',
-      cell: (category) => category.reviewer_category_name || 'Unassigned',
-    },
-    {
       key: 'status',
       header: 'Status',
       hideBelow: 'md',
