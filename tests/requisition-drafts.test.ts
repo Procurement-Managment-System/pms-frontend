@@ -30,8 +30,11 @@ test('catalogue workflow sends purpose and the request classification without a 
   assert.equal(payload.classification, 'non_academic');
   // The request's classification routes every line; lines no longer carry their own.
   assert.equal(payload.items[0].requested_classification, '');
-  assert.equal(RequisitionMapper.toRequest({ ...form, school: null, shop: 3 }).classification, '');
-  assert.equal(RequisitionMapper.toRequest({ ...form, school: null, shop: 3 }).items[0].requested_classification, 'shop_services');
+  const shop = RequisitionMapper.toRequest({ ...form, school: null, shop: 3 });
+  assert.equal(shop.shop, 3);
+  assert.equal(shop.school, null);
+  assert.equal(shop.classification, '');
+  assert.equal(shop.items[0].requested_classification, '');
 });
 
 test('saved catalogue purposes survive normalization and draft reopening', () => {
