@@ -90,13 +90,14 @@ export function PurchaseOrdersPage({
   const ready = useMemo(() => approved.filter((record) => (
     ['goods', 'services', 'mixed'].includes(record.request_type)
     && !record.purchase_order
+    && record.contract_award?.next_document !== 'CONTRACT'
     && !orders.some((order) => order.requisition === record.id)
   )), [approved, orders]);
   const quoted = ready.filter((record) => Boolean(record.purchase_order_award));
   const manual = ready.filter((record) => !record.purchase_order_award
     && (record.procurement_method === 'single_source' || !record.procurement_method));
   const selectedRecord = ready.find((record) => record.id === selectedId);
-  const selected = selectedRecord && selectedRecord.request_type === 'mixed'
+  const selected = selectedRecord && selectedRecord.request_type === 'mixed' && !selectedRecord.purchase_order_award?.next_document
     ? { ...selectedRecord, items: selectedRecord.items.filter((item) => item.item_type === 'goods') }
     : selectedRecord ?? null;
   const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId) ?? null;
@@ -121,7 +122,7 @@ export function PurchaseOrdersPage({
     setDeliveryAddress('');
     setTerms('');
     setSelectedSupplierId(record.single_source_purchase?.supplier ? String(record.single_source_purchase.supplier) : '');
-    const goodsItems = record.request_type === 'mixed' ? record.items.filter((item) => item.item_type === 'goods') : record.items;
+    const goodsItems = record.request_type === 'mixed' && !record.purchase_order_award?.next_document ? record.items.filter((item) => item.item_type === 'goods') : record.items;
     const initialPrices = {
       ...Object.fromEntries(goodsItems.map((item) => [item.id, String(item.unit_price ?? item.estimated_unit_cost ?? '')])),
       ...(record.purchase_order_award?.line_prices ?? {}),

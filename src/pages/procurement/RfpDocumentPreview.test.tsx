@@ -26,7 +26,7 @@ describe('One-page RFP preview', () => {
     render(<QuotationDocumentPreview file={{ ...base, content: { ...base.content, ...details } }} />);
     expect(screen.getByText('REQUEST FOR PROPOSAL')).toBeVisible();
     expect(screen.getByText('Tell us how you would do this work, and what it would cost.')).toBeVisible();
-    for (const section of ['What we need', 'What to send', 'How we choose', 'Price form', 'Key dates', 'Other instructions'])
+    for (const section of ['Scope of services', 'Deliverables and milestones', 'What to send', 'How we choose', 'Price form', 'Key dates', 'Other instructions'])
       expect(screen.getByRole('heading', { name: new RegExp(section) })).toBeVisible();
     expect(screen.getByText('Buwaate · Science block')).toBeVisible();
     expect(within(screen.getByRole('list', { name: 'What we need' })).getAllByRole('listitem')).toHaveLength(2);

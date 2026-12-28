@@ -49,6 +49,11 @@ export function QuotationPreparation({ search }: { search: string }) {
   const currentKey = groups.has(active) ? active : groups.keys().next().value || '';
   const group = groups.get(currentKey);
   const members = group?.items || [];
+  const recommendation = members.every((item) => item.item_type === 'services')
+    ? 'RFP recommended for services.'
+    : members.every((item) => item.item_type === 'goods')
+      ? 'RFQ recommended for goods.'
+      : 'RFQ for prices or RFP for a proposal.';
   const otherItems = items.filter((item) => !members.some((member) => member.id === item.id));
   const visible = members.filter((item) => `${item.name} ${item.details} ${item.reference} ${item.school} ${item.department}`
     .toLowerCase().includes(search.trim().toLowerCase()));
@@ -131,6 +136,7 @@ export function QuotationPreparation({ search }: { search: string }) {
           if (event.target.value) setAssignments((previous) => ({ ...previous, [Number(event.target.value)]: currentKey }));
         }}><option value="">Choose item</option>{otherItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.reference} · {item.category}</option>)}</SearchableSelect></FormField>
         <div className="flex flex-wrap gap-2">
+          {members.length > 0 && <span className="text-xs text-muted">{recommendation}</span>}
           <Button disabled={!members.length} onClick={() => openForm('RFQ')}>Prepare RFQ</Button>
           <Button variant="outline" disabled={!members.length} onClick={() => openForm('RFP')}>Prepare RFP</Button>
         </div>
