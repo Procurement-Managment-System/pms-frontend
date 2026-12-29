@@ -395,7 +395,6 @@ export function RequestReviewPage({
       onClose={() => setReasonDialog(null)} onConfirm={(reason) => decide(reasonDialog, reason)} />}
   </DashboardPageLayout>;
 }
-
 export function FinanceRequestReviewPage() {
   return <RequestReviewPage />;
 }
