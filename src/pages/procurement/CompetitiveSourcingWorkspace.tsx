@@ -28,6 +28,15 @@ const changed = () =>
     }),
   );
 /** Suppliers are only stored when a document is published, so remember a saved draft's picks here. */
+function sourcingMethod(document: SolicitationRecord): SourcingKind {
+  if (!document.prepared_quotation || !document.invitation_mode) return document.kind;
+  switch (document.invitation_mode) {
+    case 'DIRECT': return 'DIRECT';
+    case 'OPEN': return 'OPEN_TENDER';
+    case 'INVITED': return 'RESTRICTED_TENDER';
+  }
+}
+
 const supplierDraftKey = (id: number) => `greenhill:sourcing-suppliers:${id}`;
 const rememberedSuppliers = (id?: number): number[] => {
   if (!id) return [];
@@ -143,7 +152,7 @@ export function SourcingDocumentRegister({
   const visible = records.filter(
     (r) =>
       (!draftsOnly || r.status === 'DRAFT') &&
-      (!filter || (filter === 'tender' ? r.kind.includes('TENDER') : !r.kind.includes('TENDER'))) &&
+      (!filter || ((filter === 'tender') === sourcingMethod(r).includes('TENDER'))) &&
       `${r.reference} ${r.title} ${r.requisition_title}`
         .toLowerCase()
         .includes(search.toLowerCase()),
@@ -377,13 +386,7 @@ export function CompetitiveSourcingWorkspace({
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [allDocuments, setAllDocuments] = useState<SolicitationRecord[]>([]);
   const [documents, setDocuments] = useState<SolicitationRecord[]>(existing ? [existing] : []);
-  const [kind, setKind] = useState<SourcingKind>(() => {
-    if (existing?.prepared_quotation && existing.invitation_mode) {
-      const methods = { DIRECT: 'DIRECT', INVITED: 'RESTRICTED_TENDER', OPEN: 'OPEN_TENDER' } as const satisfies Record<string, SourcingKind>;
-      return methods[existing.invitation_mode];
-    }
-    return existing?.kind || initialKind;
-  });
+  const [kind, setKind] = useState<SourcingKind>(existing ? sourcingMethod(existing) : initialKind);
   const [selected, setSelected] = useState<number[]>(
     existing?.requisition_ids || (existing ? [existing.requisition] : initialIds),
   );
@@ -483,7 +486,7 @@ export function CompetitiveSourcingWorkspace({
         throw Error('Set the tender opening time at or after closing.');
       const groups = [chosen];
       const payloads: SolicitationPayload[] = groups.map((group) => ({
-        prepared_quotation: preparedQuotation?.id,
+        prepared_quotation: preparedQuotation?.id ?? existing?.prepared_quotation ?? undefined,
         requisitions: group.map((r) => r.id),
         title:
           groups.length > 1
