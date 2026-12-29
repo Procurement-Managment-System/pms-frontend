@@ -1,4 +1,5 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
+import { Input } from '../../design-system/ui/index.ts';
 import { RfqSupplierInvitees } from '../../components/procurement/RfqSupplierInvitees.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
@@ -874,7 +875,7 @@ export function CompetitiveSourcingWorkspace({
                     <h3>{item.title || item.requisition_title}</h3>
                     {item.public_link && item.effective_status === 'PUBLISHED' && (
                       <label>Public tender link
-                        <input readOnly value={item.public_link} onFocus={(event) => event.target.select()} />
+                        <Input readOnly value={item.public_link} onFocus={(event) => event.target.select()} />
                       </label>
                     )}
                     <p>
