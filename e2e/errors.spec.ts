@@ -77,19 +77,18 @@ test('Reviewer: a broken review queue shows an error instead of a white screen',
   await expect(page.getByRole('button',{name:'Retry'})).toBeVisible();
 });
 
-test('Supplier invitation: a broken answer shows a message instead of a white screen', async ({
+test('Supplier invitation: an invitation link opens supplier sign-in', async ({
   page,
 }) => {
   const errors = await open(
     page,
     [],
-    { '/api/requisitions/supplier-invitations': [] },
+    {},
     '/?supplierInvitation=abc123',
   );
-  await expect(
-    page.getByRole('alert').filter({ hasText: /couldn’t load|went wrong/ }),
-  ).toBeVisible();
-  expect(errors, 'malformed invitation data does not crash the page').toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByLabel('Supplier email address or username')).toBeVisible();
+  expect(errors, 'the invitation link does not crash the app').toEqual([]);
 });
 
 test('Supplier Company Profile: an unexpected profile response shows an error state', async ({

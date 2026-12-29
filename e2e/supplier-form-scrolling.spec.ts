@@ -19,13 +19,13 @@ test('supplier company profile edit keeps its actions reachable while scrolling'
   await expect(dialog.getByRole('button', { name: 'Save profile' })).toBeVisible();
 });
 
-test('supplier document submission form scrolls while keeping its actions visible', async ({ page }) => {
-  await page.setViewportSize(shortViewport);
+test('supplier document upload form scrolls while keeping its actions visible', async ({ page }) => {
+  await page.setViewportSize({ width: shortViewport.width, height: 240 });
   await mockApi(page, { roles: ['Supplier'] });
   await page.goto('/supporting-documents');
 
-  await page.getByRole('button', { name: 'Submission Form' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Supplier Document Submission' });
+  await page.getByRole('button', { name: 'Upload Documents' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Upload Documents' });
   const body = dialog.locator('.supplier-document-popup-body');
   const actions = dialog.locator('footer');
   await expect(dialog).toBeVisible();
@@ -33,5 +33,5 @@ test('supplier document submission form scrolls while keeping its actions visibl
 
   await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   await expect(actions).toBeInViewport();
-  await expect(dialog.getByRole('button', { name: 'Next' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Review Document' })).toBeVisible();
 });

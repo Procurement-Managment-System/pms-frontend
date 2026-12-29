@@ -151,7 +151,7 @@ test('a private supplier RFQ link sends the supplier to sign-in, then the dashbo
   const rfq = {
     invitation_id: 42, reference: 'RFQ-000042', title: 'Classroom desks', kind: 'RFQ',
     closing_at: '2027-12-03T12:00:00+03:00', effective_status: 'PUBLISHED',
-    quote_status: null, items: [{ name: 'Student desk', quantity: 20, unit: 'each' }], lots: [],
+    quote_status: null, items: [{ name: 'Student desk', quantity: 20, unit: 'each' }], lots: [], attachments: [],
   };
   await page.route('**/api/auth/session/', (route) => route.fulfill({
     json: { authenticated, user: authenticated ? supplier : null, ssoEnabled: true },
@@ -167,10 +167,11 @@ test('a private supplier RFQ link sends the supplier to sign-in, then the dashbo
   } }));
   await page.route('**/api/suppliers/me/documents/', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/suppliers/me/rfqs/42/', (route) => route.fulfill({ json: rfq }));
-  await page.route('**/api/suppliers/me/rfqs/', (route) => route.fulfill({ json: [rfq] }));
+  await page.route((url) => url.pathname.endsWith('/api/suppliers/me/rfqs/'), (route) => route.fulfill({ json: [rfq] }));
   await page.route('**/api/suppliers/me/quotations/', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/suppliers/me/awards/', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/suppliers/me/purchase-orders/', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/suppliers/me/purchase-orders/**', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/notifications/**', (route) => route.fulfill({ json: [] }));
 
   await page.goto(`/supplier/sign-in?supplierInvitation=${token}`);
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
