@@ -1,3 +1,4 @@
+import { ToastViewport } from '../components/layout/ToastViewport.tsx';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PurchaseOrdersPage } from './PurchaseOrdersPage.tsx';
@@ -16,11 +17,13 @@ describe('purchase order readiness', () => {
     vi.spyOn(suppliersApi, 'listActive').mockResolvedValue([
       { id: 4, name: 'Office supplier', email: 'supplier@example.test', status: 'ACTIVE' },
     ]);
-    const generate = vi.spyOn(purchaseOrdersApi, 'generate').mockResolvedValue({
+    const saved = {
       id: 7, reference: 'PO-7', requisition: 5, currency: 'UGX', receiving_status: 'NOT_RECEIVED',
       status: 'GENERATED', delivery_status: 'PENDING', lines: [], total: '30.00', supplier_name: 'Office supplier',
-    } as unknown as PurchaseOrderRecord);
-    render(<PurchaseOrdersPage navigate={vi.fn()} createMode />);
+    } as unknown as PurchaseOrderRecord;
+    const generate = vi.spyOn(purchaseOrdersApi, 'generate').mockResolvedValue(saved);
+    const navigate = vi.fn();
+    render(<><ToastViewport /><PurchaseOrdersPage navigate={navigate} createMode /></>);
     fireEvent.click(await screen.findByRole('tab', { name: /Approved requisitions/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Enter prices for Office goods/ }));
     fireEvent.change(screen.getByLabelText('Supplier'), { target: { value: '4' } });
@@ -31,6 +34,20 @@ describe('purchase order readiness', () => {
     await waitFor(() => expect(generate).toHaveBeenCalledWith(5, {
       supplier: 4, priced_items_only: true, line_prices: [{ requisition_item: 21, unit_price: '15.00' }],
     }));
+    const dispatch = vi.spyOn(purchaseOrdersApi, 'dispatch')
+      .mockResolvedValueOnce(saved)
+      .mockResolvedValueOnce({ ...saved, delivery_status: 'FAILED', last_error: 'Try again' })
+      .mockResolvedValueOnce({ ...saved, delivery_status: 'SENT' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Send purchase order' }));
+    expect(await screen.findByText(/queued for delivery/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Send purchase order' }));
+    const retry = await screen.findByRole('button', { name: 'Retry sending to supplier' });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.queryByText(/sent successfully/)).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByText('PO-7 sent successfully to Office supplier.')).toHaveClass('toast-success');
+    expect(navigate).toHaveBeenCalledWith('Sourcing & RFQs');
+    expect(dispatch).toHaveBeenCalledTimes(3);
   });
 
   it('loads a completed quotation and creates its PO with quote details hidden from preparation', async () => {
