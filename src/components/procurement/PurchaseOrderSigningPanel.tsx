@@ -1,3 +1,4 @@
+import { emitToast } from '../../hooks/useToast.ts';
 import { useEffect, useState } from 'react';
 import { Button, Input } from '../../design-system/index.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../../api/procurement/purchaseOrders.ts';
@@ -39,6 +40,7 @@ export function PurchaseOrderSigningPanel({ order, role, onChange }: { order: Pu
         try {
           const refreshed = await purchaseOrdersApi.detail(order.id);
           onChange(refreshed);
+          if (refreshed.delivery_status === 'SENT') emitToast('Purchase order signed and sent successfully.');
           setNotice(refreshed.delivery_status === 'SENT'
             ? 'Purchase order signed and sent to the supplier.'
             : refreshed.delivery_status === 'FAILED'

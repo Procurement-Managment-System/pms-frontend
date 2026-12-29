@@ -1,3 +1,4 @@
+import { emitToast } from '../../hooks/useToast.ts';
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
 import { Input } from '../../design-system/ui/index.ts';
 import { RfqSupplierInvitees } from '../../components/procurement/RfqSupplierInvitees.tsx';
@@ -28,6 +29,16 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
+function confirmInvitationDelivery(documents: SolicitationRecord[]) {
+  if (!documents.length || !documents.every((doc) =>
+    doc.status === 'PUBLISHED' && doc.invitations?.length &&
+    doc.invitations.every((invite) => invite.delivery_status === 'SENT')
+  )) return false;
+  const label = documents.length === 1 ? documents[0].reference || 'Supplier request' : 'Supplier requests';
+  emitToast(`${label} sent successfully.`);
+  return true;
+}
+
 function sourcingMethod(document: SolicitationRecord): SourcingKind {
   if (!document.prepared_quotation || !document.invitation_mode) return document.kind;
   switch (document.invitation_mode) {
@@ -163,7 +174,10 @@ export function SourcingDocumentRegister({
     setError('');
     try {
       if (discard) await solicitationsApi.discard(item.id);
-      else await solicitationsApi.retry(item.id);
+      else {
+        await solicitationsApi.retry(item.id);
+        confirmInvitationDelivery([await solicitationsApi.get(item.id)]);
+      }
       setRevision((v) => v + 1);
       changed();
     } catch (reason) {
@@ -516,6 +530,20 @@ export function CompetitiveSourcingWorkspace({
       setBusy(false);
     }
   }
+  function showDeliveryResult(updated: SolicitationRecord[]) {
+    setDocuments(updated);
+    changed();
+    if (confirmInvitationDelivery(updated)) {
+      if (onPublished) onPublished(updated);
+      else onBack();
+      return;
+    }
+    const invites = updated.flatMap((doc) => doc.invitations ?? []);
+    const failed = invites.filter((invite) => invite.delivery_status === 'FAILED').length;
+    if (failed) setError(`${failed} invitation${failed === 1 ? '' : 's'} failed to send. Retry below.`);
+    else setNotice(invites.length ? 'Published. Delivery is awaiting confirmation.' : 'Published. No supplier invitations were confirmed.');
+  }
+
   async function publish() {
     setBusy(true);
     setError('');
@@ -528,19 +556,7 @@ export function CompetitiveSourcingWorkspace({
       );
       const refreshed = await Promise.all(issued.map((d) => solicitationsApi.get(d.id)));
       rememberSuppliers(issued.map((d) => d.id), []);
-      setDocuments(refreshed);
-      changed();
-      onPublished?.(refreshed);
-      const failed = refreshed.reduce(
-        (sum, d) =>
-          sum + (d.invitations?.filter((i) => i.delivery_status === 'FAILED').length || 0),
-        0,
-      );
-      setNotice(
-        failed
-          ? `Published. ${failed} invitations failed to send; use Retry failed invitations below.`
-          : 'Published. Supplier invitations include the PDF and a private response link.',
-      );
+      showDeliveryResult(refreshed);
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -550,10 +566,11 @@ export function CompetitiveSourcingWorkspace({
   async function retry(item: SolicitationRecord) {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await solicitationsApi.retry(item.id);
       const updated = await solicitationsApi.get(item.id);
-      setDocuments((ds) => ds.map((d) => (d.id === item.id ? updated : d)));
+      showDeliveryResult(documents.map((d) => (d.id === item.id ? updated : d)));
     } catch (reason) {
       setError(errorText(reason));
     } finally {

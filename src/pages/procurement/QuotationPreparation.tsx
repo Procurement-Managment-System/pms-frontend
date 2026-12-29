@@ -116,6 +116,7 @@ export function QuotationPreparation({ search }: { search: string }) {
     initialIds={[...new Set(sourcing.content.items.map((item) => item.requisition_id))]}
     preparedQuotation={sourcing}
     existing={existingSourcing}
+    onPublished={() => { setSourcing(null); setMethodConfirmed(false); refresh(); }}
     onBack={() => { if (!existingSourcing && methodConfirmed) setMethodConfirmed(false); else { setSourcing(null); refresh(); } }}
   />;
 

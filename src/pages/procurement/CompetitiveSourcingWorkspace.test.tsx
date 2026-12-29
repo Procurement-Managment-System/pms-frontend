@@ -1,3 +1,4 @@
+import { ToastViewport } from '../../components/layout/ToastViewport.tsx';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CompetitiveSourcingWorkspace } from './CompetitiveSourcingWorkspace.tsx';
@@ -45,5 +46,32 @@ describe('prepared document sourcing', () => {
 
     render(<CompetitiveSourcingWorkspace existing={draft} onBack={() => {}} />);
     expect(await screen.findByText(/Supplier 1, Supplier 2, Supplier 3/)).toBeInTheDocument();
+  });
+
+  it.each(['SENT', 'FAILED', 'PENDING', 'EMPTY'])('checks all invitations before leaving an open tender (%s)', async (status) => {
+    const draft = {
+      id: 35, reference: 'RFP-35', kind: 'RFP', prepared_quotation: 5, invitation_mode: 'OPEN',
+      status: 'DRAFT', effective_status: 'DRAFT', closing_at: '2099-12-10T09:00:00Z',
+    } as SolicitationRecord;
+    const published: SolicitationRecord = {
+      ...draft, status: 'PUBLISHED', effective_status: 'PUBLISHED',
+      invitations: status === 'EMPTY' ? [] : [{ delivery_status: 'SENT' }, { delivery_status: status }],
+    };
+    vi.spyOn(requisitionsApi, 'listAll').mockResolvedValue([]);
+    vi.spyOn(suppliersApi, 'listActive').mockResolvedValue([]);
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue([]);
+    vi.spyOn(solicitationsApi, 'publishBatch').mockResolvedValue([published]);
+    vi.spyOn(solicitationsApi, 'get').mockResolvedValue(published);
+    const onBack = vi.fn();
+    render(<><ToastViewport /><CompetitiveSourcingWorkspace existing={draft} onBack={onBack} /></>);
+    fireEvent.click(await screen.findByRole('button', { name: /Publish & send/ }));
+    if (status === 'SENT') {
+      expect(await screen.findByText('RFP-35 sent successfully.')).toHaveClass('toast-success');
+      expect(onBack).toHaveBeenCalledOnce();
+    } else {
+      expect(await screen.findByText(/failed to send|awaiting confirmation|No supplier invitations/)).toBeVisible();
+      expect(screen.queryByText(/sent successfully/)).toBeNull();
+      expect(onBack).not.toHaveBeenCalled();
+    }
   });
 });

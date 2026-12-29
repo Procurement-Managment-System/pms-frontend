@@ -200,6 +200,10 @@ export function ProcurementRequisitionsPage({ onNavigate, onNavigateStage, initi
     refresh();
     const sent = solicitation.invitations?.filter((invitation) => invitation.delivery_status === 'SENT').length;
     const failed = solicitation.invitations?.filter((invitation) => invitation.delivery_status === 'FAILED').length;
+    if (onNavigate && sent && sent === solicitation.invitations?.length) {
+      onNavigate('Sourcing & RFQs');
+      return;
+    }
     const deliverySummary = sent == null || failed == null ? '' : ` ${sent} invitation${sent === 1 ? '' : 's'} sent; ${failed} failed.`;
     setMethodMessage(`${solicitation.kind} for ${requestCode(solicitation.requisition)} was published.${deliverySummary}`);
     setPublishedDocument(solicitation);

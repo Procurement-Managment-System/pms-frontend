@@ -1,3 +1,4 @@
+import { handleOrderDelivery } from './procurement/purchaseOrderDelivery.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { LuArrowRight, LuClipboardList, LuDownload, LuPackageCheck, LuSearch } from 'react-icons/lu';
 import { ApiError } from '../api/client.ts';
@@ -234,7 +235,7 @@ export function PurchaseOrdersPage({
       const saved = await purchaseOrdersApi.dispatch(order.id);
       setOrders((current) => current.map((item) => item.id === saved.id ? saved : item));
       setCreatedOrder(saved);
-      setActionNotice(saved.delivery_status === 'FAILED' ? saved.last_error || 'Sending failed. Check email setup and retry.' : saved.delivery_status === 'SENT' ? `${saved.reference} was sent to ${saved.supplier_email}.` : `${saved.reference} is queued for delivery. Refresh to check its status.`);
+      setActionNotice(handleOrderDelivery(saved, navigate));
     } catch (reason) {
       setFormError(apiErrorMessage(reason, 'The purchase order could not be sent.'));
     } finally { setDispatchingId(null); }
