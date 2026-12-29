@@ -4,6 +4,10 @@ import { LuChevronRight, LuCircleCheck, LuClock3, LuCoins, LuTriangleAlert, LuWa
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
 import { getBudgetHolderOverview, type BudgetHolderOverview } from '../api/budgets/budgetHolderOverview.ts';
 import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
+import { CATALOGUE_QUEUE_PATH, type CatalogueQueueEntry } from '../api/requisitions/catalogueWorkflow.ts';
+import { listRecords } from '../hooks/useApiCollection.ts';
+import { requisitionStatus } from '../lib/status/status.ts';
+import { catalogueWorkItems } from '../utils/catalogueDecisions.ts';
 import { DataTable } from '../components/data/index.ts';
 import { DepartmentSpendBars } from '../components/layout/DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
@@ -67,7 +71,33 @@ function useSource<T>(load: (signal: AbortSignal) => Promise<T>, reloadOn: (path
 }
 
 const loadOverview = (signal: AbortSignal) => getBudgetHolderOverview(signal);
-const loadRequests = (signal: AbortSignal) => requisitionsApi.listReview('', 100, signal);
+/** A dashboard row: a catalogue request (the approver's real work) or an older routed request. */
+type DashboardRequest = RequisitionRecord & { catalogue?: boolean };
+
+/** A catalogue queue entry in the row shape the dashboard draws; can_review means it waits for you. */
+export function catalogueDashboardRow(entry: CatalogueQueueEntry): DashboardRequest {
+  const date = entry.submitted_at ?? '';
+  return {
+    id: entry.id, title: entry.title, status: entry.status, status_display: requisitionStatus(entry.status).label,
+    can_review: entry.status === 'SUBMITTED' && catalogueWorkItems(entry).length > 0,
+    requester_name: entry.requester_name ?? '', department_name: entry.destination ?? '', items: [],
+    estimated_total: entry.total ?? null, created_at: date, updated_at: date, submitted_at: date, catalogue: true,
+  } as unknown as DashboardRequest;
+}
+
+/**
+ * Every request now goes through the catalogue workflow, so the approver's requests come from
+ * its queue (the same one as the Approval queue). Older routed requests are added when available.
+ */
+const loadRequests = async (signal: AbortSignal): Promise<DashboardRequest[]> => {
+  const [catalogue, legacy] = await Promise.all([
+    listRecords<CatalogueQueueEntry>(CATALOGUE_QUEUE_PATH, signal),
+    requisitionsApi.listReview('', 100, signal).catch((): RequisitionRecord[] => []),
+  ]);
+  const rows = catalogue.map(catalogueDashboardRow);
+  const ids = new Set(rows.map((row) => row.id));
+  return [...rows, ...legacy.filter((record) => !ids.has(record.id))];
+};
 const loadAlerts = async (signal: AbortSignal) =>
   (await notificationsApi.list(signal)).filter((item) => isBudgetAlert(item) && !item.is_read);
 const budgetChanged = (path: string) => ['/api/requisitions/', '/api/budget-allocations/', '/api/cost-centers/'].some((prefix) => path.startsWith(prefix));
@@ -76,7 +106,7 @@ const alertsChanged = (path: string) => path.startsWith('/api/notifications/');
 
 /** This Budget Holder's real to-dos: requests waiting for them, then unread budget alerts. */
 function MyTasks({ requests, pending, alerts, onReview }: {
-  requests: Source<RequisitionRecord[]>;
+  requests: Source<DashboardRequest[]>;
   pending: number;
   alerts: Source<NotificationRecord[]>;
   onReview: () => void;
@@ -127,12 +157,14 @@ function Unavailable({ what, onRetry }: { what: string; onRetry: () => void }) {
 export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenApprovalQueue, onOpenRequest, onViewRequest, onOpenNotifications }: DashboardProps) {
   const greeting = useDashboardGreeting();
   const overview = useSource<BudgetHolderOverview>(loadOverview, budgetChanged);
-  const requests = useSource<RequisitionRecord[]>(loadRequests, requestsChanged);
+  const requests = useSource<DashboardRequest[]>(loadRequests, requestsChanged);
   const alerts = useSource<NotificationRecord[]>(loadAlerts, alertsChanged);
 
   const records = requests.data ?? [];
   const pending = records.filter(isAwaitingHolder);
-  const recent = [...records].sort((left, right) => right.updated_at.localeCompare(left.updated_at)).slice(0, 5);
+  const recent = [...records].sort((left, right) => (right.updated_at ?? '').localeCompare(left.updated_at ?? '')).slice(0, 5);
+  // Catalogue requests open in the Approval queue's drawer, which shows them read-only when nothing waits for you.
+  const view = (record: DashboardRequest) => (record.catalogue ? onOpenRequest(record.id) : onViewRequest(record.id));
   const budget = overview.data;
   const departments = (budget?.departments ?? []).filter((entry) => entry.has_budget);
   const hasBudget = departments.length > 0;
@@ -204,7 +236,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenApprovalQueue, 
                     <span className="flex min-w-32 items-center gap-3">
                       <Avatar name={record.requester_name || 'Requester'} size="sm" />
                       <span className="grid min-w-0">
-                        <button type="button" className="text-button truncate text-left" onClick={() => (isAwaitingHolder(record) ? onOpenRequest(record.id) : onViewRequest(record.id))}>{record.title || 'Purchase request'}</button>
+                        <button type="button" className="text-button truncate text-left" onClick={() => (isAwaitingHolder(record) ? onOpenRequest(record.id) : view(record))}>{record.title || 'Purchase request'}</button>
                         <small className="truncate text-muted">{[record.requester_name, record.department_name].filter(Boolean).join(' · ') || '—'}</small>
                         {/* Phones: status and date sit under the title instead of in their own column. */}
                         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
@@ -223,7 +255,7 @@ export function BudgetHolderDashboardPage({ onOpenBudgets, onOpenApprovalQueue, 
                   ) },
                   { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'w-px !px-1', cell: (record) => (
                     <RowActionsMenu label={`Actions for ${record.title || 'purchase request'}`} actions={[
-                      { label: 'View', onSelect: () => onViewRequest(record.id) },
+                      { label: 'View', onSelect: () => view(record) },
                       ...(isAwaitingHolder(record) ? [{ label: 'Review', onSelect: () => onOpenRequest(record.id) }] : []),
                     ]} />
                   ) },
