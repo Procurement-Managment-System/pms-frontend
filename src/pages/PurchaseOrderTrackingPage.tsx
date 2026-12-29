@@ -122,7 +122,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
             </header>
             {selectedNotReceived && selected.latest_delivery_update?.status !== 'DELIVERED' && selected.delivery_status !== 'SENT' && <div className={`rounded-lg border p-3 text-sm ${selected.delivery_status === 'FAILED' ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200' : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200'}`}>
               <p className="m-0 flex items-start gap-2"><LuCircleAlert className="mt-0.5 shrink-0" size={15}/>{selected.delivery_status === 'FAILED' ? `Sending failed after ${selected.delivery_attempts} attempt${selected.delivery_attempts === 1 ? '' : 's'}.${selected.last_error ? ` ${selected.last_error}` : ''}` : 'This order has not been sent to the supplier yet.'}</p>
-              <PurchaseOrderDispatchPanel key={selected.id} order={selected} busy={sending} onSend={(recipients) => void send(selected, recipients)} />
+              <PurchaseOrderDispatchPanel key={selected.id} order={selected} busy={sending} onSend={(recipients) => void send(selected, recipients)} onChange={(order) => setOrdersOverride((current) => (current ?? loadedOrders).map((item) => item.id === order.id ? order : item))} />
             </div>}
 
             <section>

@@ -20,9 +20,9 @@ export function PurchaseOrderSigningPanel({ order, role, onChange }: { order: Pu
   const signingMessage = order.signing_state === 'SIGNED'
     ? order.delivery_status === 'SENT' ? 'Signed and sent to the supplier.' : order.delivery_status === 'FAILED' ? 'Signed, but supplier dispatch failed. Procurement can retry.' : 'Signed; supplier dispatch is processing.'
     : order.signing_state === 'PENDING_CFO'
-      ? 'Awaiting CFO signature.'
+      ? order.requires_cfo_signature ? 'Awaiting CFO signature. It is sent to the supplier as soon as the CFO signs.' : 'Awaiting CFO signature.'
       : order.requires_cfo_signature
-        ? 'CFO approval is required before this awarded order can be signed.'
+        ? 'This order comes from a tender award, so the CFO must sign it before it is sent to the supplier.'
         : 'Choose who signs this order.';
   return <section className="space-y-3 rounded-lg border border-line bg-surface p-4" aria-label="Purchase order signing">
     <h3 className="m-0 text-sm font-bold">Purchase order document and signature</h3>
