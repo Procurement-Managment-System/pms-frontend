@@ -186,16 +186,11 @@ test('a private supplier RFQ link sends the supplier to sign-in, then the dashbo
   await expect(page.getByRole('heading', { name: /RFQ.*RFQ-000042/ })).toBeVisible();
 });
 
-test('the original public supplier invitation details page remains available', async ({ page }) => {
-  await page.route('**/api/requisitions/supplier-invitations/legacy-invitation-token/', (route) => route.fulfill({ json: {
-    title: 'Classroom desks', reference: 'RFQ-000042', kind: 'RFQ',
-    instructions: 'Deliver to the main campus.', lots: [],
-    closing_at: '2027-12-03T12:00:00+03:00', opening_at: null,
-    effective_status: 'PUBLISHED', response_submitted: false,
-  } }));
+test('legacy root supplier invitation links now open the supplier sign-in page', async ({ page }) => {
   await page.goto('/?supplierInvitation=legacy-invitation-token');
-  await expect(page.getByRole('heading', { name: 'Classroom desks' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByLabel('Supplier email address or username')).toBeVisible();
+  await expect(page).toHaveURL(/supplierInvitation=legacy-invitation-token/);
 });
 
 

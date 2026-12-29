@@ -58,7 +58,8 @@ export default function App() {
   if (!session.user) {
     setActiveWorkspace('');
     const path = window.location.pathname.replace(/\/$/, '') || '/';
-    const supplierSignIn = path === '/supplier/sign-in';
+    const hasSupplierInvitation = new URLSearchParams(window.location.search).has('supplierInvitation');
+    const supplierSignIn = path === '/supplier/sign-in' || hasSupplierInvitation;
     if (session.ssoEnabled && !supplierSignIn) {
       // An unauthenticated or expired session must never start another
       // automatic redirect. One explicit action initiates a fresh SSO flow.
@@ -91,7 +92,8 @@ export default function App() {
   setActiveWorkspace(access?.id ?? '');
   if (!access) return <AccessNotConfigured />;
 
-  if (access.id === 'supplier' && /^\/supplier\/sign-in\/?$/.test(window.location.pathname)) {
+  const hasSupplierInvitation = new URLSearchParams(window.location.search).has('supplierInvitation');
+  if (access.id === 'supplier' && (hasSupplierInvitation || /^\/supplier\/sign-in\/?$/.test(window.location.pathname))) {
     window.history.replaceState(window.history.state, '', pathForPage(access.landingPage) ?? '/');
   }
 

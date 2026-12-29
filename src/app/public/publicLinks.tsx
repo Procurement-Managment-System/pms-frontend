@@ -1,20 +1,15 @@
 import { type ReactElement } from 'react';
-import { BoardInvitationPage, EvaluationCommitteeMemberPage, ExternalApprovalReviewPage, SupplierOnboarding, SupplierSolicitationPage } from './publicScreens.ts';
+import { BoardInvitationPage, EvaluationCommitteeMemberPage, ExternalApprovalReviewPage, SupplierOnboarding } from './publicScreens.ts';
 
 /**
- * Links people can open without signing in. Newly emailed supplier links use the sign-in route;
- * the existing public invitation page remains available at its original root URL.
+ * Links people can open without signing in. Supplier invitations are handled by the sign-in flow
+ * in App so suppliers can access them from their dashboard after authentication.
  */
 export function publicScreenFor(
   location: Pick<Location, 'pathname' | 'search'>,
 ): ReactElement | null {
   const params = new URLSearchParams(location.search);
   if (params.has('supplierOnboarding')) return <SupplierOnboarding />;
-
-  const supplierInvitationToken = params.get('supplierInvitation');
-  if (supplierInvitationToken && !/^\/supplier\/sign-in\/?$/.test(location.pathname)) {
-    return <SupplierSolicitationPage token={supplierInvitationToken} />;
-  }
 
   const externalApprovalToken = location.pathname.match(/^\/external-approval\/([^/]+)\/?$/)?.[1];
   if (externalApprovalToken) {

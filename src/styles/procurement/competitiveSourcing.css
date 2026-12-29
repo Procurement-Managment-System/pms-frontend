@@ -216,45 +216,6 @@
   padding: 24px;
   text-align: center;
 }
-.supplier-invitation-page {
-  --panel: #fff;
-  --surface: #f5f6fa;
-  --line: #dfe4ee;
-  --content: #172b46;
-  --muted: var(--gh-light-muted);
-  --accent: var(--color-brand-500);
-  min-height: 100dvh;
-  background: var(--surface);
-  padding: 24px;
-  font-family: Montserrat, sans-serif;
-}
-.supplier-invitation-page[data-theme='dark'] {
-  --panel: #252a40;
-  --surface: var(--gh-dark-topbar);
-  --line: #3b4158;
-  --content: #f4f5fc;
-  --muted: #b6c2df;
-}
-.supplier-invitation-page > main {
-  max-width: 1000px;
-  margin: auto;
-  color: var(--content);
-}
-.supplier-invitation-page main > header {
-  margin-bottom: 24px;
-}
-.supplier-invitation-page form {
-  display: grid;
-  gap: 16px;
-  margin-top: 24px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.supplier-invitation-page form button {
-  justify-self: start;
-}
 @media (max-width: 680px) {
   .sourcing-fields,
   .sourcing-supplier-grid {
@@ -273,17 +234,4 @@
   .sourcing-footer > button {
     flex: 1;
   }
-  .supplier-invitation-page {
-    padding: 14px;
-  }
-}
-
-
-
-/* Public supplier invitation link: body is locked to h-screen/overflow-hidden, so the page scrolls itself. */
-.supplier-invitation-page {
-  height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
