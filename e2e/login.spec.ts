@@ -188,6 +188,9 @@ test('a private supplier RFQ link sends the supplier to sign-in, then the dashbo
 });
 
 test('legacy root supplier invitation links now open the supplier sign-in page', async ({ page }) => {
+  await page.route('**/api/auth/session/', (route) =>
+    route.fulfill({ json: { authenticated: false, user: null, ssoEnabled: true } }),
+  );
   await page.goto('/?supplierInvitation=legacy-invitation-token');
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   await expect(page.getByLabel('Supplier email address or username')).toBeVisible();
