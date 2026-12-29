@@ -1,0 +1,70 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BidEvaluationPage } from './BidEvaluationPage.tsx';
+
+const api = vi.hoisted(() => ({
+  listEvaluations: vi.fn(), listDeclarations: vi.fn(), listSolicitations: vi.fn(), listQuotes: vi.fn(),
+}));
+vi.mock('../api/procurement/evaluations.ts', async (original) => ({ ...await original<object>(), evaluationsApi: api }));
+vi.mock('../api/client.ts', async (original) => ({
+  ...await original<object>(), request: async () => ({ user: { id: 'officer' } }),
+}));
+vi.mock('../api/requisitions/requisitions.ts', () => ({ requisitionsApi: {
+  listAll: async () => [{ id: 19, title: 'Library', status: 'APPROVED' }, { id: 20, title: 'No sourcing', status: 'APPROVED' }],
+  listAttachments: async () => [],
+} }));
+vi.mock('../components/procurement/AwardPanel.tsx', () => ({ AwardPanel: () => <p>Choose document</p> }));
+
+const tender = { requisition: 19, status: 'PUBLISHED', effective_status: 'CLOSED', closing_at: '2026-01-01T00:00:00Z' };
+
+describe('Response routing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.listEvaluations.mockResolvedValue([]);
+    api.listDeclarations.mockResolvedValue([]);
+    api.listSolicitations.mockResolvedValue([
+      { ...tender, id: 1, kind: 'RESTRICTED_TENDER', reference: 'Tender A' },
+      { ...tender, id: 2, kind: 'RFP', invitation_mode: 'OPEN', reference: 'Tender B' },
+      { ...tender, id: 3, kind: 'RFP', invitation_mode: 'DIRECT', reference: 'Direct C' },
+      { ...tender, id: 4, kind: 'OPEN_TENDER', opening_at: '2099-12-01T12:00:00Z', reference: 'Sealed D' },
+      { ...tender, id: 5, kind: 'DIRECT', reference: 'Direct E' },
+    ]);
+    api.listQuotes.mockImplementation(async (id: number) => [{
+      id, status: 'SUBMITTED', supplier_name: 'Supplier ' + id, amount: '100', currency: 'UGX',
+      submitted_at: '2026-01-01T00:00:00Z', response: 'Delivery in two days',
+    }]);
+  });
+
+  it('keeps two documents on one request separate and opens only the chosen response', async () => {
+    render(<BidEvaluationPage />);
+    expect(await screen.findByText('Tender A')).toBeVisible();
+    expect(screen.getByText('Tender B')).toBeVisible();
+    expect(api.listQuotes.mock.calls.map(([id]) => id)).toEqual([1, 2]);
+    expect(screen.queryByText('No sourcing')).toBeNull();
+    fireEvent.click(screen.getByText(/Proposals \(1\)/));
+    expect(screen.queryByText('Tender A')).toBeNull();
+    fireEvent.click(screen.getByText('Start'));
+    expect(await screen.findByText('Supplier 2')).toBeVisible();
+    expect(screen.queryByText('Supplier 1')).toBeNull();
+    expect(screen.getByText('Evaluate myself')).toBeVisible();
+    expect(screen.getByText('Assign evaluation committee')).toBeVisible();
+  });
+
+  it('routes both direct kinds to order decisions without scoring', async () => {
+    render(<BidEvaluationPage direct />);
+    expect(await screen.findByText('Direct C')).toBeVisible();
+    expect(screen.getByText('Direct E')).toBeVisible();
+    expect(api.listQuotes.mock.calls.map(([id]) => id)).toEqual([3, 5]);
+    fireEvent.click(screen.getAllByText('Review')[0]);
+    expect(await screen.findByText('Supplier response')).toBeVisible();
+    expect(screen.queryByText('Evaluate myself')).toBeNull();
+    expect(screen.queryByText('Start evaluation')).toBeNull();
+  });
+
+  it('reports failed loads instead of sending officers to criteria', async () => {
+    api.listQuotes.mockRejectedValue(new Error('Offline'));
+    render(<BidEvaluationPage />);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Tender A'));
+    expect(screen.queryByText(/Set the criteria/)).toBeNull();
+  });
+});
