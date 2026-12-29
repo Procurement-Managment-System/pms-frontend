@@ -41,6 +41,7 @@ test('Procurement can create and copy an invitation when email fails', async ({ 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await mockApi(page, {
     roles: ['Procurement Officer'],
+    permissions: ['pms.procurement.manage'],
     overrides: { '/api/suppliers/invitations/': emptyPage },
   });
   await page.route('**/api/suppliers/invitations/', async (route) => {
@@ -73,6 +74,7 @@ test('a saved RFQ lists and labels invitees without changing the supplier select
   };
   await mockApi(page, {
     roles: ['Procurement Officer'],
+    permissions: ['pms.procurement.manage'],
     overrides: {
       '/api/requisitions/solicitations/options/': { minimum_suppliers: 3 },
       '/api/requisitions/solicitations/': [rfq],
