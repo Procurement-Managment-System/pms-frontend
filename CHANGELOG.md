@@ -4,6 +4,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-29
 
+- Prepared RFQs and RFPs now use direct procurement (one supplier), restricted tender (three) or open tender (all active suppliers with email and a shareable public link). Reopened drafts retain the distribution method.
+- Procurement officers can select lines and enter prices under Purchase Orders ? Approved requisitions. The existing one-order limit still applies.
+- Local verification covered 49 backend tests and 19 frontend tests for sourcing and orders. Supplier email was tested in memory.
+
 - Procurement officers can choose either RFQ or RFP and follow an award with either a purchase order or a contract. Recommendations depend on the requested goods or services.
 - Suppliers provide quotation validity and payment terms. The document previews show delivery requirements, contacts and proposal milestones.
 - Procurement can download an editable Word contract draft before uploading the signed document. Earlier mixed awards retain their original split.

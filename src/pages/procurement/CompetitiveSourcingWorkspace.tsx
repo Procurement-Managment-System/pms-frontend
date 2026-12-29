@@ -27,7 +27,6 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
-/** Suppliers are only stored when a document is published, so remember a saved draft's picks here. */
 function sourcingMethod(document: SolicitationRecord): SourcingKind {
   if (!document.prepared_quotation || !document.invitation_mode) return document.kind;
   switch (document.invitation_mode) {
@@ -37,6 +36,7 @@ function sourcingMethod(document: SolicitationRecord): SourcingKind {
   }
 }
 
+/** Suppliers are only stored when a document is published, so remember a saved draft's picks here. */
 const supplierDraftKey = (id: number) => `greenhill:sourcing-suppliers:${id}`;
 const rememberedSuppliers = (id?: number): number[] => {
   if (!id) return [];
