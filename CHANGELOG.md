@@ -9,6 +9,10 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-29
 
+- Group opened competitive responses by quotation or proposal and keep separate tenders on the same requisition distinct. Officers can evaluate personally or assign committee members by email.
+- Route direct responses to Purchase Orders ? Direct responses for award and order or contract preparation. Keep conflict declarations and use the existing approval checks.
+- Verified locally with 719 component tests, 303 other frontend tests and three targeted browser tests covering committee evaluation and sourcing. Build, lint, boundaries and UI checks passed.
+
 - Procurement officers return to Sourcing & RFQs with a green confirmation after successful supplier sends and retries. Pending, failed and empty sends stay open. CFO signing confirms supplier dispatch in the CFO workspace.
 - Verified with 38 component tests, production build, lint, boundary and UI checks.
 
