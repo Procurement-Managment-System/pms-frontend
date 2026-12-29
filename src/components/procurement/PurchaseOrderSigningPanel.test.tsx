@@ -43,9 +43,27 @@ describe('purchase order signing', () => {
 
   it('sends the saved PO directly to its supplier without requiring internal copy recipients', async () => {
     const send = vi.fn();
-    render(<PurchaseOrderDispatchPanel order={{ ...order, supplier_email: 'vendor@example.test', signing_state: 'UNSIGNED' }} busy={false} onSend={send} />);
+    render(<PurchaseOrderDispatchPanel order={{ ...order, supplier_email: 'vendor@example.test', signing_state: 'UNSIGNED' }} busy={false} onSend={send} onChange={vi.fn()} />);
     const button = screen.getByRole('button', { name: 'Send purchase order' });
     fireEvent.click(button);
+    expect(send).toHaveBeenCalledWith([]);
+  });
+
+  it('routes an award-backed PO to the CFO instead of offering a supplier send', async () => {
+    vi.spyOn(purchaseOrdersApi, 'signatureStatus').mockResolvedValue({ configured: false });
+    const signing = vi.spyOn(purchaseOrdersApi, 'signing').mockResolvedValue({ ...order, requires_cfo_signature: true, signing_state: 'PENDING_CFO' });
+    const changed = vi.fn();
+    render(<PurchaseOrderDispatchPanel order={{ ...order, requires_cfo_signature: true }} busy={false} onSend={vi.fn()} onChange={changed} />);
+    expect(screen.queryByRole('button', { name: 'Send purchase order' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to CFO for signing' }));
+    await waitFor(() => expect(signing).toHaveBeenCalledWith(1, 'request_cfo'));
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ signing_state: 'PENDING_CFO' }));
+  });
+
+  it('lets procurement retry a CFO-signed award PO whose supplier email failed', () => {
+    const send = vi.fn();
+    render(<PurchaseOrderDispatchPanel order={{ ...order, requires_cfo_signature: true, signing_state: 'SIGNED', delivery_status: 'FAILED' }} busy={false} onSend={send} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry sending to supplier' }));
     expect(send).toHaveBeenCalledWith([]);
   });
 });
