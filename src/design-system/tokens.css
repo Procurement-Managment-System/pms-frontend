@@ -38,6 +38,10 @@
   --color-brand-blue-900: #191f46;
   --color-brand-blue-950: #131834;
 
+  /* Holdings identity lockup used by the supplier portal sign-in. */
+  --color-holdings-green: #0db75f;
+  --color-holdings-indigo: #303a99;
+
   /* Sign-in palette for the public authentication screen. */
   --color-sign-in-ink: var(--color-brand-blue-500);
   --color-sign-in-alert: var(--color-danger-text);

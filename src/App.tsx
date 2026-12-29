@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { setActiveWorkspace } from './api/client.ts';
 import { workspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
@@ -14,6 +14,7 @@ import { CatalogueCartProvider } from './components/procurement/CatalogueCart.ts
 import { InlineAlert } from './design-system/index.ts';
 import { openNativeDatePicker } from './design-system/ui/DatePicker/openNativeDatePicker.ts';
 import { PmsLoginPage } from './pages/PmsLoginPage.tsx';
+import { SupplierSolicitationPage } from './app/public/publicScreens.ts';
 
 const AdminApp = lazy(() => import('./app/admin/AdminApp.tsx').then(({ AdminApp }) => ({ default: AdminApp })));
 const ReviewerWorkspace = lazy(() => import('./pages/ReviewerWorkspace.tsx').then(({ ReviewerWorkspace }) => ({ default: ReviewerWorkspace })));
@@ -33,6 +34,7 @@ export default function App() {
     return () => document.removeEventListener('click', openNativeDatePicker);
   }, []);
   const publicScreen = publicScreenFor(window.location);
+  const supplierInvitationToken = new URLSearchParams(window.location.search).get('supplierInvitation');
   const session = useSession({ skip: publicScreen !== null });
   const [workspace, setWorkspace] = useState<{ userId: string; profileId: AccessProfile['id'] } | null>(null);
 
@@ -58,7 +60,7 @@ export default function App() {
   if (!session.user) {
     setActiveWorkspace('');
     const path = window.location.pathname.replace(/\/$/, '') || '/';
-    const supplierSignIn = path === '/supplier/sign-in';
+    const supplierSignIn = path === '/supplier/sign-in' || Boolean(supplierInvitationToken);
     if (session.ssoEnabled && !supplierSignIn) {
       // An unauthenticated or expired session must never start another
       // automatic redirect. One explicit action initiates a fresh SSO flow.
@@ -67,7 +69,7 @@ export default function App() {
     return (
       <PmsLoginPage
         onLogin={(user) => {
-          if (supplierSignIn) window.history.replaceState(window.history.state, '', '/');
+          if (path === '/supplier/sign-in' && !supplierInvitationToken) window.history.replaceState(window.history.state, '', '/');
           session.signIn(user);
         }}
         message={session.message}
@@ -79,6 +81,23 @@ export default function App() {
 
   const user = session.user;
   const profiles = workspaceProfiles(user.workspaces);
+  if (supplierInvitationToken) {
+    if (!profiles.some((profile) => profile.id === 'supplier')) {
+      return (
+        <main className="grid min-h-screen place-items-center bg-brand-50 p-4 text-brand-950">
+          <section className="max-w-md rounded-card border border-brand-100 bg-white p-8 shadow-card">
+            <h1 className="text-xl font-semibold">Supplier account required</h1>
+            <p className="text-sm text-muted">Sign in with the Greenhill supplier account invited to this request.</p>
+          </section>
+        </main>
+      );
+    }
+    return (
+      <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center">Opening your RFQ…</div>}>
+        <SupplierSolicitationPage token={supplierInvitationToken} />
+      </Suspense>
+    );
+  }
   const access = (workspace?.userId === user.id && profiles.find((profile) => profile.id === workspace.profileId))
     || profiles[0];
   const selectWorkspace = (profileId: AccessProfile['id']) => {

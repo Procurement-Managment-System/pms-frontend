@@ -19,7 +19,7 @@
   min-height: 100vh;
   min-height: 100svh;
   overflow: hidden;
-  padding: clamp(38px, 5.2vh, 52px) clamp(32px, 5.2vw, 100px);
+  padding: clamp(2.375rem, 5.2vh, 3.25rem) clamp(2rem, 5.2vw, 6.25rem);
   background:
     linear-gradient(105deg, rgb(13 39 76 / 90%) 0%, rgb(19 48 88 / 84%) 64%, rgb(26 48 112 / 88%) 100%),
     url('../assets/supplier-sign-in-building.jpg') center / cover no-repeat,
@@ -55,9 +55,9 @@
 .supplier-sign-in-orbit-green { stroke: rgb(17 184 100 / 85%); }
 .supplier-sign-in-orbit-edge { stroke: rgb(48 58 153 / 94%); stroke-width: 42px !important; }
 .supplier-sign-in-orbit-edge-line { stroke: rgb(13 183 95 / 88%); stroke-width: 2px !important; }
-.supplier-sign-in-orbit-node-blue { fill: #303a99; }
+.supplier-sign-in-orbit-node-blue { fill: var(--color-holdings-indigo); }
 .supplier-sign-in-orbit-node-muted { fill: #91abd1; }
-.supplier-sign-in-orbit-node-green { fill: #0db75f; }
+.supplier-sign-in-orbit-node-green { fill: var(--color-holdings-green); }
 
 .supplier-sign-in-story-art-one {
   top: 13%;
@@ -85,7 +85,7 @@
   display: inline-flex;
   width: fit-content;
   align-items: center;
-  gap: 15px;
+  gap: 0.9375rem;
 }
 
 .supplier-sign-in-monogram {
@@ -105,16 +105,16 @@
 }
 
 .supplier-sign-in-monogram span:first-child {
-  background: #0db75f;
+  background: var(--color-holdings-green);
 }
 
 .supplier-sign-in-monogram span:last-child {
-  background: #303a99;
+  background: var(--color-holdings-indigo);
 }
 
 .supplier-sign-in-wordmark {
   display: grid;
-  gap: 4px;
+  gap: 0.25rem;
   line-height: 1;
 }
 
@@ -134,7 +134,7 @@
   position: relative;
   z-index: 2;
   width: min(100%, 960px);
-  margin: clamp(58px, 7vh, 70px) 0 0;
+  margin: clamp(3.625rem, 7vh, 4.375rem) 0 0;
 }
 
 .supplier-sign-in-eyebrow,
@@ -149,9 +149,9 @@
 
 .supplier-sign-in-eyebrow {
   min-height: 60px;
-  gap: 18px;
-  padding: 0 14px 0 30px;
-  background: #0eaa5b;
+  gap: 1.125rem;
+  padding: 0 0.875rem 0 1.875rem;
+  background: var(--color-holdings-green);
   color: #fff;
   font-size: 16px;
   letter-spacing: 0;
@@ -161,13 +161,13 @@
   box-sizing: border-box;
   width: 38px;
   height: 38px;
-  padding: 9px;
+  padding: 0.5625rem;
   border-radius: 50%;
-  background: #0c2d63;
+  background: var(--color-brand-blue-800);
 }
 
 .supplier-sign-in-story-copy h1 {
-  margin: 22px 0 0;
+  margin: 1.375rem 0 0;
   font-size: clamp(42px, 3.15vw, 60px);
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -182,7 +182,7 @@
 
 .supplier-sign-in-story-copy > p {
   max-width: 530px;
-  margin: 20px 0 0;
+  margin: 1.25rem 0 0;
   color: rgb(239 245 255 / 82%);
   font-size: clamp(15px, 1.3vw, 19px);
   line-height: 1.55;
@@ -194,7 +194,7 @@
   top: clamp(240px, 27vh, 258px);
   right: 0;
   width: min(36%, 390px);
-  gap: 50px;
+  gap: 3.125rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -203,7 +203,7 @@
 .supplier-sign-in-story-copy li {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .supplier-sign-in-story-copy li > span {
@@ -224,7 +224,7 @@
 
 .supplier-sign-in-story-copy li > div {
   display: grid;
-  gap: 3px;
+  gap: 0.1875rem;
 }
 
 .supplier-sign-in-story-copy li strong {
@@ -258,7 +258,7 @@
   min-height: 100svh;
   place-items: center;
   overflow: visible;
-  padding: 70px clamp(32px, 5vw, 86px);
+  padding: 4.375rem clamp(2rem, 5vw, 5.375rem);
   background: #fff;
 }
 
@@ -276,7 +276,7 @@
 }
 
 .supplier-sign-in-brand-blue {
-  margin-bottom: 34px;
+  margin-bottom: 2.125rem;
   color: #263c83;
 }
 
@@ -286,7 +286,7 @@
 }
 
 .supplier-sign-in-panel-content h2 {
-  margin: 14px 0 0;
+  margin: 0.875rem 0 0;
   color: #293e88;
   font-size: clamp(32px, 3vw, 42px);
   font-weight: 800;
@@ -295,7 +295,7 @@
 }
 
 .supplier-sign-in-intro {
-  margin: 10px 0 28px;
+  margin: 0.625rem 0 1.75rem;
   color: #7483a5;
   font-size: 15px;
   line-height: 1.55;
@@ -303,8 +303,8 @@
 
 .supplier-sign-in-alert,
 .supplier-sign-in-notice {
-  margin-bottom: 20px;
-  padding: 12px 14px;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 0.875rem;
   border-radius: 9px;
   font-size: 13px;
   line-height: 1.45;
@@ -324,7 +324,7 @@
 
 .supplier-sign-in-form {
   display: grid;
-  gap: 11px;
+  gap: 0.6875rem;
 }
 
 .supplier-sign-in-form > label,
@@ -339,7 +339,7 @@
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 0 0.875rem;
   border: 1px solid #c8d1e0;
   border-radius: 9px;
   outline: none;
@@ -365,8 +365,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 9px;
+  gap: 0.75rem;
+  margin-top: 0.5625rem;
 }
 
 .supplier-sign-in-password-label button,
@@ -385,7 +385,7 @@
 }
 
 .supplier-sign-in-password-input > input {
-  padding-right: 62px;
+  padding-right: 3.875rem;
 }
 
 .supplier-sign-in-password-input button {
@@ -401,8 +401,8 @@
   min-height: 50px;
   align-items: center;
   justify-content: center;
-  margin-top: 13px;
-  padding: 0 52px;
+  margin-top: 0.8125rem;
+  padding: 0 3.25rem;
   border: 1px solid #0fa55a;
   border-radius: 999px;
   background: #0fae60;
@@ -448,8 +448,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin: 28px 0 0;
+  gap: 0.5rem;
+  margin: 1.75rem 0 0;
   color: #8491ae;
   font-size: 12px;
 }
@@ -460,7 +460,7 @@
 }
 
 .supplier-sign-in-invitation {
-  margin: 15px 0 0;
+  margin: 0.9375rem 0 0;
   color: #7483a5;
   font-size: 11px;
   line-height: 1.5;
@@ -472,13 +472,13 @@
     position: static;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 28px;
+    gap: 0.875rem;
+    margin-top: 1.75rem;
   }
 
   .supplier-sign-in-story-copy li {
     align-items: flex-start;
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .supplier-sign-in-story-copy li > span {
@@ -527,48 +527,48 @@ body:has(.supplier-sign-in-page) {
 
   .supplier-sign-in-story {
     min-height: auto;
-    padding: 26px clamp(22px, 6vw, 52px) 28px;
+    padding: 1.625rem clamp(1.375rem, 6vw, 3.25rem) 1.75rem;
     clip-path: none;
   }
 
   .supplier-sign-in-story-copy {
-    margin: 34px 0 0;
+    margin: 2.125rem 0 0;
   }
 
   .supplier-sign-in-orbit { display: none; }
 
   .supplier-sign-in-story-copy h1 {
-    margin-top: 14px;
+    margin-top: 0.875rem;
     font-size: clamp(34px, 7vw, 48px);
   }
 
   .supplier-sign-in-eyebrow {
     min-height: 48px;
-    padding-left: 20px;
+    padding-left: 1.25rem;
     font-size: 14px;
   }
 
   .supplier-sign-in-eyebrow svg {
     width: 32px;
     height: 32px;
-    padding: 7px;
+    padding: 0.4375rem;
   }
 
   .supplier-sign-in-story-copy > p {
-    margin-top: 12px;
+    margin-top: 0.75rem;
   }
 
   .supplier-sign-in-story-copy ul {
     position: static;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 20px;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
   }
 
   .supplier-sign-in-story-copy li {
     align-items: flex-start;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .supplier-sign-in-story-copy li > span {
@@ -578,7 +578,7 @@ body:has(.supplier-sign-in-page) {
   }
 
   .supplier-sign-in-story-copy li > div {
-    gap: 4px;
+    gap: 0.25rem;
   }
 
   .supplier-sign-in-story-copy li strong {
@@ -597,7 +597,7 @@ body:has(.supplier-sign-in-page) {
   .supplier-sign-in-panel {
     min-height: auto;
     overflow: visible;
-    padding: 44px clamp(22px, 7vw, 58px) 48px;
+    padding: 2.75rem clamp(1.375rem, 7vw, 3.625rem) 3rem;
   }
 
   .supplier-sign-in-help {
@@ -611,13 +611,13 @@ body:has(.supplier-sign-in-page) {
   }
 
   .supplier-sign-in-panel-content h2 {
-    margin-top: 12px;
+    margin-top: 0.75rem;
   }
 }
 
 @media (max-width: 560px) {
   .supplier-sign-in-story {
-    padding: 20px 18px 22px;
+    padding: 1.25rem 1.125rem 1.375rem;
   }
 
   .supplier-sign-in-monogram {
@@ -636,7 +636,7 @@ body:has(.supplier-sign-in-page) {
   .supplier-sign-in-wordmark small { font-size: 8px; }
 
   .supplier-sign-in-story-copy {
-    margin-top: 23px;
+    margin-top: 1.438rem;
   }
 
   .supplier-sign-in-story-copy h1 {
@@ -650,8 +650,8 @@ body:has(.supplier-sign-in-page) {
 
   .supplier-sign-in-story-copy ul {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    margin-top: 15px;
+    gap: 0.625rem;
+    margin-top: 0.9375rem;
   }
 
   .supplier-sign-in-story-copy li {
@@ -659,7 +659,7 @@ body:has(.supplier-sign-in-page) {
   }
 
   .supplier-sign-in-story-copy li > div {
-    gap: 2px;
+    gap: 0.125rem;
   }
 
   .supplier-sign-in-story-copy li strong {
@@ -671,11 +671,11 @@ body:has(.supplier-sign-in-page) {
   }
 
   .supplier-sign-in-panel {
-    padding: 46px 20px 34px;
+    padding: 2.875rem 1.25rem 2.125rem;
   }
 
   .supplier-sign-in-intro {
-    margin-bottom: 22px;
+    margin-bottom: 1.375rem;
     font-size: 14px;
   }
 
@@ -695,5 +695,53 @@ body:has(.supplier-sign-in-page) {
   .supplier-sign-in-password-input > input,
   .supplier-sign-in-form .supplier-sign-in-submit {
     transition: none;
+  }
+}
+
+/* The supplier entry point uses a focused, single-panel sign-in layout. */
+.supplier-sign-in-page {
+  display: block;
+}
+
+.supplier-sign-in-story {
+  display: none;
+}
+
+.supplier-sign-in-panel {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 6rem 1.5rem 4rem;
+}
+
+.supplier-sign-in-panel-content {
+  width: min(100%, 32.5rem);
+}
+
+.supplier-sign-in-help {
+  top: 2rem;
+  right: 2rem;
+}
+
+@media (max-width: 900px) {
+  .supplier-sign-in-panel {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 5.5rem 1.5rem 3rem;
+  }
+
+  .supplier-sign-in-brand-blue {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 560px) {
+  .supplier-sign-in-panel {
+    padding: 5rem 1.25rem 2.5rem;
+  }
+
+  .supplier-sign-in-help {
+    top: 1.25rem;
+    right: 1.25rem;
   }
 }
