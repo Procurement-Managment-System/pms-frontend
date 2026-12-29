@@ -279,3 +279,11 @@
 }
 
 
+
+/* Public supplier invitation link: body is locked to h-screen/overflow-hidden, so the page scrolls itself. */
+.supplier-invitation-page {
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
