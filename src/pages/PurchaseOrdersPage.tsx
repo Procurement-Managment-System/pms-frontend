@@ -34,10 +34,11 @@ function apiErrorMessage(reason: unknown, fallback: string) {
 }
 
 export function PurchaseOrdersPage({
-  navigate, createMode = false, initialRequisitionId = null, onInitialRequisitionHandled,
+  navigate, directRequestId = null, createMode = false, initialRequisitionId = null, onInitialRequisitionHandled,
 }: {
   navigate: Navigate;
   createMode?: boolean;
+  directRequestId?: number | null;
   initialRequisitionId?: number | null;
   onInitialRequisitionHandled?: () => void;
 }) {
@@ -56,7 +57,7 @@ export function PurchaseOrdersPage({
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [quotesError, setQuotesError] = useState('');
   const [excludedItems, setExcludedItems] = useState<number[]>([]);
-  const [activeTab, setActiveTab] = useState<OrderTab>('Completed quotations');
+  const [activeTab, setActiveTab] = useState<OrderTab>(directRequestId !== null ? 'Direct responses' : 'Completed quotations');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
@@ -271,7 +272,7 @@ export function PurchaseOrdersPage({
             {(['Completed quotations', 'Direct responses', 'Approved requisitions', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/40 hover:text-content'}`}>{tab}{tab === 'Direct responses' ? '' : tab === 'Completed quotations' ? ` (${quoted.length})` : tab === 'Approved requisitions' ? ` (${manual.length})` : ` (${orders.length})`}</button>)}
           </div>
           {activeTab === 'Direct responses' ? (
-            <BidEvaluationPage direct query={searchTerm}
+            <BidEvaluationPage direct initialRequisitionId={directRequestId} initialTab="quotes" query={searchTerm}
               onCreatePurchaseOrder={async (id) => {
                 try {
                   const refreshed = await requisitionsApi.listApproved();

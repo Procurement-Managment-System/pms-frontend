@@ -1,3 +1,4 @@
+import { isDirectResponse, responsesReady } from '../../api/procurement/evaluations.ts';
 import type { BidEvaluationRecord, ProcurementSolicitationRecord } from '../../api/procurement/evaluations.ts';
 import type { PurchaseOrderRecord } from '../../api/procurement/purchaseOrders.ts';
 import type { RequisitionRecord } from '../../api/requisitions/requisitions.ts';
@@ -42,8 +43,16 @@ export function nextProcurementStep(
   if (solicitation.effective_status === 'DRAFT') return { label: 'Publish RFQ', stage: 'Sourcing', page: 'Sourcing & RFQs', tone: 'action' };
   if (solicitation.effective_status === 'PUBLISHED') return { label: 'Bids open', stage: 'Sourcing', page: 'Sourcing & RFQs', tone: 'waiting' };
 
+  if (isDirectResponse(solicitation)) {
+    if (record.contract_award?.next_document === 'CONTRACT') return { label: 'Prepare contract', page: 'Contracts', tone: 'action' };
+    if (record.purchase_order_award) return { label: 'Create purchase order', page: 'Create Purchase Order', tone: 'action' };
+    return responsesReady(solicitation)
+      ? { label: 'Review direct response', stage: 'Direct', page: 'Purchase Orders', tone: 'action' }
+      : { label: 'Awaiting response', page: 'Sourcing & RFQs', tone: 'waiting' };
+  }
+
   const evaluations = context.evaluations.filter((item) => item.requisition === record.id);
-  if (evaluations.length === 0) return { label: 'Evaluate bids', stage: 'Committee', page: 'Bid Evaluation', tone: 'action' };
+  if (evaluations.length === 0) return { label: 'Evaluate bids', stage: 'Review', page: 'Bid Evaluation', tone: 'action' };
   if (evaluations.some((item) => item.recommendation === 'award')) return { label: 'Award and order', stage: 'Award', page: 'Bid Evaluation', tone: 'action' };
   return { label: 'Review evaluation', stage: 'Committee', page: 'Bid Evaluation', tone: 'waiting' };
 }
