@@ -72,6 +72,7 @@ export default function App() {
         }}
         message={session.message}
         ssoEnabled={session.ssoEnabled}
+        supplierMode={supplierSignIn}
       />
     );
   }

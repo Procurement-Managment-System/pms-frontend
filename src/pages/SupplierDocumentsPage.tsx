@@ -136,7 +136,7 @@ function SignaturePad({ value, onChange, label = 'Draw your signature' }: { valu
 }
 
 function Popup({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
-  return <div className="supplier-document-popup-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className={`supplier-document-popup ${className}`} role="dialog" aria-modal="true" aria-labelledby="supplier-popup-title"><header><h2 id="supplier-popup-title">{title}</h2><button type="button" aria-label="Close popup" onClick={onClose}><LuX/></button></header>{children}</section></div>;
+  return <div className="supplier-document-popup-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className={`supplier-document-popup ${className}`} role="dialog" aria-modal="true" aria-labelledby="supplier-popup-title"><header><h2 id="supplier-popup-title">{title}</h2><button type="button" aria-label="Close popup" onClick={onClose}><LuX/></button></header><div className="supplier-document-popup-body">{children}</div></section></div>;
 }
 
 export function SupplierDocumentsPage() {

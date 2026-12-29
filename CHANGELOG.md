@@ -1,5 +1,7 @@
 # Changelog
 
+- Refined the dedicated supplier sign-in page to follow the Greenhill Holdings reference: photo-backed curved blue panel, orbital accents, matching green/navy GH wordmark, and right-aligned supplier feature rows. The desktop layout fills the viewport; smaller layouts stack and remain scrollable. Supplier email/username and password sign-in remain intact.
+
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
 ## 2026-12-29
@@ -12,6 +14,22 @@ Project changes are recorded here so dashboard and design-system work stays revi
 - Suppliers provide quotation validity and payment terms. The document previews show delivery requirements, contacts and proposal milestones.
 - Procurement can download an editable Word contract draft before uploading the signed document. Earlier mixed awards retain their original split.
 - Verified the production build and 44 focused UI tests across preparation, previews, awards, contracts and orders.
+
+## 2026-12-28
+
+### Supplier form scrolling
+
+- Made supplier document popups use one contained scroll area, with their action row kept visible while scrolling. Capped popup height against the dynamic viewport on mobile and desktop.
+- Kept company profile edit and upload actions visible in short viewports, and top-aligned the public onboarding card so long forms begin within the scrollable page.
+- Added Playwright coverage for profile and document form scrolling. Targeted supplier UI tests passed (7); `npm run lint` completed with warnings and no errors; Playwright listed all five targeted/new cases. `git diff --check` passed.
+- Full frontend checks are blocked by existing unrelated errors: duplicate `claimCatalogueReview` exports in `src/api/requisitions/catalogueWorkflow.ts` (also blocks the Playwright web server build), and missing `PendingHigherApproval.action` in `CatalogueHigherApprovalQueue.tsx`. Node tests: 62 passed, 4 failed; Vitest: 618 passed, 19 suites failed at the duplicate-export parse error. Live browser assertions remain unrun.
+
+### Supplier sign-in page
+
+- Restyled the dedicated `/supplier/sign-in` page around the shared Greenhill login reference: Greenhill branding, supplier-specific portal benefits, and a clear sign-in panel with invitation and staff-auth guidance.
+- Kept the supplier username/email and password flow, password visibility control, and emailed-code reset flow. Staff continue through GreenHill Auth.
+- The dedicated supplier route selects this page even when local SSO is disabled, so local preview no longer falls back to the legacy staff sign-in layout.
+- Verification: focused sign-in and password-reset tests passed (4 tests); `git diff --check` passed. Browser preview remains blocked by the existing frontend build errors recorded above.
 
 ## 2026-12-27
 
