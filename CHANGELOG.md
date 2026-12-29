@@ -1,6 +1,6 @@
 # Changelog
 
-- Private RFQ invitation links now open supplier sign-in first, preserve the invitation token through login, and return authenticated supplier accounts to the invited RFQ. Staff accounts receive a supplier-account-required message.
+- New private RFQ invitation emails open supplier sign-in and then land the supplier on their dashboard, where invited RFQs are listed and can be opened directly. The existing root-level invitation details page remains available for old/public links.
 - Replaced raw supplier login form inputs with the shared design-system Input and moved Holdings logo colours into design tokens so the supplier sign-in stays within the enforced UI metrics baseline.
 
 - Refined the dedicated supplier sign-in page to follow the Greenhill Holdings reference: photo-backed curved blue panel, orbital accents, matching green/navy GH wordmark, and right-aligned supplier feature rows. The desktop layout fills the viewport; smaller layouts stack and remain scrollable. Supplier email/username and password sign-in remain intact.

@@ -11,6 +11,7 @@ import { formatGreeting, formatMoney, kampalaDate } from '../lib/format/index.ts
 import { DashboardFrame } from '../design-system/layout/index.ts';
 import type { Navigate } from '../types';
 import { REQUIRED_SUPPLIER_DOCUMENTS } from '../components/supplier/supplierDocumentTypes.ts';
+import { rememberSupplierRfq } from '../services/supplierRfqSelection.ts';
 import './supplierDashboard.css';
 
 const requiredDocumentTypes = REQUIRED_SUPPLIER_DOCUMENTS.map(({ value, label }) => [value, label] as const);
@@ -186,7 +187,7 @@ export function SupplierDashboard({ navigate }: { navigate: Navigate }) {
             const isOpen = rfq.effective_status.toUpperCase() === 'PUBLISHED' && new Date(rfq.closing_at).getTime() > now;
             const isClosingSoon = isOpen && new Date(rfq.closing_at).getTime() - now < 7 * 86_400_000;
             const status = !isOpen ? (rfq.effective_status.toUpperCase() === 'PUBLISHED' ? 'Closed' : quoteStatusLabel(rfq.effective_status)) : isClosingSoon ? 'Closing soon' : 'Open';
-            return <tr key={rfq.invitation_id}><td><span className="supplier-dashboard-reference">{rfq.reference}</span></td><td>{rfq.title}</td><td>{displayDate(rfq.closing_at)}</td><td><span className={`supplier-dashboard-status ${status === 'Open' ? 'open' : status === 'Closed' ? 'closed' : 'soon'}`}>{status}</span></td><td><button type="button" className="supplier-dashboard-row-link" aria-label={`View ${rfq.reference}`} onClick={() => navigate('Opportunities / RFQs')}><LuArrowUpRight aria-hidden="true" /></button></td></tr>;
+            return <tr key={rfq.invitation_id}><td><span className="supplier-dashboard-reference">{rfq.reference}</span></td><td>{rfq.title}</td><td>{displayDate(rfq.closing_at)}</td><td><span className={`supplier-dashboard-status ${status === 'Open' ? 'open' : status === 'Closed' ? 'closed' : 'soon'}`}>{status}</span></td><td><button type="button" className="supplier-dashboard-row-link" aria-label={`View ${rfq.reference}`} onClick={() => { rememberSupplierRfq(sessionUser?.id, rfq.invitation_id); navigate('Supplier Requisition Details'); }}><LuArrowUpRight aria-hidden="true" /></button></td></tr>;
           })}</tbody></table></div> : <SummaryState message="No opportunities are currently linked to this supplier account." /> : <SummaryState message={isLoading ? 'Loading opportunities…' : dataError} />}
         </DashboardPanel>
         <div className="supplier-dashboard-rail">
