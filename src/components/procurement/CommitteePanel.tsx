@@ -269,6 +269,19 @@ function MembersSection({ overview, busy, onInvite, onResend, onRevoke }: {
     <div className="flex flex-wrap items-end justify-between gap-2"><div><h4 className="m-0 text-sm font-bold">2. Members</h4><p className="mb-0 mt-1 text-xs text-muted">Each member gets a private link by email. They declare any conflict before they can see the bids.</p></div><span className="text-xs font-semibold text-muted">{submitted} of {counted.length} submitted{overview.minimum_members ? ` · at least ${overview.minimum_members} needed` : ''}</span></div>
     {!ready ? <p className="m-0 rounded-lg bg-surface p-3 text-sm text-muted">Save the criteria first; members are scored against them.</p> :
       <form onSubmit={(event) => void invite(event)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate aria-label="Invite a committee member">
+        {!!overview.available_members?.length && <label className="text-xs font-semibold sm:col-span-3">
+          Previous committee members
+          <Select className="mt-1 w-full" value={overview.available_members.some((member) => member.email === email) ? email : ''}
+            onChange={(event) => {
+              const member = overview.available_members?.find((entry) => entry.email === event.target.value);
+              setName(member?.full_name ?? '');
+              setEmail(member?.email ?? '');
+            }}>
+            <option value="">Enter a new member below</option>
+            {overview.available_members.map((member) =>
+              <option key={member.email} value={member.email}>{member.full_name} ? {member.email}</option>)}
+          </Select>
+        </label>}
         <label className="text-xs font-semibold">Member name<Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" className="mt-1 w-full"/></label>
         <label className="text-xs font-semibold">Email address<Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" className="mt-1 w-full"/></label>
         <button type="submit" className={primary} disabled={busy}><LuMail size={15} aria-hidden="true"/>Send invitation</button>
