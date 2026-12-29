@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LuClipboardList, LuClock, LuCircleCheck, LuTriangleAlert } from 'react-icons/lu';
 import {
   requisitionsApi,
@@ -6,6 +6,7 @@ import {
   type RequisitionRecord,
 } from '../api/requisitions/requisitions.ts';
 import { RequestListTable } from '../components/Requests/RequestListTable.tsx';
+import { useVisiblePolling } from '../hooks/useVisiblePolling.ts';
 import {
   DashboardFrame,
   DashboardMetricCard,
@@ -60,23 +61,15 @@ export function RequestsPage({
     return () => controller.abort();
   }, [financeView, revision]);
 
+  const refreshRequests = useCallback(() => setRevision((current) => current + 1), []);
+  useVisiblePolling(refreshRequests);
   useEffect(() => {
-    const refresh = () => setRevision((current) => current + 1);
-    const refreshRequests = (event: Event) => {
-      if ((event as CustomEvent<{ path: string }>).detail?.path === '/api/requisitions/') refresh();
+    const onRecordsChanged = (event: Event) => {
+      if ((event as CustomEvent<{ path: string }>).detail?.path === '/api/requisitions/') refreshRequests();
     };
-    const refreshWhenVisible = () => {
-      if (!document.hidden) refresh();
-    };
-    const timer = window.setInterval(refreshWhenVisible, 30_000);
-    window.addEventListener('greenhill:records-changed', refreshRequests);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('greenhill:records-changed', refreshRequests);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, []);
+    window.addEventListener('greenhill:records-changed', onRecordsChanged);
+    return () => window.removeEventListener('greenhill:records-changed', onRecordsChanged);
+  }, [refreshRequests]);
 
   const visibleRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
