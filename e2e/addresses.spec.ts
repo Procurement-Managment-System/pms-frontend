@@ -147,7 +147,6 @@ test.describe('addresses from before Phase 3 keep working', () => {
   for (const path of [
     '/external-approval/abc123',
     '/committee-evaluation/abc123',
-    '/?supplierInvitation=abc123',
     '/?supplierOnboarding',
   ]) {
     test(`public link ${path} opens without signing in`, async ({ page }) => {
@@ -157,6 +156,14 @@ test.describe('addresses from before Phase 3 keep working', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('a supplier invitation link opens supplier sign-in', async ({ page }) => {
+    const errors = await open(page, '/?supplierInvitation=abc123', []);
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    await expect(page.getByLabel('Supplier email address or username')).toBeVisible();
+    expect(`${pathOf(page)}${new URL(page.url()).search}`).toBe('/?supplierInvitation=abc123');
+    expect(errors).toEqual([]);
+  });
 
   for (const path of [
     '/reviewer/approvals',
