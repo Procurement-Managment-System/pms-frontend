@@ -8,6 +8,8 @@ import { BudgetHolderDashboardPage } from './BudgetHolderDashboardPage.tsx';
 
 const overviewMock = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('../api/budgets/budgetHolderOverview.ts', () => ({ getBudgetHolderOverview: overviewMock.get }));
+const queueMock = vi.hoisted(() => ({ list: vi.fn() }));
+vi.mock('../hooks/useApiCollection.ts', () => ({ listRecords: queueMock.list }));
 
 const totals = { allocated: '516600000.00', pending: '0.00', committed: '120000000.00', spent: '80000000.00', available: '316600000.00' };
 const overview: BudgetHolderOverview = {
@@ -41,6 +43,7 @@ const props = () => ({ onOpenBudgets: vi.fn(), onOpenApprovalQueue: vi.fn(), onO
 
 beforeEach(() => {
   overviewMock.get.mockResolvedValue(overview);
+  queueMock.list.mockResolvedValue([]);
   vi.spyOn(requisitionsApi, 'listReview').mockResolvedValue(requests);
   vi.spyOn(notificationsApi, 'list').mockResolvedValue([alert(1, false), alert(2, true), alert(3, false, 'requisitions.requisition', 'approval_request')]);
 });
@@ -92,7 +95,7 @@ it('keeps the request cards working when budget totals fail, and retries only th
 });
 
 it('keeps the budget cards working when requests fail', async () => {
-  vi.mocked(requisitionsApi.listReview).mockRejectedValueOnce(new Error('offline'));
+  queueMock.list.mockRejectedValueOnce(new Error('offline'));
   render(<BudgetHolderDashboardPage {...props()} />);
   expect(await screen.findByText(/Request status could not be loaded/)).toBeVisible();
   expect(screen.getByText(/Recent requests could not be loaded/)).toBeVisible();
@@ -243,4 +246,37 @@ it('shows a loading message for my tasks', () => {
   vi.mocked(notificationsApi.list).mockReturnValue(new Promise(() => undefined));
   render(<BudgetHolderDashboardPage {...props()} />);
   expect(screen.getByText('Loading your tasks…')).toBeVisible();
+});
+
+const catalogueEntry = (id: number, waiting: boolean, submitted: string) => ({
+  id, title: `Catalogue ${id}`, requester: 9, requester_name: 'Okello Peter', status: 'SUBMITTED', destination: 'Junior School',
+  submitted_at: submitted, total: '250000.00', revision: 1, review_tasks: [], higher_approvals: [], decisions: [], budget: null,
+  groups: [{ id: id * 10, revision: 1, procurement_class: 'non_academic', status: 'PENDING', line_ids: [1], approver: null, reason: '',
+    reserved_amount: null, fulfilment_request: null, can_correct: false, claimed_by: null, claimed_by_name: null,
+    can_claim: waiting, can_decide: false }],
+});
+
+it("shows the approver's catalogue requests, counts those waiting for them and opens them in the approval queue", async () => {
+  vi.mocked(requisitionsApi.listReview).mockResolvedValue([]);
+  vi.mocked(notificationsApi.list).mockResolvedValue([]);
+  queueMock.list.mockResolvedValue([catalogueEntry(7, true, '2026-12-28T09:00:00Z'), catalogueEntry(8, false, '2026-12-27T09:00:00Z')]);
+  const handlers = props();
+  render(<BudgetHolderDashboardPage {...handlers} />);
+  const table = await screen.findByRole('region', { name: 'Recent requests' });
+  expect(await within(table).findByRole('button', { name: 'Catalogue 7' })).toBeVisible();
+  expect(within(table).getByRole('button', { name: 'Catalogue 8' })).toBeVisible();
+  const tasks = await screen.findByRole('list', { name: 'My tasks' });
+  expect(within(tasks).getByRole('button', { name: /Review 1 pending request/ })).toBeVisible();
+
+  // A catalogue request not waiting for you still opens in the approval queue, not the old details page.
+  await userEvent.click(within(table).getByRole('button', { name: 'Catalogue 8' }));
+  expect(handlers.onOpenRequest).toHaveBeenCalledWith(8);
+  expect(handlers.onViewRequest).not.toHaveBeenCalled();
+});
+
+it('still shows catalogue requests when the older review list fails', async () => {
+  vi.mocked(requisitionsApi.listReview).mockRejectedValue(new Error('forbidden'));
+  queueMock.list.mockResolvedValue([catalogueEntry(7, true, '2026-12-28T09:00:00Z')]);
+  render(<BudgetHolderDashboardPage {...props()} />);
+  expect(await screen.findByRole('button', { name: 'Catalogue 7' })).toBeVisible();
 });

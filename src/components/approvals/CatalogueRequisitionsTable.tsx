@@ -42,12 +42,18 @@ export function requisitionRow(entry: CatalogueQueueEntry, myDecision?: Catalogu
  * All catalogue requisitions the signed-in person can act on or follow, in one table:
  * what is waiting for them (with its claim), what is in review elsewhere, and what they decided.
  */
-export function CatalogueRequisitionsTable({ title = 'Requisitions' }: { title?: string } = {}) {
+export function CatalogueRequisitionsTable({ title = 'Requisitions', focusRequestId = null, onFocusClosed }: {
+  title?: string;
+  focusRequestId?: number | null;
+  /** Called when the drawer closes, so a request opened from elsewhere does not open again next visit. */
+  onFocusClosed?: () => void;
+} = {}) {
   const queue = useApiCollection<CatalogueQueueEntry>(CATALOGUE_QUEUE_PATH);
   const history = useApiCollection<CatalogueDecisionHistoryEntry>(CATALOGUE_DECISION_HISTORY_PATH);
   const [tab, setTab] = useState<Tab>('waiting');
   const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState<number | null>(null);
+  // A request opened from elsewhere (the dashboard) starts open in the drawer.
+  const [openId, setOpenId] = useState<number | null>(focusRequestId);
 
   const rows = useMemo(() => {
     // The latest decision of each request is the first in the newest-first history.
@@ -117,7 +123,7 @@ export function CatalogueRequisitionsTable({ title = 'Requisitions' }: { title?:
         <RequestDrawer
           key={openId}
           id={openId}
-          onClose={() => setOpenId(null)}
+          onClose={() => { setOpenId(null); onFocusClosed?.(); }}
           onChanged={() => { queue.reload(); history.reload(); }}
         />
       )}
