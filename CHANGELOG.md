@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-29
 
+- Purchase orders from a tender award show "Send to CFO for signing" instead of "Send purchase order". The CFO purchase orders page can sign them again, and signing emails the order to the supplier. The 10 Dec screen update had removed both buttons, so these orders could not be sent.
 - Prepared RFQs and RFPs now use direct procurement (one supplier), restricted tender (three) or open tender (all active suppliers with email and a shareable public link). Reopened drafts retain the distribution method.
 - Procurement officers can select lines and enter prices under Purchase Orders ? Approved requisitions. The existing one-order limit still applies.
 - Local verification covered 49 backend tests and 19 frontend tests for sourcing and orders. Supplier email was tested in memory.
