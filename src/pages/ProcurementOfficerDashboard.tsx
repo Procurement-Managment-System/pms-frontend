@@ -74,6 +74,10 @@ const stepTone: Record<ProcurementNextStep['tone'], string> = {
   done: 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300',
 };
 
+/** Catalogue follow-on requests carry no department: they belong to their school or shop. */
+const requestOwner = (record: RequisitionRecord) =>
+  record.department_name?.trim() || record.shop_name?.trim() || record.campus?.trim() || '';
+
 export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigate: Navigate; onOpenStage?: (stage: string, requisitionId?: number) => void }) {
   const greeting = useDashboardGreeting();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
@@ -173,7 +177,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     for (const record of records) {
       const created = Date.parse(record.created_at);
       if (!Number.isFinite(created) || created < from) continue;
-      const department = record.department_name?.trim() || 'Unassigned department';
+      const department = requestOwner(record) || 'Unassigned department';
       groups.set(department, (groups.get(department) ?? 0) + 1);
     }
     return [...groups].map(([department, requests]) => ({ department, requests })).sort((a, b) => b.requests - a.requests);
@@ -232,7 +236,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
                   </>
                 ),
               },
-              { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => row.department_name || '—' },
+              { key: 'department', header: 'Department', className: 'text-muted', cell: (row) => requestOwner(row) || '—' },
               { key: 'estimate', header: 'Estimate', align: 'end', cell: (row) => formatMoney(requisitionAmount(row)) },
               { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={requisitionStatus(row.status)} /> },
               { key: 'next', header: 'Next step', cell: (row) => <button type="button" onClick={() => openStep(row.nextStep, row.id)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${stepTone[row.nextStep.tone]}`} aria-label={`${row.nextStep.label} for ${requestCode(row.id)}`}>{row.nextStep.label}</button> },

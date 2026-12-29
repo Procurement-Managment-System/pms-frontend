@@ -10,6 +10,7 @@ import { getReviewerDashboard, type ReviewerDashboardResponse } from '../../api/
 import { loadFinanceBudgetDashboard, type FinanceBudgetDashboard } from '../../api/budgets/financeDashboard.ts';
 import { listConfirmedPayments, type PaymentRecord } from '../../api/finance/payments.ts';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
+import { withCatalogueRequests } from '../../utils/catalogueDashboardRows.ts';
 import { FinanceAlert } from '../finance/FinanceAlert.tsx';
 import './procurementDashboardDesign.css';
 import { formatDate, formatMoney, roundPercent } from '../../lib/format/index.ts';
@@ -25,7 +26,9 @@ async function loadFinanceDashboardData(signal: AbortSignal) {
   const [budget, payments, reviews] = await Promise.allSettled([
     loadFinanceBudgetDashboard({}, signal),
     listConfirmedPayments(signal),
-    requisitionsApi.listForReview(signal),
+    // Catalogue requests waiting on Finance (as in the Finance Approval queue), then older routed ones.
+    withCatalogueRequests(requisitionsApi.listForReview(signal), signal)
+      .then((rows) => rows.filter((row) => !row.catalogue || row.can_review)),
   ]);
   return {
     budget: budget.status === 'fulfilled' ? budget.value : null,

@@ -72,4 +72,11 @@ describe('Procurement estimates', () => {
     expect(row).not.toBeNull();
     expect(within(row!).getByText('—')).toBeVisible();
   });
+
+  it('shows a catalogue follow-on request under its school instead of no department', async () => {
+    vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([{ ...request, department_name: null, campus: 'Junior School' } as unknown as RequisitionRecord]);
+    render(<ProcurementOfficerDashboard navigate={vi.fn()} />);
+    const row = (await screen.findByText('Medical supplies')).closest('tr');
+    expect(within(row!).getByText('Junior School')).toBeVisible();
+  });
 });
