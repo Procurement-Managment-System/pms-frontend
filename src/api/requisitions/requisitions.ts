@@ -109,7 +109,7 @@ export interface RequisitionApprovalStage {
   order: number;
   is_parallel?: boolean;
   role: string;
-  state: 'completed' | 'current' | 'rejected' | 'upcoming' | 'not_required' | 'not_reached';
+  state: 'completed' | 'current' | 'rejected' | 'upcoming' | 'not_required' | 'not_reached' | 'returned';
   approver: string | null;
   approver_id: number | null;
   acted_at: string | null;
