@@ -32,6 +32,7 @@ describe('Quotation file preparation', () => {
     vi.mocked(quotationFilesApi.list).mockResolvedValue([file]);
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
     fireEvent.click(screen.getByRole('radio', { name: /Restricted tender/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));

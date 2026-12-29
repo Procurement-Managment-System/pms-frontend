@@ -26,6 +26,7 @@ export type SolicitationPayload = {
   shared_attachment_ids?: number[];
 };
 export interface SolicitationRecord {
+  prepared_quotation?: number | null;
   id: number;
   requisition: number;
   requisition_title: string;
