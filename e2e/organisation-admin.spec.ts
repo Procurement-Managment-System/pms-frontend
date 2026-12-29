@@ -43,7 +43,7 @@ const workspace = {
   open_access: false,
 };
 
-test('System Admin configures campus records and reviewer categories from overlay editors', async ({
+test('System Admin configures campus records and shared department reviewers from overlay editors', async ({
   page,
 }, testInfo) => {
   await setTheme(page, 'light');
@@ -82,16 +82,6 @@ test('System Admin configures campus records and reviewer categories from overla
         },
       ],
       [structure + 'department-reviewer-candidates/']: [{ id: 9, name: 'Jamie N.' }],
-      [structure + 'reviewer-categories/']: [
-        {
-          id: 6,
-          name: 'IT and software',
-          department: 5,
-          reviewers: [9],
-          reviewer_names: { 9: 'Jamie N.' },
-        },
-      ],
-      [structure + 'reviewer-candidates/']: [{ id: 9, name: 'Jamie N.' }],
       '/api/requisition-lookups/departments/': [{ id: 5, name: 'IT' }],
     },
   });
@@ -134,22 +124,19 @@ test('System Admin configures campus records and reviewer categories from overla
       .getByRole('combobox', { name: 'Department head', exact: true }),
   ).toHaveValue('9');
   await expect(page.getByRole('button', { name: 'Save department' })).toBeEnabled();
+  const department = page.getByRole('dialog', { name: 'Edit shared department' });
+  const reviewers = department.getByRole('group', { name: 'Reviewer staff' });
+  await expect(reviewers.getByRole('button', { name: 'Remove Jamie N.' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('department.png') });
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(reviewers).toBeVisible();
+  await expect(department.getByRole('button', { name: 'Save department' })).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath('department-mobile.png') });
+  await department.getByRole('button', { name: 'Cancel', exact: true }).click();
 
+  await page.setViewportSize({ width: 1280, height: 900 });
   const sidebar = page.getByRole('navigation', { name: 'Workspace navigation' });
   await sidebar.getByRole('button', { name: 'Procurement', exact: true }).click();
   await sidebar.getByRole('button', { name: 'Catalogue & categories' }).click();
-  await page.getByRole('tab', { name: 'Reviewer categories' }).click();
-  await expect(page.getByRole('row', { name: /IT and software.*Jamie N/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Edit IT and software' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Edit reviewer category' });
-  await expect(
-    drawer.getByText(/Members of this shared department who have a current Reviewer grant in GreenHill Auth can/),
-  ).toBeVisible();
-  await expect(drawer.getByRole('button', { name: 'Save category' })).toBeEnabled();
-  await page.screenshot({ path: testInfo.outputPath('reviewer-drawer.png') });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(drawer.getByRole('button', { name: 'Save category' })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('reviewer-drawer-mobile.png') });
+  await expect(page.getByRole('tab', { name: 'Reviewer categories' })).toHaveCount(0);
 });

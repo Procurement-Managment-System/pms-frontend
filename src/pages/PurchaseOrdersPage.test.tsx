@@ -7,6 +7,32 @@ import { evaluationsApi } from '../api/procurement/evaluations.ts';
 import { suppliersApi } from '../api/suppliers.ts';
 
 describe('purchase order readiness', () => {
+  it('saves only the selected manual prices without a solicitation', async () => {
+    vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([{
+      id: 5, title: 'Office goods', status: 'APPROVED', request_type: 'goods',
+      items: [{ id: 21, quantity: 2, item_name: 'Chair' }, { id: 22, quantity: 1, item_name: 'Desk' }],
+    }] as RequisitionRecord[]);
+    vi.spyOn(purchaseOrdersApi, 'list').mockResolvedValue([]);
+    vi.spyOn(suppliersApi, 'listActive').mockResolvedValue([
+      { id: 4, name: 'Office supplier', email: 'supplier@example.test', status: 'ACTIVE' },
+    ]);
+    const generate = vi.spyOn(purchaseOrdersApi, 'generate').mockResolvedValue({
+      id: 7, reference: 'PO-7', requisition: 5, currency: 'UGX', receiving_status: 'NOT_RECEIVED',
+      status: 'GENERATED', delivery_status: 'PENDING', lines: [], total: '30.00', supplier_name: 'Office supplier',
+    } as unknown as PurchaseOrderRecord);
+    render(<PurchaseOrdersPage navigate={vi.fn()} createMode />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Approved requisitions/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Enter prices for Office goods/ }));
+    fireEvent.change(screen.getByLabelText('Supplier'), { target: { value: '4' } });
+    fireEvent.click(screen.getByLabelText('Include Desk'));
+    expect(screen.getByLabelText('Unit price for Desk')).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Unit price for Chair'), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save purchase order' }));
+    await waitFor(() => expect(generate).toHaveBeenCalledWith(5, {
+      supplier: 4, priced_items_only: true, line_prices: [{ requisition_item: 21, unit_price: '15.00' }],
+    }));
+  });
+
   it('loads a completed quotation and creates its PO with quote details hidden from preparation', async () => {
     const base = { status: 'APPROVED', request_type: 'goods', items: [{ id: 19, quantity: 2, item_name: 'Chair', estimated_unit_cost: '60.00' }], sourcing_status: 'CLOSED' };
     vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([

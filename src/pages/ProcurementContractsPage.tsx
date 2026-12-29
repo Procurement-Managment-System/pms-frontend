@@ -34,7 +34,7 @@ const contractTone = (status: string) =>
   status === 'APPROVED' ? 'success' : status === 'REJECTED' ? 'danger' : status === 'PENDING' ? 'warning' : 'info';
 
 /**
- * The procurement officer's Contracts page: approved services waiting for a contract, the
+ * The procurement officer's Contracts page: approved requests waiting for a contract, the
  * contracts prepared from requisitions, and (in create mode) the contract preparation screen.
  */
 export function ProcurementContractsPage({ navigate, createMode = false }: { navigate: Navigate; createMode?: boolean }) {
@@ -137,12 +137,12 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
       {createMode && !selected && (
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="select-services-heading">
           <div className="border-b border-line p-4">
-            <h2 id="select-services-heading" className="m-0 text-base font-semibold text-content">Select approved services</h2>
+            <h2 id="select-services-heading" className="m-0 text-base font-semibold text-content">Select approved requests</h2>
             <p className="mb-0 mt-1 text-sm text-muted">Choose an approved requisition with an approved sourcing decision.</p>
           </div>
           {loading ? <p className="m-0 p-6 text-sm text-muted" role="status">Loading approved requisitions…</p>
             : error ? <div className="flex flex-wrap items-center justify-between gap-3 p-6" role="alert"><p className="m-0 text-sm text-danger-text">{error}</p><Button size="sm" variant="outline" onClick={retry}>Retry</Button></div>
-              : ready.length === 0 ? <p className="m-0 p-6 text-sm text-muted">No approved services are ready for a contract.</p>
+              : ready.length === 0 ? <p className="m-0 p-6 text-sm text-muted">No approved requests are ready for a contract.</p>
                 : <div className="divide-y divide-line">{ready.map((record) => (
                   <button key={record.id} type="button" onClick={() => choose(record)} className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface">
                     <span>
@@ -158,7 +158,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
       {!createMode && (
         <>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Contract summary">
-            <StatCard icon={LuClipboardList} tone="violet" label="Awaiting contract" value={ready.length} detail="Approved services, ready" />
+            <StatCard icon={LuClipboardList} tone="violet" label="Awaiting contract" value={ready.length} detail="Approved requests, ready" />
             <StatCard icon={LuClock} tone="violet" label="In review" value={contracts.filter((contract) => ['DRAFT', 'PENDING', 'RETURNED'].includes(contract.status)).length} detail="Draft or awaiting approval" />
             <StatCard icon={LuFileCheck} tone="violet" label="Contracts" value={contracts.length} detail="Prepared from requisitions" />
             <StatCard icon={LuTrendingUp} tone="violet" label="Approved value" value={formatMoney(approvedValue)} detail="Approved contracts" />
@@ -168,7 +168,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
             <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 id="contract-queue-heading" className="m-0 text-base font-semibold text-content">Contract queue</h2>
-                <p className="mb-0 mt-1 text-sm text-muted">Approved services, and the service lines of Goods &amp; services requisitions, with an approved sourcing decision are ready for a contract.</p>
+                <p className="mb-0 mt-1 text-sm text-muted">Select an approved request awarded for a contract.</p>
               </div>
               <SearchInput aria-label="Search contract queue" value={search} onValueChange={setSearch} placeholder="Search by reference, supplier…" className="w-full sm:max-w-xs" />
             </div>
@@ -183,7 +183,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
                     label="Requisitions ready for a contract" framed={false} minWidthClass="min-w-195"
                     loading={loading} error={error} onRetry={retry} rows={filteredReady} rowKey={(record) => record.id}
                     empty={ready.length === 0
-                      ? { title: 'No services are ready for a contract', description: 'A requisition must be approved and have an approved sourcing decision.' }
+                      ? { title: 'No requests are ready for a contract', description: 'A requisition must be approved and have an approved sourcing decision.' }
                       : { title: 'No matching requisitions', description: 'Try another reference, supplier or sourcing method.' }}
                     columns={[
                       { key: 'requisition', header: 'Requisition', cell: (record) => <><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}{record.request_type === 'mixed' ? ` · ${record.items.length} service ${record.items.length === 1 ? 'line' : 'lines'}` : ''}</div></> },

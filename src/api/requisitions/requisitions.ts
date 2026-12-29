@@ -296,6 +296,7 @@ export interface RequisitionRecord {
   procurement_method_display?: string;
   sourcing_status?: 'NOT_ASSIGNED' | 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | string;
   purchase_order_award?: {
+    next_document?: 'PURCHASE_ORDER' | '';
     award_id: number;
     award_reference: string;
     approved_by: number | null;
@@ -316,7 +317,7 @@ export interface RequisitionRecord {
   single_source_evidence_url?: string | null;
   single_source_purchase?: { id: number; supplier: number; supplier_name: string; justification: string } | null;
   /** Set while the requisition's services are ready for a contract; null once one exists. */
-  contract_award?: { award_id?: number; winning_quote_id?: number; supplier_id: number } | null;
+  contract_award?: { supplier_name?: string; next_document?: 'CONTRACT' | ''; award_id?: number; winning_quote_id?: number; supplier_id: number } | null;
   /** The service contract prepared from this requisition, once there is one. */
   contract?: RequisitionContractSummary | null;
   /** The purchase order prepared from this requisition's goods, once there is one. */

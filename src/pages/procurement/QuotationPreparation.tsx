@@ -49,6 +49,11 @@ export function QuotationPreparation({ search }: { search: string }) {
   const currentKey = groups.has(active) ? active : groups.keys().next().value || '';
   const group = groups.get(currentKey);
   const members = group?.items || [];
+  const recommendation = members.every((item) => item.item_type === 'services')
+    ? 'RFP recommended for services.'
+    : members.every((item) => item.item_type === 'goods')
+      ? 'RFQ recommended for goods.'
+      : 'RFQ for prices or RFP for a proposal.';
   const otherItems = items.filter((item) => !members.some((member) => member.id === item.id));
   const visible = members.filter((item) => `${item.name} ${item.details} ${item.reference} ${item.school} ${item.department}`
     .toLowerCase().includes(search.trim().toLowerCase()));
@@ -94,11 +99,8 @@ export function QuotationPreparation({ search }: { search: string }) {
     <fieldset className="my-5 grid gap-3">
       <legend className="sr-only">Sourcing method</legend>
       {([
-        sourcing.content.kind === 'RFP'
-          ? ['RFP', 'Request for proposals (RFP)', 'Choose the registered suppliers to invite to submit proposals.']
-          : ['RFQ', 'Request for quotation (RFQ)', 'Choose the registered suppliers to invite to submit quotations.'],
         ['OPEN_TENDER', 'Open bidding / open tender', 'Send to all active registered suppliers and the public.'],
-        ['RESTRICTED_TENDER', 'Restricted tender', 'Choose the registered suppliers to invite.'],
+        ['RESTRICTED_TENDER', 'Restricted tender', 'Choose exactly three active suppliers.'],
         ['DIRECT', 'Direct procurement', 'Choose one registered supplier.'],
       ] satisfies [SourcingKind, string, string][]).map(([value, label, description]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-panel p-4">
         <input type="radio" name="sourcing-method" value={value} checked={method === value} onChange={() => setMethod(value)} />
@@ -131,6 +133,7 @@ export function QuotationPreparation({ search }: { search: string }) {
           if (event.target.value) setAssignments((previous) => ({ ...previous, [Number(event.target.value)]: currentKey }));
         }}><option value="">Choose item</option>{otherItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.reference} · {item.category}</option>)}</SearchableSelect></FormField>
         <div className="flex flex-wrap gap-2">
+          {members.length > 0 && <span className="text-xs text-muted">{recommendation}</span>}
           <Button disabled={!members.length} onClick={() => openForm('RFQ')}>Prepare RFQ</Button>
           <Button variant="outline" disabled={!members.length} onClick={() => openForm('RFP')}>Prepare RFP</Button>
         </div>

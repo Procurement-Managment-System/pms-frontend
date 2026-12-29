@@ -2,15 +2,31 @@ import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useState, type FormEvent } from 'react';
 import { request } from '../api/client.ts';
 import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { LuArrowRight, LuFileText, LuSearch, LuShieldCheck, LuTruck } from 'react-icons/lu';
 import { SupplierPasswordReset } from './SupplierPasswordReset.tsx';
+import './supplierSignIn.css';
 
 type Props = {
   onLogin: (user: CurrentSessionUser) => void;
   message?: string;
   ssoEnabled: boolean;
+  supplierMode?: boolean;
 };
 
-export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
+function GreenhillHoldingsLogo({ variant = '' }: { variant?: string }) {
+  return (
+    <span className={`supplier-sign-in-brand ${variant}`} role="img" aria-label="Greenhill Holdings">
+      <span className="supplier-sign-in-monogram" aria-hidden="true">
+        <span>G</span><span>H</span>
+      </span>
+      <span className="supplier-sign-in-wordmark" aria-hidden="true">
+        <strong>GREENHILL</strong><small>HOLDINGS</small>
+      </span>
+    </span>
+  );
+}
+
+export function PmsLoginPage({ onLogin, message, ssoEnabled, supplierMode = ssoEnabled }: Props) {
   const now = useCurrentTime();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -49,6 +65,105 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
     } finally {
       setLoading(false);
     }
+  }
+
+  const loginForm = (
+    <form onSubmit={handleSubmit} className="supplier-sign-in-form">
+      <label htmlFor="identifier">Supplier email address or username</label>
+      <input
+        id="identifier"
+        type="text"
+        autoComplete="username"
+        required
+        value={identifier}
+        onChange={(event) => setIdentifier(event.target.value)}
+        placeholder="Enter your email or username"
+      />
+      <div className="supplier-sign-in-password-label">
+        <label htmlFor="password">Password</label>
+        <button type="button" onClick={() => { setError(''); setNotice(''); setResetting(true); }}>
+          Forgot password?
+        </button>
+      </div>
+      <div className="supplier-sign-in-password-input">
+        <input
+          id="password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder="Enter your password"
+        />
+        <button type="button" onClick={() => setShowPassword((value) => !value)}>
+          {showPassword ? 'Hide' : 'Show'}
+        </button>
+      </div>
+      <button type="submit" disabled={loading} className="supplier-sign-in-submit">
+        {loading ? 'Signing in…' : 'Sign in to supplier portal'}
+        <span aria-hidden="true"><LuArrowRight size={18} /></span>
+      </button>
+    </form>
+  );
+
+  if (supplierMode) {
+    return (
+      <main className="supplier-sign-in-page">
+        <section className="supplier-sign-in-story" aria-label="Supplier portal overview">
+          <svg className="supplier-sign-in-orbit" viewBox="0 0 620 930" preserveAspectRatio="none" aria-hidden="true">
+            <path className="supplier-sign-in-orbit-edge" d="M484 0 C575 125 620 310 620 465 C620 650 558 815 484 930" />
+            <path className="supplier-sign-in-orbit-edge-line" d="M472 0 C562 125 600 310 600 465 C600 650 540 815 470 930" />
+            <path className="supplier-sign-in-orbit-muted" d="M8 140 C205 188 315 310 238 420 C190 490 66 502 78 628" />
+            <path className="supplier-sign-in-orbit-green" d="M270 150 C470 175 590 270 590 405 C590 575 500 735 320 900" />
+            <circle className="supplier-sign-in-orbit-node supplier-sign-in-orbit-node-blue" cx="280" cy="145" r="14" />
+            <circle className="supplier-sign-in-orbit-node supplier-sign-in-orbit-node-muted" cx="188" cy="500" r="9" />
+            <circle className="supplier-sign-in-orbit-node supplier-sign-in-orbit-node-muted" cx="110" cy="655" r="9" />
+            <circle className="supplier-sign-in-orbit-node supplier-sign-in-orbit-node-green" cx="320" cy="875" r="9" />
+          </svg>
+          <div className="supplier-sign-in-story-art supplier-sign-in-story-art-one" aria-hidden="true" />
+          <div className="supplier-sign-in-story-art supplier-sign-in-story-art-two" aria-hidden="true" />
+          <GreenhillHoldingsLogo variant="supplier-sign-in-brand-light" />
+          <div className="supplier-sign-in-story-copy">
+            <span className="supplier-sign-in-eyebrow">Supplier portal <LuArrowRight aria-hidden="true" /></span>
+            <h1>One account.<em>Three powerful tools.</em></h1>
+            <p>Access the Greenhill supplier workspace from one secure account.</p>
+            <ul>
+              <li><span><LuSearch aria-hidden="true" /></span><div><strong>Opportunities</strong><small>Find open RFQs and respond to invitations.</small></div></li>
+              <li><span><LuFileText aria-hidden="true" /></span><div><strong>Quotations</strong><small>Submit offers and follow their progress.</small></div></li>
+              <li><span><LuTruck aria-hidden="true" /></span><div><strong>Orders &amp; delivery</strong><small>Keep purchase orders and deliveries up to date.</small></div></li>
+            </ul>
+          </div>
+          <p className="supplier-sign-in-copyright">© {new Date(now).getFullYear()} Greenhill Holdings</p>
+        </section>
+
+        <section className="supplier-sign-in-panel" aria-labelledby="supplier-sign-in-title">
+          <div className="supplier-sign-in-help">Need help? Contact your Greenhill procurement officer.</div>
+          <div className="supplier-sign-in-panel-content">
+            <GreenhillHoldingsLogo variant="supplier-sign-in-brand-blue" />
+            <span className="supplier-sign-in-tag">SUPPLIER ACCESS</span>
+            <h2 id="supplier-sign-in-title">Welcome back</h2>
+            <p className="supplier-sign-in-intro">Sign in with the email or username and password you used to join the supplier portal.</p>
+            {(error || message) && <div role="alert" className="supplier-sign-in-alert">{error || message}</div>}
+            {notice && !resetting && <div role="status" className="supplier-sign-in-notice">{notice}</div>}
+            {resetting ? (
+              <SupplierPasswordReset
+                initialEmail={identifier}
+                onCancel={() => setResetting(false)}
+                onDone={(email) => {
+                  setResetting(false);
+                  setIdentifier(email);
+                  setPassword('');
+                  setError('');
+                  setNotice('Your password has been changed. Sign in with your new password.');
+                }}
+              />
+            ) : loginForm}
+            <p className="supplier-sign-in-security"><LuShieldCheck aria-hidden="true" /> Secure access to Greenhill systems</p>
+            <p className="supplier-sign-in-invitation">Supplier accounts are created by invitation. Greenhill staff sign in through Greenhill Auth.</p>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   return (

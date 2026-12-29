@@ -35,6 +35,15 @@ beforeEach(() => {
   addMilestone.mockResolvedValue({ id: 1 });
 });
 
+it('includes goods in a whole-award contract and offers a Word draft', () => {
+  const whole = { ...record, contract_award: { supplier_id: 9, next_document: 'CONTRACT' as const } };
+  render(<ContractPreparationForm record={whole} onCancel={vi.fn()} onSaved={vi.fn()} />);
+  expect(screen.getByText('Fume hood')).toBeVisible();
+  expect(screen.getByText('Lab rewiring')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Download contract draft' })).toBeEnabled();
+  expect(generate).not.toHaveBeenCalled();
+});
+
 it('creates the draft contract from the service lines, then adds its milestones', async () => {
   const onSaved = vi.fn();
   render(<ContractPreparationForm record={record} onCancel={vi.fn()} onSaved={onSaved} />);
@@ -45,7 +54,7 @@ it('creates the draft contract from the service lines, then adds its milestones'
 
   type(/Start date/, '2027-01-11');
   type(/End date/, '2027-02-26');
-  type(/Service location/, 'Science block');
+  type(/Delivery or service location/, 'Science block');
   type(/Contract terms/, 'Test certificate on completion.');
   type(/^Milestone 1/, 'Rewiring complete');
   type('Due date', '2027-02-05');
@@ -58,7 +67,7 @@ it('creates the draft contract from the service lines, then adds its milestones'
 
   expect(generate).toHaveBeenCalledWith(142, {
     title: 'Science lab refurbishment',
-    description: 'Service location: Science block',
+    description: 'Delivery or service location: Science block',
     start_date: '2027-01-11',
     end_date: '2027-02-26',
     obligations: 'Test certificate on completion.',
@@ -76,7 +85,7 @@ it('reports a milestone the backend refuses after the contract is saved', async 
   render(<ContractPreparationForm record={record} onCancel={vi.fn()} onSaved={onSaved} />);
   type(/Start date/, '2027-01-11');
   type(/End date/, '2027-02-26');
-  type(/Service location/, 'Science block');
+  type(/Delivery or service location/, 'Science block');
   type(/Contract terms/, 'Terms');
   type(/^Milestone 1/, 'Rewiring');
   type('Due date', '2027-02-05');
@@ -94,7 +103,7 @@ it('rejects milestones due outside the contract period', async () => {
   render(<ContractPreparationForm record={record} onCancel={vi.fn()} onSaved={vi.fn()} />);
   type(/Start date/, '2027-01-11');
   type(/End date/, '2027-02-26');
-  type(/Service location/, 'Science block');
+  type(/Delivery or service location/, 'Science block');
   type(/Contract terms/, 'Terms');
   type(/^Milestone 1/, 'Rewiring');
   type('Due date', '2027-03-30');

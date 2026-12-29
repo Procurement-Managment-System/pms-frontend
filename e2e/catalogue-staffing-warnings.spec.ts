@@ -8,12 +8,12 @@ for (const theme of ['light', 'dark'] as const) {
     const warning = 'No reviewer other than you can review ICT yet. The request waits until one is assigned.';
     const record = {
       id: 101, status: 'DRAFT', routing_mode: 'catalogue',
-      title: 'IT supplies for class', campus: 'GreenHill Academy', school: 8, department: null,
+      title: 'IT supplies for class', campus: 'GreenHill Academy', school: 8, classification: 'academic', department: null,
       category: 'Stationery', request_type: 'goods', request_type_display: 'Goods',
       required_date: '2026-12-10', justification: 'Stock the classrooms.', comments: '',
       is_emergency: false, is_non_catalogue: false,
       created_at: '2026-11-20T08:00:00Z', updated_at: '2026-11-23T08:00:00Z',
-      items: [{ id: 1, catalogue_item: 7, item_name: 'Paper', notes: 'For class', quantity: 3, unit: 'Each' }],
+      items: [{ id: 1, catalogue_item: 7, item_name: 'Paper', notes: 'For class', purpose: 'Stock the classrooms', quantity: 3, unit: 'Each' }],
       attachments: [],
     };
     const sequence: string[] = [];

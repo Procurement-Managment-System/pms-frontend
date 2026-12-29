@@ -19,6 +19,7 @@ import { THEME_STORAGE_KEY } from '../../src/app/preferences/useThemePreference.
 export interface MockApiOptions {
   /** Role names exactly as the backend sends them, e.g. ['Procurement Officer']. Empty = signed out. */
   roles: string[];
+  permissions?: string[];
   name?: string;
   /** Answers to use instead of the defaults, by path prefix, e.g. to send a broken answer on purpose. */
   overrides?: Record<string, unknown>;
@@ -68,10 +69,19 @@ const EMPTY_ADMIN_SUMMARY = {
 
 export async function mockApi(
   page: Page,
-  { roles, name = 'Demo User', overrides = {} }: MockApiOptions,
+  { roles, permissions = [], name = 'Demo User', overrides = {} }: MockApiOptions,
 ): Promise<MockApi> {
   const unhandled = new Set<string>();
-  const user = { id: '1', email: 'demo.user@greenhill.ac.ug', name, roles };
+  // Real sessions include server-assigned workspace IDs alongside display roles.
+  const aliases: Record<string, string> = {
+    'System Administrator': 'system-admin',
+    'Finance Officer': 'finance',
+    'Chief Financial Officer': 'cfo',
+    'Procurement Manager': 'procurement-officer',
+    Approver: 'budget-holder',
+  };
+  const workspaces = roles.map((role) => aliases[role] ?? role.toLowerCase().replaceAll(' ', '-'));
+  const user = { id: '1', email: 'demo.user@greenhill.ac.ug', name, roles, workspaces, permissions };
 
   const handler = async (route: Route) => {
     const request = route.request();

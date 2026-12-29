@@ -53,6 +53,7 @@ export function PurchaseOrdersPage({
   useEffect(() => () => quoteRequest.current?.abort(), []);
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [quotesError, setQuotesError] = useState('');
+  const [excludedItems, setExcludedItems] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState<OrderTab>('Completed quotations');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -90,16 +91,19 @@ export function PurchaseOrdersPage({
   const ready = useMemo(() => approved.filter((record) => (
     ['goods', 'services', 'mixed'].includes(record.request_type)
     && !record.purchase_order
+    && record.contract_award?.next_document !== 'CONTRACT'
     && !orders.some((order) => order.requisition === record.id)
   )), [approved, orders]);
   const quoted = ready.filter((record) => Boolean(record.purchase_order_award));
   const manual = ready.filter((record) => !record.purchase_order_award
     && (record.procurement_method === 'single_source' || !record.procurement_method));
   const selectedRecord = ready.find((record) => record.id === selectedId);
-  const selected = selectedRecord && selectedRecord.request_type === 'mixed'
+  const selected = selectedRecord && selectedRecord.request_type === 'mixed' && !selectedRecord.purchase_order_award?.next_document
     ? { ...selectedRecord, items: selectedRecord.items.filter((item) => item.item_type === 'goods') }
     : selectedRecord ?? null;
   const selectedQuote = quotes.find((quote) => quote.id === selectedQuoteId) ?? null;
+  const canSelectLines = selected && !selected.purchase_order_award && !selected.single_source_purchase && selected.items.length > 1;
+  const orderItems = selected?.items.filter((item) => !canSelectLines || !excludedItems.includes(item.id)) ?? [];
   const issuedTotal = orders.reduce((sum, order) => sum + Number(order.total || 0), 0);
   const query = searchTerm.trim().toLowerCase();
   const visibleRows = (activeTab === 'Completed quotations' ? quoted : manual).filter((record) =>
@@ -110,6 +114,7 @@ export function PurchaseOrdersPage({
     quoteRequest.current?.abort();
     const controller = new AbortController();
     quoteRequest.current = controller;
+    setExcludedItems([]);
     setSelectedId(record.id);
     setCreatedOrder(null);
     setEditingOrder(false);
@@ -121,7 +126,7 @@ export function PurchaseOrdersPage({
     setDeliveryAddress('');
     setTerms('');
     setSelectedSupplierId(record.single_source_purchase?.supplier ? String(record.single_source_purchase.supplier) : '');
-    const goodsItems = record.request_type === 'mixed' ? record.items.filter((item) => item.item_type === 'goods') : record.items;
+    const goodsItems = record.request_type === 'mixed' && !record.purchase_order_award?.next_document ? record.items.filter((item) => item.item_type === 'goods') : record.items;
     const initialPrices = {
       ...Object.fromEntries(goodsItems.map((item) => [item.id, String(item.unit_price ?? item.estimated_unit_cost ?? '')])),
       ...(record.purchase_order_award?.line_prices ?? {}),
@@ -156,8 +161,8 @@ export function PurchaseOrdersPage({
     const supplierId = selected.purchase_order_award?.supplier_id ?? Number(selectedSupplierId);
     const supplier = suppliers.find((item) => item.id === supplierId);
     if (!supplier) { setFormError('Choose an active supplier.'); return; }
-    if (selected.items.length === 0) { setFormError('The request has no goods or services lines for a purchase order.'); return; }
-    if (selected.items.some((item) => !Number.isFinite(Number(linePrices[item.id])) || Number(linePrices[item.id]) <= 0)) {
+    if (!orderItems.length) { setFormError('The request has no goods or services lines for a purchase order.'); return; }
+    if (orderItems.some((item) => !Number.isFinite(Number(linePrices[item.id])) || Number(linePrices[item.id]) <= 0)) {
       setFormError('Enter a positive unit price for every line.'); return;
     }
     setSavingOrder(true); setFormError(''); setActionNotice('');
@@ -165,7 +170,8 @@ export function PurchaseOrdersPage({
       const saved = await purchaseOrdersApi.generate(selected.id, {
         supplier: supplier.id,
         ...(selectedQuoteId ? { quote: selectedQuoteId } : {}),
-        line_prices: selected.items.map((item) => ({ requisition_item: item.id, unit_price: Number(linePrices[item.id]).toFixed(2) })),
+        ...(canSelectLines && excludedItems.length ? { priced_items_only: true } : {}),
+        line_prices: orderItems.map((item) => ({ requisition_item: item.id, unit_price: Number(linePrices[item.id]).toFixed(2) })),
         ...(selectedQuoteId || !deliveryAddress.trim() ? {} : { delivery_address: deliveryAddress.trim() }),
         ...(selectedQuoteId || !terms.trim() ? {} : { terms: terms.trim() }),
       });
@@ -278,7 +284,7 @@ export function PurchaseOrdersPage({
           ) : <DataTable
             label={activeTab} framed={false} minWidthClass="min-w-195" loading={loading} error={error || null} onRetry={retryLoad}
             rows={visibleRows} rowKey={(record) => record.id}
-            empty={{ title: activeTab === 'Completed quotations' ? 'No completed supplier quotations are ready.' : 'No unquoted approved requisitions are ready.', description: activeTab === 'Completed quotations' ? 'An awarded supplier quotation appears here once evaluation is complete.' : 'Approved requests without an RFQ appear here for manual supplier and price entry.' }}
+            empty={{ title: activeTab === 'Completed quotations' ? 'No completed supplier quotations are ready.' : 'No unquoted approved requisitions are ready.', description: activeTab === 'Completed quotations' ? 'An awarded supplier quotation appears here once evaluation is complete.' : 'Approved requests without an RFQ or RFP appear here for manual supplier and price entry.' }}
             columns={[
               { key: 'requisition', header: 'Requisition', cell: (record) => <><div className="font-semibold">{requestCode(record.id)}</div><div className="mt-1 max-w-56 truncate text-muted" title={record.title}>{record.title}</div></> },
               { key: 'supplier', header: 'Supplier', cell: (record) => record.purchase_order_award?.supplier_name || record.single_source_purchase?.supplier_name || record.proposed_supplier || <span className="text-muted">Select supplier</span> },
@@ -299,7 +305,13 @@ export function PurchaseOrdersPage({
           {selectedQuote ? <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100"><strong>{selectedQuote.supplier_name} · {formatMoney(selectedQuote.amount)}</strong><p className="mb-0 mt-1 text-xs">The supplier, line prices, delivery date and quotation terms will be copied into the saved PO automatically.</p></div> : <>
             <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-supplier">Supplier <Select id="po-supplier" required disabled={supplierLoading || Boolean(supplierError) || Boolean(selected.single_source_purchase)} value={selected.single_source_purchase ? String(selected.single_source_purchase.supplier) : selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)}><option value="">Select active supplier</option>{suppliers.map((supplier) => <option key={supplier.id} value={String(supplier.id)}>{supplier.name} · {supplier.email}</option>)}</Select></label>
           </>}
-          <section className="overflow-hidden rounded-lg border border-line" aria-label="Purchase order lines"><div className="grid grid-cols-[minmax(0,1fr)_auto_180px] gap-4 bg-table px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted"><span>Product / specification</span><span>Quantity</span><span>Unit price (UGX)</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_180px] items-center gap-4 border-t border-line px-3 py-3 text-xs text-content"><span><strong className="block">{itemName(selected, index)}</strong><small className="whitespace-pre-wrap text-muted">{item.notes || item.custom_details || ''}</small></span><span>{item.quantity} {item.unit || ''}</span><Input aria-label={`Unit price for ${itemName(selected, index)}`} type="number" min="0.01" step="0.01" required readOnly={Boolean(selectedQuote && selected.purchase_order_award?.line_prices?.[item.id] != null)} value={linePrices[item.id] ?? ''} onChange={(event) => setLinePrices((current) => ({ ...current, [item.id]: event.target.value }))} /></div>) : <p className="m-0 p-3 text-xs text-muted">No order lines are available.</p>}</section>
+          {canSelectLines && <p className="text-sm text-muted">Select the items to order. Only one purchase order can be saved per request. Omitted items cannot be ordered separately from this request.</p>}
+          <section className="overflow-x-auto rounded-lg border border-line" aria-label="Purchase order lines"><div className="grid grid-cols-[minmax(0,1fr)_auto_180px] gap-4 bg-table px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted"><span>Product / specification</span><span>Quantity</span><span>Unit price (UGX)</span></div>{selected.items.length ? selected.items.map((item, index) => <div key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_180px] items-center gap-4 border-t border-line px-3 py-3 text-xs text-content"><span>
+            {canSelectLines && <input type="checkbox" aria-label={`Include ${itemName(selected, index)}`}
+              checked={!excludedItems.includes(item.id)}
+              onChange={() => setExcludedItems((ids) => ids.includes(item.id)
+                ? ids.filter((id) => id !== item.id) : [...ids, item.id])} />}
+            <strong className="block">{itemName(selected, index)}</strong><small className="whitespace-pre-wrap text-muted">{item.notes || item.custom_details || ''}</small></span><span>{item.quantity} {item.unit || ''}</span><Input aria-label={`Unit price for ${itemName(selected, index)}`} type="number" min="0.01" step="0.01" required disabled={Boolean(canSelectLines && excludedItems.includes(item.id))} readOnly={Boolean(selectedQuote && selected.purchase_order_award?.line_prices?.[item.id] != null)} value={linePrices[item.id] ?? ''} onChange={(event) => setLinePrices((current) => ({ ...current, [item.id]: event.target.value }))} /></div>) : <p className="m-0 p-3 text-xs text-muted">No order lines are available.</p>}</section>
           {!selectedQuote && <>
             <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-delivery-address">Delivery address <Input id="po-delivery-address" value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)} placeholder="Optional: defaults to the requisition campus" /></label>
             <label className="grid gap-1.5 text-xs font-semibold text-content" htmlFor="po-terms">Purchase and delivery terms <Textarea id="po-terms" value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Optional: standard Greenhill delivery terms will be used" /></label>
@@ -307,7 +319,7 @@ export function PurchaseOrdersPage({
           {quotesError && <p className="m-0 text-xs text-danger" role="alert">{quotesError}</p>}
           {supplierError && <p className="m-0 text-xs text-danger" role="alert">{supplierError}</p>}
           {formError && <p className="m-0 text-xs text-danger" role="alert">{formError}</p>}
-          <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3"><Button variant="outline" type="button" onClick={closePreparation}>Cancel</Button><Button type="submit" disabled={savingOrder || quotesLoading || supplierLoading || !selected.items.length}>{savingOrder ? 'Saving…' : selectedQuote ? 'Create purchase order PDF' : 'Save purchase order'}</Button></div>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3"><Button variant="outline" type="button" onClick={closePreparation}>Cancel</Button><Button type="submit" disabled={savingOrder || quotesLoading || supplierLoading || !orderItems.length}>{savingOrder ? 'Saving…' : selectedQuote ? 'Create purchase order PDF' : 'Save purchase order'}</Button></div>
         </form>}
       </section>}
 

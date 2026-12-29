@@ -26,6 +26,7 @@ export type SolicitationPayload = {
   shared_attachment_ids?: number[];
 };
 export interface SolicitationRecord {
+  prepared_quotation?: number | null;
   id: number;
   requisition: number;
   requisition_title: string;
@@ -41,6 +42,7 @@ export interface SolicitationRecord {
   closing_at: string;
   status: 'DRAFT' | 'PUBLISHED';
   effective_status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  invitation_mode?: 'DIRECT' | 'INVITED' | 'OPEN';
   public_link?: string | null;
   invitations?: Array<{ delivery_status: string; supplier_name?: string; last_error?: string }>;
 }

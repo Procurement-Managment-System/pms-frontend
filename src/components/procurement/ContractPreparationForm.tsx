@@ -10,6 +10,7 @@ import {
 import { Badge, Button, FormField, Input, Textarea } from '../../design-system/ui/index.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
+import { download } from '../../api/client.ts';
 import { contractItems, sumAmounts } from '../../utils/contractLines.ts';
 
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
@@ -29,7 +30,7 @@ const message = (reason: unknown, fallback: string) =>
   reason instanceof Error && (!(reason instanceof ApiError) || reason.status) ? reason.message : fallback;
 
 interface ContractPreparationFormProps {
-  /** An approved requisition; on a mixed request only its service lines are used. */
+  /** An approved request with a contract award or legacy service lines. */
   record: RequisitionRecord;
   onCancel: () => void;
   /** `warnings` lists milestones that could not be added after the contract was saved. */
@@ -37,14 +38,14 @@ interface ContractPreparationFormProps {
 }
 
 /**
- * Prepares a draft service contract from an approved requisition, the way Prepare PO does for
+ * Prepares a draft contract from an approved requisition, the way Prepare PO does for
  * goods. The backend sets the supplier and value from the award; milestones are added afterwards.
  */
 export function ContractPreparationForm({ record, onCancel, onSaved }: ContractPreparationFormProps) {
   const lines = contractItems(record);
-  const mixed = record.request_type === 'mixed';
+  const mixed = record.request_type === 'mixed' && !record.contract_award?.next_document;
   const goodsLines = mixed ? record.items.length - lines.length : 0;
-  const supplierName = record.single_source_purchase?.supplier_name || record.proposed_supplier || 'Awarded supplier';
+  const supplierName = record.contract_award?.supplier_name || record.single_source_purchase?.supplier_name || record.proposed_supplier || 'Awarded supplier';
   const servicesTotal = sumAmounts(lines.map((item) => linePrice(record, item)));
   const [title, setTitle] = useState(record.title || '');
   const [startDate, setStartDate] = useState('');
@@ -69,12 +70,12 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
   };
 
   const validate = () => {
-    if (!lines.length) return 'This requisition has no approved service lines.';
-    if (!record.contract_award) return 'The service award is not finalized yet.';
+    if (!lines.length) return 'This requisition has no approved lines.';
+    if (!record.contract_award) return 'The award is not finalized yet.';
     if (!title.trim()) return 'Enter the contract title.';
     if (!startDate || !endDate) return 'Enter the contract start and end dates.';
     if (endDate < startDate) return 'The end date must be on or after the start date.';
-    if (!location.trim()) return 'Enter where the service will be delivered.';
+    if (!location.trim()) return 'Enter the delivery or service location.';
     if (!terms.trim()) return 'Enter the contract terms and acceptance criteria.';
     if (milestones.some((item) => !item.title.trim() || !item.due_date || !(Number(item.amount) > 0)))
       return 'Give each milestone a name, a due date and a positive amount.';
@@ -100,7 +101,7 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
     try {
       saved = await requisitionContractsApi.generate(record.id, {
         title: title.trim(),
-        description: `Service location: ${location.trim()}`,
+        description: `Delivery or service location: ${location.trim()}`,
         start_date: startDate,
         end_date: endDate,
         obligations: terms.trim(),
@@ -135,6 +136,10 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
           <div><dt className="text-muted">Department</dt><dd className="mb-0 mt-1 font-semibold text-content">{record.department_name || '—'}</dd></div>
           <div><dt className="text-muted">Supplier</dt><dd className="mb-0 mt-1 font-semibold text-content">{supplierName}{record.procurement_method_display ? ` · ${record.procurement_method_display}` : ''}</dd></div>
         </dl>
+        <Button type="button" variant="outline" className="mt-3" onClick={() => {
+          void download(`/api/contracts/generate/${record.id}/`, `Contract-${requestCode(record.id)}.docx`)
+            .catch((reason) => setError(message(reason, 'Could not download the contract draft.')));
+        }}>Download contract draft</Button>
         {mixed && (
           <p className="mb-0 mt-3 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-content">
             This requisition has goods and services. Its {goodsLines} goods {goodsLines === 1 ? 'line goes' : 'lines go'} to a purchase order; this contract covers the {lines.length} service {lines.length === 1 ? 'line' : 'lines'}.
@@ -142,9 +147,9 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
         )}
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-line" aria-label="Services in this contract">
+      <section className="overflow-hidden rounded-lg border border-line" aria-label="Items in this contract">
         <div className="hidden grid-cols-5 gap-4 bg-table px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted sm:grid">
-          <span>Service</span><span className="col-span-2">Scope of work</span><span>Duration</span><span className="text-right">Price (UGX)</span>
+          <span>Item or service</span><span className="col-span-2">Scope of work</span><span>Quantity</span><span className="text-right">Price (UGX)</span>
         </div>
         {lines.map((item, index) => (
           <div key={item.id} className="grid items-center gap-2 border-t border-line px-3 py-3 text-sm text-content sm:grid-cols-5 sm:gap-4">
@@ -155,7 +160,7 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
           </div>
         ))}
         <p className="m-0 border-t border-line bg-surface px-3 py-2 text-xs text-muted">
-          Estimated services total <strong className="text-content">{formatMoney(servicesTotal)}</strong>. The contract value is set from the award when it is saved.
+          Estimated total <strong className="text-content">{formatMoney(servicesTotal)}</strong>. The contract value is set from the award when it is saved.
         </p>
       </section>
 
@@ -164,7 +169,7 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
         <FormField label="Start date" required><Input type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); changed(); }} /></FormField>
         <FormField label="End date" required><Input type="date" value={endDate} onChange={(event) => { setEndDate(event.target.value); changed(); }} /></FormField>
       </div>
-      <FormField label="Service location" required><Input value={location} onChange={(event) => { setLocation(event.target.value); changed(); }} placeholder="School, campus and site" /></FormField>
+      <FormField label="Delivery or service location" required><Input value={location} onChange={(event) => { setLocation(event.target.value); changed(); }} placeholder="School, campus and site" /></FormField>
       <FormField label="Contract terms and acceptance criteria" required hint="How the requester will judge each milestone as delivered.">
         <Textarea value={terms} onChange={(event) => { setTerms(event.target.value); changed(); }} placeholder="Standards to meet, certificates to provide, payment terms" />
       </FormField>
@@ -173,7 +178,7 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div>
             <h3 id="contract-milestones-heading" className="m-0 text-sm font-semibold text-content">Payment milestones</h3>
-            <p className="mb-0 mt-1 text-xs text-muted">Each milestone is paid after the requester confirms the service was delivered.</p>
+            <p className="mb-0 mt-1 text-xs text-muted">Each milestone is paid after the requester confirms delivery.</p>
           </div>
           <Button type="button" variant="outline" size="sm" iconStart={<LuPlus aria-hidden="true" />} onClick={() => { setMilestones((current) => [...current, blankMilestone()]); changed(); }}>Add milestone</Button>
         </div>

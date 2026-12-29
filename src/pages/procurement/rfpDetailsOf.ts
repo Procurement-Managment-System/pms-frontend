@@ -6,6 +6,7 @@ export function rfpDetailsOf(file: QuotationFile): RfpDetails | null {
   if (content.kind !== 'RFP' || !content.work_title || !content.deliverables?.length) return null;
   return {
     work_title: content.work_title,
+    overview: content.overview,
     location: content.location ?? '',
     work_window: content.work_window ?? '',
     finish_by: content.finish_by ?? null,

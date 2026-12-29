@@ -5,6 +5,7 @@ export interface QuotationItem {
   requisition_id: number;
   reference: string;
   name: string;
+  item_type?: 'goods' | 'services';
   category: string;
   details: string;
   unit: string;
@@ -14,20 +15,21 @@ export interface QuotationItem {
   required_date: string | null;
 }
 
-/** RFQ terms set by procurement (backend item B17). */
+/** Delivery requirement for the supplier. */
 export interface RfqTerms {
   delivery_place: string;
-  price_valid_days: number | null;
-  payment_terms: string;
+  contact_name?: string;
+  contact_details?: string;
 }
 
 /** What the one-page RFP holds (backend item B15). */
 export interface RfpDetails {
   work_title: string;
+  overview?: string;
   location: string;
   work_window: string;
   finish_by: string | null;
-  deliverables: { id: string; name: string }[];
+  deliverables: { id: string; name: string; acceptance?: string; target_date?: string }[];
   submission_items: { id: string; name: string; required: boolean; criterion_id: string | null }[];
   site_visit_at: string | null;
   questions_by: string | null;

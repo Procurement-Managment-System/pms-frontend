@@ -14,7 +14,7 @@ test('an expired session returns a Finance user to sign-in with a message', asyn
   await page.route('**/api/auth/session/', (route) =>
     route.fulfill({ json: {
       authenticated: true,
-      user: { id: 1, name: 'Finance user', email: '', roles: ['Finance'] },
+      user: { id: 1, name: 'Finance user', email: '', roles: ['Finance'], workspaces: ['finance'] },
     } }),
   );
   await page.route('**/api/finance/review/**', (route) =>
@@ -32,7 +32,7 @@ test('an expired staff session stops at sign-in and only opens Auth on request',
     json: {
       authenticated: true,
       ssoEnabled: true,
-      user: { id: '1', name: 'Finance user', email: '', roles: ['Finance'] },
+      user: { id: '1', name: 'Finance user', email: '', roles: ['Finance'], workspaces: ['finance'] },
     },
   }));
   await page.route('**/api/finance/review/**', (route) =>

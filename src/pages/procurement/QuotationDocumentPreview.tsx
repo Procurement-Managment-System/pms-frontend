@@ -43,7 +43,7 @@ export function QuotationDocumentPreview({ file }: { file: QuotationFile }) {
     <header className="quotation-document__header">
       <img src={crest} alt="Greenhill Schools crest" />
       <div>
-        <strong>GREENHILL SCHOOLS</strong>
+        <strong>GREENHILL HOLDINGS</strong>
         {content.schools.map((school) => { const contact = schoolContact(school); return <p key={school.name}>{school.name}{contact && <><br />{contact}</>}</p>; })}
       </div>
       <div className="quotation-document__ref">
@@ -59,7 +59,7 @@ export function QuotationDocumentPreview({ file }: { file: QuotationFile }) {
       <p>{file.title}</p>
     </div>
 
-    {heading('REQUEST DETAILS')}
+    {heading('DOCUMENT DETAILS')}
     <dl className="quotation-document__fields">
       <div><dt>Reference number</dt><dd>{file.reference}</dd></div>
       <div><dt>Requesting school / business unit</dt><dd>{schools}</dd></div>
@@ -67,39 +67,39 @@ export function QuotationDocumentPreview({ file }: { file: QuotationFile }) {
       <div className="quotation-document__fill"><dt>Supplier / business name</dt><dd>{FROM_SUPPLIER}</dd></div>
     </dl>
 
-    {heading('KEY DATES')}
+    {heading('TIMELINE')}
     <dl className="quotation-document__fields">
       <div><dt>Date issued</dt><dd>{formatDate(content.issued_on)}</dd></div>
-      <div><dt>Closing date</dt><dd>{sourcing ? formatDateTime(sourcing.closing_at) : notSent}</dd></div>
+      <div><dt>Submission deadline</dt><dd>{sourcing ? formatDateTime(sourcing.closing_at) : notSent}</dd></div>
       {sourcing?.opening_at && <div><dt>Opening date</dt><dd>{formatDateTime(sourcing.opening_at)}</dd></div>}
-      <div><dt>Required delivery date</dt><dd>{formatDate(content.required_delivery_date, { missing: 'Not specified' })}</dd></div>
-      <div className="quotation-document__fill"><dt>Supplier proposed date</dt><dd>{FROM_SUPPLIER}</dd></div>
     </dl>
 
-    {heading('ITEMS & SPECIFICATIONS', 'CURRENCY UGX')}
+    {heading('DELIVERY REQUIREMENTS')}
+    <dl className="quotation-document__fields">
+      <div><dt>Deliver to</dt><dd>{content.delivery_place || schools}</dd></div>
+      <div><dt>Required delivery date</dt><dd>{formatDate(content.required_delivery_date, { missing: 'Not specified' })}</dd></div>
+    </dl>
+
+    {heading('ITEMS & SPECIFICATIONS')}
     <div className="quotation-document__scroll"><table>
-      <thead><tr><th>No.</th><th>Item / specification</th><th>UOM</th><th>Qty</th><th>Unit cost</th><th>Total cost</th></tr></thead>
+      <thead><tr><th>No.</th><th>Item / specification</th><th>UOM</th><th>Qty</th></tr></thead>
       <tbody>{content.items.map((item, index) => <tr key={item.id}>
         <td>{String(index + 1).padStart(2, '0')}</td>
         <td><b>{item.name}</b>{item.details && <p>{item.details}</p>}<small>{item.reference}</small></td>
-        <td>{item.unit}</td><td>{item.quantity}</td><td /><td />
+        <td>{item.unit}</td><td>{item.quantity}</td>
       </tr>)}</tbody>
-      <tfoot>{['Subtotal', 'Discount', 'VAT / tax', 'Delivery / other charges', 'TOTAL QUOTATION · UGX'].map((label) => <tr key={label}><th colSpan={5}>{label}</th><td /></tr>)}</tfoot>
     </table></div>
-    <p className="quotation-document__note">Complete the shaded fields in Uganda shillings (UGX).</p>
 
-    {content.instructions && <>{heading('INSTRUCTIONS')}<p className="quotation-document__instructions">{content.instructions}</p></>}
-
-    {heading('SUPPLIER CONFIRMATION')}
+    {heading('SUPPORTING SPECIFICATIONS')}
+    <p className="quotation-document__instructions">{content.instructions || 'See invitation'}</p>
+    {heading('PROCUREMENT CONTACT')}
     <dl className="quotation-document__fields">
-      <div className="quotation-document__fill"><dt>Payment terms</dt><dd>{FROM_SUPPLIER}</dd></div>
-      <div className="quotation-document__fill"><dt>Offer valid until</dt><dd>{FROM_SUPPLIER}</dd></div>
-      <div className="quotation-document__fill"><dt>Authorised supplier representative</dt><dd>{FROM_SUPPLIER}</dd></div>
-      <div className="quotation-document__fill"><dt>Signature / stamp</dt><dd>Signed electronically when submitted</dd></div>
+      <div><dt>Contact person</dt><dd>{content.contact_name || schools}</dd></div>
+      <div><dt>Email / telephone</dt><dd>{content.contact_details || content.schools[0]?.phone || 'Supplier portal'}</dd></div>
     </dl>
 
     <footer>
-      <span>GREENHILL SCHOOLS / {kind} / {file.reference}</span>
+      <span>GREENHILL HOLDINGS / {kind} / {file.reference}</span>
       <span>Return the completed file to Procurement.</span>
     </footer>
   </article>;
