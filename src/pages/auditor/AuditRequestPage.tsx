@@ -298,6 +298,7 @@ const stageState = (state: RequisitionApprovalStage['state']) =>
     completed: 'Approved',
     current: 'Waiting',
     rejected: 'Rejected',
+    returned: 'Returned',
     upcoming: 'Not yet',
     not_required: 'Not needed',
     not_reached: 'Not reached',

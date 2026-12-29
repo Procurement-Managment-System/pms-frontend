@@ -95,7 +95,9 @@ export function buildTrackerStages({
                 ? 'completed'
                 : stage.state === 'rejected'
                   ? 'rejected'
-                  : stage.state === 'not_required'
+                  : stage.state === 'returned'
+                    ? 'returned'
+                    : stage.state === 'not_required'
                     ? 'not_required'
                     : 'pending',
       })),
