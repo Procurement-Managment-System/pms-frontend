@@ -129,8 +129,8 @@ export function evaluationNotes(criteria: OfficerCriteria, scores: OfficerScores
 
 /* ---------- Kept in this browser until the server stores criteria and draft scores ---------- */
 
-const storageKey = (kind: string, requisition: number) => `bid-evaluation:${kind}:${requisition}`;
-function read<T>(kind: string, requisition: number): T | null {
+const storageKey = (kind: string, requisition: number | string) => `bid-evaluation:${kind}:${requisition}`;
+function read<T>(kind: string, requisition: number | string): T | null {
   try {
     const raw = globalThis.localStorage?.getItem(storageKey(kind, requisition));
     return raw ? (JSON.parse(raw) as T) : null;
@@ -138,13 +138,13 @@ function read<T>(kind: string, requisition: number): T | null {
     return null;
   }
 }
-function write(kind: string, requisition: number, value: unknown) {
+function write(kind: string, requisition: number | string, value: unknown) {
   try { globalThis.localStorage?.setItem(storageKey(kind, requisition), JSON.stringify(value)); } catch { /* storage full or blocked: keep working in memory */ }
 }
-export const loadCriteria = (requisition: number) => read<OfficerCriteria>('criteria', requisition);
-export const saveCriteria = (requisition: number, criteria: OfficerCriteria) => write('criteria', requisition, criteria);
-export const loadScores = (requisition: number) => read<OfficerScores>('scores', requisition) ?? {};
-export const saveScores = (requisition: number, scores: OfficerScores) => write('scores', requisition, scores);
+export const loadCriteria = (requisition: number | string) => read<OfficerCriteria>('criteria', requisition);
+export const saveCriteria = (requisition: number | string, criteria: OfficerCriteria) => write('criteria', requisition, criteria);
+export const loadScores = (requisition: number | string) => read<OfficerScores>('scores', requisition) ?? {};
+export const saveScores = (requisition: number | string, scores: OfficerScores) => write('scores', requisition, scores);
 
 /* ---------- Where each requisition stands, for the start list and the step bar ---------- */
 
