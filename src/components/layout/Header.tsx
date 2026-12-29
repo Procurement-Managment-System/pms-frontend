@@ -50,6 +50,7 @@ import {
 } from '../../api/activity/notifications.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
 import { NavigationSearch, type NavigationDestination } from './NavigationSearch.tsx';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling.ts';
 
 interface HeaderProps {
   /** The requester dashboard supplies its live request search through this host. */
@@ -147,11 +148,8 @@ export function Header({
   const unreadNotifications = notifications.records.filter((item) => !item.is_read);
   const unreadCount = unreadNotifications.length;
   const seenNotificationIds = useRef<Set<number> | null>(null);
-  useEffect(() => {
-    prepareNotificationSound();
-    const timer = window.setInterval(() => reloadNotifications(), 30_000);
-    return () => window.clearInterval(timer);
-  }, [reloadNotifications]);
+  useEffect(() => { prepareNotificationSound(); }, []);
+  useVisiblePolling(reloadNotifications);
   useEffect(() => {
     if (notifications.loading || notifications.error) return;
     const ids = new Set(notifications.records.map((item) => item.id));

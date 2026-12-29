@@ -20,6 +20,7 @@ import { emitToast } from '../hooks/useToast.ts';
 import { reviewRow, tabs, type RequestRow, type ReviewTab } from '../lib/approvals/requestReviewRows.ts';
 import { ReviewDateFilters } from '../components/approvals/ReviewDateFilters.tsx';
 import { PurchaseRequestDecisionDialog } from '../components/Requests/PurchaseRequestDecisionDialog.tsx';
+import { useVisiblePolling } from '../hooks/useVisiblePolling.ts';
 
 type ReviewDecision = RequestDecision | 'exception';
 
@@ -73,7 +74,6 @@ export function RequestReviewPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    let poll: number | undefined;
       const timer = window.setTimeout(() => {
       setLoading(true); setError('');
       const requests = budgetHolder
@@ -83,10 +83,12 @@ export function RequestReviewPage({
         if (!controller.signal.aborted) setRecords(result);
       }).catch((reason: unknown) => {
         if (!controller.signal.aborted) { setRecords([]); setError(reason instanceof Error ? reason.message : budgetHolder ? 'Review requests could not be loaded.' : 'Finance review requests could not be loaded.'); }
-      }).finally(() => { if (!controller.signal.aborted) { setLoading(false); poll = window.setTimeout(() => setReloadKey((value) => value + 1), 30_000); } });
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 0);
-    return () => { window.clearTimeout(timer); window.clearTimeout(poll); controller.abort(); };
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [budgetHolder, reloadKey]);
+  const pollReviews = useCallback(() => setReloadKey((value) => value + 1), []);
+  useVisiblePolling(pollReviews);
 
   const filtered = useMemo(() => rows.filter((request) => {
     if (!activity.matches(request.record)) return false;

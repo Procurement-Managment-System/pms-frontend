@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LuBell } from 'react-icons/lu';
 import { notificationsApi, notificationRelatedRequisitionId, notifyNotificationsChanged, type NotificationRecord } from '../../api/activity/notifications.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling.ts';
 import { playNotificationSound, prepareNotificationSound } from '../../services/notificationSound.ts';
 import { formatDateTime } from '../../lib/format/index.ts';
 
@@ -11,12 +12,8 @@ export function PurchaseRequestsNotifications({ onNotice, enabled = true }: { on
   const reloadNotifications = notifications.reload;
   const unreadCount = notifications.records.filter((item) => !item.is_read).length;
   const seenNotificationIds = useRef<Set<number> | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    prepareNotificationSound();
-    const timer = window.setInterval(() => reloadNotifications(), 30_000);
-    return () => window.clearInterval(timer);
-  }, [enabled, reloadNotifications]);
+  useEffect(() => { if (enabled) prepareNotificationSound(); }, [enabled]);
+  useVisiblePolling(reloadNotifications, undefined, enabled);
   useEffect(() => {
     if (!enabled || notifications.loading || notifications.error) return;
     const ids = new Set(notifications.records.map((item) => item.id));

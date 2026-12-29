@@ -6,6 +6,7 @@ Project changes are recorded here so dashboard and design-system work stays revi
 
 ## 2026-12-29
 
+- Notification bells and the finance/budget-holder review list refresh every 2 minutes instead of every 30 seconds, and not at all in background tabs; a tab catches up when you return to it. Each notification load was costing the single-CPU production server 400–750 database queries.
 - Purchase orders from a tender award show "Send to CFO for signing" instead of "Send purchase order". The CFO purchase orders page can sign them again, and signing emails the order to the supplier. The 10 Dec screen update had removed both buttons, so these orders could not be sent.
 - Prepared RFQs and RFPs now use direct procurement (one supplier), restricted tender (three) or open tender (all active suppliers with email and a shareable public link). Reopened drafts retain the distribution method.
 - Procurement officers can select lines and enter prices under Purchase Orders ? Approved requisitions. The existing one-order limit still applies.
