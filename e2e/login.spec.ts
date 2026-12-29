@@ -141,12 +141,17 @@ test('supplier sign-in stays on PMS when staff SSO is enabled', async ({ page })
   await expect(page.getByRole('button', { name: 'Sign in to supplier portal' })).toBeVisible();
 });
 
-test('a private supplier RFQ link asks the invited supplier to sign in, then opens that RFQ', async ({ page }) => {
+test('a private supplier RFQ link sends the supplier to sign-in, then the dashboard opens the RFQ', async ({ page }) => {
   const token = 'private-rfq-invitation-token';
   let authenticated = false;
   const supplier = {
-    id: 'supplier-1', name: 'Example Supplier', email: 'supplier@example.test',
+    id: '1', name: 'Example Supplier', email: 'supplier@example.test',
     roles: ['Supplier'], workspaces: ['supplier'], permissions: [],
+  };
+  const rfq = {
+    invitation_id: 42, reference: 'RFQ-000042', title: 'Classroom desks', kind: 'RFQ',
+    closing_at: '2027-12-03T12:00:00+03:00', effective_status: 'PUBLISHED',
+    quote_status: null, items: [{ name: 'Student desk', quantity: 20, unit: 'each' }], lots: [],
   };
   await page.route('**/api/auth/session/', (route) => route.fulfill({
     json: { authenticated, user: authenticated ? supplier : null, ssoEnabled: true },
@@ -156,22 +161,36 @@ test('a private supplier RFQ link asks the invited supplier to sign in, then ope
     authenticated = true;
     return route.fulfill({ json: { authenticated: true, user: supplier } });
   });
-  await page.route(`**/api/requisitions/supplier-invitations/${token}/`, (route) => route.fulfill({ json: {
-    title: 'Classroom desks', reference: 'RFQ-000042', kind: 'RFQ',
-    instructions: 'Deliver to the main campus.', lots: [],
-    closing_at: '2027-12-03T12:00:00+03:00', opening_at: null,
-    effective_status: 'PUBLISHED', response_submitted: false,
+  await page.route('**/api/suppliers/me/', (route) => route.fulfill({ json: {
+    id: 5, name: 'Example Supplier', status: 'ACTIVE', registration_number: '', tax_id: '',
+    business_type: '', contact_person: 'Example Contact', email: 'supplier@example.test', phone: '', address: '',
   } }));
+  await page.route('**/api/suppliers/me/documents/', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/suppliers/me/rfqs/42/', (route) => route.fulfill({ json: rfq }));
+  await page.route('**/api/suppliers/me/rfqs/', (route) => route.fulfill({ json: [rfq] }));
+  await page.route('**/api/suppliers/me/quotations/', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/suppliers/me/awards/', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/suppliers/me/purchase-orders/', (route) => route.fulfill({ json: [] }));
 
-  await page.goto(`/?supplierInvitation=${token}`);
+  await page.goto(`/supplier/sign-in?supplierInvitation=${token}`);
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   await expect(page.getByLabel('Supplier email address or username')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`supplierInvitation=${token}`));
   await page.getByLabel('Supplier email address or username').fill('supplier@example.test');
   await page.getByLabel('Password', { exact: true }).fill('correct-password');
   await page.getByRole('button', { name: 'Sign in to supplier portal' }).click();
-  await expect(page.getByRole('heading', { name: 'Classroom desks' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Opportunities' })).toBeVisible();
   await expect(page.getByText('RFQ-000042')).toBeVisible();
+  await page.getByRole('button', { name: 'View RFQ-000042' }).click();
+  await expect(page.getByRole('heading', { name: /RFQ.*RFQ-000042/ })).toBeVisible();
+});
+
+test('legacy root supplier invitation links now open the supplier sign-in page', async ({ page }) => {
+  await page.goto('/?supplierInvitation=legacy-invitation-token');
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByLabel('Supplier email address or username')).toBeVisible();
+  await expect(page).toHaveURL(/supplierInvitation=legacy-invitation-token/);
 });
 
 

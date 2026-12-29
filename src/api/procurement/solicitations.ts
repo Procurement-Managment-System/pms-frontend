@@ -1,4 +1,4 @@
-import { request, requestWithoutAuth, download } from '../client.ts';
+import { request, download } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
 export type SourcingKind = 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER' | 'DIRECT';
@@ -133,40 +133,3 @@ export interface SolicitationClarificationRecord {
   published_at: string | null;
   shared_with_all_invitees: boolean;
 }
-
-export type SupplierInvitation = {
-  id: number;
-  reference: string;
-  kind: SourcingKind;
-  title: string;
-  instructions: string;
-  lots: SourcingLot[];
-  closing_at: string;
-  opening_at: string | null;
-  effective_status: string;
-  response_submitted: boolean;
-};
-export const supplierInvitationApi = {
-  get: (token: string, signal?: AbortSignal) =>
-    requestWithoutAuth<SupplierInvitation>(
-      `/api/requisitions/supplier-invitations/${encodeURIComponent(token)}/`,
-      { signal },
-    ),
-  respond: (token: string, amount: string, response: string) =>
-    requestWithoutAuth(`/api/requisitions/supplier-invitations/${encodeURIComponent(token)}/`, {
-      method: 'POST',
-      body: JSON.stringify({ amount, response }),
-    }),
-  download: (token: string, reference: string, format: 'pdf' | 'docx') =>
-    download(
-      `/api/requisitions/supplier-invitations/${encodeURIComponent(token)}/document/?file_format=${format}`,
-      `${reference}.${format}`,
-      true,
-    ),
-  attachment: (token: string, id: number, name: string) =>
-    download(
-      `/api/requisitions/supplier-invitations/${encodeURIComponent(token)}/attachments/${id}/`,
-      name,
-      true,
-    ),
-};
