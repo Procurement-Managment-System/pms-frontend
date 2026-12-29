@@ -2,6 +2,7 @@ import { useCurrentTime } from '../hooks/useCurrentTime.ts';
 import { useState, type FormEvent } from 'react';
 import { request } from '../api/client.ts';
 import type { CurrentSessionUser } from '../access/CurrentSessionContext.ts';
+import { Input } from '../design-system/ui/Input/index.ts';
 import { LuArrowRight, LuFileText, LuSearch, LuShieldCheck, LuTruck } from 'react-icons/lu';
 import { SupplierPasswordReset } from './SupplierPasswordReset.tsx';
 import './supplierSignIn.css';
@@ -70,7 +71,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled, supplierMode = ssoE
   const loginForm = (
     <form onSubmit={handleSubmit} className="supplier-sign-in-form">
       <label htmlFor="identifier">Supplier email address or username</label>
-      <input
+      <Input
         id="identifier"
         type="text"
         autoComplete="username"
@@ -86,7 +87,7 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled, supplierMode = ssoE
         </button>
       </div>
       <div className="supplier-sign-in-password-input">
-        <input
+        <Input
           id="password"
           type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
