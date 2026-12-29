@@ -14,6 +14,7 @@ export interface BidsStepProps {
   quotes: SupplierQuoteRecord[];
   loading: boolean;
   error: string;
+  direct?: boolean;
   starting: boolean;
   onStart: () => void;
   onNext: () => void;
@@ -27,14 +28,14 @@ function comparison(quote: SupplierQuoteRecord, lowest: number | null) {
 }
 
 /** Step 1: what came in. Each bid is a card; "Start evaluation" opens them all. */
-export function BidsStep({ solicitation, quotes, loading, error, starting, onStart, onNext }: BidsStepProps) {
+export function BidsStep({ direct, solicitation, quotes, loading, error, starting, onStart, onNext }: BidsStepProps) {
   const [viewing, setViewing] = useState<SupplierQuoteRecord | null>(null);
-  const unopened = quotes.some((quote) => quote.status === 'SUBMITTED');
+  const unopened = !direct && quotes.some((quote) => quote.status === 'SUBMITTED');
   const lowest = lowestAmount(quotes);
 
   return <Card as="section" aria-labelledby="bids-heading" className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 id="bids-heading" className="m-0 text-base font-bold">Bids received</h2><p className="mb-0 mt-1 text-sm text-muted">{unopened ? 'Opening the bids moves them to “Under evaluation” and tells each supplier.' : 'All bids are open for evaluation.'}</p></div>
+      <div><h2 id="bids-heading" className="m-0 text-base font-bold">{direct ? 'Supplier response' : 'Bids received'}</h2><p className="mb-0 mt-1 text-sm text-muted">{direct ? 'Review the supplier terms before choosing a purchase order or contract.' : unopened ? 'Opening the bids moves them to “Under evaluation” and tells each supplier.' : 'All bids are open for evaluation.'}</p></div>
       {unopened && <Button iconStart={<LuPlay />} loading={starting} onClick={onStart}>Start evaluation</Button>}
     </div>
     {error && <p role="alert" className="m-0 rounded-card border border-danger-border bg-danger-bg p-3 text-sm text-danger-text">{error}</p>}
@@ -61,7 +62,7 @@ export function BidsStep({ solicitation, quotes, loading, error, starting, onSta
               </div>
             </li>)}
           </ul>}
-    {quotes.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+    {!direct && quotes.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
       <p className="m-0 text-xs text-muted">All bids are compared together in Step 3, so there's no need to pick one first.</p>
       <Button variant="outline" iconEnd={<LuArrowRight />} onClick={onNext}>Next: criteria</Button>
     </div>}

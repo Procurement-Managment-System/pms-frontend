@@ -25,7 +25,6 @@ type GridRow = { kind: 'group'; group: CriteriaGroup; label: string; weight: str
 
 export interface ScoreStepProps {
   mode: ScoringMode;
-  onModeChange: (mode: ScoringMode) => void;
   criteria: OfficerCriteria;
   scores: OfficerScores;
   onScoresChange: (scores: OfficerScores) => void;
@@ -85,14 +84,6 @@ export function ScoreStep(props: ScoreStepProps) {
   ];
 
   return <div className="space-y-4">
-    <Card as="section" aria-labelledby="who-scores-heading" className="space-y-3">
-      <h2 id="who-scores-heading" className="m-0 text-base font-bold">Who scores the bids?</h2>
-      <ChoiceCards label="Who scores the bids" value={mode} onValueChange={props.onModeChange} options={[
-        { value: 'self', title: 'I’ll score', description: 'For smaller purchases you evaluate alone.' },
-        { value: 'committee', title: 'Committee scores', description: 'Invite members by email. Each scores on their own link.' },
-      ]} />
-    </Card>
-
     {props.blocker ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning-border bg-warning-bg p-4 text-sm text-warning-text">
       <span>{props.blocker.text}</span>{props.blocker.action && <Button size="sm" variant="outline" onClick={props.blocker.onAction}>{props.blocker.action}</Button>}
     </div> : mode === 'committee' ? props.committee : <Card as="section" aria-labelledby="score-heading" className="space-y-4">
