@@ -192,7 +192,7 @@ export function AwardPanel({
           tab: null,
           action: '',
         }
-      : awardRecommendations.length === 0
+      : solicitation.invitation_mode !== 'DIRECT' && solicitation.kind !== 'DIRECT' && awardRecommendations.length === 0
         ? {
             text: 'Save an evaluation that recommends an award before choosing the winner.',
             tab: 'matrix' as const,
