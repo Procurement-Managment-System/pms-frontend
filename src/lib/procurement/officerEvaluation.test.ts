@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
-import { bidTotal, evaluationNotes, lowestAmount, missingOfficerScores, nextStepFor, officerCriteriaProblems, rankBids, scoreKey, type OfficerCriteria } from './officerEvaluation.ts';
+import { preparedCriteria, bidTotal, evaluationNotes, lowestAmount, missingOfficerScores, nextStepFor, officerCriteriaProblems, rankBids, scoreKey, type OfficerCriteria } from './officerEvaluation.ts';
 
 const quote = (id: number, supplier_name: string, amount: string): SupplierQuoteRecord => ({ id, supplier_name, amount, currency: 'KES', response: '', submitted_at: '2026-11-26T10:00:00Z', status: 'UNDER_EVALUATION' });
 const quotes = [quote(1, 'Labtech Supplies', '1,240,000'), quote(2, 'Scientific Kenya', '1185000'), quote(3, 'EduLab Africa', '1310000')];
@@ -52,4 +52,18 @@ describe('officer evaluation scoring', () => {
     expect(nextStepFor({ ...base, solicitation: closed, quotes, hasCriteria: true }).label).toBe('3 · Score the bids');
     expect(nextStepFor({ ...base, solicitation: closed, quotes: [{ ...quotes[0], status: 'AWARDED' }] }).group).toBe('done');
   });
+});
+
+it('preserves a published proposal split and balances fractional criterion weights', () => {
+  const proposal = preparedCriteria({
+    id: 88, kind: 'RFP', title: 'Services', reference: 'RFP-88', requisition: 3,
+    requisition_title: 'Services', instructions: '', closing_at: '2026-01-01T10:00:00Z',
+    status: 'PUBLISHED', effective_status: 'CLOSED',
+    document: { quality_weight: 60, price_weight: 40,
+      criteria: ['Approach', 'Experience', 'Schedule'].map((name) => ({ name, weight: 20 })) },
+  });
+  expect(proposal?.technicalWeight).toBe('60');
+  expect(proposal?.financialWeight).toBe('40');
+  expect(proposal?.rows.map((row) => row.weight)).toEqual(['33.34', '33.33', '33.33', '100']);
+  expect(officerCriteriaProblems(proposal!)).toEqual([]);
 });

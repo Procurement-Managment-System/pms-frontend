@@ -1,7 +1,7 @@
 import type { BidEvaluationRecord, ConflictDeclarationRecord, ProcurementSolicitationRecord, SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 
 /*
- * The procurement officer's own evaluation: one set of criteria per requisition, one score per
+ * The procurement officer's own evaluation: one set of criteria per tender, one score per
  * bid and criterion, all bids side by side. The server has no store for criteria or draft scores
  * yet, so both are kept in this browser until the evaluation is saved as a BidEvaluation.
  */
@@ -33,6 +33,23 @@ export const defaultCriteria = (): OfficerCriteria => ({
     { key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true },
   ],
 });
+
+// Published RFP criteria are points out of the total. Committee and officer
+// scoring use percentages within each section, with a two-decimal total of 100.
+export function preparedCriteria(doc: ProcurementSolicitationRecord): OfficerCriteria | null {
+  const brief = doc.document;
+  if (doc.kind !== 'RFP' || !brief?.criteria?.length || !Number(brief.quality_weight)) return null;
+  const weights = brief.criteria.map((entry) => Math.round(Number(entry.weight) * 10000 / Number(brief.quality_weight)));
+  const largest = weights.indexOf(Math.max(...weights));
+  weights[largest] += 10000 - weights.reduce((sum, weight) => sum + weight, 0);
+  const technical: OfficerCriterion[] = brief.criteria.map((entry, index) => ({
+    group: 'technical', key: `brief-${index}`, name: entry.name, guidance: '', weight: String(weights[index] / 100),
+  }));
+  return {
+    technicalWeight: String(brief.quality_weight), financialWeight: String(brief.price_weight ?? 0),
+    rows: Number(brief.price_weight) ? [...technical, ...defaultCriteria().rows.filter((row) => row.auto)] : technical,
+  };
+}
 
 export const quoteAmount = (quote: Pick<SupplierQuoteRecord, 'amount'>) => Number(String(quote.amount).replace(/,/g, ''));
 export const lowestAmount = (quotes: SupplierQuoteRecord[]) => {

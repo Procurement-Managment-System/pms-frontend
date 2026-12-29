@@ -62,7 +62,7 @@ export function BidsStep({ direct, solicitation, quotes, loading, error, startin
               </div>
             </li>)}
           </ul>}
-    {!direct && quotes.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+    {!direct && !unopened && quotes.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
       <p className="m-0 text-xs text-muted">All bids are compared together in Step 3, so there's no need to pick one first.</p>
       <Button variant="outline" iconEnd={<LuArrowRight />} onClick={onNext}>Next: criteria</Button>
     </div>}

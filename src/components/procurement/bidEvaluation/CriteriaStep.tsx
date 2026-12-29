@@ -40,8 +40,8 @@ export function CriteriaStep({ criteria, locked, onChange, onContinue }: Criteri
 
   return <Card as="section" aria-labelledby="criteria-heading" className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 id="criteria-heading" className="m-0 text-base font-bold">Criteria and weights</h2><p className="mb-0 mt-1 text-sm text-muted">Copy these from the RFQ. Each group, and the two groups together, must add up to 100%.</p></div>
-      {locked && <Badge tone="neutral" icon={<LuLock />}>Locked: scoring has started</Badge>}
+      <div><h2 id="criteria-heading" className="m-0 text-base font-bold">Criteria and weights</h2><p className="mb-0 mt-1 text-sm text-muted">Use the criteria agreed for this tender. Each group, and the two groups together, must add up to 100%.</p></div>
+      {locked && <Badge tone="neutral" icon={<LuLock />}>Criteria locked</Badge>}
     </div>
 
     <div className="overflow-hidden rounded-card border border-line">
