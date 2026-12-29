@@ -53,13 +53,13 @@ export function PmsLoginPage({ onLogin, message, ssoEnabled }: Props) {
 
   return (
     <main
-      className="min-h-screen flex items-center justify-center p-4 sm:p-8"
+      className="h-dvh overflow-y-auto flex p-4 sm:p-8"
       style={{
         backgroundColor: '#F5F5F5',
         fontFamily: 'Montserrat, sans-serif',
       }}
     >
-      <div className="w-full max-w-6xl min-h-[680px] overflow-hidden rounded-2xl bg-white shadow-2xl grid lg:grid-cols-2">
+      <div className="m-auto w-full max-w-6xl min-h-[680px] overflow-hidden rounded-2xl bg-white shadow-2xl grid lg:grid-cols-2">
 
         {/* Brand panel */}
         <section

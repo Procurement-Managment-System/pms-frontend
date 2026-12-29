@@ -8,7 +8,9 @@
   --subtle: var(--gh-light-subtle);
   --line: var(--requester-line);
   --table: var(--requester-active);
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--surface);
   color: var(--content);
   font-family: var(--font-sans);
