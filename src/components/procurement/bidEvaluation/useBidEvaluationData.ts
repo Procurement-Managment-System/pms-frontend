@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { request } from '../../../api/client.ts';
-import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
+import { evaluationsApi, isDirectResponse, responsesReady, type BidEvaluationRecord, type ConflictDeclarationRecord, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
 import { requisitionsApi, type RequisitionAttachment, type RequisitionRecord } from '../../../api/requisitions/requisitions.ts';
 
 type SessionResponse = { user: { id: string } | null };
@@ -39,8 +39,7 @@ export function useBidEvaluationData(selectedId: number | null, direct = false) 
       setDeclarations(userId ? declarationResult.value.filter((item) => String(item.declared_by) === String(userId)) : []);
     } else problems.push('Conflict declarations could not be loaded.');
     if (solicitationResult.status === 'fulfilled') setSolicitations(solicitationResult.value.filter((item) =>
-      (item.invitation_mode === 'DIRECT' || item.kind === 'DIRECT') === direct &&
-      item.effective_status === 'CLOSED' && (!item.opening_at || Date.parse(item.opening_at) <= Date.now())
+      isDirectResponse(item) === direct && responsesReady(item)
     ));
     else problems.push('Solicitations could not be loaded.');
     setError(problems.join(' ')); setLoading(false);
@@ -89,6 +88,8 @@ export function useBidEvaluationData(selectedId: number | null, direct = false) 
 
   return {
     requisitions, evaluations, setEvaluations, declarations, setDeclarations, solicitations,
+    setCommitteeAssigned: (id: number, assigned: boolean) => setSolicitations((current) =>
+      current.map((doc) => doc.id === id ? { ...doc, committee_assigned: assigned } : doc)),
     officer, responsesLoading, quotesByDocument, quotesError, reloadQuotes: () => setQuotesVersion((value) => value + 1),
     attachments, documentsLoading, loading, error, reload: () => void load(),
   };

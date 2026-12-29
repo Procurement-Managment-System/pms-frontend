@@ -34,6 +34,8 @@ export interface ProcurementSolicitationRecord {
   requisition: number;
   requisition_title: string;
   kind: 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER' | 'DIRECT';
+  has_responses?: boolean;
+  committee_assigned?: boolean;
   invitation_mode?: 'DIRECT' | 'INVITED' | 'OPEN';
   document?: {
     criteria?: Array<{ name: string; weight: number }>;
@@ -45,6 +47,15 @@ export interface ProcurementSolicitationRecord {
   opening_at?: string | null;
   status: 'DRAFT' | 'PUBLISHED';
   effective_status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+}
+
+export function isDirectResponse(doc: ProcurementSolicitationRecord) {
+  return doc.invitation_mode === 'DIRECT' || doc.kind === 'DIRECT';
+}
+
+export function responsesReady(doc: ProcurementSolicitationRecord) {
+  return doc.has_responses !== false && doc.effective_status === 'CLOSED'
+    && (!doc.opening_at || Date.parse(doc.opening_at) <= Date.now());
 }
 
 export interface SupplierQuoteRecord {

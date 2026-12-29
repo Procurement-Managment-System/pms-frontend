@@ -24,7 +24,7 @@ import {
 } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
-import { evaluationsApi, type BidEvaluationRecord, type ProcurementSolicitationRecord } from '../api/procurement/evaluations.ts';
+import { evaluationsApi, isDirectResponse, responsesReady, type BidEvaluationRecord, type ProcurementSolicitationRecord } from '../api/procurement/evaluations.ts';
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
 import { externalApprovalsApi, type ExternalApprovalLinkRecord } from '../api/procurement/externalApprovals.ts';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
@@ -151,7 +151,9 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     (Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED') || Boolean(record.single_source_purchase)
   )).length;
   const activeSourcing = solicitations.filter((item) => item.effective_status === 'PUBLISHED').length;
-  const pendingEvaluations = solicitations.filter((item) => item.effective_status === 'CLOSED' && !evaluations.some((evaluation) => evaluation.requisition === item.requisition)).length;
+  const pendingEvaluations = solicitations.filter((item) => !isDirectResponse(item) && responsesReady(item)
+    && !evaluations.some((evaluation) => evaluation.solicitation
+      ? evaluation.solicitation === item.id : evaluation.requisition === item.requisition)).length;
   const pendingDispatch = orders.filter((order) => order.delivery_status !== 'SENT').length;
   const failedDispatch = orders.filter((order) => order.delivery_status === 'FAILED').length;
   const queue = useMemo(() => records

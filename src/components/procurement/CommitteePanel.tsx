@@ -54,6 +54,7 @@ export interface CommitteePanelProps {
   /** The closed RFQ or tender of the selected requisition, or null. */
   solicitation: ProcurementSolicitationRecord | null;
   /** Called after the committee's recommendation is recorded, so the page reloads evaluations. */
+  onAssignmentsChanged?: (assigned: boolean) => void;
   onRecommendationRecorded?: () => void;
   onOpenAward?: () => void;
   /** Criteria set in the Criteria step. When given, they are the only place criteria are edited. */
@@ -62,7 +63,7 @@ export interface CommitteePanelProps {
   onEditCriteria?: () => void;
 }
 
-export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenAward, initialCriteria, onEditCriteria }: CommitteePanelProps) {
+export function CommitteePanel({ solicitation, onAssignmentsChanged, onRecommendationRecorded, onOpenAward, initialCriteria, onEditCriteria }: CommitteePanelProps) {
   const [overview, setOverview] = useState<CommitteeOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -102,6 +103,8 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     try {
       const updated = await action();
       setOverview(updated);
+      onAssignmentsChanged?.(updated.assignments.some((member) =>
+        ['INVITED', 'OPENED', 'IN_PROGRESS', 'SUBMITTED'].includes(member.status)));
       const result = typeof success === 'string' ? { text: success, tone: 'success' as const } : success(updated);
       setNotice(result.text); setNoticeTone(result.tone);
       return true;
