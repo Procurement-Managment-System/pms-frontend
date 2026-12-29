@@ -1,4 +1,5 @@
 import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
+import { Input } from '../../design-system/ui/index.ts';
 import { RfqSupplierInvitees } from '../../components/procurement/RfqSupplierInvitees.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { LuDownload, LuFileText, LuRefreshCw, LuSend } from 'react-icons/lu';
@@ -27,6 +28,15 @@ const changed = () =>
       detail: { path: '/api/requisitions/solicitations/' },
     }),
   );
+function sourcingMethod(document: SolicitationRecord): SourcingKind {
+  if (!document.prepared_quotation || !document.invitation_mode) return document.kind;
+  switch (document.invitation_mode) {
+    case 'DIRECT': return 'DIRECT';
+    case 'OPEN': return 'OPEN_TENDER';
+    case 'INVITED': return 'RESTRICTED_TENDER';
+  }
+}
+
 /** Suppliers are only stored when a document is published, so remember a saved draft's picks here. */
 const supplierDraftKey = (id: number) => `greenhill:sourcing-suppliers:${id}`;
 const rememberedSuppliers = (id?: number): number[] => {
@@ -143,7 +153,7 @@ export function SourcingDocumentRegister({
   const visible = records.filter(
     (r) =>
       (!draftsOnly || r.status === 'DRAFT') &&
-      (!filter || (filter === 'tender' ? r.kind.includes('TENDER') : !r.kind.includes('TENDER'))) &&
+      (!filter || ((filter === 'tender') === sourcingMethod(r).includes('TENDER'))) &&
       `${r.reference} ${r.title} ${r.requisition_title}`
         .toLowerCase()
         .includes(search.toLowerCase()),
@@ -377,7 +387,7 @@ export function CompetitiveSourcingWorkspace({
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
   const [allDocuments, setAllDocuments] = useState<SolicitationRecord[]>([]);
   const [documents, setDocuments] = useState<SolicitationRecord[]>(existing ? [existing] : []);
-  const [kind, setKind] = useState<SourcingKind>(existing?.kind || initialKind);
+  const [kind, setKind] = useState<SourcingKind>(existing ? sourcingMethod(existing) : initialKind);
   const [selected, setSelected] = useState<number[]>(
     existing?.requisition_ids || (existing ? [existing.requisition] : initialIds),
   );
@@ -435,6 +445,9 @@ export function CompetitiveSourcingWorkspace({
     [selected, records],
   );
   const minimum = kind === 'DIRECT' ? 1 : 3;
+  const restricted = kind === 'RESTRICTED_TENDER';
+  const supplierCountValid = kind === 'OPEN_TENDER' || (restricted || kind === 'DIRECT'
+    ? supplierIds.length === minimum : supplierIds.length >= minimum);
   const occupied = new Set(
     allDocuments
       .filter((d) => !documents.some((current) => current.id === d.id))
@@ -474,7 +487,7 @@ export function CompetitiveSourcingWorkspace({
         throw Error('Set the tender opening time at or after closing.');
       const groups = [chosen];
       const payloads: SolicitationPayload[] = groups.map((group) => ({
-        prepared_quotation: preparedQuotation?.id,
+        prepared_quotation: preparedQuotation?.id ?? existing?.prepared_quotation ?? undefined,
         requisitions: group.map((r) => r.id),
         title:
           groups.length > 1
@@ -508,10 +521,7 @@ export function CompetitiveSourcingWorkspace({
     setError('');
     setNotice('');
     try {
-      const ids =
-        kind === 'OPEN_TENDER'
-          ? suppliers.filter((s) => s.status === 'ACTIVE' && s.email).map((s) => s.id)
-          : supplierIds;
+      const ids = kind === 'OPEN_TENDER' ? [] : supplierIds;
       const issued = await solicitationsApi.publishBatch(
         documents.map((d) => d.id),
         ids,
@@ -571,6 +581,7 @@ export function CompetitiveSourcingWorkspace({
                 type={kind === 'DIRECT' ? 'radio' : 'checkbox'}
                 name={kind === 'DIRECT' ? 'direct-supplier' : undefined}
                 checked={supplierIds.includes(s.id)}
+                disabled={restricted && supplierIds.length >= minimum && !supplierIds.includes(s.id)}
                 onChange={(e) =>
                   setSupplierIds((ids) =>
                     e.target.checked ? (kind === 'DIRECT' ? [s.id] : [...ids, s.id]) : ids.filter((id) => id !== s.id),
@@ -810,7 +821,7 @@ export function CompetitiveSourcingWorkspace({
             <h3>
               {kind === 'OPEN_TENDER'
                 ? 'Supplier distribution'
-                : kind === 'DIRECT' ? 'Select one supplier' : `Select suppliers (at least ${minimum})`}
+                : kind === 'DIRECT' ? 'Select one supplier' : `Select suppliers (${restricted ? 'exactly' : 'at least'} ${minimum})`}
             </h3>
             {kind === 'OPEN_TENDER' ? (
               <p>
@@ -862,6 +873,11 @@ export function CompetitiveSourcingWorkspace({
                 <header>
                   <div>
                     <h3>{item.title || item.requisition_title}</h3>
+                    {item.public_link && item.effective_status === 'PUBLISHED' && (
+                      <label>Public tender link
+                        <Input readOnly value={item.public_link} onFocus={(event) => event.target.select()} />
+                      </label>
+                    )}
                     <p>
                       {item.reference} · {item.effective_status}
                     </p>
@@ -916,8 +932,8 @@ export function CompetitiveSourcingWorkspace({
             ))}
             {!published && kind !== 'OPEN_TENDER' && documents.length > 0 && (
               <div>
-                <h3>{kind === 'DIRECT' ? 'Supplier to invite' : `Suppliers to invite (at least ${minimum})`}</h3>
-                {supplierIds.length >= minimum && !changingSuppliers ? (
+                <h3>{kind === 'DIRECT' ? 'Supplier to invite' : `Suppliers to invite (${restricted ? 'exactly' : 'at least'} ${minimum})`}</h3>
+                {supplierCountValid && !changingSuppliers ? (
                   <p>
                     {chosenSuppliers.join(', ')}{' '}
                     <button type="button" disabled={busy} onClick={() => setChangingSuppliers(true)}>
@@ -929,7 +945,7 @@ export function CompetitiveSourcingWorkspace({
                 )}
               </div>
             )}
-            {documents.filter((item) => ['RFQ', 'RFP', 'RESTRICTED_TENDER'].includes(item.kind)).map((item, index) => (
+            {documents.filter((item) => !item.prepared_quotation && ['RFQ', 'RFP'].includes(item.kind)).map((item, index) => (
               <div key={item.id} className="min-w-0">
                 {index === 0 && !published && kind !== 'OPEN_TENDER' && (
                   <div className="my-3 flex items-center gap-3 text-sm text-muted" role="separator" aria-label="or">
@@ -947,7 +963,7 @@ export function CompetitiveSourcingWorkspace({
                 <p>
                   {kind === 'OPEN_TENDER'
                     ? 'Send to all active registered suppliers.'
-                    : kind === 'DIRECT' ? `${supplierIds.length} supplier selected; exactly one required.` : `${supplierIds.length} suppliers selected; at least ${minimum} required.`}{' '}
+                    : kind === 'DIRECT' ? `${supplierIds.length} supplier selected; exactly one required.` : `${supplierIds.length} suppliers selected; ${restricted ? 'exactly' : 'at least'} ${minimum} required.`}{' '}
                   The PDF is attached automatically.
                 </p>
                 <button
@@ -956,8 +972,7 @@ export function CompetitiveSourcingWorkspace({
                   disabled={
                     busy ||
                     !documents.length ||
-                    (kind !== 'OPEN_TENDER' && supplierIds.length < minimum) ||
-                    (kind === 'DIRECT' && supplierIds.length !== 1)
+                    !supplierCountValid
                   }
                   onClick={() => void publish()}
                 >

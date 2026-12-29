@@ -32,6 +32,7 @@ describe('Quotation file preparation', () => {
     vi.mocked(quotationFilesApi.list).mockResolvedValue([file]);
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
     fireEvent.click(screen.getByRole('radio', { name: /Restricted tender/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -51,10 +52,10 @@ describe('Quotation file preparation', () => {
   });
 
   it.each([
-    [undefined, 'RFQ', 'Request for quotation (RFQ)'],
-    ['RFQ', 'RFQ', 'Request for quotation (RFQ)'],
-    ['RFP', 'RFP', 'Request for proposals (RFP)'],
-  ] as const)('offers the prepared document method when its saved kind is %s', async (kind, method, label) => {
+    [undefined, 'DIRECT', 'Direct procurement'],
+    ['RFQ', 'RESTRICTED_TENDER', 'Restricted tender'],
+    ['RFP', 'OPEN_TENDER', 'Open bidding'],
+  ] as const)('routes prepared kind %s using the selected distribution method %s', async (kind, method, label) => {
     vi.mocked(quotationFilesApi.list).mockResolvedValue([{ ...file, content: { ...file.content, kind } }]);
     render(<QuotationPreparation search="" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start sourcing' }));

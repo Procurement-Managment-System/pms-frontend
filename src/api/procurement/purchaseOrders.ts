@@ -52,6 +52,7 @@ export interface PurchaseOrderRecord {
 export interface PurchaseOrderCreatePayload {
   supplier: number;
   quote?: number;
+  priced_items_only?: boolean;
   line_prices?: Array<{ requisition_item: number; unit_price: string }>;
   delivery_address?: string;
   expected_delivery_date?: string | null;
