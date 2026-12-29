@@ -697,3 +697,51 @@ body:has(.supplier-sign-in-page) {
     transition: none;
   }
 }
+
+/* The supplier entry point uses a focused, single-panel sign-in layout. */
+.supplier-sign-in-page {
+  display: block;
+}
+
+.supplier-sign-in-story {
+  display: none;
+}
+
+.supplier-sign-in-panel {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 6rem 1.5rem 4rem;
+}
+
+.supplier-sign-in-panel-content {
+  width: min(100%, 32.5rem);
+}
+
+.supplier-sign-in-help {
+  top: 2rem;
+  right: 2rem;
+}
+
+@media (max-width: 900px) {
+  .supplier-sign-in-panel {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 5.5rem 1.5rem 3rem;
+  }
+
+  .supplier-sign-in-brand-blue {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 560px) {
+  .supplier-sign-in-panel {
+    padding: 5rem 1.25rem 2.5rem;
+  }
+
+  .supplier-sign-in-help {
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+}
