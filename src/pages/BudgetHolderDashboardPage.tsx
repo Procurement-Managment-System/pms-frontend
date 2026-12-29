@@ -3,11 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { LuChevronRight, LuCircleCheck, LuClock3, LuCoins, LuTriangleAlert, LuWallet } from 'react-icons/lu';
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
 import { getBudgetHolderOverview, type BudgetHolderOverview } from '../api/budgets/budgetHolderOverview.ts';
-import { requisitionsApi, type RequisitionRecord } from '../api/requisitions/requisitions.ts';
-import { CATALOGUE_QUEUE_PATH, type CatalogueQueueEntry } from '../api/requisitions/catalogueWorkflow.ts';
-import { listRecords } from '../hooks/useApiCollection.ts';
-import { requisitionStatus } from '../lib/status/status.ts';
-import { catalogueWorkItems } from '../utils/catalogueDecisions.ts';
+import { requisitionsApi } from '../api/requisitions/requisitions.ts';
+import { withCatalogueRequests, type DashboardRequest } from '../utils/catalogueDashboardRows.ts';
 import { DataTable } from '../components/data/index.ts';
 import { DepartmentSpendBars } from '../components/layout/DepartmentSpendBars.tsx';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
@@ -71,33 +68,8 @@ function useSource<T>(load: (signal: AbortSignal) => Promise<T>, reloadOn: (path
 }
 
 const loadOverview = (signal: AbortSignal) => getBudgetHolderOverview(signal);
-/** A dashboard row: a catalogue request (the approver's real work) or an older routed request. */
-type DashboardRequest = RequisitionRecord & { catalogue?: boolean };
-
-/** A catalogue queue entry in the row shape the dashboard draws; can_review means it waits for you. */
-export function catalogueDashboardRow(entry: CatalogueQueueEntry): DashboardRequest {
-  const date = entry.submitted_at ?? '';
-  return {
-    id: entry.id, title: entry.title, status: entry.status, status_display: requisitionStatus(entry.status).label,
-    can_review: entry.status === 'SUBMITTED' && catalogueWorkItems(entry).length > 0,
-    requester_name: entry.requester_name ?? '', department_name: entry.destination ?? '', items: [],
-    estimated_total: entry.total ?? null, created_at: date, updated_at: date, submitted_at: date, catalogue: true,
-  } as unknown as DashboardRequest;
-}
-
-/**
- * Every request now goes through the catalogue workflow, so the approver's requests come from
- * its queue (the same one as the Approval queue). Older routed requests are added when available.
- */
-const loadRequests = async (signal: AbortSignal): Promise<DashboardRequest[]> => {
-  const [catalogue, legacy] = await Promise.all([
-    listRecords<CatalogueQueueEntry>(CATALOGUE_QUEUE_PATH, signal),
-    requisitionsApi.listReview('', 100, signal).catch((): RequisitionRecord[] => []),
-  ]);
-  const rows = catalogue.map(catalogueDashboardRow);
-  const ids = new Set(rows.map((row) => row.id));
-  return [...rows, ...legacy.filter((record) => !ids.has(record.id))];
-};
+/** The approver's requests: catalogue requests in their scope, plus older routed ones. */
+const loadRequests = (signal: AbortSignal) => withCatalogueRequests(requisitionsApi.listReview('', 100, signal), signal);
 const loadAlerts = async (signal: AbortSignal) =>
   (await notificationsApi.list(signal)).filter((item) => isBudgetAlert(item) && !item.is_read);
 const budgetChanged = (path: string) => ['/api/requisitions/', '/api/budget-allocations/', '/api/cost-centers/'].some((prefix) => path.startsWith(prefix));
