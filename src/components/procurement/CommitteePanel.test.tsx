@@ -33,7 +33,7 @@ describe('CommitteePanel', () => {
   beforeEach(() => Object.values(committeeApi).forEach((fn) => fn.mockReset()));
 
   it('fills in a previous member without sending before confirmation', async () => {
-    committeeApi.get.mockResolvedValue({ ...setup, available_members: [{ full_name: 'Sample Reviewer', email: 'review@example.test' }] });
+    committeeApi.get.mockResolvedValue({ ...empty, criteria, available_members: [{ full_name: 'Sample Reviewer', email: 'review@example.test' }] });
     render(<CommitteePanel solicitation={solicitation} />);
     await userEvent.selectOptions(await screen.findByLabelText(/Previous committee members/), 'review@example.test');
     expect(screen.getByLabelText('Member name')).toHaveValue('Sample Reviewer');
