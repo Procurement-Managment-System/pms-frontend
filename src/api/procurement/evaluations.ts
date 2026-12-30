@@ -2,6 +2,9 @@ import { request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
 export interface BidEvaluationRecord {
+  source?: 'OFFICER' | 'COMMITTEE';
+  committee_members?: string[];
+  recommended_quote?: number | null;
   solicitation?: number | null;
   id: number;
   requisition: number;
@@ -11,7 +14,7 @@ export interface BidEvaluationRecord {
   evaluation_date: string;
   criteria: string;
   score: string;
-  recommendation: 'award' | 'reject' | 'rebid';
+  recommendation: 'award' | 'reject' | 'rebid' | 'review';
   notes: string;
 }
 
@@ -93,7 +96,7 @@ export interface SupplierQuoteNegotiation {
 export const evaluationsApi = {
   listEvaluations: (signal?: AbortSignal) =>
     listRecords<BidEvaluationRecord>('/api/procurement/bid-evaluations/', signal),
-  createEvaluation: (payload: Pick<BidEvaluationRecord, 'solicitation' | 'requisition' | 'criteria' | 'score' | 'recommendation' | 'notes'>) =>
+  createEvaluation: (payload: Pick<BidEvaluationRecord, 'recommended_quote' | 'solicitation' | 'requisition' | 'criteria' | 'score' | 'recommendation' | 'notes'>) =>
     request<BidEvaluationRecord>('/api/procurement/bid-evaluations/', {
       method: 'POST',
       body: JSON.stringify(payload),

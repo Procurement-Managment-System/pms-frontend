@@ -20,8 +20,8 @@ describe('nextProcurementStep', () => {
     expect(nextProcurementStep(record(), none)).toMatchObject({ label: 'Prepare RFQ', stage: 'Sourcing' });
     expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('PUBLISHED')] })).toMatchObject({ label: 'Bids open', tone: 'waiting' });
     expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')] })).toMatchObject({ label: 'Evaluate bids', stage: 'Review' });
-    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('award')] })).toMatchObject({ label: 'Award and order', stage: 'Award' });
-    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('rebid')] }).label).toBe('Review evaluation');
+    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('award')] })).toMatchObject({ label: 'Track CFO decision', stage: 'Award' });
+    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('rebid')] }).label).toBe('Track CFO decision');
   });
 
   it('sends single-source requests straight to the purchase order', () => {

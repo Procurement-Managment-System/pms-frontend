@@ -27,7 +27,7 @@ export function StartList({ rows, loading, onOpen, direct = false, query = '' }:
       .some((value) => value?.toLowerCase().includes(term)));
   const columns: DataTableColumn<ResponseRow>[] = [
     { key: 'document', header: 'Document', cell: ({ document: doc }) => <strong>{doc.reference}</strong> },
-    { key: 'request', header: 'Requisition', cell: ({ document: doc }) => <>{requestCode(doc.requisition)} ? {doc.title || doc.requisition_title}</> },
+    { key: 'request', header: 'Requisition', cell: ({ document: doc }) => <>{requestCode(doc.requisition)} &middot; {doc.title || doc.requisition_title}</> },
     { key: 'type', header: 'Type', cell: ({ document: doc }) => doc.kind === 'RFP' ? 'Proposal' : 'Quotation' },
     { key: 'responses', header: direct ? 'Supplier' : 'Responses', cell: ({ quotes }) => direct ? quotes[0].supplier_name : quotes.length },
     { key: 'next', header: 'Next step', cell: ({ next }) => <Badge tone={next.tone}>{next.label}</Badge> },

@@ -13,7 +13,7 @@ import {
   type CommitteeOverview,
 } from '../../api/procurement/committee.ts';
 import type { ProcurementSolicitationRecord } from '../../api/procurement/evaluations.ts';
-import { Badge, Dialog, Input, Select, Textarea, type BadgeTone } from '../../design-system/ui/index.ts';
+import { Badge, Dialog, Input, Select, type BadgeTone } from '../../design-system/ui/index.ts';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format/index.ts';
 import { draftFromScores, weightedTotal } from '../../lib/procurement/committeeScoring.ts';
 
@@ -44,12 +44,11 @@ const statusBadge: Record<CommitteeAssignmentStatus, { label: string; tone: Badg
   REVOKED: { label: 'Removed', tone: 'neutral' },
   EXPIRED: { label: 'Link expired', tone: 'danger' },
 };
-const decisionLabel: Record<CommitteeDecision, string> = { award: 'Award', reject: 'Reject all', rebid: 'Rebid' };
+const decisionLabel: Record<CommitteeDecision | 'review', string> = { review: 'Split recommendations', award: 'Recommend award', reject: 'Reject all', rebid: 'Rebid' };
 
 export interface CommitteePanelProps {
   /** The closed RFQ or tender of the selected requisition, or null. */
   solicitation: ProcurementSolicitationRecord | null;
-  /** Called after the committee's recommendation is recorded, so the page reloads evaluations. */
   onAssignmentsChanged?: (assigned: boolean) => void;
   onRecommendationRecorded?: () => void;
   onOpenAward?: () => void;
@@ -111,7 +110,7 @@ export function CommitteePanel({ solicitation, onAssignmentsChanged, onRecommend
   }
 
   const header = <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuUsers size={19} aria-hidden="true"/></span><div><h3 className="m-0 text-base font-bold">Evaluation committee</h3><p className="mb-0 mt-1 text-sm text-muted">Invite members by email, follow their progress and record the committee's recommendation.</p></div></div>
+    <div className="flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuUsers size={19} aria-hidden="true"/></span><div><h3 className="m-0 text-base font-bold">Evaluation committee</h3><p className="mb-0 mt-1 text-sm text-muted">Invite members by email and track their progress. Completed results go to the CFO automatically.</p></div></div>
     {solicitationId !== null && <button type="button" className={secondary} onClick={() => setReloadKey((value) => value + 1)} disabled={loading}><LuRefreshCw size={13} aria-hidden="true"/>Refresh</button>}
   </div>;
 
@@ -136,7 +135,7 @@ export function CommitteePanel({ solicitation, onAssignmentsChanged, onRecommend
         onResend={(assignment) => act(() => committeeApi.resend(solicitation.id, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
         onRevoke={(assignment) => act(() => committeeApi.revoke(solicitation.id, assignment.id), `${assignment.member_name} was removed from the committee. Their link no longer works.`)} />
       <ResultsSection overview={overview} busy={busy} onOpenAward={onOpenAward}
-        onRecord={async (payload) => { if (await act(() => committeeApi.recordRecommendation(solicitation.id, payload), 'The committee recommendation was recorded. It now supports the award.')) onRecommendationRecorded?.(); }} />
+        onRecord={async () => { if (await act(() => committeeApi.forwardResults(solicitation.id), 'Results sent to CFO.')) onRecommendationRecorded?.(); }} />
     </>}
   </section>;
 }
@@ -178,7 +177,7 @@ function MembersSection({ overview, initialCriteria, busy, onInvite, onResend, o
     {!overview.criteria.length
       ? <label className="block text-xs font-semibold">Scores due (optional)<Input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-1 w-full"/></label>
       : overview.deadline && <p className="text-xs text-muted">Scores due {formatDate(overview.deadline)}</p>}
-      <form onSubmit={(event) => void invite(event)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate aria-label="Invite a committee member">
+      {!overview.recommendation && <form onSubmit={(event) => void invite(event)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate aria-label="Invite a committee member">
         {!!overview.available_members?.length && <label className="text-xs font-semibold sm:col-span-3">
           Previous committee members
           <Select className="mt-1 w-full" value={overview.available_members.some((member) => member.email === email) ? email : ''}
@@ -196,7 +195,7 @@ function MembersSection({ overview, initialCriteria, busy, onInvite, onResend, o
         <label className="text-xs font-semibold">Email address<Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" className="mt-1 w-full"/></label>
         <button type="submit" className={primary} disabled={busy}><LuMail size={15} aria-hidden="true"/>Send invitation</button>
         {formError && <p role="alert" className="m-0 text-sm text-rose-700 sm:col-span-3 dark:text-rose-300">{formError}</p>}
-      </form>
+      </form>}
     {overview.assignments.length === 0 ? <p className="m-0 text-sm text-muted">No members invited yet.</p> :
       <ul className="m-0 divide-y divide-line rounded-lg border border-line p-0">{overview.assignments.map((item) => { const badge = statusBadge[item.status]; const closed = ['SUBMITTED', 'RECUSED', 'REVOKED'].includes(item.status); return <li key={item.id} className="flex list-none flex-wrap items-start justify-between gap-3 p-3">
         <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{item.member_name}</strong><Badge tone={badge.tone}>{badge.label}</Badge>{item.delivery_status === 'FAILED' && <Badge tone="danger">Email failed</Badge>}</div>
@@ -215,27 +214,14 @@ function MembersSection({ overview, initialCriteria, busy, onInvite, onResend, o
 function ResultsSection({ overview, busy, onRecord, onOpenAward }: {
   overview: CommitteeOverview;
   busy: boolean;
-  onRecord: (payload: { decision: CommitteeDecision; quote: number | null; justification: string }) => Promise<void>;
+  onRecord: () => Promise<void>;
   onOpenAward?: () => void;
 }) {
   const ranked = useMemo(() => [...overview.consolidated].sort((a, b) => a.rank - b.rank), [overview.consolidated]);
-  const [decision, setDecision] = useState<CommitteeDecision>('award');
-  const [pickedQuote, setQuote] = useState<number | null>(null);
-  const quote = pickedQuote ?? ranked[0]?.quote ?? null;
-  const [justification, setJustification] = useState('');
-  const [formError, setFormError] = useState('');
   const [openMember, setOpenMember] = useState<number | null>(null);
   const submittedMembers = overview.assignments.filter((item) => item.status === 'SUBMITTED');
   const complete = overview.status === 'COMPLETE' || overview.status === 'RECOMMENDED';
   const supplierFor = (id: number | null) => ranked.find((row) => row.quote === id)?.supplier_name ?? (id ? `Quote ${id}` : '—');
-
-  async function record(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (decision === 'award' && !quote) { setFormError('Choose the quotation the committee recommends.'); return; }
-    if (!justification.trim()) { setFormError('Summarise the committee’s reasons.'); return; }
-    setFormError('');
-    await onRecord({ decision, quote: decision === 'award' ? quote : null, justification: justification.trim() });
-  }
 
   return <div className="space-y-3 border-t border-line pt-4">
     <div><h4 className="m-0 text-sm font-bold">Results</h4><p className="mb-0 mt-1 text-xs text-muted">{complete ? 'Every member has submitted or recused. These totals are final.' : 'Totals so far, from the members who have submitted. They are final once everyone has submitted or recused.'}</p></div>
@@ -255,20 +241,13 @@ function ResultsSection({ overview, busy, onRecord, onOpenAward }: {
       </div>; })}</div>}
 
     {overview.recommendation ? <article className="rounded-lg border border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Committee recommendation recorded</p>
+      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Results sent to CFO</p>
       <h5 className="mb-0 mt-1 text-base font-bold">{decisionLabel[overview.recommendation.decision]}{overview.recommendation.decision === 'award' ? `: ${supplierFor(overview.recommendation.quote)}` : ''}</h5>
-      <p className="mb-0 mt-1 text-xs text-muted">{overview.recommendation.recorded_by_name} · {formatDateTime(overview.recommendation.recorded_at)}</p>
+      <p className="mb-0 mt-1 text-xs text-muted">{formatDateTime(overview.recommendation.recorded_at)}</p>
       <p className="mb-0 mt-2 whitespace-pre-wrap text-sm">{overview.recommendation.justification}</p>
-      {overview.recommendation.decision === 'award' && onOpenAward && <button type="button" className={`${primary} mt-3`} onClick={onOpenAward}>Continue to award</button>}
-    </article> : complete ? <form onSubmit={(event) => void record(event)} className="space-y-3 rounded-lg border border-line p-3" noValidate aria-label="Record the committee recommendation">
-      <h5 className="m-0 text-sm font-bold">Record the committee's recommendation</h5>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-semibold">Decision<Select value={decision} onChange={(event) => setDecision(event.target.value as CommitteeDecision)} className="mt-1 w-full"><option value="award">Award</option><option value="rebid">Rebid</option><option value="reject">Reject all bids</option></Select></label>
-        {decision === 'award' && <label className="text-xs font-semibold">Recommended quotation<Select value={quote ?? ''} onChange={(event) => setQuote(event.target.value ? Number(event.target.value) : null)} className="mt-1 w-full">{ranked.map((row) => <option key={row.quote} value={row.quote}>#{row.rank} {row.supplier_name} · {Number(row.weighted_total).toFixed(2)}</option>)}</Select></label>}
-      </div>
-      <label className="block text-xs font-semibold" htmlFor="committee-justification">Reasons<Textarea id="committee-justification" rows={3} maxLength={2000} value={justification} onChange={(event) => setJustification(event.target.value)} placeholder="Summarise the committee's findings." className="mt-1 w-full"/></label>
-      {formError && <p role="alert" className="m-0 text-sm text-rose-700 dark:text-rose-300">{formError}</p>}
-      <div className="flex justify-end"><button type="submit" className={primary} disabled={busy}>Record recommendation</button></div>
-    </form> : <p className="m-0 text-xs text-muted">The recommendation can be recorded once every member has submitted or recused{overview.minimum_members ? ` and at least ${overview.minimum_members} have submitted` : ''}.</p>}
+      {onOpenAward && <button type="button" className={`${primary} mt-3`} onClick={onOpenAward}>Track CFO decision</button>}
+    </article> : complete
+      ? <button type="button" className={primary} disabled={busy} onClick={() => void onRecord()}>Forward results to CFO</button>
+      : <p className="text-xs text-muted">Results go to the CFO when everyone has submitted or recused and the minimum number of scores is reached.</p>}
   </div>;
 }

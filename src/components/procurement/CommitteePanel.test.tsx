@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/client.ts';
@@ -6,7 +6,7 @@ import type { CommitteeOverview } from '../../api/procurement/committee.ts';
 import type { ProcurementSolicitationRecord } from '../../api/procurement/evaluations.ts';
 import { CommitteePanel } from './CommitteePanel.tsx';
 
-const committeeApi = vi.hoisted(() => ({ get: vi.fn(), saveCriteria: vi.fn(), invite: vi.fn(), resend: vi.fn(), revoke: vi.fn(), recordRecommendation: vi.fn() }));
+const committeeApi = vi.hoisted(() => ({ get: vi.fn(), saveCriteria: vi.fn(), invite: vi.fn(), resend: vi.fn(), revoke: vi.fn(), forwardResults: vi.fn() }));
 vi.mock('../../api/procurement/committee.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), committeeApi }));
 
 const solicitation = { id: 5, reference: 'RFQ-000005', title: 'Lab reagents', requisition: 42, requisition_title: 'Lab reagents', kind: 'RFQ', instructions: '', closing_at: '2026-11-10T10:00:00Z', status: 'PUBLISHED', effective_status: 'CLOSED' } as ProcurementSolicitationRecord;
@@ -92,7 +92,7 @@ describe('CommitteePanel', () => {
 
   it('shows results and records the committee recommendation for the award', async () => {
     committeeApi.get.mockResolvedValue(complete);
-    committeeApi.recordRecommendation.mockResolvedValue({ ...complete, status: 'RECOMMENDED', recommendation: { id: 1, bid_evaluation: 7, decision: 'award', quote: 12, justification: 'Highest score.', recorded_at: '2026-11-13T10:00:00Z', recorded_by_name: 'Ann' } });
+    committeeApi.forwardResults.mockResolvedValue({ ...complete, status: 'RECOMMENDED', recommendation: { id: 1, bid_evaluation: 7, decision: 'award', quote: 12, justification: 'Highest score.', recorded_at: '2026-11-13T10:00:00Z', recorded_by_name: 'Ann' } });
     const onRecorded = vi.fn(), onOpenAward = vi.fn();
     render(<CommitteePanel solicitation={solicitation} initialCriteria={standard} onRecommendationRecorded={onRecorded} onOpenAward={onOpenAward} />);
 
@@ -102,12 +102,11 @@ describe('CommitteePanel', () => {
     await userEvent.click(screen.getByRole('button', { name: /Grace/ }));
     expect(screen.getByText('Fits')).toBeInTheDocument();
 
-    const form = screen.getByRole('form', { name: 'Record the committee recommendation' });
-    await userEvent.type(within(form).getByLabelText('Reasons'), 'Highest score.');
-    await userEvent.click(within(form).getByRole('button', { name: 'Record recommendation' }));
-    expect(committeeApi.recordRecommendation).toHaveBeenCalledWith(5, { decision: 'award', quote: 12, justification: 'Highest score.' });
+    expect(screen.queryByLabelText('Recommended quotation')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Forward results to CFO' }));
+    expect(committeeApi.forwardResults).toHaveBeenCalledWith(5);
     expect(onRecorded).toHaveBeenCalled();
-    await userEvent.click(await screen.findByRole('button', { name: 'Continue to award' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Track CFO decision' }));
     expect(onOpenAward).toHaveBeenCalled();
   });
 
