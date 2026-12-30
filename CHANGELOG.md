@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30
+
+- Aligned supplier names and emails beside compact selection controls and highlighted selected suppliers. Six sourcing tests passed. Isolated browser checks covered keyboard selection and long emails at 360px and 1440px.
+
+## Earlier changes
+
 - Supplier RFQ invitation links open supplier sign-in and then land the supplier on their dashboard, where invited RFQs are listed and can be opened directly. The public invitation details page and its token based response flow have been removed.
 - Replaced raw supplier login form inputs with the shared design-system Input and moved Holdings logo colours into design tokens so the supplier sign-in stays within the enforced UI metrics baseline.
 
