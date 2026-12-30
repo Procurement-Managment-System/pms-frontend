@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BidEvaluationPage } from './BidEvaluationPage.tsx';
 
 const api = vi.hoisted(() => ({
-  listEvaluations: vi.fn(), listDeclarations: vi.fn(), listSolicitations: vi.fn(), listQuotes: vi.fn(),
+  committee: vi.fn(), listEvaluations: vi.fn(), listDeclarations: vi.fn(), listSolicitations: vi.fn(), listQuotes: vi.fn(),
 }));
 vi.mock('../api/procurement/committee.ts', async (original) => ({
   ...await original<object>(),
-  committeeApi: { get: async () => ({ criteria: [], assignments: [], consolidated: [], minimum_members: 3 }) },
+  committeeApi: { get: api.committee },
 }));
 vi.mock('../api/procurement/evaluations.ts', async (original) => ({ ...await original<object>(), evaluationsApi: api }));
 vi.mock('../api/client.ts', async (original) => ({
@@ -24,6 +24,7 @@ const tender = { requisition: 19, status: 'PUBLISHED', effective_status: 'CLOSED
 describe('Response routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.committee.mockResolvedValue({ criteria: [], assignments: [], consolidated: [], minimum_members: 3 });
     api.listEvaluations.mockResolvedValue([]);
     api.listDeclarations.mockResolvedValue([]);
     api.listSolicitations.mockResolvedValue([
@@ -51,7 +52,28 @@ describe('Response routing', () => {
     expect(await screen.findByText('Supplier 2')).toBeVisible();
     expect(screen.queryByText('Supplier 1')).toBeNull();
     expect(screen.getByText('Evaluate myself')).toBeVisible();
+    const weights = screen.getByRole('region', { name: 'Evaluation criteria' });
+    expect(weights).toHaveTextContent(/Meets requirements\s*30%.*Quality\s*25%.*Delivery time\s*15%.*Price\s*30%/);
     expect(screen.getByText('Assign evaluation committee')).toBeVisible();
+  });
+
+  it('shows the published proposal weights above the bids', async () => {
+    api.listSolicitations.mockResolvedValue([{ ...tender, id: 2, kind: 'RFP', invitation_mode: 'OPEN', reference: 'Tender B',
+      document: { quality_weight: 60, price_weight: 40, criteria: [{ name: 'Approach', weight: 60 }] },
+    }]);
+    render(<BidEvaluationPage />);
+    fireEvent.click(await screen.findByText('Start'));
+    expect(await screen.findByRole('region', { name: 'Evaluation criteria' })).toHaveTextContent(/Approach\s*60%.*Price\s*40%/);
+    expect(api.committee).not.toHaveBeenCalled();
+  });
+
+  it('shows the assigned committee weights instead of the defaults', async () => {
+    api.listSolicitations.mockResolvedValue([{ ...tender, id: 1, kind: 'RFQ', invitation_mode: 'RESTRICTED', reference: 'Tender A', committee_assigned: true }]);
+    api.committee.mockResolvedValue({ technical_weight: '80', commercial_weight: '20', assignments: [], consolidated: [],
+      criteria: [{ section: 'technical', name: 'Previous standard', weight: '100' }, { section: 'commercial', name: 'Price', weight: '100' }] });
+    render(<BidEvaluationPage initialRequisitionId={19} initialTab="quotes" />);
+    expect(await screen.findByText('Previous standard')).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Evaluation criteria' })).toHaveTextContent(/Previous standard\s*80%.*Price\s*20%/);
   });
 
   it('routes both direct kinds to order decisions without scoring', async () => {
@@ -63,6 +85,7 @@ describe('Response routing', () => {
     expect(await screen.findByText('Supplier response')).toBeVisible();
     expect(screen.queryByText('Evaluate myself')).toBeNull();
     expect(screen.queryByText('Start evaluation')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Evaluation criteria' })).toBeNull();
   });
 
   it('opens invitations or scoring without a criteria form after the declaration', async () => {
@@ -75,7 +98,7 @@ describe('Response routing', () => {
     expect(await screen.findByLabelText('Member name')).toBeVisible();
     expect(screen.queryByText('Score each bid from 0 to 100')).toBeNull();
     fireEvent.click(screen.getByText('Evaluate myself'));
-    expect(await screen.findByLabelText('Meets the specification score for Supplier 1')).toBeVisible();
+    expect(await screen.findByLabelText('Meets requirements score for Supplier 1')).toBeVisible();
     expect(screen.queryByLabelText('Member name')).toBeNull();
     expect(screen.queryByText('Criteria and weights')).toBeNull();
   });

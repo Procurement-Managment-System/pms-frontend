@@ -1,3 +1,4 @@
+import { evaluationWeight } from '../../../lib/procurement/evaluationWeight.ts';
 import type { ReactNode } from 'react';
 import { LuArrowRight } from 'react-icons/lu';
 import type { SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
@@ -64,7 +65,7 @@ export function ScoreStep(props: ScoreStepProps) {
   const columns: DataTableColumn<GridRow>[] = [
     { key: 'criterion', header: 'Criterion', cell: (row) => row.kind === 'group' ? <strong>{row.label}</strong>
       : <span className="inline-flex items-center gap-2">{row.criterion.name}{row.criterion.auto && <Badge tone="info">auto</Badge>}</span> },
-    { key: 'weight', header: 'Weight', align: 'end', className: 'whitespace-nowrap', cell: (row) => row.kind === 'group' ? <strong className="text-accent-ink">{Number(row.weight)}%</strong> : `${Number(row.criterion.weight)}%` },
+    { key: 'weight', header: 'Weight', align: 'end', className: 'whitespace-nowrap', cell: (row) => row.kind === 'group' ? <strong className="text-accent-ink">{Number(row.weight)}%</strong> : `${evaluationWeight(row.criterion.group === 'technical' ? criteria.technicalWeight : criteria.financialWeight, row.criterion.weight)}%` },
     ...quotes.map((quote): DataTableColumn<GridRow> => ({
       key: `q${quote.id}`,
       align: 'end',
