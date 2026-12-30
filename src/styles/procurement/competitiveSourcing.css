@@ -60,7 +60,7 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.sourcing-workspace :is(input:not([type='checkbox']), select, textarea) {
+.sourcing-workspace :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -122,10 +122,12 @@
   color: var(--muted);
   min-width: 100px;
 }
-.sourcing-workspace input[type='checkbox'] {
+.sourcing-workspace input:is([type='checkbox'], [type='radio']) {
   accent-color: var(--accent, var(--color-brand-500));
   width: 17px;
   height: 17px;
+  min-height: 0;
+  padding: 0;
   flex: none;
 }
 .sourcing-steps {
