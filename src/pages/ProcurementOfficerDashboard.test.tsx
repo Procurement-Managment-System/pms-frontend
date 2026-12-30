@@ -35,7 +35,7 @@ describe('Procurement estimates', () => {
     vi.spyOn(evaluationsApi, 'listEvaluations').mockResolvedValue([{ id: 3, requisition: 10, recommendation: 'award' } as Awaited<ReturnType<typeof evaluationsApi.listEvaluations>>[number]]);
     const onOpenStage = vi.fn();
     render(<ProcurementOfficerDashboard navigate={vi.fn()} onOpenStage={onOpenStage} />);
-    (await screen.findByRole('button', { name: /Award and order for/ })).click();
+    (await screen.findByRole('button', { name: /Track CFO decision for/ })).click();
     expect(onOpenStage).toHaveBeenCalledWith('Award', 10);
   });
 

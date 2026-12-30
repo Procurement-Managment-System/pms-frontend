@@ -161,7 +161,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     .map((record) => ({ record, step: nextProcurementStep(record, { solicitations, evaluations, orders }) }))
     .sort((a, b) => stepOrder[a.step.tone] - stepOrder[b.step.tone] || b.record.updated_at.localeCompare(a.record.updated_at)),
   [records, solicitations, evaluations, orders]);
-  const awardsToMake = queue.filter(({ step }) => step.stage === 'Award').length;
+  const decisionsToTrack = queue.filter(({ step }) => step.stage === 'Award').length;
   // The row's requisition goes along, so Bid Evaluation opens this one and not the first in its list.
   const openStep = (step: ProcurementNextStep, requisitionId?: number) => (step.stage && onOpenStage ? onOpenStage(step.stage, requisitionId) : navigate(step.page));
   const unreadAlerts = notifications.filter((item) => !item.is_read).length;
@@ -253,7 +253,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
               { title: 'Assign sourcing methods', count: readyToSource, page: 'Requisitions', detail: 'Approved and ready to source' },
               { title: 'Active sourcing activities', count: activeSourcing, page: 'Sourcing & RFQs', detail: 'Published RFQs and RFPs' },
               { title: 'Review pending evaluations', count: pendingEvaluations, page: 'Bid Evaluation', detail: 'Closed competitions to evaluate' },
-              { title: 'Make awards', count: awardsToMake, page: 'Bid Evaluation', stage: 'Award', detail: 'Evaluations recommending an award' },
+              { title: 'Track CFO decisions', count: decisionsToTrack, page: 'Bid Evaluation', stage: 'Award', detail: 'Evaluations recommending an award' },
               { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Approved and ready to order' },
               { title: 'Dispatch generated orders', count: pendingDispatch, page: 'Purchase Order Tracking', detail: failedDispatch ? `${failedDispatch} failed to send` : 'Saved orders not yet sent' },
               { title: 'Unread procurement alerts', count: unreadAlerts, page: 'Notifications', detail: `${activeExternalApprovals} active external approvals` },

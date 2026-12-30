@@ -51,8 +51,9 @@ export function nextProcurementStep(
       : { label: 'Awaiting response', page: 'Sourcing & RFQs', tone: 'waiting' };
   }
 
-  const evaluations = context.evaluations.filter((item) => item.requisition === record.id);
+  const documents = context.solicitations.filter(item => item.requisition === record.id);
+  const evaluations = context.evaluations.filter(item => item.requisition === record.id &&
+    (item.solicitation === solicitation.id || (!item.solicitation && documents.length === 1)));
   if (evaluations.length === 0) return { label: 'Evaluate bids', stage: 'Review', page: 'Bid Evaluation', tone: 'action' };
-  if (evaluations.some((item) => item.recommendation === 'award')) return { label: 'Award and order', stage: 'Award', page: 'Bid Evaluation', tone: 'action' };
-  return { label: 'Review evaluation', stage: 'Committee', page: 'Bid Evaluation', tone: 'waiting' };
+  return { label: 'Track CFO decision', stage: 'Award', page: 'Bid Evaluation', tone: 'waiting' };
 }
