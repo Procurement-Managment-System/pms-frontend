@@ -461,6 +461,15 @@
 #root .reference-sidebar .requester-navigation .operational-nav-count {
   margin-left: auto;
   flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  line-height: 20px;
+  text-align: center;
+  font-weight: 600;
+  background: var(--accent-soft-bg);
+  color: var(--accent-ink);
 }
 #root
   :is(.app.reference-sidebar-shell, .reviewer-screen:has(.reference-sidebar))
