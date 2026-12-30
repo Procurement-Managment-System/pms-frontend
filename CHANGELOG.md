@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+- Moved pending requisitions off dashboards and below main page content, removed the duplicate Finance queue and added live counts to role-specific navigation. Verified with 35 component tests and four browser cases covering procurement and budget holders.
+
 - Show the criteria above competitive bids. New evaluations use Meets requirements (30%), Quality (25%), Delivery time (15%) and Price (30%). Officer and committee screens display each share of the final score. Published proposals, existing committee weights and scored drafts retain their own criteria.
 
 - Aligned supplier names and emails beside compact selection controls and highlighted selected suppliers. Six sourcing tests passed. Isolated browser checks covered keyboard selection and long emails at 360px and 1440px.
