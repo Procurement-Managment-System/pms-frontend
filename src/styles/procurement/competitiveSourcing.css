@@ -197,6 +197,13 @@
 .sourcing-supplier-grid .sourcing-checkbox small {
   margin-top: 2px;
 }
+.sourcing-supplier-grid .sourcing-checkbox:has(input:enabled) {
+  cursor: pointer;
+}
+.sourcing-supplier-grid .sourcing-checkbox:has(input:checked) {
+  border-color: var(--accent, var(--color-brand-500));
+  background: color-mix(in srgb, var(--accent, var(--color-brand-500)) 6%, transparent);
+}
 .sourcing-workspace label.sourcing-checkbox {
   display: flex;
   align-items: center;
