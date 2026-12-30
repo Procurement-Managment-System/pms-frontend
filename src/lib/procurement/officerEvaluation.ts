@@ -21,30 +21,30 @@ export type OfficerScores = Record<string, string>;
 export type OfficerDecision = 'award' | 'rebid' | 'reject';
 
 export const PRICE_KEY = 'price';
-export const defaultCriteria = (): OfficerCriteria => ({
-  technicalWeight: '70',
-  financialWeight: '30',
-  rows: [
-    { key: 'specification', group: 'technical', name: 'Meets the specification', guidance: 'Assess how fully the response meets the published requirements.', weight: '100' },
-    { key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true },
-  ],
-});
+// Both scoring APIs use percentages within each group, stored to two decimals.
+function rubric(entries: Array<{ name: string; key: string; guidance: string; points: number }>, technical: number, price: number): OfficerCriteria {
+  const weights = entries.map(entry => Math.round(entry.points * 10000 / technical));
+  const largest = weights.indexOf(Math.max(...weights));
+  weights[largest] += 10000 - weights.reduce((sum, weight) => sum + weight, 0);
+  const rows: OfficerCriterion[] = entries.map(({ key, name, guidance }, index) => ({
+    group: 'technical', key, name, guidance, weight: String(weights[index] / 100),
+  }));
+  if (price) rows.push({ key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true });
+  return { technicalWeight: String(technical), financialWeight: String(price), rows };
+}
 
-// Published RFP criteria are points out of the total. Committee and officer
-// scoring use percentages within each section, with a two-decimal total of 100.
+export const defaultCriteria = (): OfficerCriteria => rubric([
+  { key: 'requirements', name: 'Meets requirements', points: 30, guidance: 'Does the offer cover everything requested?' },
+  { key: 'quality', name: 'Quality', points: 25, guidance: 'How well does the product or service meet the expected quality?' },
+  { key: 'delivery', name: 'Delivery time', points: 15, guidance: 'Can the supplier deliver or finish the work on time?' },
+], 70, 30);
+
 export function preparedCriteria(doc: ProcurementSolicitationRecord): OfficerCriteria | null {
   const brief = doc.document;
   if (doc.kind !== 'RFP' || !brief?.criteria?.length || !Number(brief.quality_weight)) return null;
-  const weights = brief.criteria.map((entry) => Math.round(Number(entry.weight) * 10000 / Number(brief.quality_weight)));
-  const largest = weights.indexOf(Math.max(...weights));
-  weights[largest] += 10000 - weights.reduce((sum, weight) => sum + weight, 0);
-  const technical: OfficerCriterion[] = brief.criteria.map((entry, index) => ({
-    group: 'technical', key: `brief-${index}`, name: entry.name, guidance: '', weight: String(weights[index] / 100),
-  }));
-  return {
-    technicalWeight: String(brief.quality_weight), financialWeight: String(brief.price_weight ?? 0),
-    rows: Number(brief.price_weight) ? [...technical, ...defaultCriteria().rows.filter((row) => row.auto)] : technical,
-  };
+  return rubric(brief.criteria.map((entry, index) => ({
+    key: `brief-${index}`, name: entry.name, guidance: '', points: Number(entry.weight),
+  })), Number(brief.quality_weight), Number(brief.price_weight ?? 0));
 }
 
 export const quoteAmount = (quote: Pick<SupplierQuoteRecord, 'amount'>) => Number(String(quote.amount).replace(/,/g, ''));
