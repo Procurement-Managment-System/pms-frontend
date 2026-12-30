@@ -7,6 +7,7 @@ import { evaluationsApi, type ProcurementSolicitationRecord, type BidEvaluationR
 import { solicitationsApi } from '../api/procurement/solicitations.ts';
 import { AwardPanel } from '../components/procurement/AwardPanel.tsx';
 import { CommitteePanel } from '../components/procurement/CommitteePanel.tsx';
+import { CriteriaSummary } from '../components/procurement/bidEvaluation/CriteriaSummary.tsx';
 import { BidsStep } from '../components/procurement/bidEvaluation/BidsStep.tsx';
 import { ConflictDialog, type ConflictStatus } from '../components/procurement/bidEvaluation/ConflictDialog.tsx';
 import { RecordDrawer } from '../components/procurement/bidEvaluation/RecordDrawer.tsx';
@@ -266,6 +267,10 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
       award: awarded ? 'Awarded' : awardRecommended ? 'Ready' : undefined,
     }} />}
 
+    {!direct && step === 'bids' && <CriteriaSummary
+      criteria={committeeCriteria(mode === 'committee' ? standard : criteria)}
+      assignedId={solicitation.committee_assigned ? solicitation.id : undefined}
+    />}
     {(direct || step === 'bids') && <BidsStep direct={direct} solicitation={solicitation} quotes={quotes} loading={quotesLoading} error="" starting={starting} onStart={() => void startEvaluation()} committee={mode === 'committee'} onNext={() => goTo('score')} />}
     {step === 'score' && <ScoreStep mode={mode} criteria={criteria} scores={scores} onScoresChange={updateScores} quotes={quotes}
       decision={decision} onDecisionChange={setDecision} reason={reason} onReasonChange={setReason} saving={saving} error={scoreError} onSave={() => void saveEvaluation()}
