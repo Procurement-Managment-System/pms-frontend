@@ -10,7 +10,7 @@ export type EvaluationStep = 'bids' | 'score' | 'award';
 export const evaluationSteps: Array<{ value: EvaluationStep; label: string }> = [
   { value: 'bids', label: 'Bids' },
   { value: 'score', label: 'Score' },
-  { value: 'award', label: 'Award' },
+  { value: 'award', label: 'CFO decision' },
 ];
 
 export type CriteriaGroup = 'technical' | 'financial';
@@ -182,6 +182,6 @@ export function nextStepFor(input: {
   if (quotes?.some((quote) => quote.status === 'AWARDED')) return { step: 'award', label: 'Awarded', group: 'done', tone: 'success' };
   if (quotes && quotes.length === 0) return { step: 'bids', label: 'No bids received', group: 'done', tone: 'neutral' };
   if (quotes?.some((quote) => quote.status === 'SUBMITTED')) return { step: 'bids', label: '1 · Open the bids', group: 'mine', tone: 'brand' };
-  if (evaluations.some((item) => item.recommendation === 'award')) return { step: 'award', label: '3 · Finalize the award', group: 'mine', tone: 'success' };
+  if (evaluations.length) return { step: 'award', label: ['award', 'review'].includes(evaluations[0].recommendation) ? 'Awaiting CFO award' : 'Sent to CFO', group: 'waiting', tone: 'warning' };
   return { step: 'bids', label: '2 · Choose evaluator', group: 'mine', tone: 'brand' };
 }

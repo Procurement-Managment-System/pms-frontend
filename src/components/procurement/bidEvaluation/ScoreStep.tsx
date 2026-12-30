@@ -92,17 +92,17 @@ export function ScoreStep(props: ScoreStepProps) {
       <DataTable label="Scores for every bid" columns={columns} rows={rows} rowKey={(row) => row.kind === 'group' ? `g-${row.group}` : row.criterion.key} totals={totals} framed={false} className="rounded-card border border-line" empty={{ title: 'No bids to score.' }} />
 
       <ChoiceCards label="Your recommendation" columnsClassName="sm:grid-cols-3" value={decision} onValueChange={props.onDecisionChange} options={[
-        { value: 'award', title: 'Award to top bid', description: top ? top.supplier_name : 'Finish scoring to see the top bid' },
+        { value: 'award', title: 'Recommend top bid', description: top ? top.supplier_name : 'Finish scoring to see the top bid' },
         { value: 'rebid', title: 'Rebid', description: 'Run the RFQ again' },
         { value: 'reject', title: 'Reject all', description: 'None is acceptable' },
       ]} />
-      <label className="block text-sm font-semibold" htmlFor="officer-reason">Reason (carried into the award)
+      <label className="block text-sm font-semibold" htmlFor="officer-reason">Reason for recommendation
         <Textarea id="officer-reason" rows={3} maxLength={2000} value={reason} onChange={(event) => props.onReasonChange(event.target.value)} placeholder="Why this recommendation, referring to the scores." className="mt-1.5 w-full" />
       </label>
       {props.error && <p role="alert" className="m-0 text-sm text-danger-text">{props.error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="m-0 text-xs text-muted">{missing ? `${missing} score${missing === 1 ? '' : 's'} still to enter.` : 'All criteria scored ✓ · Saved with the full breakdown to the evaluation record.'}</p>
-        <Button iconEnd={<LuArrowRight />} loading={props.saving} onClick={props.onSave}>Save evaluation and continue</Button>
+        <Button iconEnd={<LuArrowRight />} loading={props.saving} onClick={props.onSave}>Send recommendation to CFO</Button>
       </div>
     </Card>}
   </div>;

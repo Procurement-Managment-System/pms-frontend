@@ -17,6 +17,7 @@ vi.mock('../api/requisitions/requisitions.ts', () => ({ requisitionsApi: {
   listAll: async () => [{ id: 19, title: 'Library', status: 'APPROVED' }, { id: 20, title: 'No sourcing', status: 'APPROVED' }],
   listAttachments: async () => [],
 } }));
+vi.mock('../api/procurement/awards.ts', () => ({ awardsApi: { list: async () => [] } }));
 vi.mock('../components/procurement/AwardPanel.tsx', () => ({ AwardPanel: () => <p>Choose document</p> }));
 
 const tender = { requisition: 19, status: 'PUBLISHED', effective_status: 'CLOSED', closing_at: '2026-01-01T00:00:00Z' };
@@ -101,6 +102,20 @@ describe('Response routing', () => {
     expect(await screen.findByLabelText('Meets requirements score for Supplier 1')).toBeVisible();
     expect(screen.queryByLabelText('Member name')).toBeNull();
     expect(screen.queryByText('Criteria and weights')).toBeNull();
+  });
+
+  it('shows competitive recommendations as read-only CFO tracking', async () => {
+    api.listSolicitations.mockResolvedValue([{ ...tender, id: 1, kind: 'RFQ', invitation_mode: 'RESTRICTED', reference: 'Tender A', title: 'Library' }]);
+    api.listEvaluations.mockResolvedValue([{ id: 1, requisition: 19, solicitation: 1, recommendation: 'award',
+      source: 'OFFICER', evaluator_name: 'Janet', criteria: 'Quality', score: '90', evaluation_date: '2026-12-20', recommended_quote: 1, notes: 'Best offer' }]);
+    api.listQuotes.mockResolvedValue([{ id: 1, status: 'UNDER_EVALUATION', supplier_name: 'Supplier 1', amount: '100', currency: 'UGX' }]);
+    render(<BidEvaluationPage />);
+    expect(await screen.findByText('Awaiting CFO award')).toBeVisible();
+    expect(screen.getByText(/REQ-0019.*Library/)).toHaveTextContent('REQ-0019 \u00b7 Library');
+    fireEvent.click(screen.getByText('Continue'));
+    expect(await screen.findByText('Recommended supplier: Supplier 1')).toBeVisible();
+    expect(screen.queryByText('Choose document')).toBeNull();
+    expect(screen.queryByText('Evaluate myself')).toBeNull();
   });
 
   it('reports failed loads instead of sending officers to criteria', async () => {

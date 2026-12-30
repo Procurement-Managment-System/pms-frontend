@@ -1,3 +1,4 @@
+import { AwardProgress } from '../components/procurement/bidEvaluation/AwardProgress.tsx';
 import { useState } from 'react';
 import { LuCheck, LuCircleAlert, LuFolderOpen, LuRefreshCw } from 'react-icons/lu';
 import type { CommitteeCriteriaPayload } from '../api/procurement/committee.ts';
@@ -41,7 +42,7 @@ import { requestCode } from '../utils/recordCodes.ts';
 /** Older entry points open a named section; they now map onto the three steps. */
 export type BidEvaluationTab = 'quotes' | 'matrix' | 'technical' | 'financial' | 'documents' | 'history' | 'declaration' | 'committee' | 'award';
 const stepForTab = (tab: BidEvaluationTab): EvaluationStep => tab === 'award' ? 'award' : tab === 'quotes' ? 'bids' : 'score';
-const decisionLabel: Record<OfficerDecision, string> = { award: 'Recommend award', rebid: 'Rebid', reject: 'Reject all' };
+const decisionLabel: Record<OfficerDecision | 'review', string> = { review: 'Split decision', award: 'Recommend award', rebid: 'Rebid', reject: 'Reject all' };
 
 function committeeCriteria(criteria: OfficerCriteria): CommitteeCriteriaPayload {
   return {
@@ -139,7 +140,7 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
   const [starting, setStarting] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [conflictFor, setConflictFor] = useState<EvaluationStep | null>(
-    !direct && !declaration && (initialStep === 'score' || initialStep === 'award') ? initialStep : null,
+    !direct && !declaration && initialStep === 'score' ? initialStep : null,
   );
   const [conflictSaving, setConflictSaving] = useState(false);
   const [conflictError, setConflictError] = useState('');
@@ -148,17 +149,16 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [scoreError, setScoreError] = useState('');
-  const [awardSeed, setAwardSeed] = useState<{ quoteId: number | null; reason: string }>({ quoteId: null, reason: '' });
 
   const criteriaReady = officerCriteriaProblems(criteria).length === 0;
   const unopened = quotes.some((quote) => quote.status === 'SUBMITTED');
   const awarded = quotes.some((quote) => quote.status === 'AWARDED');
-  const awardRecommended = selectedEvaluations.some((item) => item.recommendation === 'award');
+  const submitted = selectedEvaluations[0];
   const missing = missingOfficerScores(criteria, scores, quotes);
 
   function goTo(next: EvaluationStep) {
     // The conflict check comes up the first time the officer goes to score or award.
-    if ((next === 'score' || next === 'award') && !declaration && selected) { setConflictError(''); setConflictFor(next); return; }
+    if ((next === 'score' || (direct && next === 'award')) && !declaration && selected) { setConflictError(''); setConflictFor(next); return; }
     setStep(next);
   }
 
@@ -208,12 +208,12 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
         criteria: `Scored side by side: ${criteria.rows.length} criteria, ${quotes.length} bids`,
         score: top.total.toFixed(2),
         recommendation: decision,
+        recommended_quote: decision === 'award' ? top.quote.id : null,
         notes: evaluationNotes(criteria, scores, quotes, decision, decision === 'award' ? top.quote : null, reason),
       });
       data.setEvaluations((current) => [saved, ...current]);
-      setAwardSeed({ quoteId: decision === 'award' ? top.quote.id : null, reason: reason.trim() });
-      if (decision === 'award') setStep('award');
-      else setNotice(`Your evaluation was saved with the recommendation “${decisionLabel[decision]}”.`);
+      setStep('award');
+      setNotice('Recommendation sent to the CFO.');
     } catch (reason) {
       setScoreError(reason instanceof Error ? reason.message : 'The evaluation could not be saved.');
     } finally {
@@ -236,9 +236,6 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
     {notice && <div role="status" className="flex items-center gap-2 rounded-card border border-success-border bg-success-bg p-3 text-sm text-success-text"><LuCheck aria-hidden="true" />{notice}</div>}
   </>;
 
-  // The award starts from the evaluation: its top bid and its reason.
-  const awardQuoteId = awardSeed.quoteId ?? (direct ? quotes[0]?.id : rankBids(criteria, scores, quotes)[0]?.quote.id) ?? null;
-  const awardReason = awardSeed.reason || reason || (selectedEvaluations.find((item) => item.recommendation === 'award')?.notes.match(/^Reason: (.*)$/m)?.[1] ?? '');
   const facts = [requestCode(selected.id), selected.department_name, solicitation.reference, direct ? quotes[0]?.supplier_name : `Closed ${formatDate(solicitation.closing_at)}`].filter(Boolean).join(' · ');
   const doneSteps: EvaluationStep[] = [
     ...(quotes.length > 0 && !unopened ? ['bids' as const] : []),
@@ -254,7 +251,7 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
       <Button variant="outline" iconStart={<LuFolderOpen />} onClick={() => setRecordOpen(true)}>Record</Button>
     </>}>
     {banners}
-    {!direct && !awarded && !solicitation.committee_assigned && step !== 'award' && <ChoiceCards label="Evaluation method" value={mode} onValueChange={(choice) => {
+    {!direct && !submitted && !awarded && !solicitation.committee_assigned && step !== 'award' && <ChoiceCards label="Evaluation method" value={mode} onValueChange={(choice) => {
       setMode(choice);
       if (!unopened) goTo('score');
     }} options={[
@@ -264,7 +261,7 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
     {!direct && <WorkspaceSteps committee={mode === 'committee'} current={step} done={doneSteps} onSelect={goTo} states={{
       bids: quotes.length === 0 ? (solicitation ? 'None received' : 'Not closed') : unopened ? `${quotes.length} received` : 'Opened',
       score: selectedEvaluations[0] ? decisionLabel[selectedEvaluations[0].recommendation] : mode === 'committee' ? solicitation.committee_assigned ? 'View progress' : 'Invite members' : scoresStarted ? 'In progress' : undefined,
-      award: awarded ? 'Awarded' : awardRecommended ? 'Ready' : undefined,
+      award: awarded ? 'Awarded' : submitted ? 'Sent to CFO' : undefined,
     }} />}
 
     {!direct && step === 'bids' && <CriteriaSummary
@@ -272,12 +269,15 @@ function EvaluationWorkspace({ data, selected, row, selectedEvaluations, storage
       assignedId={solicitation.committee_assigned ? solicitation.id : undefined}
     />}
     {(direct || step === 'bids') && <BidsStep direct={direct} solicitation={solicitation} quotes={quotes} loading={quotesLoading} error="" starting={starting} onStart={() => void startEvaluation()} committee={mode === 'committee'} onNext={() => goTo('score')} />}
-    {step === 'score' && <ScoreStep mode={mode} criteria={criteria} scores={scores} onScoresChange={updateScores} quotes={quotes}
+    {step === 'score' && (!submitted || mode === 'committee') && <ScoreStep mode={mode} criteria={criteria} scores={scores} onScoresChange={updateScores} quotes={quotes}
       decision={decision} onDecisionChange={setDecision} reason={reason} onReasonChange={setReason} saving={saving} error={scoreError} onSave={() => void saveEvaluation()}
       blocker={scoreBlocker}
-      committee={<CommitteePanel solicitation={solicitation} onAssignmentsChanged={(assigned) => data.setCommitteeAssigned(solicitation.id, assigned)} initialCriteria={committeeCriteria(standard)} onRecommendationRecorded={data.reload} onOpenAward={() => goTo('award')} />} />}
-    {step === 'award' && <AwardPanel key={`${selected.id}-${awardQuoteId ?? 'none'}-${awardReason ? 'reason' : ''}`} solicitation={solicitation} quotes={quotes} quotesLoading={quotesLoading} evaluations={selectedEvaluations} declaration={declaration}
-      initialQuoteId={awardQuoteId} initialJustification={awardReason}
+      committee={<CommitteePanel solicitation={solicitation} onAssignmentsChanged={(assigned) => data.setCommitteeAssigned(solicitation.id, assigned)} initialCriteria={committeeCriteria(standard)} onRecommendationRecorded={data.reload} onOpenAward={() => { data.reload(); goTo('award'); }} />} />}
+    {!direct && (step === 'award' || (step === 'score' && submitted && mode === 'self')) &&
+      <AwardProgress solicitation={solicitation} evaluation={submitted} quotes={quotes}
+        onCreatePurchaseOrder={onCreatePurchaseOrder} onPrepareContract={onPrepareContract} />}
+    {direct && step === 'award' && <AwardPanel solicitation={solicitation} quotes={quotes} quotesLoading={quotesLoading} evaluations={selectedEvaluations} declaration={declaration}
+      initialQuoteId={quotes[0]?.id ?? null} initialJustification=""
       onOpenTab={(tab) => tab === 'declaration' ? goTo('award') : !direct && setStep(tab === 'quotes' ? 'bids' : 'score')} onFinalized={data.reloadQuotes} onCreatePurchaseOrder={onCreatePurchaseOrder && (() => onCreatePurchaseOrder(selected.id))} onPrepareContract={onPrepareContract && (() => onPrepareContract(selected.id))} requestType={selected.request_type} />}
 
     <RecordDrawer open={recordOpen} onClose={() => setRecordOpen(false)} requisitionCode={requestCode(selected.id)} attachments={data.attachments} documentsLoading={data.documentsLoading} evaluations={selectedEvaluations} declaration={declaration} />
