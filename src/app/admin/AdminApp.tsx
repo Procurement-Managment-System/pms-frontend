@@ -5,6 +5,7 @@ import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
  */
 import { CatalogueRequisitionsTable } from '../../components/approvals/CatalogueRequisitionsTable.tsx';
 import { CatalogueDecisionHistory } from '../../components/approvals/CatalogueDecisionHistory.tsx';
+import { CatalogueQueueContext, useApprovalNavigation } from '../../hooks/useCatalogueQueue.ts';
 import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
 import { PageHeader } from '../../design-system/index.ts';
 import { HelpGuidePage } from '../../pages/help/HelpGuidePage.tsx';
@@ -418,6 +419,7 @@ export function AdminApp({
     navigate(destination);
   };
 
+  const approvals = useApprovalNavigation(access.id, page);
   const navigationItems = navigationForAccess(access.pages);
   const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
     ...item,
@@ -453,6 +455,7 @@ export function AdminApp({
               setSidebar,
               toggleTheme,
               items: navigationItems,
+              badges: approvals.badges,
               requestItems,
               showDashboard: access.pages.includes('Dashboard'),
               role: access.id,
@@ -539,6 +542,7 @@ export function AdminApp({
               className={`workspace-main w-full ${page === 'Create Requisition' ? 'create-requisition-workspace' : ''} ${page !== 'Create Requisition' && access.id === 'finance' ? 'role-spacing-finance' : page !== 'Create Requisition' && access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' || page === 'Create Requisition' ? '' : 'uniform-page'}`}
             >
               {/* Phase 3c-1: a page that crashes shows a message here; the sidebar and header keep working. */}
+              <CatalogueQueueContext.Provider value={approvals.queue}>
               <WorkspacePageBoundary
                 resetKeys={[page, selectedRequestId, selectedDeliveryRequisitionId]}
                 fallback={({ reset }) => (
@@ -1312,6 +1316,7 @@ export function AdminApp({
                   </>
                 )}
               </WorkspacePageBoundary>
+              </CatalogueQueueContext.Provider>
               <footer>
                 Greenhill Schools <span>Procurement Management System</span>
               </footer>

@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  CATALOGUE_QUEUE_PATH,
-  type CatalogueQueueEntry,
-} from '../../api/requisitions/catalogueWorkflow.ts';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { Badge, Button, Card, Drawer } from '../../design-system/index.ts';
-import { useApiCollection } from '../../hooks/useApiCollection.ts';
+import { useCatalogueQueue } from '../../hooks/useCatalogueQueue.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { catalogueWorkItems } from '../../utils/catalogueDecisions.ts';
 import { lineAmountText, requisitionLinesTotal } from '../../utils/requisitionAmounts.ts';
@@ -162,8 +158,7 @@ export function RequestDrawer({
  * (for a reviewer: requests in their scope that need no review from them).
  */
 export function CatalogueDecisionQueue({ showFollowing = false }: { showFollowing?: boolean } = {}) {
-  const { records, loading, error, reload } =
-    useApiCollection<CatalogueQueueEntry>(CATALOGUE_QUEUE_PATH);
+  const { records, loading, error, reload } = useCatalogueQueue();
   const session = useCurrentSessionUser();
   const [openId, setOpenId] = useState<number | null>(null);
   const entries = records.map((entry) => ({ entry, work: catalogueWorkItems(entry) }));

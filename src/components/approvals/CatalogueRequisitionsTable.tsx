@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Badge, Button, DashboardPanel, DashboardTable, FilterPills, SearchInput } from '../../design-system/index.ts';
 import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
-import { CATALOGUE_QUEUE_PATH, type CatalogueQueueEntry } from '../../api/requisitions/catalogueWorkflow.ts';
+import { useCatalogueQueue } from '../../hooks/useCatalogueQueue.ts';
+import type { CatalogueQueueEntry } from '../../api/requisitions/catalogueWorkflow.ts';
 import { catalogueWorkItems } from '../../utils/catalogueDecisions.ts';
 import {
   CATALOGUE_DECISION_HISTORY_PATH,
@@ -48,7 +49,7 @@ export function CatalogueRequisitionsTable({ title = 'Requisitions', focusReques
   /** Called when the drawer closes, so a request opened from elsewhere does not open again next visit. */
   onFocusClosed?: () => void;
 } = {}) {
-  const queue = useApiCollection<CatalogueQueueEntry>(CATALOGUE_QUEUE_PATH);
+  const queue = useCatalogueQueue();
   const history = useApiCollection<CatalogueDecisionHistoryEntry>(CATALOGUE_DECISION_HISTORY_PATH);
   const [tab, setTab] = useState<Tab>('waiting');
   const [search, setSearch] = useState('');
