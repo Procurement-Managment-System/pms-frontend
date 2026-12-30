@@ -1,7 +1,7 @@
 import type { BidEvaluationRecord, ConflictDeclarationRecord, ProcurementSolicitationRecord, SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 
 /*
- * The procurement officer's own evaluation: one set of criteria per requisition, one score per
+ * The procurement officer's own evaluation: one set of criteria per tender, one score per
  * bid and criterion, all bids side by side. The server has no store for criteria or draft scores
  * yet, so both are kept in this browser until the evaluation is saved as a BidEvaluation.
  */
@@ -33,6 +33,23 @@ export const defaultCriteria = (): OfficerCriteria => ({
     { key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true },
   ],
 });
+
+// Published RFP criteria are points out of the total. Committee and officer
+// scoring use percentages within each section, with a two-decimal total of 100.
+export function preparedCriteria(doc: ProcurementSolicitationRecord): OfficerCriteria | null {
+  const brief = doc.document;
+  if (doc.kind !== 'RFP' || !brief?.criteria?.length || !Number(brief.quality_weight)) return null;
+  const weights = brief.criteria.map((entry) => Math.round(Number(entry.weight) * 10000 / Number(brief.quality_weight)));
+  const largest = weights.indexOf(Math.max(...weights));
+  weights[largest] += 10000 - weights.reduce((sum, weight) => sum + weight, 0);
+  const technical: OfficerCriterion[] = brief.criteria.map((entry, index) => ({
+    group: 'technical', key: `brief-${index}`, name: entry.name, guidance: '', weight: String(weights[index] / 100),
+  }));
+  return {
+    technicalWeight: String(brief.quality_weight), financialWeight: String(brief.price_weight ?? 0),
+    rows: Number(brief.price_weight) ? [...technical, ...defaultCriteria().rows.filter((row) => row.auto)] : technical,
+  };
+}
 
 export const quoteAmount = (quote: Pick<SupplierQuoteRecord, 'amount'>) => Number(String(quote.amount).replace(/,/g, ''));
 export const lowestAmount = (quotes: SupplierQuoteRecord[]) => {
@@ -129,8 +146,8 @@ export function evaluationNotes(criteria: OfficerCriteria, scores: OfficerScores
 
 /* ---------- Kept in this browser until the server stores criteria and draft scores ---------- */
 
-const storageKey = (kind: string, requisition: number) => `bid-evaluation:${kind}:${requisition}`;
-function read<T>(kind: string, requisition: number): T | null {
+const storageKey = (kind: string, requisition: number | string) => `bid-evaluation:${kind}:${requisition}`;
+function read<T>(kind: string, requisition: number | string): T | null {
   try {
     const raw = globalThis.localStorage?.getItem(storageKey(kind, requisition));
     return raw ? (JSON.parse(raw) as T) : null;
@@ -138,13 +155,13 @@ function read<T>(kind: string, requisition: number): T | null {
     return null;
   }
 }
-function write(kind: string, requisition: number, value: unknown) {
+function write(kind: string, requisition: number | string, value: unknown) {
   try { globalThis.localStorage?.setItem(storageKey(kind, requisition), JSON.stringify(value)); } catch { /* storage full or blocked: keep working in memory */ }
 }
-export const loadCriteria = (requisition: number) => read<OfficerCriteria>('criteria', requisition);
-export const saveCriteria = (requisition: number, criteria: OfficerCriteria) => write('criteria', requisition, criteria);
-export const loadScores = (requisition: number) => read<OfficerScores>('scores', requisition) ?? {};
-export const saveScores = (requisition: number, scores: OfficerScores) => write('scores', requisition, scores);
+export const loadCriteria = (requisition: number | string) => read<OfficerCriteria>('criteria', requisition);
+export const saveCriteria = (requisition: number | string, criteria: OfficerCriteria) => write('criteria', requisition, criteria);
+export const loadScores = (requisition: number | string) => read<OfficerScores>('scores', requisition) ?? {};
+export const saveScores = (requisition: number | string, scores: OfficerScores) => write('scores', requisition, scores);
 
 /* ---------- Where each requisition stands, for the start list and the step bar ---------- */
 

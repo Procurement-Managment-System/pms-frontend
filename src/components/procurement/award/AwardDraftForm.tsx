@@ -146,7 +146,7 @@ export function AwardDraftForm({
           })}
         </fieldset>
       )}
-      <label className="block text-sm font-semibold">
+      {awardRecommendations.length > 0 && <label className="block text-sm font-semibold">
         Supporting evaluation
         <Select
           value={evaluationId ?? ''}
@@ -162,7 +162,7 @@ export function AwardDraftForm({
             </option>
           ))}
         </Select>
-      </label>
+      </label>}
       <label className="block text-sm font-semibold" htmlFor="award-justification">
         Justification
         <Textarea
@@ -171,7 +171,7 @@ export function AwardDraftForm({
           onChange={(event) => setJustification(event.target.value)}
           rows={4}
           maxLength={2000}
-          placeholder="Why this quotation offers the best value, referring to the evaluation."
+          placeholder="Explain why you chose this supplier."
           className="mt-1.5 w-full"
           aria-invalid={formError && !justification.trim() ? true : undefined}
         />

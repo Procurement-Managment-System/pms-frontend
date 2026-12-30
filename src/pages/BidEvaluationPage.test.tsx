@@ -7,8 +7,8 @@ const requisition = (id: number, title: string) => ({ id, title, status: 'APPROV
 const data = vi.hoisted(() => ({ requisitions: [] as RequisitionRecord[], loading: false }));
 vi.mock('../components/procurement/bidEvaluation/useBidEvaluationData.ts', () => ({
   useBidEvaluationData: () => ({
-    requisitions: data.requisitions, evaluations: [], setEvaluations: vi.fn(), declarations: [], setDeclarations: vi.fn(), solicitations: [],
-    quotesByRequisition: {}, quotesError: '', reloadQuotes: vi.fn(), attachments: [], documentsLoading: false, loading: data.loading, error: '', reload: vi.fn(),
+    requisitions: data.requisitions, evaluations: [], setEvaluations: vi.fn(), declarations: [], setDeclarations: vi.fn(), solicitations: [{ id: 34, kind: 'RFQ', reference: 'RFQ-34', requisition: 15, closing_at: '2026-01-01T00:00:00Z' }],
+    officer: '7', quotesByDocument: { 34: [{ id: 4, status: 'AWARDED', amount: '20.00', supplier_name: 'Sample' }] }, quotesError: '', reloadQuotes: vi.fn(), attachments: [], documentsLoading: false, loading: data.loading, error: '', reload: vi.fn(),
   }),
 }));
 vi.mock('../components/procurement/AwardPanel.tsx', () => ({ AwardPanel: () => <p>Award panel</p> }));
@@ -22,11 +22,11 @@ describe('BidEvaluationPage opened from a stage link', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Class room needs' })).not.toBeInTheDocument();
   });
 
-  it('shows the list without a requisition id, and an empty state for an unknown id', async () => {
+  it('shows the list without a requisition id, and falls back to the queue for an unknown id', async () => {
     const { unmount } = render(<BidEvaluationPage initialTab="award" />);
     expect(await screen.findByText('Ready for evaluation')).toBeInTheDocument();
     unmount();
     render(<BidEvaluationPage initialTab="award" initialRequisitionId={99} />);
-    expect(await screen.findByRole('heading', { name: 'No approved requisitions' })).toBeInTheDocument();
+    expect(await screen.findByText('Ready for evaluation')).toBeInTheDocument();
   });
 });

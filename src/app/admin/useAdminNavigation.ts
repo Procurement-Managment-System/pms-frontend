@@ -239,6 +239,8 @@ export function useAdminNavigation({
       Evaluation: 'Supplier Evaluation',
       Committee: 'Bid Evaluation',
       Award: 'Bid Evaluation',
+      Direct: 'Purchase Orders',
+      Review: 'Bid Evaluation',
       PO: 'Purchase Orders',
       Delivery: 'Purchase Order Tracking',
       GRN: 'Deliveries',
@@ -247,7 +249,7 @@ export function useAdminNavigation({
     if (!destination) return;
     navigate(destination);
     // Bid Evaluation hosts the committee and the award; open the matching tab directly.
-    if (stage === 'Award' || stage === 'Committee') {
+    if (['Award', 'Committee', 'Review', 'Direct'].includes(stage)) {
       setProcurementWorkflowStage(stage);
       setProcurementRequisitionId(requisitionId ?? null);
     }

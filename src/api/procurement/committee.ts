@@ -86,6 +86,7 @@ export interface CommitteeRecommendation {
 }
 
 export interface CommitteeOverview {
+  available_members?: Array<{ full_name: string; email: string }>;
   /** The RFQ or tender, as the server sends it (an object, not just its id). */
   solicitation: { id: number; reference: string; title: string; kind: string; closing_at: string };
   status: CommitteeStatus;

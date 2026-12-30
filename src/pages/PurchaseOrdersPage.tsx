@@ -1,3 +1,4 @@
+import { BidEvaluationPage } from './BidEvaluationPage.tsx';
 import { handleOrderDelivery } from './procurement/purchaseOrderDelivery.ts';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { LuArrowRight, LuClipboardList, LuDownload, LuPackageCheck, LuSearch } from 'react-icons/lu';
@@ -14,7 +15,7 @@ import { Badge, Button, Input, Select, Textarea } from '../design-system/ui/inde
 import { DataTable } from '../components/data/index.ts';
 import { PurchaseOrderDispatchPanel } from '../components/procurement/PurchaseOrderDispatchPanel.tsx';
 
-type OrderTab = 'Completed quotations' | 'Approved requisitions' | 'Issued POs';
+type OrderTab = 'Completed quotations' | 'Direct responses' | 'Approved requisitions' | 'Issued POs';
 
 function requisitionAmount(record: RequisitionRecord) {
   if (record.estimated_total != null && Number.isFinite(Number(record.estimated_total))) return Number(record.estimated_total);
@@ -33,10 +34,11 @@ function apiErrorMessage(reason: unknown, fallback: string) {
 }
 
 export function PurchaseOrdersPage({
-  navigate, createMode = false, initialRequisitionId = null, onInitialRequisitionHandled,
+  navigate, directRequestId = null, createMode = false, initialRequisitionId = null, onInitialRequisitionHandled,
 }: {
   navigate: Navigate;
   createMode?: boolean;
+  directRequestId?: number | null;
   initialRequisitionId?: number | null;
   onInitialRequisitionHandled?: () => void;
 }) {
@@ -55,7 +57,7 @@ export function PurchaseOrdersPage({
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [quotesError, setQuotesError] = useState('');
   const [excludedItems, setExcludedItems] = useState<number[]>([]);
-  const [activeTab, setActiveTab] = useState<OrderTab>('Completed quotations');
+  const [activeTab, setActiveTab] = useState<OrderTab>(directRequestId !== null ? 'Direct responses' : 'Completed quotations');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
@@ -263,13 +265,32 @@ export function PurchaseOrdersPage({
         </section>}
         <section className="overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby="po-management-heading">
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 id="po-management-heading" className="m-0 text-base font-bold text-content">Purchase order queue</h2><p className="mb-0 mt-1 text-xs text-muted">Completed quotations and approved requests without a quotation are grouped separately.</p></div>
+            <div><h2 id="po-management-heading" className="m-0 text-base font-bold text-content">Purchase order queue</h2><p className="mb-0 mt-1 text-xs text-muted">Review direct responses, create orders from completed quotations or enter approved prices.</p></div>
             <label className="relative block w-full sm:max-w-[300px]" htmlFor="po-search"><span className="sr-only">Search purchase order queue</span><LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} aria-hidden="true" /><Input id="po-search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search requisitions or suppliers" className="w-full" /></label>
           </div>
           <div className="flex gap-5 overflow-x-auto border-b border-line px-4" role="tablist" aria-label="Purchase order views">
-            {(['Completed quotations', 'Approved requisitions', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/40 hover:text-content'}`}>{tab}{tab === 'Completed quotations' ? ` (${quoted.length})` : tab === 'Approved requisitions' ? ` (${manual.length})` : ` (${orders.length})`}</button>)}
+            {(['Completed quotations', 'Direct responses', 'Approved requisitions', 'Issued POs'] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:border-accent/40 hover:text-content'}`}>{tab}{tab === 'Direct responses' ? '' : tab === 'Completed quotations' ? ` (${quoted.length})` : tab === 'Approved requisitions' ? ` (${manual.length})` : ` (${orders.length})`}</button>)}
           </div>
-          {activeTab === 'Issued POs' ? (
+          {activeTab === 'Direct responses' ? (
+            <BidEvaluationPage direct initialRequisitionId={directRequestId} initialTab="quotes" query={searchTerm}
+              onCreatePurchaseOrder={async (id) => {
+                try {
+                  const refreshed = await requisitionsApi.listApproved();
+                  const request = refreshed.find((item) => item.id === id && item.purchase_order_award);
+                  if (!request) throw new Error('The chosen quotation is unavailable for ordering.');
+                  setRecords(refreshed);
+                  setActiveTab('Completed quotations');
+                  await chooseRequisition(request);
+                } catch (reason) {
+                  setError(apiErrorMessage(reason, 'The awarded request could not be loaded.'));
+                  setActiveTab('Completed quotations');
+                }
+              }}
+              onPrepareContract={(id) => {
+                navigate('Create Contract');
+                window.history.replaceState(window.history.state, '', `${window.location.pathname}?request=${id}`);
+              }} />
+          ) : activeTab === 'Issued POs' ? (
             ordersError ? <div className="p-5" role="alert">{ordersError}<button type="button" className="ml-3 underline" onClick={retryLoad}>Retry</button></div> : <DataTable
               label="Saved purchase orders" framed={false} minWidthClass="min-w-150" rows={orders} rowKey={(order) => order.id}
               loading={false} empty={{ title: 'No purchase orders yet.', description: 'Saved orders appear here.' }}

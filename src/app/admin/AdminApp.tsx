@@ -1010,7 +1010,7 @@ export function AdminApp({
                         ? 'award'
                         : procurementWorkflowStage === 'Committee'
                           ? 'committee'
-                          : undefined
+                          : procurementWorkflowStage === 'Review' ? 'quotes' : undefined
                     }
                     initialRequisitionId={procurementRequisitionId}
                     onCreatePurchaseOrder={(requisitionId) => {
@@ -1037,7 +1037,7 @@ export function AdminApp({
                 ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (
                   <ProcurementDeliveriesPage />
                 ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
-                  <PurchaseOrdersPage navigate={navigate} />
+                  <PurchaseOrdersPage navigate={navigate} directRequestId={procurementWorkflowStage === 'Direct' ? procurementRequisitionId : null} />
                 ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
                   <FinanceCatalogueApprovalsPage />
                 ) : access.id === 'budget-holder' && page === 'Department approvals' ? (

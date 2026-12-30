@@ -1,63 +1,51 @@
 import { useState } from 'react';
-import type { RequisitionRecord } from '../../../api/requisitions/requisitions.ts';
+import type { ProcurementSolicitationRecord, SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
 import { Badge, Button, DataTable, FilterPills, SearchInput, type DataTableColumn } from '../../../design-system/index.ts';
 import type { NextStep } from '../../../lib/procurement/officerEvaluation.ts';
 import { requestCode } from '../../../utils/recordCodes.ts';
 
-export interface StartListProps {
-  requisitions: RequisitionRecord[];
+export type ResponseRow = {
+  document: ProcurementSolicitationRecord;
+  quotes: SupplierQuoteRecord[];
+  next: NextStep;
+};
+
+export function StartList({ rows, loading, onOpen, direct = false, query = '' }: {
+  rows: ResponseRow[];
   loading: boolean;
-  bidCount: (requisition: number) => number | null;
-  nextStep: (requisition: number) => NextStep;
-  onOpen: (requisition: RequisitionRecord, step: NextStep) => void;
-}
-
-type Filter = 'mine' | 'waiting' | 'done' | 'all';
-
-/** The approved requisitions, each with the one thing that happens next. */
-export function StartList({ requisitions, loading, bidCount, nextStep, onOpen }: StartListProps) {
+  onOpen: (row: ResponseRow) => void;
+  direct?: boolean;
+  query?: string;
+}) {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<Filter>('mine');
-  const counts = { mine: 0, waiting: 0, done: 0 };
-  requisitions.forEach((item) => { counts[nextStep(item.id).group] += 1; });
-  const term = search.trim().toLowerCase();
-  const rows = requisitions.filter((item) =>
-    (filter === 'all' || nextStep(item.id).group === filter)
-    && `${requestCode(item.id)} ${item.title} ${item.category ?? ''}`.toLowerCase().includes(term));
-
-  const columns: DataTableColumn<RequisitionRecord>[] = [
-    { key: 'code', header: 'Requisition', className: 'whitespace-nowrap', cell: (item) => <strong className="font-semibold text-accent">{requestCode(item.id)}</strong> },
-    { key: 'title', header: 'Title', cell: (item) => <strong className="font-semibold">{item.title}</strong> },
-    { key: 'category', header: 'Category', hideBelow: 'lg', cell: (item) => <span className="text-muted">{item.category || '—'}</span> },
-    { key: 'bids', header: 'Bids', className: 'whitespace-nowrap', cell: (item) => { const count = bidCount(item.id); return count === null ? '—' : `${count} ${count === 1 ? 'bid' : 'bids'}`; } },
-    { key: 'next', header: 'Next step', cell: (item) => { const step = nextStep(item.id); return <Badge tone={step.tone}>{step.label}</Badge>; } },
-    { key: 'action', header: <span className="sr-only">Action</span>, align: 'end', cell: (item) => {
-      const step = nextStep(item.id);
-      const label = step.group !== 'mine' ? 'View' : step.step === 'bids' ? 'Start' : 'Continue';
-      return <Button size="sm" variant={step.group === 'mine' ? 'primary' : 'outline'} onClick={(event) => { event.stopPropagation(); onOpen(item, step); }} aria-label={`${label} ${requestCode(item.id)}`}>{label}</Button>;
-    } },
+  const [kind, setKind] = useState('all');
+  const term = (direct ? query : search).trim().toLowerCase();
+  const proposals = rows.filter((row) => row.document.kind === 'RFP').length;
+  const visible = rows.filter(({ document: doc, quotes }) =>
+    (kind === 'all' || (kind === 'RFP') === (doc.kind === 'RFP')) &&
+    [requestCode(doc.requisition), doc.reference, doc.title, doc.requisition_title, ...quotes.map((q) => q.supplier_name)]
+      .some((value) => value?.toLowerCase().includes(term)));
+  const columns: DataTableColumn<ResponseRow>[] = [
+    { key: 'document', header: 'Document', cell: ({ document: doc }) => <strong>{doc.reference}</strong> },
+    { key: 'request', header: 'Requisition', cell: ({ document: doc }) => <>{requestCode(doc.requisition)} ? {doc.title || doc.requisition_title}</> },
+    { key: 'type', header: 'Type', cell: ({ document: doc }) => doc.kind === 'RFP' ? 'Proposal' : 'Quotation' },
+    { key: 'responses', header: direct ? 'Supplier' : 'Responses', cell: ({ quotes }) => direct ? quotes[0].supplier_name : quotes.length },
+    { key: 'next', header: 'Next step', cell: ({ next }) => <Badge tone={next.tone}>{next.label}</Badge> },
+    { key: 'action', header: '', align: 'end', cell: (row) =>
+      <Button size="sm" onClick={(event) => { event.stopPropagation(); onOpen(row); }}>
+        {row.next.group === 'done' ? 'View' : direct ? 'Review' : row.next.step === 'bids' ? 'Start' : 'Continue'}
+      </Button> },
   ];
-
-  return <DataTable
-    label="Approved requisitions"
-    title="Ready for evaluation"
-    countLabel={`${requisitions.length} approved`}
-    toolbar={<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <SearchInput value={search} onValueChange={setSearch} placeholder="Search by number, title or category" aria-label="Search approved requisitions" className="lg:max-w-md" />
-      <FilterPills label="Show requisitions" value={filter} onValueChange={(value) => setFilter(value as Filter)} options={[
-        { value: 'mine', label: 'Needs me', count: counts.mine },
-        { value: 'waiting', label: 'Waiting', count: counts.waiting },
-        { value: 'done', label: 'Done', count: counts.done },
-        { value: 'all', label: 'All', count: requisitions.length },
+  return <DataTable label="Supplier responses" title={direct ? 'Direct responses' : 'Ready for evaluation'}
+    countLabel={`${visible.length} documents`} loading={loading} rows={visible} columns={columns}
+    rowKey={(row) => row.document.id} activeRow={{ activeKey: null, onActivate: onOpen }}
+    toolbar={<div className="flex flex-wrap items-center justify-between gap-3">
+      {!direct && <SearchInput value={search} onValueChange={setSearch} placeholder="Search request, document or supplier" aria-label="Search responses" />}
+      <FilterPills label="Response type" value={kind} onValueChange={setKind} options={[
+        { value: 'all', label: 'All', count: rows.length },
+        { value: 'RFQ', label: 'Quotations', count: rows.length - proposals },
+        { value: 'RFP', label: 'Proposals', count: proposals },
       ]} />
     </div>}
-    columns={columns}
-    rows={rows}
-    rowKey={(item) => item.id}
-    loading={loading}
-    activeRow={{ activeKey: null, onActivate: (item) => onOpen(item, nextStep(item.id)) }}
-    empty={requisitions.length
-      ? { title: 'Nothing here', description: term ? 'Try a different number, title or category.' : 'Choose another filter to see the other requisitions.' }
-      : { title: 'No approved requisitions', description: 'Approved requests appear here when they are ready for evaluation.' }}
-  />;
+    empty={{ title: 'No matching responses', description: direct ? 'Direct responses appear after submission.' : 'Tender responses appear after closing and opening.' }} />;
 }

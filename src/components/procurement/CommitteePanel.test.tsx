@@ -32,6 +32,15 @@ const complete: CommitteeOverview = {
 describe('CommitteePanel', () => {
   beforeEach(() => Object.values(committeeApi).forEach((fn) => fn.mockReset()));
 
+  it('fills in a previous member without sending before confirmation', async () => {
+    committeeApi.get.mockResolvedValue({ ...empty, criteria, available_members: [{ full_name: 'Sample Reviewer', email: 'review@example.test' }] });
+    render(<CommitteePanel solicitation={solicitation} />);
+    await userEvent.selectOptions(await screen.findByLabelText(/Previous committee members/), 'review@example.test');
+    expect(screen.getByLabelText('Member name')).toHaveValue('Sample Reviewer');
+    expect(screen.getByLabelText('Email address')).toHaveValue('review@example.test');
+    expect(committeeApi.invite).not.toHaveBeenCalled();
+  });
+
   it('treats a reply without a code as temporary and lets the officer try again', async () => {
     committeeApi.get.mockRejectedValueOnce(new ApiError('Not found.', 404, { detail: 'Not found.' }));
     committeeApi.get.mockResolvedValueOnce(empty);

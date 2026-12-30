@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { request } from '../../../api/client.ts';
-import { evaluationsApi, type BidEvaluationRecord, type ConflictDeclarationRecord, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
+import { evaluationsApi, isDirectResponse, responsesReady, type BidEvaluationRecord, type ConflictDeclarationRecord, type ProcurementSolicitationRecord, type SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
 import { requisitionsApi, type RequisitionAttachment, type RequisitionRecord } from '../../../api/requisitions/requisitions.ts';
 
 type SessionResponse = { user: { id: string } | null };
 
 /** Everything the bid evaluation page reads from the server, kept apart from what is on screen. */
-export function useBidEvaluationData(selectedId: number | null) {
+export function useBidEvaluationData(selectedId: number | null, direct = false) {
   const [requisitions, setRequisitions] = useState<RequisitionRecord[]>([]);
   const [evaluations, setEvaluations] = useState<BidEvaluationRecord[]>([]);
   const [declarations, setDeclarations] = useState<ConflictDeclarationRecord[]>([]);
   const [solicitations, setSolicitations] = useState<ProcurementSolicitationRecord[]>([]);
-  /** Bids per requisition, for every approved requisition whose RFQ has closed. */
-  const [quotesByRequisition, setQuotesByRequisition] = useState<Record<number, SupplierQuoteRecord[]>>({});
+  const [officer, setOfficer] = useState<string>();
+  const [quotesByDocument, setQuotesByDocument] = useState<Record<number, SupplierQuoteRecord[]>>({});
   const [quotesError, setQuotesError] = useState('');
+  const [responsesLoading, setResponsesLoading] = useState(false);
   const [quotesVersion, setQuotesVersion] = useState(0);
   const [attachments, setAttachments] = useState<RequisitionAttachment[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
@@ -33,12 +34,16 @@ export function useBidEvaluationData(selectedId: number | null) {
     else problems.push('Evaluation history could not be loaded.');
     if (declarationResult.status === 'fulfilled') {
       const userId = sessionResult.status === 'fulfilled' ? sessionResult.value.user?.id : undefined;
-      setDeclarations(userId ? declarationResult.value.filter((item) => String(item.declared_by) === userId) : declarationResult.value);
+      setOfficer(userId ? String(userId) : undefined);
+      if (!userId) problems.push('Unable to confirm your officer account. Refresh before continuing.');
+      setDeclarations(userId ? declarationResult.value.filter((item) => String(item.declared_by) === String(userId)) : []);
     } else problems.push('Conflict declarations could not be loaded.');
-    if (solicitationResult.status === 'fulfilled') setSolicitations(solicitationResult.value);
+    if (solicitationResult.status === 'fulfilled') setSolicitations(solicitationResult.value.filter((item) =>
+      isDirectResponse(item) === direct && responsesReady(item)
+    ));
     else problems.push('Solicitations could not be loaded.');
     setError(problems.join(' ')); setLoading(false);
-  }, []);
+  }, [direct]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,24 +54,28 @@ export function useBidEvaluationData(selectedId: number | null) {
   useEffect(() => {
     const controller = new AbortController();
     const approved = new Set(requisitions.map((item) => item.id));
-    const closed = solicitations.filter((item) => item.effective_status === 'CLOSED' && approved.has(item.requisition));
-    void Promise.all(closed.map(async (item) => {
-      try { return [item.requisition, await evaluationsApi.listQuotes(item.id, controller.signal)] as const; }
-      catch (reason) {
-        if (!controller.signal.aborted && item.requisition === selectedId) setQuotesError(reason instanceof Error ? reason.message : 'The bids could not be loaded.');
-        return null;
-      }
-    })).then((entries) => {
-      if (controller.signal.aborted) return;
-      setQuotesByRequisition(Object.fromEntries(entries.filter((entry): entry is readonly [number, SupplierQuoteRecord[]] => entry !== null)));
-    });
+    const closed = solicitations.filter((item) => approved.has(item.requisition));
+    setResponsesLoading(true);
+    setQuotesError('');
+    void Promise.allSettled(closed.map((item) => evaluationsApi.listQuotes(item.id, controller.signal)))
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        const bids: Record<number, SupplierQuoteRecord[]> = {};
+        const failed: string[] = [];
+        results.forEach((result, index) => {
+          const doc = closed[index];
+          if (result.status === 'fulfilled') bids[doc.id] = result.value;
+          else failed.push(doc.reference);
+        });
+        setQuotesByDocument(bids);
+        setResponsesLoading(false);
+        if (failed.length) setQuotesError(`Could not load responses for ${failed.join(', ')}. Refresh to retry.`);
+      });
     return () => controller.abort();
-    // The selected requisition only decides where an error is shown; it does not reload the bids.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requisitions, solicitations, quotesVersion]);
 
   useEffect(() => {
-    setAttachments([]); setQuotesError('');
+    setAttachments([]);
     if (!selectedId) return;
     const controller = new AbortController();
     setDocumentsLoading(true);
@@ -79,7 +88,9 @@ export function useBidEvaluationData(selectedId: number | null) {
 
   return {
     requisitions, evaluations, setEvaluations, declarations, setDeclarations, solicitations,
-    quotesByRequisition, quotesError, reloadQuotes: () => setQuotesVersion((value) => value + 1),
+    setCommitteeAssigned: (id: number, assigned: boolean) => setSolicitations((current) =>
+      current.map((doc) => doc.id === id ? { ...doc, committee_assigned: assigned } : doc)),
+    officer, responsesLoading, quotesByDocument, quotesError, reloadQuotes: () => setQuotesVersion((value) => value + 1),
     attachments, documentsLoading, loading, error, reload: () => void load(),
   };
 }
