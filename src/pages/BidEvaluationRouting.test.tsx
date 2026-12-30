@@ -5,6 +5,10 @@ import { BidEvaluationPage } from './BidEvaluationPage.tsx';
 const api = vi.hoisted(() => ({
   listEvaluations: vi.fn(), listDeclarations: vi.fn(), listSolicitations: vi.fn(), listQuotes: vi.fn(),
 }));
+vi.mock('../api/procurement/committee.ts', async (original) => ({
+  ...await original<object>(),
+  committeeApi: { get: async () => ({ criteria: [], assignments: [], consolidated: [], minimum_members: 3 }) },
+}));
 vi.mock('../api/procurement/evaluations.ts', async (original) => ({ ...await original<object>(), evaluationsApi: api }));
 vi.mock('../api/client.ts', async (original) => ({
   ...await original<object>(), request: async () => ({ user: { id: 'officer' } }),
@@ -59,6 +63,21 @@ describe('Response routing', () => {
     expect(await screen.findByText('Supplier response')).toBeVisible();
     expect(screen.queryByText('Evaluate myself')).toBeNull();
     expect(screen.queryByText('Start evaluation')).toBeNull();
+  });
+
+  it('opens invitations or scoring without a criteria form after the declaration', async () => {
+    api.listDeclarations.mockResolvedValue([{ requisition: 19, declared_by: 'officer', status: 'none' }]);
+    api.listSolicitations.mockResolvedValue([{ ...tender, id: 1, kind: 'RFQ', invitation_mode: 'RESTRICTED', reference: 'Tender A' }]);
+    api.listQuotes.mockResolvedValue([{ id: 1, status: 'UNDER_EVALUATION', supplier_name: 'Supplier 1', amount: '100', currency: 'UGX', submitted_at: '2026-01-01T00:00:00Z' }]);
+    render(<BidEvaluationPage />);
+    fireEvent.click(await screen.findByText('Start'));
+    fireEvent.click(await screen.findByText('Assign evaluation committee'));
+    expect(await screen.findByLabelText('Member name')).toBeVisible();
+    expect(screen.queryByText('Score each bid from 0 to 100')).toBeNull();
+    fireEvent.click(screen.getByText('Evaluate myself'));
+    expect(await screen.findByLabelText('Meets the specification score for Supplier 1')).toBeVisible();
+    expect(screen.queryByLabelText('Member name')).toBeNull();
+    expect(screen.queryByText('Criteria and weights')).toBeNull();
   });
 
   it('reports failed loads instead of sending officers to criteria', async () => {
