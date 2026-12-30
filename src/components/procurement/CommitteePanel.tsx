@@ -1,3 +1,4 @@
+import { evaluationWeight } from '../../lib/procurement/evaluationWeight.ts';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { LuCircleAlert, LuCircleCheck, LuMail, LuRefreshCw, LuUsers } from 'react-icons/lu';
 import {
@@ -172,7 +173,7 @@ function MembersSection({ overview, initialCriteria, busy, onInvite, onResend, o
     <div className="flex flex-wrap items-end justify-between gap-2"><div><h4 className="m-0 text-sm font-bold">Invite members</h4><p className="mb-0 mt-1 text-xs text-muted">Each member gets a private link by email. They declare any conflict before they can see the bids.</p></div><span className="text-xs font-semibold text-muted">{submitted} of {counted.length} submitted{overview.minimum_members ? ` · at least ${overview.minimum_members} needed` : ''}</span></div>
     <details className="text-xs text-muted">
       <summary className="cursor-pointer">Scoring · Technical {Number(rubric.technical_weight)}% · Financial {Number(rubric.commercial_weight)}%</summary>
-      <ul>{rubric.criteria.map((item, index) => <li key={index}>{item.name} · {Number(item.weight)}% of {item.section === 'technical' ? 'technical' : 'financial'}</li>)}</ul>
+      <ul>{rubric.criteria.map((item, index) => <li key={index}>{item.name} · {evaluationWeight(item.section === 'technical' ? rubric.technical_weight : rubric.commercial_weight, item.weight)}% of total</li>)}</ul>
     </details>
     {!overview.criteria.length
       ? <label className="block text-xs font-semibold">Scores due (optional)<Input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-1 w-full"/></label>
@@ -248,7 +249,7 @@ function ResultsSection({ overview, busy, onRecord, onOpenAward }: {
         {open && <div className="space-y-3 border-t border-line p-3">
           {member.recommendation?.justification && <p className="m-0 whitespace-pre-wrap text-sm">{member.recommendation.justification}</p>}
           <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="text-muted"><tr><th className="py-1 pr-3">Criterion</th>{ranked.map((row) => <th key={row.quote} className="py-1 pr-3">{row.supplier_name}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{overview.criteria.map((criterion) => <tr key={criterion.id} className="align-top"><td className="py-1.5 pr-3 font-semibold">{criterion.name}<span className="block font-normal capitalize text-muted">{criterion.section} · {Number(criterion.weight)}%</span></td>{ranked.map((row) => { const score = member.scores.find((item) => item.quote === row.quote && item.criterion === criterion.id); return <td key={row.quote} className="py-1.5 pr-3"><strong className="tabular-nums">{score ? Number(score.score) : '—'}</strong>{score?.comment && <span className="block text-muted">{score.comment}</span>}</td>; })}</tr>)}
+            <tbody className="divide-y divide-line">{overview.criteria.map((criterion) => <tr key={criterion.id} className="align-top"><td className="py-1.5 pr-3 font-semibold">{criterion.name}<span className="block font-normal capitalize text-muted">{criterion.section} · {evaluationWeight(criterion.section === 'technical' ? overview.technical_weight : overview.commercial_weight, criterion.weight)}%</span></td>{ranked.map((row) => { const score = member.scores.find((item) => item.quote === row.quote && item.criterion === criterion.id); return <td key={row.quote} className="py-1.5 pr-3"><strong className="tabular-nums">{score ? Number(score.score) : '—'}</strong>{score?.comment && <span className="block text-muted">{score.comment}</span>}</td>; })}</tr>)}
               <tr><td className="py-1.5 pr-3 font-bold">Weighted total</td>{ranked.map((row) => { const total = weightedTotal(draft, row.quote, overview.criteria, overview.technical_weight, overview.commercial_weight); return <td key={row.quote} className="py-1.5 pr-3 font-bold tabular-nums">{total === null ? '—' : total.toFixed(2)}</td>; })}</tr></tbody></table></div>
         </div>}
       </div>; })}</div>}
