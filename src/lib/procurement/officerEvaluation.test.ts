@@ -1,3 +1,4 @@
+import { defaultCriteria } from './officerEvaluation.ts';
 import { describe, expect, it } from 'vitest';
 import type { SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 import { preparedCriteria, bidTotal, evaluationNotes, lowestAmount, missingOfficerScores, nextStepFor, officerCriteriaProblems, rankBids, scoreKey, type OfficerCriteria } from './officerEvaluation.ts';
@@ -44,12 +45,11 @@ describe('officer evaluation scoring', () => {
   });
 
   it('says what happens next for each requisition', () => {
-    const base = { requisition: 1, openSolicitation: null, evaluations: [], declaration: undefined, hasCriteria: false, closingLabel: () => '9 Dec 2026' };
+    const base = { requisition: 1, openSolicitation: null, evaluations: [], declaration: undefined, closingLabel: () => '9 Dec 2026' };
     const closed = { id: 5, reference: 'RFQ-0088', title: '', requisition: 1, requisition_title: '', kind: 'RFQ' as const, instructions: '', closing_at: '', status: 'PUBLISHED' as const, effective_status: 'CLOSED' as const };
     expect(nextStepFor({ ...base, solicitation: null, openSolicitation: { ...closed, effective_status: 'PUBLISHED' }, quotes: undefined }).label).toBe('Waiting · RFQ closes 9 Dec 2026');
     expect(nextStepFor({ ...base, solicitation: closed, quotes: [{ ...quotes[0], status: 'SUBMITTED' }] }).label).toBe('1 · Open the bids');
-    expect(nextStepFor({ ...base, solicitation: closed, quotes }).label).toBe('2 · Set the criteria');
-    expect(nextStepFor({ ...base, solicitation: closed, quotes, hasCriteria: true }).label).toBe('3 · Score the bids');
+    expect(nextStepFor({ ...base, solicitation: closed, quotes }).label).toBe('2 · Choose evaluator');
     expect(nextStepFor({ ...base, solicitation: closed, quotes: [{ ...quotes[0], status: 'AWARDED' }] }).group).toBe('done');
   });
 });
@@ -66,4 +66,12 @@ it('preserves a published proposal split and balances fractional criterion weigh
   expect(proposal?.financialWeight).toBe('40');
   expect(proposal?.rows.map((row) => row.weight)).toEqual(['33.34', '33.33', '33.33', '100']);
   expect(officerCriteriaProblems(proposal!)).toEqual([]);
+});
+
+it('starts with stable, complete scoring weights without officer setup', () => {
+  const standard = defaultCriteria();
+  expect(standard).toEqual(defaultCriteria());
+  expect(officerCriteriaProblems(standard)).toEqual([]);
+  expect(standard.rows.map(row => row.weight)).toEqual(['100', '100']);
+  expect([standard.technicalWeight, standard.financialWeight]).toEqual(['70', '30']);
 });

@@ -14,6 +14,7 @@ export interface BidsStepProps {
   quotes: SupplierQuoteRecord[];
   loading: boolean;
   error: string;
+  committee?: boolean;
   direct?: boolean;
   starting: boolean;
   onStart: () => void;
@@ -28,7 +29,7 @@ function comparison(quote: SupplierQuoteRecord, lowest: number | null) {
 }
 
 /** Step 1: what came in. Each bid is a card; "Start evaluation" opens them all. */
-export function BidsStep({ direct, solicitation, quotes, loading, error, starting, onStart, onNext }: BidsStepProps) {
+export function BidsStep({ committee, direct, solicitation, quotes, loading, error, starting, onStart, onNext }: BidsStepProps) {
   const [viewing, setViewing] = useState<SupplierQuoteRecord | null>(null);
   const unopened = !direct && quotes.some((quote) => quote.status === 'SUBMITTED');
   const lowest = lowestAmount(quotes);
@@ -63,8 +64,8 @@ export function BidsStep({ direct, solicitation, quotes, loading, error, startin
             </li>)}
           </ul>}
     {!direct && !unopened && quotes.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-      <p className="m-0 text-xs text-muted">All bids are compared together in Step 3, so there's no need to pick one first.</p>
-      <Button variant="outline" iconEnd={<LuArrowRight />} onClick={onNext}>Next: criteria</Button>
+      <p className="m-0 text-xs text-muted">{committee ? 'Committee members will score the bids independently.' : 'Compare and score all bids together.'}</p>
+      <Button variant="outline" iconEnd={<LuArrowRight />} onClick={onNext}>{committee ? 'Continue to committee' : 'Score bids'}</Button>
     </div>}
     <BidDetailsDrawer bid={viewing} onClose={() => setViewing(null)} />
   </Card>;

@@ -6,10 +6,9 @@ import type { BidEvaluationRecord, ConflictDeclarationRecord, ProcurementSolicit
  * yet, so both are kept in this browser until the evaluation is saved as a BidEvaluation.
  */
 
-export type EvaluationStep = 'bids' | 'criteria' | 'score' | 'award';
+export type EvaluationStep = 'bids' | 'score' | 'award';
 export const evaluationSteps: Array<{ value: EvaluationStep; label: string }> = [
   { value: 'bids', label: 'Bids' },
-  { value: 'criteria', label: 'Criteria' },
   { value: 'score', label: 'Score' },
   { value: 'award', label: 'Award' },
 ];
@@ -22,14 +21,11 @@ export type OfficerScores = Record<string, string>;
 export type OfficerDecision = 'award' | 'rebid' | 'reject';
 
 export const PRICE_KEY = 'price';
-let keyCounter = 0;
-export const newCriterion = (group: CriteriaGroup): OfficerCriterion => ({ key: `c${Date.now().toString(36)}${(keyCounter += 1)}`, group, name: '', guidance: '', weight: '' });
-
 export const defaultCriteria = (): OfficerCriteria => ({
   technicalWeight: '70',
   financialWeight: '30',
   rows: [
-    { ...newCriterion('technical'), name: 'Meets the specification' },
+    { key: 'specification', group: 'technical', name: 'Meets the specification', guidance: 'Assess how fully the response meets the published requirements.', weight: '100' },
     { key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true },
   ],
 });
@@ -174,10 +170,9 @@ export function nextStepFor(input: {
   quotes: SupplierQuoteRecord[] | undefined;
   evaluations: BidEvaluationRecord[];
   declaration: ConflictDeclarationRecord | undefined;
-  hasCriteria: boolean;
   closingLabel: (value: string) => string;
 }): NextStep {
-  const { solicitation, openSolicitation, quotes, evaluations, declaration, hasCriteria } = input;
+  const { solicitation, openSolicitation, quotes, evaluations, declaration } = input;
   if (!solicitation) {
     return openSolicitation
       ? { step: null, label: `Waiting · RFQ closes ${input.closingLabel(openSolicitation.closing_at)}`, group: 'waiting', tone: 'neutral' }
@@ -187,7 +182,6 @@ export function nextStepFor(input: {
   if (quotes?.some((quote) => quote.status === 'AWARDED')) return { step: 'award', label: 'Awarded', group: 'done', tone: 'success' };
   if (quotes && quotes.length === 0) return { step: 'bids', label: 'No bids received', group: 'done', tone: 'neutral' };
   if (quotes?.some((quote) => quote.status === 'SUBMITTED')) return { step: 'bids', label: '1 · Open the bids', group: 'mine', tone: 'brand' };
-  if (evaluations.some((item) => item.recommendation === 'award')) return { step: 'award', label: '4 · Finalize the award', group: 'mine', tone: 'success' };
-  if (!hasCriteria) return { step: 'criteria', label: '2 · Set the criteria', group: 'mine', tone: 'brand' };
-  return { step: 'score', label: '3 · Score the bids', group: 'mine', tone: 'brand' };
+  if (evaluations.some((item) => item.recommendation === 'award')) return { step: 'award', label: '3 · Finalize the award', group: 'mine', tone: 'success' };
+  return { step: 'bids', label: '2 · Choose evaluator', group: 'mine', tone: 'brand' };
 }

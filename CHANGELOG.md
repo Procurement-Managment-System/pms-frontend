@@ -7,6 +7,12 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-30
+
+- Removed manual weight entry in Bid Evaluation. New evaluations use 70% specification compliance and 30% price unless the proposal has published criteria. Existing scored drafts and committee criteria retain their weights.
+- Selecting the committee opens member invitations after bid opening and conflict checks. The first invitation saves the scoring criteria automatically.
+- Verified the evaluation and committee flow with component tests and a Chromium committee scoring check.
+
 ## 2026-12-29
 
 - Group opened competitive responses by quotation or proposal and keep separate tenders on the same requisition distinct. Officers can evaluate personally or assign committee members by email.

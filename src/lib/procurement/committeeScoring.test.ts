@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CommitteeCriterion } from '../../api/procurement/committee.ts';
-import { criteriaProblems, draftKey, missingScores, scoresFromDraft, scoringComplete, weightedTotal, type DraftScores } from './committeeScoring.ts';
+import { draftKey, missingScores, scoresFromDraft, scoringComplete, weightedTotal, type DraftScores } from './committeeScoring.ts';
 
 const criteria: CommitteeCriterion[] = [
   { id: 1, section: 'technical', name: 'Specification fit', weight: '60', guidance: '' },
@@ -33,18 +33,5 @@ describe('committee scoring', () => {
       { quote: 11, criterion: 2, score: '50', comment: 'Two similar contracts' },
       { quote: 11, criterion: 3, score: '90', comment: '' },
     ]);
-  });
-
-  it('explains what stops a criteria set from being saved', () => {
-    const rows = [
-      { key: 'a', section: 'technical' as const, name: 'Fit', weight: '70', guidance: '' },
-      { key: 'b', section: 'commercial' as const, name: '', weight: '100', guidance: '' },
-    ];
-    expect(criteriaProblems(rows, '60', '30')).toEqual([
-      'Technical and commercial weights must add up to 100% (now 90%).',
-      'Every criterion needs a name.',
-      'Technical criterion weights must add up to 100% (now 70%).',
-    ]);
-    expect(criteriaProblems([{ ...rows[0], weight: '100' }, { ...rows[1], name: 'Price' }], '60', '40')).toEqual([]);
   });
 });

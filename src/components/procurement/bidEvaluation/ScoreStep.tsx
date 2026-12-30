@@ -44,7 +44,7 @@ export interface ScoreStepProps {
 
 const ordinal = (rank: number) => `${rank}${rank === 1 ? 'st' : rank === 2 ? 'nd' : rank === 3 ? 'rd' : 'th'}`;
 
-/** Step 3: who scores, then one grid with every bid side by side. */
+/** Step 2: who scores, then one grid with every bid side by side. */
 export function ScoreStep(props: ScoreStepProps) {
   const { mode, criteria, scores, quotes, decision, reason } = props;
   const lowest = lowestAmount(quotes);
