@@ -154,8 +154,8 @@ it('lists only actionable requests and updates after a decision', async () => {
 it('adds the queue to approval pages only', () => {
   expect(hasCatalogueDecisions('cfo', 'Approval')).toBe(true);
   expect(hasCatalogueDecisions('budget-holder', 'Approval queue')).toBe(true);
-  expect(hasCatalogueDecisions('procurement-officer', 'Dashboard')).toBe(true);
+  expect(hasCatalogueDecisions('procurement-officer', 'Dashboard')).toBe(false);
   expect(hasCatalogueDecisions('procurement-officer', 'Requisitions')).toBe(true);
-  expect(hasCatalogueDecisions('budget-holder', 'Dashboard')).toBe(true);
+  expect(hasCatalogueDecisions('budget-holder', 'Dashboard')).toBe(false);
   expect(hasCatalogueDecisions('general-user', 'Dashboard')).toBe(false);
 });

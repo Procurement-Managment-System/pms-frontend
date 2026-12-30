@@ -4,6 +4,7 @@ import { cx } from '../../../lib/cx.ts';
 import { evaluationSteps, type EvaluationStep } from '../../../lib/procurement/officerEvaluation.ts';
 
 export interface WorkspaceStepsProps {
+  committee: boolean;
   current: EvaluationStep;
   /** Steps already finished: shown with a tick. */
   done: EvaluationStep[];
@@ -12,8 +13,8 @@ export interface WorkspaceStepsProps {
   onSelect: (step: EvaluationStep) => void;
 }
 
-/** The four-step bar of the bid evaluation workspace. It replaces the nine tabs. */
-export function WorkspaceSteps({ current, done, states, onSelect }: WorkspaceStepsProps) {
+/** The evaluation workflow. */
+export function WorkspaceSteps({ committee, current, done, states, onSelect }: WorkspaceStepsProps) {
   return <nav aria-label="Evaluation steps" className="rounded-card border border-line bg-panel px-4 py-3 shadow-card">
     <ol className="mt-0 flex list-none items-center gap-3 overflow-x-auto p-0">
       {evaluationSteps.map((step, index) => {
@@ -29,7 +30,7 @@ export function WorkspaceSteps({ current, done, states, onSelect }: WorkspaceSte
                 {isDone ? <LuCheck size={14} aria-label="Done" /> : index + 1}
               </span>
               <span>
-                <span className={cx('block text-sm', isCurrent ? 'font-bold text-accent-ink' : isDone ? 'font-semibold text-content' : 'font-semibold text-muted')}>{step.label}</span>
+                <span className={cx('block text-sm', isCurrent ? 'font-bold text-accent-ink' : isDone ? 'font-semibold text-content' : 'font-semibold text-muted')}>{step.value === 'score' && committee ? 'Committee' : step.label}</span>
                 <span className="block text-xs text-muted">{states[step.value] ?? '—'}</span>
               </span>
             </button>

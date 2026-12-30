@@ -19,9 +19,9 @@ describe('nextProcurementStep', () => {
   it('follows a competitive RFQ through bidding, evaluation and award', () => {
     expect(nextProcurementStep(record(), none)).toMatchObject({ label: 'Prepare RFQ', stage: 'Sourcing' });
     expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('PUBLISHED')] })).toMatchObject({ label: 'Bids open', tone: 'waiting' });
-    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')] })).toMatchObject({ label: 'Evaluate bids', stage: 'Committee' });
-    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('award')] })).toMatchObject({ label: 'Award and order', stage: 'Award' });
-    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('rebid')] }).label).toBe('Review evaluation');
+    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')] })).toMatchObject({ label: 'Evaluate bids', stage: 'Review' });
+    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('award')] })).toMatchObject({ label: 'Track CFO decision', stage: 'Award' });
+    expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('rebid')] }).label).toBe('Track CFO decision');
   });
 
   it('sends single-source requests straight to the purchase order', () => {
@@ -32,4 +32,11 @@ describe('nextProcurementStep', () => {
     expect(nextProcurementStep(record(), { ...none, orders: [order('SENT')] })).toMatchObject({ label: 'Track order', tone: 'done' });
     expect(nextProcurementStep(record(), { ...none, orders: [order('FAILED')] })).toMatchObject({ label: 'Resend order', tone: 'action' });
   });
+});
+
+it('routes a direct proposal to orders only once the response is ready', () => {
+  const doc = { ...solicitation('CLOSED'), kind: 'RFP' as const, invitation_mode: 'DIRECT' as const };
+  const next = (has_responses: boolean) => nextProcurementStep(record(), { ...none, solicitations: [{ ...doc, has_responses }] });
+  expect(next(false)).toMatchObject({ tone: 'waiting' });
+  expect(next(true)).toMatchObject({ page: 'Purchase Orders', stage: 'Direct' });
 });

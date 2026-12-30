@@ -2,6 +2,10 @@ import { request } from '../client.ts';
 import { listRecords } from '../../hooks/useApiCollection.ts';
 
 export interface BidEvaluationRecord {
+  source?: 'OFFICER' | 'COMMITTEE';
+  committee_members?: string[];
+  recommended_quote?: number | null;
+  solicitation?: number | null;
   id: number;
   requisition: number;
   requisition_title: string;
@@ -10,7 +14,7 @@ export interface BidEvaluationRecord {
   evaluation_date: string;
   criteria: string;
   score: string;
-  recommendation: 'award' | 'reject' | 'rebid';
+  recommendation: 'award' | 'reject' | 'rebid' | 'review';
   notes: string;
 }
 
@@ -32,12 +36,29 @@ export interface ProcurementSolicitationRecord {
   title: string;
   requisition: number;
   requisition_title: string;
-  kind: 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER';
+  kind: 'RFQ' | 'RFP' | 'OPEN_TENDER' | 'RESTRICTED_TENDER' | 'DIRECT';
+  has_responses?: boolean;
+  committee_assigned?: boolean;
+  invitation_mode?: 'DIRECT' | 'INVITED' | 'OPEN';
+  document?: {
+    criteria?: Array<{ name: string; weight: number }>;
+    quality_weight?: number;
+    price_weight?: number;
+  };
   instructions: string;
   closing_at: string;
   opening_at?: string | null;
   status: 'DRAFT' | 'PUBLISHED';
   effective_status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+}
+
+export function isDirectResponse(doc: ProcurementSolicitationRecord) {
+  return doc.invitation_mode === 'DIRECT' || doc.kind === 'DIRECT';
+}
+
+export function responsesReady(doc: ProcurementSolicitationRecord) {
+  return doc.has_responses !== false && doc.effective_status === 'CLOSED'
+    && (!doc.opening_at || Date.parse(doc.opening_at) <= Date.now());
 }
 
 export interface SupplierQuoteRecord {
@@ -75,7 +96,7 @@ export interface SupplierQuoteNegotiation {
 export const evaluationsApi = {
   listEvaluations: (signal?: AbortSignal) =>
     listRecords<BidEvaluationRecord>('/api/procurement/bid-evaluations/', signal),
-  createEvaluation: (payload: Pick<BidEvaluationRecord, 'requisition' | 'criteria' | 'score' | 'recommendation' | 'notes'>) =>
+  createEvaluation: (payload: Pick<BidEvaluationRecord, 'recommended_quote' | 'solicitation' | 'requisition' | 'criteria' | 'score' | 'recommendation' | 'notes'>) =>
     request<BidEvaluationRecord>('/api/procurement/bid-evaluations/', {
       method: 'POST',
       body: JSON.stringify(payload),

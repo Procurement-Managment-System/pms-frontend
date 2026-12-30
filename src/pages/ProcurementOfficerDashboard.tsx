@@ -24,7 +24,7 @@ import {
 } from '../api/requisitions/requisitions.ts';
 import { suppliersApi, type ProcurementSupplier } from '../api/suppliers.ts';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../api/procurement/purchaseOrders.ts';
-import { evaluationsApi, type BidEvaluationRecord, type ProcurementSolicitationRecord } from '../api/procurement/evaluations.ts';
+import { evaluationsApi, isDirectResponse, responsesReady, type BidEvaluationRecord, type ProcurementSolicitationRecord } from '../api/procurement/evaluations.ts';
 import { notificationsApi, type NotificationRecord } from '../api/activity/notifications.ts';
 import { externalApprovalsApi, type ExternalApprovalLinkRecord } from '../api/procurement/externalApprovals.ts';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
@@ -151,7 +151,9 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     (Boolean(record.procurement_rule) && record.sourcing_status === 'APPROVED') || Boolean(record.single_source_purchase)
   )).length;
   const activeSourcing = solicitations.filter((item) => item.effective_status === 'PUBLISHED').length;
-  const pendingEvaluations = solicitations.filter((item) => item.effective_status === 'CLOSED' && !evaluations.some((evaluation) => evaluation.requisition === item.requisition)).length;
+  const pendingEvaluations = solicitations.filter((item) => !isDirectResponse(item) && responsesReady(item)
+    && !evaluations.some((evaluation) => evaluation.solicitation
+      ? evaluation.solicitation === item.id : evaluation.requisition === item.requisition)).length;
   const pendingDispatch = orders.filter((order) => order.delivery_status !== 'SENT').length;
   const failedDispatch = orders.filter((order) => order.delivery_status === 'FAILED').length;
   const queue = useMemo(() => records
@@ -159,7 +161,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
     .map((record) => ({ record, step: nextProcurementStep(record, { solicitations, evaluations, orders }) }))
     .sort((a, b) => stepOrder[a.step.tone] - stepOrder[b.step.tone] || b.record.updated_at.localeCompare(a.record.updated_at)),
   [records, solicitations, evaluations, orders]);
-  const awardsToMake = queue.filter(({ step }) => step.stage === 'Award').length;
+  const decisionsToTrack = queue.filter(({ step }) => step.stage === 'Award').length;
   // The row's requisition goes along, so Bid Evaluation opens this one and not the first in its list.
   const openStep = (step: ProcurementNextStep, requisitionId?: number) => (step.stage && onOpenStage ? onOpenStage(step.stage, requisitionId) : navigate(step.page));
   const unreadAlerts = notifications.filter((item) => !item.is_read).length;
@@ -251,7 +253,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
               { title: 'Assign sourcing methods', count: readyToSource, page: 'Requisitions', detail: 'Approved and ready to source' },
               { title: 'Active sourcing activities', count: activeSourcing, page: 'Sourcing & RFQs', detail: 'Published RFQs and RFPs' },
               { title: 'Review pending evaluations', count: pendingEvaluations, page: 'Bid Evaluation', detail: 'Closed competitions to evaluate' },
-              { title: 'Make awards', count: awardsToMake, page: 'Bid Evaluation', stage: 'Award', detail: 'Evaluations recommending an award' },
+              { title: 'Track CFO decisions', count: decisionsToTrack, page: 'Bid Evaluation', stage: 'Award', detail: 'Evaluations recommending an award' },
               { title: 'Prepare purchase orders', count: readyForPurchaseOrder, page: 'Purchase Orders', detail: 'Approved and ready to order' },
               { title: 'Dispatch generated orders', count: pendingDispatch, page: 'Purchase Order Tracking', detail: failedDispatch ? `${failedDispatch} failed to send` : 'Saved orders not yet sent' },
               { title: 'Unread procurement alerts', count: unreadAlerts, page: 'Notifications', detail: `${activeExternalApprovals} active external approvals` },

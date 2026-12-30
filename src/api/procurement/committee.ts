@@ -78,7 +78,7 @@ export interface CommitteeRecommendation {
   id: number;
   /** The BidEvaluation created for the award step. */
   bid_evaluation: number;
-  decision: CommitteeDecision;
+  decision: CommitteeDecision | 'review';
   quote: number | null;
   justification: string;
   recorded_at: string;
@@ -86,6 +86,7 @@ export interface CommitteeRecommendation {
 }
 
 export interface CommitteeOverview {
+  available_members?: Array<{ full_name: string; email: string }>;
   /** The RFQ or tender, as the server sends it (an object, not just its id). */
   solicitation: { id: number; reference: string; title: string; kind: string; closing_at: string };
   status: CommitteeStatus;
@@ -192,8 +193,8 @@ export const committeeApi = {
     request<CommitteeOverview>(`${base(solicitationId)}assignments/${assignmentId}/resend/`, json('POST')),
   revoke: (solicitationId: number, assignmentId: number) =>
     request<CommitteeOverview>(`${base(solicitationId)}assignments/${assignmentId}/revoke/`, json('POST')),
-  recordRecommendation: (solicitationId: number, payload: CommitteeMemberRecommendation) =>
-    request<CommitteeOverview>(`${base(solicitationId)}recommendation/`, json('POST', payload)),
+  forwardResults: (solicitationId: number) =>
+    request<CommitteeOverview>(`${base(solicitationId)}recommendation/`, json('POST', {})),
 };
 
 const memberBase = (token: string) => `/api/evaluations/committee/${encodeURIComponent(token)}/`;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-30
+
+- Procurement can track competitive recommendations and award outcomes. The CFO reviews officer and committee results per tender in Supplier awards, sees submitted members and chooses the supplier. Direct responses retain their existing order and contract options.
+- Completed committee results go to the CFO automatically. Split recommendations require a supplier selection and a reason. The officer can forward older completed results without choosing a winner.
+- Corrected the separator between requisition numbers and titles on the Bid Evaluation page.
+
+- Moved pending requisitions off dashboards and below main page content, removed the duplicate Finance queue and added live counts to role-specific navigation. Verified with 35 component tests and four browser cases covering procurement and budget holders.
+
+- Show the criteria above competitive bids. New evaluations use Meets requirements (30%), Quality (25%), Delivery time (15%) and Price (30%). Officer and committee screens display each share of the final score. Published proposals, existing committee weights and scored drafts retain their own criteria.
+
+- Aligned supplier names and emails beside compact selection controls and highlighted selected suppliers. Six sourcing tests passed. Isolated browser checks covered keyboard selection and long emails at 360px and 1440px.
+
+## Earlier changes
+
 - Supplier RFQ invitation links open supplier sign-in and then land the supplier on their dashboard, where invited RFQs are listed and can be opened directly. The public invitation details page and its token based response flow have been removed.
 - Replaced raw supplier login form inputs with the shared design-system Input and moved Holdings logo colours into design tokens so the supplier sign-in stays within the enforced UI metrics baseline.
 
@@ -7,7 +21,20 @@
 
 Project changes are recorded here so dashboard and design-system work stays reviewable.
 
+## 2026-12-30
+
+- Removed manual weight entry in Bid Evaluation. New evaluations use 70% specification compliance and 30% price unless the proposal has published criteria. Existing scored drafts and committee criteria retain their weights.
+- Selecting the committee opens member invitations after bid opening and conflict checks. The first invitation saves the scoring criteria automatically.
+- Verified the evaluation and committee flow with component tests and a Chromium committee scoring check.
+
 ## 2026-12-29
+
+- Group opened competitive responses by quotation or proposal and keep separate tenders on the same requisition distinct. Officers can evaluate personally or assign committee members by email.
+- Route direct responses to Purchase Orders ? Direct responses for award and order or contract preparation. Keep conflict declarations and use the existing approval checks.
+- Verified locally with 719 component tests, 303 other frontend tests and three targeted browser tests covering committee evaluation and sourcing. Build, lint, boundaries and UI checks passed.
+
+- Procurement officers return to Sourcing & RFQs with a green confirmation after successful supplier sends and retries. Pending, failed and empty sends stay open. CFO signing confirms supplier dispatch in the CFO workspace.
+- Verified with 38 component tests, production build, lint, boundary and UI checks.
 
 - Notification bells and the finance/budget-holder review list refresh every 2 minutes instead of every 30 seconds, and not at all in background tabs; a tab catches up when you return to it. Each notification load was costing the single-CPU production server 400–750 database queries.
 - Purchase orders from a tender award show "Send to CFO for signing" instead of "Send purchase order". The CFO purchase orders page can sign them again, and signing emails the order to the supplier. The 10 Dec screen update had removed both buttons, so these orders could not be sent.

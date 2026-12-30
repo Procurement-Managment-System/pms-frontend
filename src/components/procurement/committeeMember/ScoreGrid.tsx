@@ -1,3 +1,4 @@
+import { evaluationWeight } from '../../../lib/procurement/evaluationWeight.ts';
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuArrowRight, LuFileText, LuTruck, LuWallet } from 'react-icons/lu';
 import type { CommitteeCriterion, CommitteeMemberAssignment, CommitteeQuote, CommitteeSection } from '../../../api/procurement/committee.ts';
@@ -87,7 +88,7 @@ export function ScoreGrid({ assignment, draft, onChange, onViewBid }: ScoreGridP
       <FilterPills label="Bid to score" value={String(quote.id)} onValueChange={(value) => setPhoneBid(Number(value))} options={quotes.map((item) => ({ value: String(item.id), label: item.supplier_name }))} />
       <BidSummary quote={quote} onViewBid={onViewBid} />
       {sections.map((section) => <section key={section} className="space-y-3"><h3 className="m-0 text-xs font-bold uppercase tracking-wide text-muted">{sectionLabel[section]} · {weightOf(section)}%</h3>
-        {criteria.filter((item) => item.section === section).map((criterion) => <div key={criterion.id} className="space-y-1.5"><strong className="block text-sm">{criterion.name}</strong><span className="block text-xs text-muted">{Number(criterion.weight)}%{criterion.guidance ? ` · ${criterion.guidance}` : ''}</span><ScoreCell quote={quote} criterion={criterion} draft={draft} onChange={onChange} /></div>)}
+        {criteria.filter((item) => item.section === section).map((criterion) => <div key={criterion.id} className="space-y-1.5"><strong className="block text-sm">{criterion.name}</strong><span className="block text-xs text-muted">{evaluationWeight(weightOf(criterion.section), criterion.weight)}%{criterion.guidance ? ` · ${criterion.guidance}` : ''}</span><ScoreCell quote={quote} criterion={criterion} draft={draft} onChange={onChange} /></div>)}
       </section>)}
       <div className="flex items-center justify-between gap-2 border-t border-line pt-3"><span className="text-sm font-semibold">Your total</span>{totalCell(quote)}</div>
       <div className="flex justify-between gap-2">
@@ -101,7 +102,7 @@ export function ScoreGrid({ assignment, draft, onChange, onViewBid }: ScoreGridP
   const columns: DataTableColumn<Row>[] = [
     { key: 'criterion', className: 'w-56 align-bottom', header: 'Criterion',
       cell: (row) => row.kind === 'section' ? <strong className="text-xs uppercase tracking-wide text-muted">{sectionLabel[row.section]} · {weightOf(row.section)}%</strong>
-        : <span><strong className="block text-sm">{row.criterion.name}</strong><span className="block text-xs text-muted">{Number(row.criterion.weight)}%{row.criterion.guidance ? ` · ${row.criterion.guidance}` : ''}</span></span> },
+        : <span><strong className="block text-sm">{row.criterion.name}</strong><span className="block text-xs text-muted">{evaluationWeight(weightOf(row.criterion.section), row.criterion.weight)}%{row.criterion.guidance ? ` · ${row.criterion.guidance}` : ''}</span></span> },
     ...quotes.map((quote): DataTableColumn<Row> => ({
       key: `q${quote.id}`,
       className: 'align-top',

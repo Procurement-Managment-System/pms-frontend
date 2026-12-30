@@ -1,3 +1,4 @@
+import { evaluationWeight } from '../../../lib/procurement/evaluationWeight.ts';
 import type { ReactNode } from 'react';
 import { LuArrowRight } from 'react-icons/lu';
 import type { SupplierQuoteRecord } from '../../../api/procurement/evaluations.ts';
@@ -25,7 +26,6 @@ type GridRow = { kind: 'group'; group: CriteriaGroup; label: string; weight: str
 
 export interface ScoreStepProps {
   mode: ScoringMode;
-  onModeChange: (mode: ScoringMode) => void;
   criteria: OfficerCriteria;
   scores: OfficerScores;
   onScoresChange: (scores: OfficerScores) => void;
@@ -45,7 +45,7 @@ export interface ScoreStepProps {
 
 const ordinal = (rank: number) => `${rank}${rank === 1 ? 'st' : rank === 2 ? 'nd' : rank === 3 ? 'rd' : 'th'}`;
 
-/** Step 3: who scores, then one grid with every bid side by side. */
+/** Step 2: who scores, then one grid with every bid side by side. */
 export function ScoreStep(props: ScoreStepProps) {
   const { mode, criteria, scores, quotes, decision, reason } = props;
   const lowest = lowestAmount(quotes);
@@ -65,7 +65,7 @@ export function ScoreStep(props: ScoreStepProps) {
   const columns: DataTableColumn<GridRow>[] = [
     { key: 'criterion', header: 'Criterion', cell: (row) => row.kind === 'group' ? <strong>{row.label}</strong>
       : <span className="inline-flex items-center gap-2">{row.criterion.name}{row.criterion.auto && <Badge tone="info">auto</Badge>}</span> },
-    { key: 'weight', header: 'Weight', align: 'end', className: 'whitespace-nowrap', cell: (row) => row.kind === 'group' ? <strong className="text-accent-ink">{Number(row.weight)}%</strong> : `${Number(row.criterion.weight)}%` },
+    { key: 'weight', header: 'Weight', align: 'end', className: 'whitespace-nowrap', cell: (row) => row.kind === 'group' ? <strong className="text-accent-ink">{Number(row.weight)}%</strong> : `${evaluationWeight(row.criterion.group === 'technical' ? criteria.technicalWeight : criteria.financialWeight, row.criterion.weight)}%` },
     ...quotes.map((quote): DataTableColumn<GridRow> => ({
       key: `q${quote.id}`,
       align: 'end',
@@ -85,14 +85,6 @@ export function ScoreStep(props: ScoreStepProps) {
   ];
 
   return <div className="space-y-4">
-    <Card as="section" aria-labelledby="who-scores-heading" className="space-y-3">
-      <h2 id="who-scores-heading" className="m-0 text-base font-bold">Who scores the bids?</h2>
-      <ChoiceCards label="Who scores the bids" value={mode} onValueChange={props.onModeChange} options={[
-        { value: 'self', title: 'I’ll score', description: 'For smaller purchases you evaluate alone.' },
-        { value: 'committee', title: 'Committee scores', description: 'Invite members by email. Each scores on their own link.' },
-      ]} />
-    </Card>
-
     {props.blocker ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning-border bg-warning-bg p-4 text-sm text-warning-text">
       <span>{props.blocker.text}</span>{props.blocker.action && <Button size="sm" variant="outline" onClick={props.blocker.onAction}>{props.blocker.action}</Button>}
     </div> : mode === 'committee' ? props.committee : <Card as="section" aria-labelledby="score-heading" className="space-y-4">
@@ -100,17 +92,17 @@ export function ScoreStep(props: ScoreStepProps) {
       <DataTable label="Scores for every bid" columns={columns} rows={rows} rowKey={(row) => row.kind === 'group' ? `g-${row.group}` : row.criterion.key} totals={totals} framed={false} className="rounded-card border border-line" empty={{ title: 'No bids to score.' }} />
 
       <ChoiceCards label="Your recommendation" columnsClassName="sm:grid-cols-3" value={decision} onValueChange={props.onDecisionChange} options={[
-        { value: 'award', title: 'Award to top bid', description: top ? top.supplier_name : 'Finish scoring to see the top bid' },
+        { value: 'award', title: 'Recommend top bid', description: top ? top.supplier_name : 'Finish scoring to see the top bid' },
         { value: 'rebid', title: 'Rebid', description: 'Run the RFQ again' },
         { value: 'reject', title: 'Reject all', description: 'None is acceptable' },
       ]} />
-      <label className="block text-sm font-semibold" htmlFor="officer-reason">Reason (carried into the award)
+      <label className="block text-sm font-semibold" htmlFor="officer-reason">Reason for recommendation
         <Textarea id="officer-reason" rows={3} maxLength={2000} value={reason} onChange={(event) => props.onReasonChange(event.target.value)} placeholder="Why this recommendation, referring to the scores." className="mt-1.5 w-full" />
       </label>
       {props.error && <p role="alert" className="m-0 text-sm text-danger-text">{props.error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="m-0 text-xs text-muted">{missing ? `${missing} score${missing === 1 ? '' : 's'} still to enter.` : 'All criteria scored ✓ · Saved with the full breakdown to the evaluation record.'}</p>
-        <Button iconEnd={<LuArrowRight />} loading={props.saving} onClick={props.onSave}>Save evaluation and continue</Button>
+        <Button iconEnd={<LuArrowRight />} loading={props.saving} onClick={props.onSave}>Send recommendation to CFO</Button>
       </div>
     </Card>}
   </div>;

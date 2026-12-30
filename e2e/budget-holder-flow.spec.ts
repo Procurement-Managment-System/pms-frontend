@@ -72,3 +72,18 @@ for (const width of [360, 768, 1280]) {
     await expectNoSidewaysScroll(page, width);
   });
 }
+
+test('Procurement sees a count on Requisitions and reviews work there', async ({ page }) => {
+  await mockApi(page, { roles: ['Procurement Officer'], overrides: catalogueQueue });
+  await page.goto('/');
+  const link = page.getByRole('button', { name: 'Requisitions 1', exact: true });
+  await expect(link).toBeVisible();
+  const queue = page.getByRole('region', { name: 'Pending requisition approvals' });
+  await expect(queue).toHaveCount(0);
+  await link.click();
+  await expect(queue.getByRole('button', { name: 'Open REQ-0031' })).toBeVisible();
+  await page.route(/\/api\/requisitions\/catalogue-workflow\/(\?.*)?$/, route => route.fulfill({ json: [] }));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(queue).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Requisitions', exact: true })).toBeVisible();
+});

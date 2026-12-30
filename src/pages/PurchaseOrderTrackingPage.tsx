@@ -1,3 +1,4 @@
+import { handleOrderDelivery } from './procurement/purchaseOrderDelivery.ts';
 import { useRequestResult } from '../hooks/useRequestResult.ts';
 import { useCallback, useMemo, useState } from 'react';
 import { LuCircleAlert, LuCircleCheck, LuRefreshCw, LuTruck } from 'react-icons/lu';
@@ -63,7 +64,7 @@ export function PurchaseOrderTrackingPage({ navigate }: { navigate: Navigate }) 
     try {
       const saved = await purchaseOrdersApi.dispatch(order.id, recipients);
       setOrdersOverride((current) => (current ?? loadedOrders).map((item) => item.id === saved.id ? saved : item));
-      setNotice(saved.delivery_status === 'SENT' ? `${saved.reference} was sent to ${saved.supplier_name}.` : saved.delivery_status === 'FAILED' ? `${saved.reference} could not be sent. ${saved.last_error || ''}`.trim() : `${saved.reference} is queued for delivery. Refresh to check its status.`);
+      setNotice(handleOrderDelivery(saved, navigate));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The purchase order could not be sent.');
     } finally {

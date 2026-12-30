@@ -1,5 +1,6 @@
+import { evaluationWeight } from '../../lib/procurement/evaluationWeight.ts';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { LuCircleAlert, LuCircleCheck, LuMail, LuPlus, LuRefreshCw, LuTrash2, LuUsers } from 'react-icons/lu';
+import { LuCircleAlert, LuCircleCheck, LuMail, LuRefreshCw, LuUsers } from 'react-icons/lu';
 import {
   committeeApi,
   committeeUnavailableMessage,
@@ -8,15 +9,13 @@ import {
   type CommitteeAssignment,
   type CommitteeAssignmentStatus,
   type CommitteeCriteriaPayload,
-  type CommitteeCriterion,
   type CommitteeDecision,
   type CommitteeOverview,
-  type CommitteeSection,
 } from '../../api/procurement/committee.ts';
 import type { ProcurementSolicitationRecord } from '../../api/procurement/evaluations.ts';
-import { Badge, Dialog, Input, Select, Textarea, type BadgeTone } from '../../design-system/ui/index.ts';
+import { Badge, Dialog, Input, Select, type BadgeTone } from '../../design-system/ui/index.ts';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format/index.ts';
-import { criteriaProblems, draftFromScores, weightedTotal, type CriteriaDraft } from '../../lib/procurement/committeeScoring.ts';
+import { draftFromScores, weightedTotal } from '../../lib/procurement/committeeScoring.ts';
 
 const panel = 'rounded-xl border border-line bg-panel p-4 sm:p-5';
 /** What Procurement is told after an invite or resend: only claim "emailed" when the server says the email went. */
@@ -45,24 +44,18 @@ const statusBadge: Record<CommitteeAssignmentStatus, { label: string; tone: Badg
   REVOKED: { label: 'Removed', tone: 'neutral' },
   EXPIRED: { label: 'Link expired', tone: 'danger' },
 };
-const decisionLabel: Record<CommitteeDecision, string> = { award: 'Award', reject: 'Reject all', rebid: 'Rebid' };
-
-let rowCounter = 0;
-const newRow = (section: CommitteeSection): CriteriaDraft => ({ key: `new-${(rowCounter += 1)}`, section, name: '', weight: '', guidance: '' });
+const decisionLabel: Record<CommitteeDecision | 'review', string> = { review: 'Split recommendations', award: 'Recommend award', reject: 'Reject all', rebid: 'Rebid' };
 
 export interface CommitteePanelProps {
   /** The closed RFQ or tender of the selected requisition, or null. */
   solicitation: ProcurementSolicitationRecord | null;
-  /** Called after the committee's recommendation is recorded, so the page reloads evaluations. */
+  onAssignmentsChanged?: (assigned: boolean) => void;
   onRecommendationRecorded?: () => void;
   onOpenAward?: () => void;
-  /** Criteria set in the Criteria step. When given, they are the only place criteria are edited. */
-  initialCriteria?: CommitteeCriteriaPayload;
-  /** Opens the Criteria step, where criteria are changed. */
-  onEditCriteria?: () => void;
+  initialCriteria: CommitteeCriteriaPayload;
 }
 
-export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenAward, initialCriteria, onEditCriteria }: CommitteePanelProps) {
+export function CommitteePanel({ solicitation, onAssignmentsChanged, onRecommendationRecorded, onOpenAward, initialCriteria }: CommitteePanelProps) {
   const [overview, setOverview] = useState<CommitteeOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -102,6 +95,8 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     try {
       const updated = await action();
       setOverview(updated);
+      onAssignmentsChanged?.(updated.assignments.some((member) =>
+        ['INVITED', 'OPENED', 'IN_PROGRESS', 'SUBMITTED'].includes(member.status)));
       const result = typeof success === 'string' ? { text: success, tone: 'success' as const } : success(updated);
       setNotice(result.text); setNoticeTone(result.tone);
       return true;
@@ -115,7 +110,7 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
   }
 
   const header = <div className="flex flex-wrap items-start justify-between gap-3">
-    <div className="flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuUsers size={19} aria-hidden="true"/></span><div><h3 className="m-0 text-base font-bold">Evaluation committee</h3><p className="mb-0 mt-1 text-sm text-muted">Set the criteria, invite members by email, follow their progress and record the committee's recommendation.</p></div></div>
+    <div className="flex items-start gap-3"><span className="rounded-lg bg-accent/10 p-2 text-accent"><LuUsers size={19} aria-hidden="true"/></span><div><h3 className="m-0 text-base font-bold">Evaluation committee</h3><p className="mb-0 mt-1 text-sm text-muted">Invite members by email and track their progress. Completed results go to the CFO automatically.</p></div></div>
     {solicitationId !== null && <button type="button" className={secondary} onClick={() => setReloadKey((value) => value + 1)} disabled={loading}><LuRefreshCw size={13} aria-hidden="true"/>Refresh</button>}
   </div>;
 
@@ -129,120 +124,27 @@ export function CommitteePanel({ solicitation, onRecommendationRecorded, onOpenA
     {notice && noticeTone === 'success' && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><LuCircleCheck size={16}/>{notice}</div>}
     {loading && !overview && <p role="status" className="m-0 text-sm text-muted">Loading the committee…</p>}
     {overview && <>
-      {initialCriteria?.criteria.length && !overview.criteria_locked
-        ? <CriteriaFromStep overview={overview} criteria={initialCriteria} busy={busy} onEdit={onEditCriteria} onSave={(payload) => act(() => committeeApi.saveCriteria(solicitation.id, payload), 'The committee will score against these criteria.')} />
-        : <CriteriaSection key={`criteria-${solicitation.id}-${overview.criteria.map((item) => item.id).join('.')}`} overview={overview} initial={initialCriteria} busy={busy} onSave={(payload) => act(() => committeeApi.saveCriteria(solicitation.id, payload), 'Criteria and weights saved.')} />}
-      <MembersSection overview={overview} busy={busy}
-        onInvite={(member) => act(() => committeeApi.invite(solicitation.id, member), (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
+      <MembersSection overview={overview} busy={busy} initialCriteria={initialCriteria}
+        onInvite={(member, deadline) => act(async () => {
+          if (!overview.criteria.length) {
+            const saved = await committeeApi.saveCriteria(solicitation.id, { ...initialCriteria, deadline });
+            setOverview(saved);
+          }
+          return committeeApi.invite(solicitation.id, member);
+        }, (updated) => deliveryNotice(latestFor(updated, member.email), `Invitation emailed to ${member.email}.`))}
         onResend={(assignment) => act(() => committeeApi.resend(solicitation.id, assignment.id), (updated) => deliveryNotice(updated.assignments.find((item) => item.id === assignment.id), `A new link was emailed to ${assignment.member_email}. The old link no longer works.`))}
         onRevoke={(assignment) => act(() => committeeApi.revoke(solicitation.id, assignment.id), `${assignment.member_name} was removed from the committee. Their link no longer works.`)} />
       <ResultsSection overview={overview} busy={busy} onOpenAward={onOpenAward}
-        onRecord={async (payload) => { if (await act(() => committeeApi.recordRecommendation(solicitation.id, payload), 'The committee recommendation was recorded. It now supports the award.')) onRecommendationRecorded?.(); }} />
+        onRecord={async () => { if (await act(() => committeeApi.forwardResults(solicitation.id), 'Results sent to CFO.')) onRecommendationRecorded?.(); }} />
     </>}
   </section>;
 }
 
-/** The same criteria, compared without ids or formatting, so "50" and "50.00" match. */
-const criteriaKey = (technical: string, commercial: string, rows: Array<Pick<CommitteeCriterion, 'section' | 'name' | 'weight' | 'guidance'>>) =>
-  JSON.stringify([Number(technical), Number(commercial), ...rows.map((row) => [row.section, row.name.trim(), Number(row.weight), row.guidance.trim()])]);
-
-/**
- * Criteria are edited once, in the Criteria step. Here they are shown read-only and handed to the
- * committee with one click, or updated when they have changed since.
- */
-function CriteriaFromStep({ overview, criteria, busy, onEdit, onSave }: {
-  overview: CommitteeOverview;
-  criteria: CommitteeCriteriaPayload;
-  busy: boolean;
-  onEdit?: () => void;
-  onSave: (payload: CommitteeCriteriaPayload) => Promise<boolean>;
-}) {
-  const [deadline, setDeadline] = useState(overview.deadline?.slice(0, 10) ?? '');
-  const saved = overview.criteria.length > 0;
-  const changed = saved && criteriaKey(criteria.technical_weight, criteria.commercial_weight, criteria.criteria)
-    !== criteriaKey(overview.technical_weight, overview.commercial_weight, overview.criteria);
-  const deadlineChanged = (overview.deadline?.slice(0, 10) ?? '') !== deadline;
-  const save = () => onSave({ ...criteria, deadline: deadline ? `${deadline}T17:00:00+03:00` : null });
-
-  return <section className="space-y-3" aria-labelledby="committee-criteria-heading">
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <h4 id="committee-criteria-heading" className="m-0 text-sm font-bold">1. Criteria and weights</h4>
-        <p className="mb-0 mt-1 text-xs text-muted">From the Criteria step. Technical {Number(criteria.technical_weight)}% · Commercial {Number(criteria.commercial_weight)}%. They lock as soon as a member opens their link.</p>
-      </div>
-      {onEdit && <button type="button" className={secondary} onClick={onEdit}>Change in the Criteria step</button>}
-    </div>
-    <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-2">Section</th><th className="px-3 py-2">Criterion</th><th className="px-3 py-2 text-right">Weight in section</th></tr></thead>
-      <tbody className="divide-y divide-line">{criteria.criteria.map((item, index) => <tr key={`${item.section}-${index}`}><td className="px-3 py-2 capitalize text-muted">{item.section}</td><td className="px-3 py-2"><strong className="block">{item.name}</strong>{item.guidance && <small className="text-xs text-muted">{item.guidance}</small>}</td><td className="px-3 py-2 text-right tabular-nums">{Number(item.weight)}%</td></tr>)}</tbody></table></div>
-    {changed && <p role="status" className="m-0 rounded-lg border border-warning-border bg-warning-bg p-3 text-sm text-warning-text">These criteria changed in the Criteria step after the committee received them. Update the committee before members open their links.</p>}
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <label className="text-xs font-semibold">Scores due (optional)<Input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-1 w-full"/></label>
-      {!saved ? <button type="button" className={primary} disabled={busy} onClick={() => void save()}>Use these criteria</button>
-        : changed || deadlineChanged ? <button type="button" className={primary} disabled={busy} onClick={() => void save()}>Update committee criteria</button>
-          : <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success-text"><LuCircleCheck size={15} aria-hidden="true"/>The committee has these criteria</span>}
-    </div>
-  </section>;
-}
-
-function CriteriaSection({ overview, initial, busy, onSave }: { overview: CommitteeOverview; initial?: CommitteeCriteriaPayload; busy: boolean; onSave: (payload: Parameters<typeof committeeApi.saveCriteria>[1]) => Promise<boolean> }) {
-  const seed = !overview.criteria.length && initial?.criteria.length ? initial : null;
-  const [technicalWeight, setTechnicalWeight] = useState(overview.criteria.length ? String(Number(overview.technical_weight)) : seed?.technical_weight ?? '');
-  const [commercialWeight, setCommercialWeight] = useState(overview.criteria.length ? String(Number(overview.commercial_weight)) : seed?.commercial_weight ?? '');
-  const [deadline, setDeadline] = useState(overview.deadline?.slice(0, 10) ?? '');
-  const [rows, setRows] = useState<CriteriaDraft[]>(() => overview.criteria.length
-    ? overview.criteria.map((item) => ({ key: String(item.id), section: item.section, name: item.name, weight: String(Number(item.weight)), guidance: item.guidance }))
-    : seed ? seed.criteria.map((item) => ({ ...newRow(item.section), name: item.name, weight: item.weight, guidance: item.guidance }))
-      : [newRow('technical'), newRow('commercial')]);
-  const [problems, setProblems] = useState<string[]>([]);
-  const locked = overview.criteria_locked;
-
-  const update = (key: string, field: keyof CriteriaDraft, value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, [field]: value } : row));
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const found = criteriaProblems(rows, technicalWeight, commercialWeight);
-    setProblems(found);
-    if (found.length) return;
-    await onSave({
-      technical_weight: technicalWeight,
-      commercial_weight: commercialWeight,
-      deadline: deadline ? `${deadline}T17:00:00+03:00` : null,
-      criteria: rows.map(({ section, name, weight, guidance }) => ({ section, name: name.trim(), weight, guidance: guidance.trim() })),
-    });
-  }
-
-  if (locked) return <div className="space-y-2">
-    <h4 className="m-0 text-sm font-bold">1. Criteria and weights</h4>
-    <p className="m-0 text-xs text-muted">Locked because a member has opened their link. Technical {Number(overview.technical_weight)}% · Commercial {Number(overview.commercial_weight)}%{overview.deadline ? ` · Scores due ${formatDate(overview.deadline)}` : ''}</p>
-    <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-2">Section</th><th className="px-3 py-2">Criterion</th><th className="px-3 py-2 text-right">Weight in section</th></tr></thead><tbody className="divide-y divide-line">{overview.criteria.map((item) => <tr key={item.id}><td className="px-3 py-2 capitalize text-muted">{item.section}</td><td className="px-3 py-2"><strong className="block">{item.name}</strong>{item.guidance && <small className="text-xs text-muted">{item.guidance}</small>}</td><td className="px-3 py-2 text-right tabular-nums">{Number(item.weight)}%</td></tr>)}</tbody></table></div>
-  </div>;
-
-  return <form onSubmit={(event) => void save(event)} className="space-y-3" noValidate aria-label="Criteria and weights">
-    <div><h4 className="m-0 text-sm font-bold">1. Criteria and weights</h4><p className="mb-0 mt-1 text-xs text-muted">Use the criteria published in the RFQ. They lock as soon as a member opens their link.</p></div>
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="text-xs font-semibold">Technical weight (%)<Input type="number" min="0" max="100" value={technicalWeight} onChange={(event) => setTechnicalWeight(event.target.value)} className="mt-1 w-full"/></label>
-      <label className="text-xs font-semibold">Commercial weight (%)<Input type="number" min="0" max="100" value={commercialWeight} onChange={(event) => setCommercialWeight(event.target.value)} className="mt-1 w-full"/></label>
-      <label className="text-xs font-semibold">Scores due (optional)<Input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-1 w-full"/></label>
-    </div>
-    <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="w-36 px-3 py-2">Section</th><th className="px-3 py-2">Criterion and guidance for members</th><th className="w-32 px-3 py-2">Weight in section (%)</th><th className="w-12 px-3 py-2"><span className="sr-only">Remove</span></th></tr></thead>
-      <tbody className="divide-y divide-line">{rows.map((row, index) => <tr key={row.key} className="align-top">
-        <td className="p-2"><Select aria-label={`Section of criterion ${index + 1}`} value={row.section} onChange={(event) => update(row.key, 'section', event.target.value)} className="w-full"><option value="technical">Technical</option><option value="commercial">Commercial</option></Select></td>
-        <td className="space-y-1.5 p-2"><Input aria-label={`Name of criterion ${index + 1}`} placeholder="e.g. Meets the specification" value={row.name} onChange={(event) => update(row.key, 'name', event.target.value)} className="w-full"/><Input aria-label={`Guidance for criterion ${index + 1}`} placeholder="What a high score means (optional)" value={row.guidance} onChange={(event) => update(row.key, 'guidance', event.target.value)} className="w-full"/></td>
-        <td className="p-2"><Input aria-label={`Weight of criterion ${index + 1}`} type="number" min="0" max="100" value={row.weight} onChange={(event) => update(row.key, 'weight', event.target.value)} className="w-full"/></td>
-        <td className="p-2"><button type="button" aria-label={`Remove criterion ${index + 1}`} disabled={rows.length === 1} onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))} className="rounded-md p-2 text-muted hover:bg-surface hover:text-rose-500 disabled:opacity-40"><LuTrash2 size={15}/></button></td>
-      </tr>)}</tbody></table></div>
-    {problems.length > 0 && <ul role="alert" className="m-0 list-disc space-y-1 pl-5 text-sm text-rose-700 dark:text-rose-300">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
-    <div className="flex flex-wrap justify-between gap-2">
-      <div className="flex gap-2"><button type="button" className={secondary} onClick={() => setRows((current) => [...current, newRow('technical')])}><LuPlus size={13}/>Technical criterion</button><button type="button" className={secondary} onClick={() => setRows((current) => [...current, newRow('commercial')])}><LuPlus size={13}/>Commercial criterion</button></div>
-      <button type="submit" className={primary} disabled={busy}>Save criteria</button>
-    </div>
-  </form>;
-}
-
-function MembersSection({ overview, busy, onInvite, onResend, onRevoke }: {
+function MembersSection({ overview, initialCriteria, busy, onInvite, onResend, onRevoke }: {
   overview: CommitteeOverview;
   busy: boolean;
-  onInvite: (member: { full_name: string; email: string }) => Promise<boolean>;
+  initialCriteria: CommitteeCriteriaPayload;
+  onInvite: (member: { full_name: string; email: string }, deadline: string | null) => Promise<boolean>;
   onResend: (assignment: CommitteeAssignment) => Promise<boolean>;
   onRevoke: (assignment: CommitteeAssignment) => Promise<boolean>;
 }) {
@@ -253,7 +155,8 @@ function MembersSection({ overview, busy, onInvite, onResend, onRevoke }: {
   const active = overview.assignments.filter((item) => item.status !== 'REVOKED');
   const counted = active.filter((item) => item.status !== 'RECUSED');
   const submitted = counted.filter((item) => item.status === 'SUBMITTED').length;
-  const ready = overview.criteria.length > 0;
+  const [deadline, setDeadline] = useState('');
+  const rubric = overview.criteria.length ? overview : initialCriteria;
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -262,13 +165,32 @@ function MembersSection({ overview, busy, onInvite, onResend, onRevoke }: {
     if (!emailPattern.test(cleanEmail)) { setFormError('Enter a valid email address.'); return; }
     if (active.some((item) => item.member_email.toLowerCase() === cleanEmail)) { setFormError('That person is already on this committee.'); return; }
     setFormError('');
-    if (await onInvite({ full_name: name.trim(), email: cleanEmail })) { setName(''); setEmail(''); }
+    if (await onInvite({ full_name: name.trim(), email: cleanEmail }, deadline ? `${deadline}T17:00:00+03:00` : null)) { setName(''); setEmail(''); }
   }
 
   return <div className="space-y-3 border-t border-line pt-4">
-    <div className="flex flex-wrap items-end justify-between gap-2"><div><h4 className="m-0 text-sm font-bold">2. Members</h4><p className="mb-0 mt-1 text-xs text-muted">Each member gets a private link by email. They declare any conflict before they can see the bids.</p></div><span className="text-xs font-semibold text-muted">{submitted} of {counted.length} submitted{overview.minimum_members ? ` · at least ${overview.minimum_members} needed` : ''}</span></div>
-    {!ready ? <p className="m-0 rounded-lg bg-surface p-3 text-sm text-muted">Save the criteria first; members are scored against them.</p> :
-      <form onSubmit={(event) => void invite(event)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate aria-label="Invite a committee member">
+    <div className="flex flex-wrap items-end justify-between gap-2"><div><h4 className="m-0 text-sm font-bold">Invite members</h4><p className="mb-0 mt-1 text-xs text-muted">Each member gets a private link by email. They declare any conflict before they can see the bids.</p></div><span className="text-xs font-semibold text-muted">{submitted} of {counted.length} submitted{overview.minimum_members ? ` · at least ${overview.minimum_members} needed` : ''}</span></div>
+    <details className="text-xs text-muted">
+      <summary className="cursor-pointer">Scoring · Technical {Number(rubric.technical_weight)}% · Financial {Number(rubric.commercial_weight)}%</summary>
+      <ul>{rubric.criteria.map((item, index) => <li key={index}>{item.name} · {evaluationWeight(item.section === 'technical' ? rubric.technical_weight : rubric.commercial_weight, item.weight)}% of total</li>)}</ul>
+    </details>
+    {!overview.criteria.length
+      ? <label className="block text-xs font-semibold">Scores due (optional)<Input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-1 w-full"/></label>
+      : overview.deadline && <p className="text-xs text-muted">Scores due {formatDate(overview.deadline)}</p>}
+      {!overview.recommendation && <form onSubmit={(event) => void invite(event)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate aria-label="Invite a committee member">
+        {!!overview.available_members?.length && <label className="text-xs font-semibold sm:col-span-3">
+          Previous committee members
+          <Select className="mt-1 w-full" value={overview.available_members.some((member) => member.email === email) ? email : ''}
+            onChange={(event) => {
+              const member = overview.available_members?.find((entry) => entry.email === event.target.value);
+              setName(member?.full_name ?? '');
+              setEmail(member?.email ?? '');
+            }}>
+            <option value="">Enter a new member below</option>
+            {overview.available_members.map((member) =>
+              <option key={member.email} value={member.email}>{member.full_name} · {member.email}</option>)}
+          </Select>
+        </label>}
         <label className="text-xs font-semibold">Member name<Input value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" className="mt-1 w-full"/></label>
         <label className="text-xs font-semibold">Email address<Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" className="mt-1 w-full"/></label>
         <button type="submit" className={primary} disabled={busy}><LuMail size={15} aria-hidden="true"/>Send invitation</button>
@@ -292,30 +214,17 @@ function MembersSection({ overview, busy, onInvite, onResend, onRevoke }: {
 function ResultsSection({ overview, busy, onRecord, onOpenAward }: {
   overview: CommitteeOverview;
   busy: boolean;
-  onRecord: (payload: { decision: CommitteeDecision; quote: number | null; justification: string }) => Promise<void>;
+  onRecord: () => Promise<void>;
   onOpenAward?: () => void;
 }) {
   const ranked = useMemo(() => [...overview.consolidated].sort((a, b) => a.rank - b.rank), [overview.consolidated]);
-  const [decision, setDecision] = useState<CommitteeDecision>('award');
-  const [pickedQuote, setQuote] = useState<number | null>(null);
-  const quote = pickedQuote ?? ranked[0]?.quote ?? null;
-  const [justification, setJustification] = useState('');
-  const [formError, setFormError] = useState('');
   const [openMember, setOpenMember] = useState<number | null>(null);
   const submittedMembers = overview.assignments.filter((item) => item.status === 'SUBMITTED');
   const complete = overview.status === 'COMPLETE' || overview.status === 'RECOMMENDED';
   const supplierFor = (id: number | null) => ranked.find((row) => row.quote === id)?.supplier_name ?? (id ? `Quote ${id}` : '—');
 
-  async function record(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (decision === 'award' && !quote) { setFormError('Choose the quotation the committee recommends.'); return; }
-    if (!justification.trim()) { setFormError('Summarise the committee’s reasons.'); return; }
-    setFormError('');
-    await onRecord({ decision, quote: decision === 'award' ? quote : null, justification: justification.trim() });
-  }
-
   return <div className="space-y-3 border-t border-line pt-4">
-    <div><h4 className="m-0 text-sm font-bold">3. Results</h4><p className="mb-0 mt-1 text-xs text-muted">{complete ? 'Every member has submitted or recused. These totals are final.' : 'Totals so far, from the members who have submitted. They are final once everyone has submitted or recused.'}</p></div>
+    <div><h4 className="m-0 text-sm font-bold">Results</h4><p className="mb-0 mt-1 text-xs text-muted">{complete ? 'Every member has submitted or recused. These totals are final.' : 'Totals so far, from the members who have submitted. They are final once everyone has submitted or recused.'}</p></div>
     {ranked.length === 0 ? <p className="m-0 rounded-lg bg-surface p-3 text-sm text-muted">Results appear here when the first member submits.</p> :
       <div className="overflow-x-auto rounded-lg border border-line"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-surface text-xs uppercase text-muted"><tr><th className="px-3 py-2">Rank</th><th className="px-3 py-2">Supplier</th><th className="px-3 py-2 text-right">Quoted</th><th className="px-3 py-2 text-right">Technical</th><th className="px-3 py-2 text-right">Commercial</th><th className="px-3 py-2 text-right">Weighted total</th><th className="px-3 py-2 text-right">Award votes</th></tr></thead>
         <tbody className="divide-y divide-line">{ranked.map((row) => <tr key={row.quote}><td className="px-3 py-2 font-semibold">#{row.rank}</td><td className="px-3 py-2 font-semibold">{row.supplier_name}</td><td className="whitespace-nowrap px-3 py-2 text-right">{formatMoney(row.amount, { currency: row.currency })}</td><td className="px-3 py-2 text-right tabular-nums">{Number(row.technical_score).toFixed(2)}</td><td className="px-3 py-2 text-right tabular-nums">{Number(row.commercial_score).toFixed(2)}</td><td className="px-3 py-2 text-right font-bold tabular-nums">{Number(row.weighted_total).toFixed(2)}</td><td className="px-3 py-2 text-right tabular-nums">{row.award_votes} / {row.evaluator_count}</td></tr>)}</tbody></table></div>}
@@ -326,26 +235,19 @@ function ResultsSection({ overview, busy, onRecord, onOpenAward }: {
         {open && <div className="space-y-3 border-t border-line p-3">
           {member.recommendation?.justification && <p className="m-0 whitespace-pre-wrap text-sm">{member.recommendation.justification}</p>}
           <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="text-muted"><tr><th className="py-1 pr-3">Criterion</th>{ranked.map((row) => <th key={row.quote} className="py-1 pr-3">{row.supplier_name}</th>)}</tr></thead>
-            <tbody className="divide-y divide-line">{overview.criteria.map((criterion) => <tr key={criterion.id} className="align-top"><td className="py-1.5 pr-3 font-semibold">{criterion.name}<span className="block font-normal capitalize text-muted">{criterion.section} · {Number(criterion.weight)}%</span></td>{ranked.map((row) => { const score = member.scores.find((item) => item.quote === row.quote && item.criterion === criterion.id); return <td key={row.quote} className="py-1.5 pr-3"><strong className="tabular-nums">{score ? Number(score.score) : '—'}</strong>{score?.comment && <span className="block text-muted">{score.comment}</span>}</td>; })}</tr>)}
+            <tbody className="divide-y divide-line">{overview.criteria.map((criterion) => <tr key={criterion.id} className="align-top"><td className="py-1.5 pr-3 font-semibold">{criterion.name}<span className="block font-normal capitalize text-muted">{criterion.section} · {evaluationWeight(criterion.section === 'technical' ? overview.technical_weight : overview.commercial_weight, criterion.weight)}%</span></td>{ranked.map((row) => { const score = member.scores.find((item) => item.quote === row.quote && item.criterion === criterion.id); return <td key={row.quote} className="py-1.5 pr-3"><strong className="tabular-nums">{score ? Number(score.score) : '—'}</strong>{score?.comment && <span className="block text-muted">{score.comment}</span>}</td>; })}</tr>)}
               <tr><td className="py-1.5 pr-3 font-bold">Weighted total</td>{ranked.map((row) => { const total = weightedTotal(draft, row.quote, overview.criteria, overview.technical_weight, overview.commercial_weight); return <td key={row.quote} className="py-1.5 pr-3 font-bold tabular-nums">{total === null ? '—' : total.toFixed(2)}</td>; })}</tr></tbody></table></div>
         </div>}
       </div>; })}</div>}
 
     {overview.recommendation ? <article className="rounded-lg border border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Committee recommendation recorded</p>
+      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Results sent to CFO</p>
       <h5 className="mb-0 mt-1 text-base font-bold">{decisionLabel[overview.recommendation.decision]}{overview.recommendation.decision === 'award' ? `: ${supplierFor(overview.recommendation.quote)}` : ''}</h5>
-      <p className="mb-0 mt-1 text-xs text-muted">{overview.recommendation.recorded_by_name} · {formatDateTime(overview.recommendation.recorded_at)}</p>
+      <p className="mb-0 mt-1 text-xs text-muted">{formatDateTime(overview.recommendation.recorded_at)}</p>
       <p className="mb-0 mt-2 whitespace-pre-wrap text-sm">{overview.recommendation.justification}</p>
-      {overview.recommendation.decision === 'award' && onOpenAward && <button type="button" className={`${primary} mt-3`} onClick={onOpenAward}>Continue to award</button>}
-    </article> : complete ? <form onSubmit={(event) => void record(event)} className="space-y-3 rounded-lg border border-line p-3" noValidate aria-label="Record the committee recommendation">
-      <h5 className="m-0 text-sm font-bold">Record the committee's recommendation</h5>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-semibold">Decision<Select value={decision} onChange={(event) => setDecision(event.target.value as CommitteeDecision)} className="mt-1 w-full"><option value="award">Award</option><option value="rebid">Rebid</option><option value="reject">Reject all bids</option></Select></label>
-        {decision === 'award' && <label className="text-xs font-semibold">Recommended quotation<Select value={quote ?? ''} onChange={(event) => setQuote(event.target.value ? Number(event.target.value) : null)} className="mt-1 w-full">{ranked.map((row) => <option key={row.quote} value={row.quote}>#{row.rank} {row.supplier_name} · {Number(row.weighted_total).toFixed(2)}</option>)}</Select></label>}
-      </div>
-      <label className="block text-xs font-semibold" htmlFor="committee-justification">Reasons<Textarea id="committee-justification" rows={3} maxLength={2000} value={justification} onChange={(event) => setJustification(event.target.value)} placeholder="Summarise the committee's findings." className="mt-1 w-full"/></label>
-      {formError && <p role="alert" className="m-0 text-sm text-rose-700 dark:text-rose-300">{formError}</p>}
-      <div className="flex justify-end"><button type="submit" className={primary} disabled={busy}>Record recommendation</button></div>
-    </form> : <p className="m-0 text-xs text-muted">The recommendation can be recorded once every member has submitted or recused{overview.minimum_members ? ` and at least ${overview.minimum_members} have submitted` : ''}.</p>}
+      {onOpenAward && <button type="button" className={`${primary} mt-3`} onClick={onOpenAward}>Track CFO decision</button>}
+    </article> : complete
+      ? <button type="button" className={primary} disabled={busy} onClick={() => void onRecord()}>Forward results to CFO</button>
+      : <p className="text-xs text-muted">Results go to the CFO when everyone has submitted or recused and the minimum number of scores is reached.</p>}
   </div>;
 }

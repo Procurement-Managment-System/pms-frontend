@@ -5,6 +5,7 @@ import { useCurrentTime } from '../../hooks/useCurrentTime.ts';
  */
 import { CatalogueRequisitionsTable } from '../../components/approvals/CatalogueRequisitionsTable.tsx';
 import { CatalogueDecisionHistory } from '../../components/approvals/CatalogueDecisionHistory.tsx';
+import { CatalogueQueueContext, useApprovalNavigation } from '../../hooks/useCatalogueQueue.ts';
 import { hasCatalogueDecisions } from '../../utils/catalogueDecisions.ts';
 import { PageHeader } from '../../design-system/index.ts';
 import { HelpGuidePage } from '../../pages/help/HelpGuidePage.tsx';
@@ -418,6 +419,7 @@ export function AdminApp({
     navigate(destination);
   };
 
+  const approvals = useApprovalNavigation(access.id, page);
   const navigationItems = navigationForAccess(access.pages);
   const requestItems = requestNavigationForAccess(access.pages).map((item) => ({
     ...item,
@@ -453,6 +455,7 @@ export function AdminApp({
               setSidebar,
               toggleTheme,
               items: navigationItems,
+              badges: approvals.badges,
               requestItems,
               showDashboard: access.pages.includes('Dashboard'),
               role: access.id,
@@ -539,6 +542,7 @@ export function AdminApp({
               className={`workspace-main w-full ${page === 'Create Requisition' ? 'create-requisition-workspace' : ''} ${page !== 'Create Requisition' && access.id === 'finance' ? 'role-spacing-finance' : page !== 'Create Requisition' && access.id === 'budget-holder' ? 'role-spacing-budget-holder' : ''} ${page === 'Dashboard' || page === 'My Drafts' || page === 'Return request' || page === 'Create Requisition' ? '' : 'uniform-page'}`}
             >
               {/* Phase 3c-1: a page that crashes shows a message here; the sidebar and header keep working. */}
+              <CatalogueQueueContext.Provider value={approvals.queue}>
               <WorkspacePageBoundary
                 resetKeys={[page, selectedRequestId, selectedDeliveryRequisitionId]}
                 fallback={({ reset }) => (
@@ -580,14 +584,9 @@ export function AdminApp({
                       )}
                     </nav>
                   )}
-                {!selectedRequestId && access.id === 'budget-holder' && page === 'Approval queue' ? (
+                {!selectedRequestId && access.id === 'budget-holder' && page === 'Approval queue' && (
                   // Every requisition goes through the catalogue workflow: one table for the approver.
                   <CatalogueRequisitionsTable title="Requisitions" focusRequestId={approvalRequestId} onFocusClosed={() => setApprovalRequestId(null)} />
-                ) : (
-                  <>
-                    {!selectedRequestId && hasCatalogueDecisions(access.id, page) && <CatalogueDecisionQueue />}
-                    {!selectedRequestId && hasCatalogueDecisions(access.id, page) && page !== 'Dashboard' && <CatalogueDecisionHistory />}
-                  </>
                 )}
                 {page === 'Approval queue' && access.id === 'budget-holder' && (
                   <OrganisationApprovalRequests excludeDepartments />
@@ -1010,7 +1009,7 @@ export function AdminApp({
                         ? 'award'
                         : procurementWorkflowStage === 'Committee'
                           ? 'committee'
-                          : undefined
+                          : procurementWorkflowStage === 'Review' ? 'quotes' : undefined
                     }
                     initialRequisitionId={procurementRequisitionId}
                     onCreatePurchaseOrder={(requisitionId) => {
@@ -1037,7 +1036,7 @@ export function AdminApp({
                 ) : access.id === 'procurement-officer' && page === 'Deliveries' ? (
                   <ProcurementDeliveriesPage />
                 ) : access.id === 'procurement-officer' && page === 'Purchase Orders' ? (
-                  <PurchaseOrdersPage navigate={navigate} />
+                  <PurchaseOrdersPage navigate={navigate} directRequestId={procurementWorkflowStage === 'Direct' ? procurementRequisitionId : null} />
                 ) : access.id === 'finance' && page === 'Catalogue approvals' ? (
                   <FinanceCatalogueApprovalsPage />
                 ) : access.id === 'budget-holder' && page === 'Department approvals' ? (
@@ -1310,7 +1309,14 @@ export function AdminApp({
                     }}
                   />
                 )}
+                {!selectedRequestId && access.id !== 'budget-holder' && hasCatalogueDecisions(access.id, page) && (
+                  <>
+                    {access.id !== 'finance' && <CatalogueDecisionQueue />}
+                    <CatalogueDecisionHistory />
+                  </>
+                )}
               </WorkspacePageBoundary>
+              </CatalogueQueueContext.Provider>
               <footer>
                 Greenhill Schools <span>Procurement Management System</span>
               </footer>

@@ -1,3 +1,4 @@
+import { ToastViewport } from '../layout/ToastViewport.tsx';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { purchaseOrdersApi, type PurchaseOrderRecord } from '../../api/procurement/purchaseOrders.ts';
@@ -34,9 +35,10 @@ describe('purchase order signing', () => {
     vi.spyOn(purchaseOrdersApi, 'signing').mockResolvedValue({ ...order, signing_state: 'SIGNED' });
     vi.spyOn(purchaseOrdersApi, 'detail').mockResolvedValue({ ...order, signing_state: 'SIGNED', delivery_status: 'SENT' });
     const changed = vi.fn();
-    render(<PurchaseOrderSigningPanel order={{ ...order, signing_state: 'PENDING_CFO' }} role="cfo" onChange={changed} />);
+    render(<><ToastViewport /><PurchaseOrderSigningPanel order={{ ...order, signing_state: 'PENDING_CFO' }} role="cfo" onChange={changed} /></>);
     fireEvent.click(await screen.findByRole('button', { name: 'Sign purchase order' }));
     expect(await screen.findByText('Purchase order signed and sent to the supplier.')).toBeVisible();
+    expect(screen.getByText('Purchase order signed and sent successfully.')).toHaveClass('toast-success');
     expect(purchaseOrdersApi.detail).toHaveBeenCalledWith(order.id);
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ delivery_status: 'SENT' }));
   });

@@ -1,3 +1,4 @@
+import { ToastViewport } from '../components/layout/ToastViewport.tsx';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,12 +54,14 @@ describe('PurchaseOrderTrackingPage', () => {
 
   it('shows the send error and retries sending the saved order directly to the supplier', async () => {
     purchaseOrdersApi.dispatch.mockResolvedValue({ ...failed, delivery_status: 'SENT', status: 'DISPATCHED', dispatched_at: '2026-11-21T10:00:00Z' });
-    render(<PurchaseOrderTrackingPage navigate={vi.fn()} />);
+    const navigate = vi.fn();
+    render(<><ToastViewport /><PurchaseOrderTrackingPage navigate={navigate} /></>);
     await userEvent.click(await screen.findByRole('button', { name: 'Track PO-0002' }));
     const details = screen.getByRole('complementary', { name: 'Order tracking details' });
     expect(within(details).getByText(/Mail server rejected the message/)).toBeInTheDocument();
     await userEvent.click(await within(details).findByRole('button', { name: 'Retry sending to supplier' }));
     expect(purchaseOrdersApi.dispatch).toHaveBeenCalledWith(2, []);
-    expect(await screen.findByText('PO-0002 was sent to Medline Supplies.')).toBeInTheDocument();
+    expect(await screen.findByText('PO-0002 sent successfully to Medline Supplies.')).toHaveClass('toast-success');
+    expect(navigate).toHaveBeenCalledWith('Sourcing & RFQs');
   });
 });

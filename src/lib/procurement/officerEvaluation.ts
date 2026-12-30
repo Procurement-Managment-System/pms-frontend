@@ -1,17 +1,16 @@
 import type { BidEvaluationRecord, ConflictDeclarationRecord, ProcurementSolicitationRecord, SupplierQuoteRecord } from '../../api/procurement/evaluations.ts';
 
 /*
- * The procurement officer's own evaluation: one set of criteria per requisition, one score per
+ * The procurement officer's own evaluation: one set of criteria per tender, one score per
  * bid and criterion, all bids side by side. The server has no store for criteria or draft scores
  * yet, so both are kept in this browser until the evaluation is saved as a BidEvaluation.
  */
 
-export type EvaluationStep = 'bids' | 'criteria' | 'score' | 'award';
+export type EvaluationStep = 'bids' | 'score' | 'award';
 export const evaluationSteps: Array<{ value: EvaluationStep; label: string }> = [
   { value: 'bids', label: 'Bids' },
-  { value: 'criteria', label: 'Criteria' },
   { value: 'score', label: 'Score' },
-  { value: 'award', label: 'Award' },
+  { value: 'award', label: 'CFO decision' },
 ];
 
 export type CriteriaGroup = 'technical' | 'financial';
@@ -22,17 +21,31 @@ export type OfficerScores = Record<string, string>;
 export type OfficerDecision = 'award' | 'rebid' | 'reject';
 
 export const PRICE_KEY = 'price';
-let keyCounter = 0;
-export const newCriterion = (group: CriteriaGroup): OfficerCriterion => ({ key: `c${Date.now().toString(36)}${(keyCounter += 1)}`, group, name: '', guidance: '', weight: '' });
+// Both scoring APIs use percentages within each group, stored to two decimals.
+function rubric(entries: Array<{ name: string; key: string; guidance: string; points: number }>, technical: number, price: number): OfficerCriteria {
+  const weights = entries.map(entry => Math.round(entry.points * 10000 / technical));
+  const largest = weights.indexOf(Math.max(...weights));
+  weights[largest] += 10000 - weights.reduce((sum, weight) => sum + weight, 0);
+  const rows: OfficerCriterion[] = entries.map(({ key, name, guidance }, index) => ({
+    group: 'technical', key, name, guidance, weight: String(weights[index] / 100),
+  }));
+  if (price) rows.push({ key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true });
+  return { technicalWeight: String(technical), financialWeight: String(price), rows };
+}
 
-export const defaultCriteria = (): OfficerCriteria => ({
-  technicalWeight: '70',
-  financialWeight: '30',
-  rows: [
-    { ...newCriterion('technical'), name: 'Meets the specification' },
-    { key: PRICE_KEY, group: 'financial', name: 'Price', guidance: 'Lowest bid gets 100; others scaled by price', weight: '100', auto: true },
-  ],
-});
+export const defaultCriteria = (): OfficerCriteria => rubric([
+  { key: 'requirements', name: 'Meets requirements', points: 30, guidance: 'Does the offer cover everything requested?' },
+  { key: 'quality', name: 'Quality', points: 25, guidance: 'How well does the product or service meet the expected quality?' },
+  { key: 'delivery', name: 'Delivery time', points: 15, guidance: 'Can the supplier deliver or finish the work on time?' },
+], 70, 30);
+
+export function preparedCriteria(doc: ProcurementSolicitationRecord): OfficerCriteria | null {
+  const brief = doc.document;
+  if (doc.kind !== 'RFP' || !brief?.criteria?.length || !Number(brief.quality_weight)) return null;
+  return rubric(brief.criteria.map((entry, index) => ({
+    key: `brief-${index}`, name: entry.name, guidance: '', points: Number(entry.weight),
+  })), Number(brief.quality_weight), Number(brief.price_weight ?? 0));
+}
 
 export const quoteAmount = (quote: Pick<SupplierQuoteRecord, 'amount'>) => Number(String(quote.amount).replace(/,/g, ''));
 export const lowestAmount = (quotes: SupplierQuoteRecord[]) => {
@@ -129,8 +142,8 @@ export function evaluationNotes(criteria: OfficerCriteria, scores: OfficerScores
 
 /* ---------- Kept in this browser until the server stores criteria and draft scores ---------- */
 
-const storageKey = (kind: string, requisition: number) => `bid-evaluation:${kind}:${requisition}`;
-function read<T>(kind: string, requisition: number): T | null {
+const storageKey = (kind: string, requisition: number | string) => `bid-evaluation:${kind}:${requisition}`;
+function read<T>(kind: string, requisition: number | string): T | null {
   try {
     const raw = globalThis.localStorage?.getItem(storageKey(kind, requisition));
     return raw ? (JSON.parse(raw) as T) : null;
@@ -138,13 +151,13 @@ function read<T>(kind: string, requisition: number): T | null {
     return null;
   }
 }
-function write(kind: string, requisition: number, value: unknown) {
+function write(kind: string, requisition: number | string, value: unknown) {
   try { globalThis.localStorage?.setItem(storageKey(kind, requisition), JSON.stringify(value)); } catch { /* storage full or blocked: keep working in memory */ }
 }
-export const loadCriteria = (requisition: number) => read<OfficerCriteria>('criteria', requisition);
-export const saveCriteria = (requisition: number, criteria: OfficerCriteria) => write('criteria', requisition, criteria);
-export const loadScores = (requisition: number) => read<OfficerScores>('scores', requisition) ?? {};
-export const saveScores = (requisition: number, scores: OfficerScores) => write('scores', requisition, scores);
+export const loadCriteria = (requisition: number | string) => read<OfficerCriteria>('criteria', requisition);
+export const saveCriteria = (requisition: number | string, criteria: OfficerCriteria) => write('criteria', requisition, criteria);
+export const loadScores = (requisition: number | string) => read<OfficerScores>('scores', requisition) ?? {};
+export const saveScores = (requisition: number | string, scores: OfficerScores) => write('scores', requisition, scores);
 
 /* ---------- Where each requisition stands, for the start list and the step bar ---------- */
 
@@ -157,10 +170,9 @@ export function nextStepFor(input: {
   quotes: SupplierQuoteRecord[] | undefined;
   evaluations: BidEvaluationRecord[];
   declaration: ConflictDeclarationRecord | undefined;
-  hasCriteria: boolean;
   closingLabel: (value: string) => string;
 }): NextStep {
-  const { solicitation, openSolicitation, quotes, evaluations, declaration, hasCriteria } = input;
+  const { solicitation, openSolicitation, quotes, evaluations, declaration } = input;
   if (!solicitation) {
     return openSolicitation
       ? { step: null, label: `Waiting · RFQ closes ${input.closingLabel(openSolicitation.closing_at)}`, group: 'waiting', tone: 'neutral' }
@@ -170,7 +182,6 @@ export function nextStepFor(input: {
   if (quotes?.some((quote) => quote.status === 'AWARDED')) return { step: 'award', label: 'Awarded', group: 'done', tone: 'success' };
   if (quotes && quotes.length === 0) return { step: 'bids', label: 'No bids received', group: 'done', tone: 'neutral' };
   if (quotes?.some((quote) => quote.status === 'SUBMITTED')) return { step: 'bids', label: '1 · Open the bids', group: 'mine', tone: 'brand' };
-  if (evaluations.some((item) => item.recommendation === 'award')) return { step: 'award', label: '4 · Finalize the award', group: 'mine', tone: 'success' };
-  if (!hasCriteria) return { step: 'criteria', label: '2 · Set the criteria', group: 'mine', tone: 'brand' };
-  return { step: 'score', label: '3 · Score the bids', group: 'mine', tone: 'brand' };
+  if (evaluations.length) return { step: 'award', label: ['award', 'review'].includes(evaluations[0].recommendation) ? 'Awaiting CFO award' : 'Sent to CFO', group: 'waiting', tone: 'warning' };
+  return { step: 'bids', label: '2 · Choose evaluator', group: 'mine', tone: 'brand' };
 }
