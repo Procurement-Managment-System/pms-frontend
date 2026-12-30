@@ -225,9 +225,6 @@ export function FinanceApprovalQueuePage() {
     {error && <FinanceAlert tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>{error}</span><button type="button" className="font-semibold underline" onClick={refresh}>Retry</button></div></FinanceAlert>}
     {notice && <FinanceAlert tone="success">{notice}</FinanceAlert>}
     <WorkActivityFilter filter={activity}/>
-    {/* Catalogue requests reach Finance after the school or shop approver. */}
-    <CatalogueDecisionQueue />
-    <AwardBudgetRevisionQueue />
 
     <section className="faq-summary" aria-label="Finance approval summary">
       <span className="faq-summary-icon"><LuFileText size={22} aria-hidden="true" /></span>
@@ -351,5 +348,7 @@ export function FinanceApprovalQueuePage() {
     </section>
     {/* Budgets go to Finance before the CFO; this is where Finance reviews them. */}
     <BudgetSubmissions />
+    <CatalogueDecisionQueue />
+    <AwardBudgetRevisionQueue />
   </DashboardPageLayout>;
 }

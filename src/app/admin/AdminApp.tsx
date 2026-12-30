@@ -580,14 +580,9 @@ export function AdminApp({
                       )}
                     </nav>
                   )}
-                {!selectedRequestId && access.id === 'budget-holder' && page === 'Approval queue' ? (
+                {!selectedRequestId && access.id === 'budget-holder' && page === 'Approval queue' && (
                   // Every requisition goes through the catalogue workflow: one table for the approver.
                   <CatalogueRequisitionsTable title="Requisitions" focusRequestId={approvalRequestId} onFocusClosed={() => setApprovalRequestId(null)} />
-                ) : (
-                  <>
-                    {!selectedRequestId && hasCatalogueDecisions(access.id, page) && <CatalogueDecisionQueue />}
-                    {!selectedRequestId && hasCatalogueDecisions(access.id, page) && page !== 'Dashboard' && <CatalogueDecisionHistory />}
-                  </>
                 )}
                 {page === 'Approval queue' && access.id === 'budget-holder' && (
                   <OrganisationApprovalRequests excludeDepartments />
@@ -1309,6 +1304,12 @@ export function AdminApp({
                       notify('Response sent successfully');
                     }}
                   />
+                )}
+                {!selectedRequestId && access.id !== 'budget-holder' && hasCatalogueDecisions(access.id, page) && (
+                  <>
+                    {access.id !== 'finance' && <CatalogueDecisionQueue />}
+                    <CatalogueDecisionHistory />
+                  </>
                 )}
               </WorkspacePageBoundary>
               <footer>
