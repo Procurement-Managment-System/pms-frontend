@@ -70,14 +70,18 @@ export function catalogueWorkItems(workflow?: CatalogueWorkflowSummary | null): 
 }
 
 const queuePages: Record<string, readonly string[]> = {
-  // Approvers also see what is waiting for them as soon as they sign in.
-  'budget-holder': ['Dashboard', 'Approval queue'],
+  // The first page is the sidebar destination for the pending count.
+  'budget-holder': ['Approval queue'],
   cfo: ['Approval', 'Approval queue'],
   finance: ['Approval queue'],
   // The Procurement stage of a catalogue request is approved by procurement staff.
-  'procurement-officer': ['Dashboard', 'Requisitions'],
+  'procurement-officer': ['Requisitions'],
   'board-member': ['Board approvals'],
 };
+
+export function catalogueDestination(roleId: string) {
+  return queuePages[roleId]?.[0];
+}
 
 /** Approval pages in the main app that also list catalogue decisions. */
 export function hasCatalogueDecisions(roleId: string, page: string) {
