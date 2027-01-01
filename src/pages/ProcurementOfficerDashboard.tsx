@@ -78,7 +78,7 @@ const stepTone: Record<ProcurementNextStep['tone'], string> = {
 const requestOwner = (record: RequisitionRecord) =>
   record.department_name?.trim() || record.shop_name?.trim() || record.campus?.trim() || '';
 
-export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigate: Navigate; onOpenStage?: (stage: string, requisitionId?: number) => void }) {
+export function ProcurementOfficerDashboard({ navigate, onOpenStage, onViewRequest }: { navigate: Navigate; onOpenStage?: (stage: string, requisitionId?: number) => void; onViewRequest?: (id: number) => void }) {
   const greeting = useDashboardGreeting();
   const [records, setRecords] = useState<RequisitionRecord[]>([]);
   const [suppliers, setSuppliers] = useState<ProcurementSupplier[]>([]);
@@ -229,7 +229,7 @@ export function ProcurementOfficerDashboard({ navigate, onOpenStage }: { navigat
                   <>
                     <button
                       type="button"
-                      onClick={() => navigate('Requisitions')}
+                      onClick={() => (onViewRequest ? onViewRequest(row.id) : navigate('Requisitions'))}
                       className="block max-w-[230px] truncate text-left font-semibold text-content hover:underline"
                     >
                       {row.title}

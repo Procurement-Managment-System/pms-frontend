@@ -7,7 +7,7 @@ import { Badge, Button, Card, Input } from '../../design-system/index.ts';
 /**
  * Awards above the approved amount (UAT 22 Dec). A supplier may quote above
  * the estimate; Finance approves the higher amount, or rejects it with a
- * reason, before Procurement can finalize the award.
+ * reason, before the CFO can finalize the award.
  */
 export function AwardBudgetRevisionQueue() {
   const [awards, setAwards] = useState<AwardRecord[]>([]);
@@ -39,8 +39,8 @@ export function AwardBudgetRevisionQueue() {
     try {
       await awardsApi.decideBudgetRevision(award.solicitation, award.id, decision, note);
       setNotice(decision === 'approve'
-        ? `${award.reference}: higher amount approved. Procurement can finalize the award.`
-        : `${award.reference}: higher amount rejected. Procurement has been told why.`);
+        ? `${award.reference}: higher amount approved. The CFO can now finalize the award.`
+        : `${award.reference}: higher amount rejected. The CFO will need to choose another supplier.`);
       setRevision((value) => value + 1);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not record the decision.');
@@ -59,7 +59,7 @@ export function AwardBudgetRevisionQueue() {
             {awards.length > 0 && <Badge tone="warning">{awards.length}</Badge>}
           </h2>
           <p className="m-0 mt-1 text-sm text-muted">
-            Suppliers quoted above the estimate. Approve the higher amount, or reject it with a reason, before Procurement finalizes the award.
+            Suppliers quoted above the estimate. Approve the higher amount, or reject it with a reason, before the CFO finalizes the award.
           </p>
         </div>
         <Button size="sm" variant="outline" iconStart={<LuRefreshCw aria-hidden="true" />} disabled={busy !== null} onClick={refresh}>

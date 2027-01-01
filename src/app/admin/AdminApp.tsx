@@ -1212,6 +1212,7 @@ export function AdminApp({
                     <ProcurementOfficerDashboard
                       navigate={navigate}
                       onOpenStage={navigateProcurementStage}
+                      onViewRequest={openRequest}
                     />
                   ) : access.id === 'store-manager' ? (
                     <StoreManagerDashboard navigate={navigate} />

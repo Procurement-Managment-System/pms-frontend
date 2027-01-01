@@ -186,6 +186,20 @@ export function SourcingDocumentRegister({
       setBusy(undefined);
     }
   }
+  async function closeEarly(item: SolicitationRecord) {
+    if (!window.confirm(`Close ${item.reference || 'this RFQ'} now? Every invited supplier has responded. Bids can then be opened and evaluated.`)) return;
+    setBusy(item.id);
+    setError('');
+    try {
+      await solicitationsApi.closeEarly(item.id);
+      setRevision((v) => v + 1);
+      changed();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(undefined);
+    }
+  }
   async function showResponses(item: SolicitationRecord) {
     setBusy(item.id);
     setError('');
@@ -268,6 +282,16 @@ export function SourcingDocumentRegister({
                 <td>
                   <div className="sourcing-actions">
                     {item.public_link && item.effective_status === 'PUBLISHED' && <button type="button" onClick={() => void navigator.clipboard.writeText(item.public_link!)}>Copy public link</button>}
+                    {item.can_close_early && (
+                      <button
+                        type="button"
+                        disabled={busy === item.id}
+                        onClick={() => void closeEarly(item)}
+                        title="Every invited supplier has responded"
+                      >
+                        Close now
+                      </button>
+                    )}
                     <button type="button" onClick={() => onOpen(item)}>
                       {item.status === 'DRAFT' ? 'Continue draft' : 'View document'}
                     </button>

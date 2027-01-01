@@ -55,5 +55,8 @@ export function nextProcurementStep(
   const evaluations = context.evaluations.filter(item => item.requisition === record.id &&
     (item.solicitation === solicitation.id || (!item.solicitation && documents.length === 1)));
   if (evaluations.length === 0) return { label: 'Evaluate bids', stage: 'Review', page: 'Bid Evaluation', tone: 'action' };
+  // Once the CFO finalizes the award, the request carries the document it leads to.
+  if (record.contract_award?.next_document === 'CONTRACT') return { label: 'Prepare contract', page: 'Contracts', tone: 'action' };
+  if (record.purchase_order_award) return { label: 'Create purchase order', page: 'Create Purchase Order', tone: 'action' };
   return { label: 'Track CFO decision', stage: 'Award', page: 'Bid Evaluation', tone: 'waiting' };
 }

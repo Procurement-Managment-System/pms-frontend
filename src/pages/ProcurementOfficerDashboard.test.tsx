@@ -39,6 +39,16 @@ describe('Procurement estimates', () => {
     expect(onOpenStage).toHaveBeenCalledWith('Award', 10);
   });
 
+  it('opens the clicked requisition itself instead of the list', async () => {
+    vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([request]);
+    const navigate = vi.fn();
+    const onViewRequest = vi.fn();
+    render(<ProcurementOfficerDashboard navigate={navigate} onViewRequest={onViewRequest} />);
+    (await screen.findByRole('button', { name: 'Medical supplies' })).click();
+    expect(onViewRequest).toHaveBeenCalledWith(10);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('shows saved line values when the list API omits its total', async () => {
     vi.spyOn(requisitionsApi, 'listApproved').mockResolvedValue([request]);
     render(<ProcurementOfficerDashboard navigate={vi.fn()} />);

@@ -42,8 +42,8 @@ function ScoreCell({ quote, criterion, draft, onChange }: { quote: CommitteeQuot
         value={entry?.score ?? ''} onChange={(event) => onChange(quote.id, criterion.id, 'score', event.target.value)} />
       {invalid && <span className="mt-1 block text-xs text-danger-text">0 to 100</span>}
     </div>
-    <Input size="sm" className="min-w-0 flex-1" placeholder="Reason (optional)" maxLength={1000}
-      aria-label={`${criterion.name} reasons for ${quote.supplier_name}`}
+    <Input size="sm" className="min-w-0 flex-1" placeholder={criterion.section === 'technical' ? 'Reason (required)' : 'Reason (optional)'} maxLength={1000}
+      aria-label={`${criterion.name} reasons for ${quote.supplier_name}`} required={criterion.section === 'technical'}
       value={entry?.comment ?? ''} onChange={(event) => onChange(quote.id, criterion.id, 'comment', event.target.value)} />
   </div>;
 }

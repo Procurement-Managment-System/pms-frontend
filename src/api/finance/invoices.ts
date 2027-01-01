@@ -60,7 +60,7 @@ export interface FinanceDocument {
 export const financeInvoicesApi = {
   list: (signal?: AbortSignal) => listRecords<FinanceInvoice>('/api/finance/invoices/', signal),
   record: (body: FormData) => request<FinanceInvoice>('/api/finance/invoices/', { method: 'POST', body }),
-  detail: (id: number) => request<FinanceInvoice>(`/api/finance/invoices/${id}/`),
+  detail: (id: number, signal?: AbortSignal) => request<FinanceInvoice>(`/api/finance/invoices/${id}/`, { signal }),
   document: (id: number, filename: string) => download(`/api/finance/invoices/${id}/document/`, filename),
   recheck: (id: number) => request<FinanceInvoice>(`/api/finance/invoices/${id}/recheck/`, { method: 'POST' }),
   decide(id: number, decision: InvoiceDecision, reason: string) {

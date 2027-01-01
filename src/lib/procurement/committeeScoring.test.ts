@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CommitteeCriterion } from '../../api/procurement/committee.ts';
-import { draftKey, missingScores, scoresFromDraft, scoringComplete, weightedTotal, type DraftScores } from './committeeScoring.ts';
+import { draftKey, missingReasons, missingScores, scoresFromDraft, scoringComplete, weightedTotal, type DraftScores } from './committeeScoring.ts';
 
 const criteria: CommitteeCriterion[] = [
   { id: 1, section: 'technical', name: 'Specification fit', weight: '60', guidance: '' },
@@ -25,6 +25,12 @@ describe('committee scoring', () => {
     expect(scoringComplete(partial, [11], criteria)).toBe(false);
     expect(missingScores(partial, [11, 12], criteria)).toBe(4);
     expect(scoringComplete(draft, [11], criteria)).toBe(true);
+  });
+
+  it('counts technical scores without a written reason, not commercial ones', () => {
+    expect(missingReasons(draft, [11], criteria)).toBe(1);
+    expect(missingReasons({ ...draft, [draftKey(11, 1)]: { score: '80', comment: 'Meets the spec' } }, [11], criteria)).toBe(0);
+    expect(missingReasons({ ...draft, [draftKey(11, 1)]: { score: '80', comment: '   ' } }, [11], criteria)).toBe(1);
   });
 
   it('sends only the scores that were touched', () => {

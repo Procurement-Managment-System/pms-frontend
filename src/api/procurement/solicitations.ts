@@ -45,6 +45,8 @@ export interface SolicitationRecord {
   invitation_mode?: 'DIRECT' | 'INVITED' | 'OPEN';
   public_link?: string | null;
   invitations?: Array<{ delivery_status: string; supplier_name?: string; last_error?: string }>;
+  /** Every invited supplier has responded, so procurement may close it before the deadline. */
+  can_close_early?: boolean;
 }
 
 export const solicitationsApi = {
@@ -71,6 +73,8 @@ export const solicitationsApi = {
       method: 'POST',
       body: JSON.stringify({ documents, suppliers }),
     }),
+  closeEarly: (id: number) =>
+    request<SolicitationRecord>(`/api/requisitions/solicitations/${id}/close/`, { method: 'POST' }),
   retry: (id: number) =>
     request<SolicitationRecord>(`/api/requisitions/solicitations/${id}/retry-invitations/`, {
       method: 'POST',
