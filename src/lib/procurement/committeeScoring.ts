@@ -68,6 +68,12 @@ export function missingScores(draft: DraftScores, quotes: number[], criteria: Co
   return quotes.reduce((count, quote) => count + criteria.filter((item) => !validScore(draft[draftKey(quote, item.id)]?.score ?? '')).length, 0);
 }
 
+/** Technical (quality) scores still without the written reason the committee rules require. */
+export function missingReasons(draft: DraftScores, quotes: number[], criteria: CommitteeCriterion[]) {
+  const technical = criteria.filter((item) => item.section === 'technical');
+  return quotes.reduce((count, quote) => count + technical.filter((item) => !draft[draftKey(quote, item.id)]?.comment?.trim()).length, 0);
+}
+
 export const decisionLabel: Record<CommitteeDecision, string> = { award: 'Award', reject: 'Reject all bids', rebid: 'Rebid' };
 
 /** The member's own ranking, best first. */

@@ -33,3 +33,36 @@ it('keeps tenders separate and lets the CFO decide a split committee result', as
   await waitFor(() => expect(api.finalize).toHaveBeenCalledWith(2, 5, undefined));
   expect(api.create).toHaveBeenCalledWith(2, { winning_quote: 20, bid_evaluation: 12, justification: 'Best offer' });
 });
+
+function chalkAward(budget: Record<string, unknown>) {
+  api.listSolicitations.mockResolvedValue([{ id: 4, requisition: 13, effective_status: 'CLOSED', invitation_mode: 'INVITED' }]);
+  api.listEvaluations.mockResolvedValue([{ id: 1, solicitation: 4, requisition: 13, requisition_title: 'Chalk', source: 'COMMITTEE',
+    committee_members: ['Afasha'], recommendation: 'review', evaluation_date: '2026-12-31', notes: 'Members differed.' }]);
+  api.listQuotes.mockResolvedValue([
+    { id: 1, supplier_name: 'Eric Electronics', amount: '25000', currency: 'UGX' },
+    { id: 2, supplier_name: 'Afasha', amount: '20000', currency: 'UGX' },
+  ]);
+  api.list.mockResolvedValue([{ id: 1, reference: 'AWD-0001', solicitation: 4, requisition: 13, winning_quote: 1, bid_evaluation: 1,
+    justification: 'Highest score', status: 'DRAFT', budget_revision_amount: '25000.00', approved_amount: '20000.00', ...budget }]);
+  render(<CfoSupplierAwardsPage />);
+}
+
+it('explains that an above-budget award is waiting for Finance', async () => {
+  chalkAward({ budget_revision_status: 'PENDING' });
+  fireEvent.click(await screen.findByLabelText('Review Chalk'));
+  expect(screen.getByRole('status')).toHaveTextContent('Waiting for Finance');
+  expect(screen.getByText(/Eric Electronics's quote of UGX 25,000 is above the approved UGX 20,000/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Waiting for Finance' })).toBeDisabled();
+  expect(screen.getByLabelText(/Supplier to award/)).toBeDisabled();
+  expect(screen.getByText(/the committee did not agree/)).toBeVisible();
+});
+
+it('lets the CFO finalize once Finance approves the higher amount', async () => {
+  chalkAward({ budget_revision_status: 'APPROVED', budget_revision_decided_by_name: 'Finance Officer' });
+  api.finalize.mockResolvedValue({ id: 1, winning_quote: 1, status: 'FINALIZED' });
+  fireEvent.click(await screen.findByLabelText('Review Chalk'));
+  expect(screen.getByText('Finance approved the higher amount')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Finalize supplier award' }));
+  await waitFor(() => expect(api.finalize).toHaveBeenCalledWith(4, 1, undefined));
+  expect(api.create).not.toHaveBeenCalledWith(4, expect.anything());
+});

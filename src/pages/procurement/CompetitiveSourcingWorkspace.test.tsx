@@ -1,7 +1,7 @@
 import { ToastViewport } from '../../components/layout/ToastViewport.tsx';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { CompetitiveSourcingWorkspace } from './CompetitiveSourcingWorkspace.tsx';
+import { CompetitiveSourcingWorkspace, SourcingDocumentRegister } from './CompetitiveSourcingWorkspace.tsx';
 import { requisitionsApi, type RequisitionRecord } from '../../api/requisitions/requisitions.ts';
 import { solicitationsApi, type SolicitationRecord } from '../../api/procurement/solicitations.ts';
 import { suppliersApi } from '../../api/suppliers.ts';
@@ -73,5 +73,33 @@ describe('prepared document sourcing', () => {
       expect(screen.queryByText(/sent successfully/)).toBeNull();
       expect(onBack).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('closing an RFQ early', () => {
+  const rfq = {
+    id: 4, requisition: 13, requisition_title: 'Chalk', kind: 'RFQ', reference: 'RFQ-000004',
+    instructions: '', closing_at: '2026-12-31T06:11:00Z', status: 'PUBLISHED', effective_status: 'PUBLISHED',
+    invitation_mode: 'INVITED', invitations: [{ delivery_status: 'SENT', supplier_name: 'Afasha' }],
+  } as SolicitationRecord;
+
+  it('offers Close now only when every invited supplier has responded, after confirmation', async () => {
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue([{ ...rfq, can_close_early: true }]);
+    const close = vi.spyOn(solicitationsApi, 'closeEarly').mockResolvedValue({ ...rfq, effective_status: 'CLOSED' });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<SourcingDocumentRegister onOpen={() => {}} />);
+    const button = await screen.findByRole('button', { name: 'Close now' });
+    fireEvent.click(button);
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(close).toHaveBeenCalledWith(4));
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides Close now while suppliers are still expected', async () => {
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue([{ ...rfq, can_close_early: false }]);
+    render(<SourcingDocumentRegister onOpen={() => {}} />);
+    await screen.findByText('RFQ-000004', { exact: false });
+    expect(screen.queryByRole('button', { name: 'Close now' })).not.toBeInTheDocument();
   });
 });

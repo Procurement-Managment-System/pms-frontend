@@ -34,6 +34,7 @@ import {
 } from '../../services/notificationSound.ts';
 import {
   notificationClarificationId,
+  notificationIsAwardReview,
   notificationIsEmergencyApproval,
   notificationRelatedConfigurationChangeId,
 } from '../../api/activity/notificationsModel.ts';
@@ -203,6 +204,8 @@ export function Header({
     else if (requisitionId !== null) onOpenRequest(requisitionId);
     else if (notificationIsCatalogue(item) && accessProfile.id === 'finance')
       navigate('Catalogue approvals');
+    else if (notificationIsAwardReview(item) && accessProfile.pages.includes('Supplier awards'))
+      navigate('Supplier awards');
     else navigate('Notifications');
   }
 

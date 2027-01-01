@@ -7,7 +7,8 @@ import {
   type ContractMilestoneInput,
   type RequisitionContractRecord,
 } from '../../api/procurement/requisitionContracts.ts';
-import { Badge, Button, FormField, Input, Textarea } from '../../design-system/ui/index.ts';
+import { Badge, Button, FormField, Input, SearchableSelect, Textarea } from '../../design-system/ui/index.ts';
+import { useApiCollection } from '../../hooks/useApiCollection.ts';
 import { formatDate, formatMoney } from '../../lib/format/index.ts';
 import { requestCode } from '../../utils/recordCodes.ts';
 import { download } from '../../api/client.ts';
@@ -52,6 +53,8 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
   const [endDate, setEndDate] = useState('');
   const [location, setLocation] = useState('');
   const [terms, setTerms] = useState('');
+  const [officer, setOfficer] = useState('');
+  const officers = useApiCollection<{ id: number; name: string }>('/api/contracts/lookups/officers/');
   const [milestones, setMilestones] = useState<ContractMilestoneInput[]>([blankMilestone()]);
   const [document, setDocument] = useState<File | null>(null);
   const [reviewReady, setReviewReady] = useState(false);
@@ -77,6 +80,7 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
     if (endDate < startDate) return 'The end date must be on or after the start date.';
     if (!location.trim()) return 'Enter the delivery or service location.';
     if (!terms.trim()) return 'Enter the contract terms and acceptance criteria.';
+    if (!officer) return 'Choose the contract officer who will manage this contract.';
     if (milestones.some((item) => !item.title.trim() || !item.due_date || !(Number(item.amount) > 0)))
       return 'Give each milestone a name, a due date and a positive amount.';
     if (milestones.some((item) => item.due_date < startDate || item.due_date > endDate))
@@ -105,6 +109,7 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
         start_date: startDate,
         end_date: endDate,
         obligations: terms.trim(),
+        contract_officer: Number(officer),
         file: document,
       });
     } catch (reason) {
@@ -169,6 +174,12 @@ export function ContractPreparationForm({ record, onCancel, onSaved }: ContractP
         <FormField label="Start date" required><Input type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); changed(); }} /></FormField>
         <FormField label="End date" required><Input type="date" value={endDate} onChange={(event) => { setEndDate(event.target.value); changed(); }} /></FormField>
       </div>
+      <FormField label="Contract officer" required hint="They manage this contract: approval, milestones, evidence and closing. Choose someone other than yourself so they can approve it.">
+        <SearchableSelect aria-label="Contract officer" searchThreshold={0} value={officer} onChange={(event) => { setOfficer(event.target.value); changed(); }}>
+          <option value="">{officers.loading ? 'Loading staff…' : 'Choose a staff member'}</option>
+          {officers.records.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </SearchableSelect>
+      </FormField>
       <FormField label="Delivery or service location" required><Input value={location} onChange={(event) => { setLocation(event.target.value); changed(); }} placeholder="School, campus and site" /></FormField>
       <FormField label="Contract terms and acceptance criteria" required hint="How the requester will judge each milestone as delivered.">
         <Textarea value={terms} onChange={(event) => { setTerms(event.target.value); changed(); }} placeholder="Standards to meet, certificates to provide, payment terms" />

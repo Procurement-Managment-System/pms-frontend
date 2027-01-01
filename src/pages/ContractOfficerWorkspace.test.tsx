@@ -161,4 +161,56 @@ describe('Contract Officer workspace', () => {
     const call = vi.mocked(request).mock.calls.find(([url]) => url === '/api/contracts/2/evidence/');
     expect((call?.[1]?.body as FormData | undefined)?.get('milestone')).toBe('12');
   });
+
+  it('opens one contract on its own, names its officer and lets its milestones be edited', async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    window.history.replaceState({}, '', '/contracts');
+    const record = {
+      id: 1, reference: 'CT-2026-00001', title: 'Aerobics (Academic)', requisition: 15, supplier: 1,
+      supplier_name: 'Afasha', department: null, department_name: null, contract_officer: 4,
+      contract_officer_name: 'Grace Officer', kind: 'SERVICES', value: '1000000.00', currency: 'UGX',
+      start_date: '2027-01-01', end_date: '2030-01-31', notice_days: 30, description: '', obligations: '',
+      status: 'DRAFT', display_status: 'Draft', added_by: 'procurement',
+      created_at: '2026-12-31T00:00:00Z', updated_at: '2026-12-31T00:00:00Z',
+    };
+    const detail = {
+      ...record, events: [], documents: [], evidence: [], change_requests: [],
+      milestones: [
+        { id: 11, title: 'Training Monday to Friday', due_date: '2027-02-01', obligation: 'Daily sessions', amount: '200000.00', completed_at: null, completion_notes: '' },
+        { id: 12, title: 'Training Monday to Friday 3', due_date: '2027-03-01', obligation: 'Daily sessions', amount: '600000.00', completed_at: null, completion_notes: '' },
+      ],
+    };
+    vi.mocked(request).mockImplementation(async (url: string) =>
+      url === '/api/contracts/1/' ? detail
+        : url.startsWith('/api/contracts/lookups/officers/') ? [{ id: 4, name: 'Grace Officer' }, { id: 5, name: 'Sam Officer' }]
+          : url.startsWith('/api/contracts/?') ? [record] : {});
+    const onClose = vi.fn();
+    render(<ContractOfficerWorkspace page="Contract Register" navigate={vi.fn()} contractId={1} onClose={onClose} />);
+
+    expect(await screen.findByText('Grace Officer')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'All contracts' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Milestones', hidden: true }));
+    expect(screen.getByText(/UGX 200,000 is not yet in a milestone/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit milestone Training Monday to Friday', hidden: true }));
+    const amount = await screen.findByLabelText(/Amount \(UGX\)/);
+    expect(amount).toHaveValue(200000);
+    fireEvent.change(amount, { target: { value: '400000' } });
+    fireEvent.submit(amount.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(request).toHaveBeenCalledWith('/api/contracts/1/milestones/11/', expect.objectContaining({ method: 'PATCH' })));
+    const call = vi.mocked(request).mock.calls.find(([url, options]) => url === '/api/contracts/1/milestones/11/' && options?.method === 'PATCH');
+    expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ title: 'Training Monday to Friday', amount: '400000' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Change contract officer', hidden: true }));
+    await screen.findByRole('option', { name: 'Sam Officer', hidden: true });
+    const reason = screen.getByLabelText(/^Reason/);
+    const officer = reason.closest('form')?.querySelector('select[name="contract_officer"]') as HTMLSelectElement;
+    expect(officer.value).toBe('4');
+    fireEvent.change(officer, { target: { value: '5' } });
+    fireEvent.change(reason, { target: { value: 'Grace is on leave' } });
+    fireEvent.submit(reason.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(request).toHaveBeenCalledWith('/api/contracts/1/', {
+      method: 'PATCH', body: JSON.stringify({ contract_officer: 5, reason: 'Grace is on leave' }),
+    }));
+  });
 });

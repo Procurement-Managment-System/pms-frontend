@@ -22,9 +22,32 @@ function statusLabel(review: AwardReview) {
   if (review.award?.status === 'FINALIZED') return 'Awarded';
   if (review.evaluation.recommendation === 'reject') return 'Reject all recommended';
   if (review.evaluation.recommendation === 'rebid') return 'Rebid recommended';
-  if (review.award?.budget_revision_status === 'PENDING') return 'Awaiting Finance';
-  if (review.award?.budget_revision_status === 'REJECTED') return 'Amount rejected by Finance';
+  if (review.award?.budget_revision_status === 'PENDING') return 'Awaiting Finance: above approved amount';
+  if (review.award?.budget_revision_status === 'REJECTED') return 'Higher amount rejected by Finance';
+  if (review.award?.budget_revision_status === 'APPROVED') return 'Finance approved: ready to finalize';
   return 'Awaiting CFO award';
+}
+
+/** What Finance's review of an above-budget award means for the CFO, in plain words. */
+function FinanceReviewNotice({ award, supplier }: { award: AwardRecord; supplier?: string }) {
+  const amount = award.budget_revision_amount ?? award.award_amount;
+  const approved = award.approved_amount ? formatMoney(award.approved_amount) : 'the approved amount';
+  const quoted = amount ? formatMoney(amount) : 'This quote';
+  const who = supplier ? `${supplier}'s quote of ${quoted}` : quoted;
+  if (award.budget_revision_status === 'PENDING') return <div role="status" className="rounded-card border border-warning-border bg-warning-bg p-3 text-sm text-warning-text">
+    <strong className="block">Waiting for Finance</strong>
+    {who} is above the approved {approved}. Finance must approve the higher amount before you can finalize this award. It is in Finance's Approval queue, and you can finalize here once they approve.
+  </div>;
+  if (award.budget_revision_status === 'APPROVED') return <div role="status" className="rounded-card border border-success-border bg-success-bg p-3 text-sm text-success-text">
+    <strong className="block">Finance approved the higher amount</strong>
+    {award.budget_revision_decided_by_name || 'Finance'} approved {quoted}{award.budget_revision_decided_at ? ` on ${formatDate(award.budget_revision_decided_at)}` : ''}. Finalize the award to notify the suppliers and procurement.
+    {award.budget_revision_note && <span className="mt-1 block">Note: {award.budget_revision_note}</span>}
+  </div>;
+  if (award.budget_revision_status === 'REJECTED') return <div role="alert" className="rounded-card border border-danger-border bg-danger-bg p-3 text-sm text-danger-text">
+    <strong className="block">Finance rejected the higher amount</strong>
+    {award.budget_revision_decided_by_name || 'Finance'} did not approve {quoted} against the approved {approved}{award.budget_revision_note ? `: ${award.budget_revision_note}` : '.'} Choose another supplier to award.
+  </div>;
+  return null;
 }
 
 export function CfoSupplierAwardsPage() {
@@ -42,6 +65,8 @@ export function CfoSupplierAwardsPage() {
   const chosen = selected?.quotes.find(q => String(q.id) === choice);
   const draft = selected?.award?.status === 'DRAFT' && selected.award.winning_quote === chosen?.id ? selected.award : null;
   const needsReason = !draft && chosen?.id !== selected?.quote?.id;
+  const pendingAward = selected?.award?.status === 'DRAFT' ? selected.award : null;
+  const waitingForFinance = pendingAward?.budget_revision_status === 'PENDING';
   const canDecide = selected && ['award', 'review'].includes(selected.evaluation.recommendation) && selected.award?.status !== 'FINALIZED';
 
   async function load(signal?: AbortSignal) {
@@ -141,13 +166,13 @@ export function CfoSupplierAwardsPage() {
     {selected && <Dialog open onClose={() => { if (!saving) setSelected(null); }} title={selected.award?.status === 'FINALIZED' ? 'Supplier award approved' : 'Review supplier recommendation'} description={selected.evaluation.requisition_title} size="lg" footer={<>
       {!canDecide
         ? <Button iconStart={<LuFileCheck2 />} onClick={() => setSelected(null)}>Done</Button>
-        : <><Button variant="outline" disabled={saving} onClick={() => setSelected(null)}>Close</Button><Button iconStart={<LuFileCheck2 />} loading={saving} disabled={!chosen || (needsReason && !reason.trim()) || draft?.budget_revision_status === 'PENDING' || draft?.budget_revision_status === 'REJECTED'} onClick={() => void signOff(selected)}>Approve supplier award</Button></>}
+        : <><Button variant="outline" disabled={saving} onClick={() => setSelected(null)}>Close</Button><Button iconStart={<LuFileCheck2 />} loading={saving} disabled={!chosen || (needsReason && !reason.trim()) || draft?.budget_revision_status === 'PENDING' || draft?.budget_revision_status === 'REJECTED'} onClick={() => void signOff(selected)}>{draft?.budget_revision_status === 'PENDING' ? 'Waiting for Finance' : draft?.budget_revision_status === 'APPROVED' ? 'Finalize supplier award' : 'Approve supplier award'}</Button></>}
     </>}>
       {decisionError && <p role="alert" className="text-danger-text">{decisionError}</p>}
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div><dt className="text-xs text-muted">Request</dt><dd className="mb-0 mt-1 font-semibold">{requestCode(selected.evaluation.requisition)}</dd></div>
         <div><dt className="text-xs text-muted">Recommended supplier</dt><dd className="mb-0 mt-1 font-semibold">{selected.quote?.supplier_name ?? 'No single supplier'}</dd></div>
-        <div><dt className="text-xs text-muted">Quoted value</dt><dd className="mb-0 mt-1 font-semibold">{selected.quote ? formatMoney(selected.quote.amount, { currency: selected.quote.currency }) : 'Quotation could not be matched to this recommendation'}</dd></div>
+        <div><dt className="text-xs text-muted">Quoted value</dt><dd className="mb-0 mt-1 font-semibold">{selected.quote ? formatMoney(selected.quote.amount, { currency: selected.quote.currency }) : selected.evaluation.recommendation === 'review' ? 'None: the committee did not agree, so you choose the supplier below' : 'Quotation could not be matched to this recommendation'}</dd></div>
         <div><dt className="text-xs text-muted">Evaluator</dt><dd className="mb-0 mt-1">{evaluatorLabel(selected.evaluation)}</dd></div>
         <div><dt className="text-xs text-muted">Evaluation date</dt><dd className="mb-0 mt-1">{formatDate(selected.evaluation.evaluation_date)}</dd></div>
         <div><dt className="text-xs text-muted">Evaluation score</dt><dd className="mb-0 mt-1">{selected.evaluation.recommendation === 'review' ? 'See individual results' : selected.evaluation.score}</dd></div>
@@ -158,9 +183,10 @@ export function CfoSupplierAwardsPage() {
           <dd>{selected.quotes.find(q => q.id === selected.award?.winning_quote)?.supplier_name} - {selected.award.justification}</dd>
         </div>}
       </dl>
+      {canDecide && pendingAward && <div className="mt-4"><FinanceReviewNotice award={pendingAward} supplier={selected.quotes.find(q => q.id === pendingAward.winning_quote)?.supplier_name} /></div>}
       {canDecide && <div className="mt-4 space-y-3">
         <label className="block text-sm font-semibold">Supplier to award
-          <Select value={choice} disabled={saving} onChange={event => { setChoice(event.target.value); setReason(''); setDecisionError(''); }}>
+          <Select value={choice} disabled={saving || waitingForFinance} onChange={event => { setChoice(event.target.value); setReason(''); setDecisionError(''); }}>
             <option value="">Choose a supplier</option>
             {selected.quotes.map(q => <option key={q.id} value={q.id}>{q.supplier_name} - {formatMoney(q.amount, { currency: q.currency })}</option>)}
           </Select>
@@ -172,11 +198,11 @@ export function CfoSupplierAwardsPage() {
             <option value="CONTRACT">Contract</option>
           </Select>
         </label>
-        {draft ? <p>{draft.justification}</p> : <label className="block text-sm font-semibold">
+        {draft ? <div className="text-sm"><span className="block font-semibold">Your reason</span><p className="m-0 mt-1 whitespace-pre-wrap">{draft.justification}</p></div> : <label className="block text-sm font-semibold">
           {needsReason ? 'Reason for your selection (required)' : 'Decision notes (optional)'}
           <Textarea value={reason} onChange={event => setReason(event.target.value)} />
         </label>}
-        <p className="text-sm text-muted">Finalizing the award notifies suppliers and procurement.</p>
+        {!pendingAward && <p className="text-sm text-muted">If the chosen quote is above the approved amount, Finance must approve the higher amount before the award is final. Otherwise approving finalizes it and notifies the suppliers and procurement.</p>}
       </div>}
     </Dialog>}
   </DashboardPageLayout>;

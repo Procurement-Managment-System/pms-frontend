@@ -501,7 +501,6 @@ export default function RequestDetailsPage({
 
         <RequisitionSummaryCard request={request} status={status} total={total} />
         <RequisitionItemsCard request={request} total={total} />
-        <WorkActivityPanel record={request}/>
 
         {!hideBudgetInformation && <section className="finance-review-card">
           <h2>Item budget details</h2>
@@ -544,6 +543,8 @@ export default function RequestDetailsPage({
               : <p className="finance-review-empty">No supporting documents attached.</p>}
         </section>
 
+        <WorkActivityPanel record={request}/>
+
         {confirmApproval && <ApprovalConfirmation busy={reviewing} error={actionError} record={request} onCancel={() => setConfirmApproval(false)} onConfirm={(approvalComment) => void decide('APPROVED', approvalComment)}/>}
         {declineDialogOpen && canAct && <DeclineRequisitionDialog busy={reviewing} error={actionError} record={request} onCancel={() => setDeclineDialogOpen(false)} onConfirm={(declineReason) => void decide('REJECTED', declineReason)}/>}
         {useReasonDialog && returnDialogOpen && canAct && request.can_return === true && <PurchaseRequestDecisionDialog decision="return" record={request}
@@ -558,7 +559,6 @@ export default function RequestDetailsPage({
   return (
     <div className="request-details-page text-content">
       {header(`REQ-${String(request.id).padStart(4, '0')} / ${request.title || 'Untitled requisition'}`)}
-      <WorkActivityPanel record={request}/>
 
       {success && (
         <p
@@ -880,6 +880,9 @@ export default function RequestDetailsPage({
           </div>
         </section>
       )}
+
+      {/* Activity follows the request itself, so the request is the first thing on the page. */}
+      <WorkActivityPanel record={request}/>
 
       {confirmApproval && canReviewRequest && (decisionOverride ? decisionOverride.reviewable : request.can_review === true) && request.status === 'SUBMITTED' && (
         <ApprovalConfirmation

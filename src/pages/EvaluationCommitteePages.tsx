@@ -18,7 +18,7 @@ import { ScoreGrid } from '../components/procurement/committeeMember/ScoreGrid.t
 import { Button, Card } from '../design-system/ui/index.ts';
 import { cx } from '../lib/cx.ts';
 import { formatDateTime, formatTime } from '../lib/format/index.ts';
-import { draftFromScores, draftKey, missingScores, scoresFromDraft, scoringComplete, type DraftScores } from '../lib/procurement/committeeScoring.ts';
+import { draftFromScores, draftKey, missingReasons, missingScores, scoresFromDraft, scoringComplete, type DraftScores } from '../lib/procurement/committeeScoring.ts';
 
 const linkProblems: Record<string, { title: string; text: string }> = {
   invalid_link: { title: 'This link is not valid', text: 'Check that you opened the whole link from your invitation email. If it still does not work, ask the procurement officer for a new one.' },
@@ -112,6 +112,7 @@ function ScoringFlow({ token, assignment, frame, onSaved }: { token: string; ass
   const total = quotes.length * criteria.length;
   const missing = missingScores(draft, quoteIds, criteria);
   const complete = scoringComplete(draft, quoteIds, criteria);
+  const unexplained = missingReasons(draft, quoteIds, criteria);
   const edited = useRef(false);
 
   // Autosave: a short pause after the last change saves the draft. Nothing is final until submitted.
@@ -162,7 +163,7 @@ function ScoringFlow({ token, assignment, frame, onSaved }: { token: string; ass
       </div>
       <div className="flex items-center gap-3">
         {gateError && <span role="alert" className="text-sm text-danger-text">{gateError}</span>}
-        <Button variant={complete ? 'primary' : 'outline'} iconEnd={<LuArrowRight />} onClick={() => complete ? setStage('review') : setGateError(`Score every criterion for every bid first (${missing} missing).`)}>Review &amp; submit</Button>
+        <Button variant={complete && !unexplained ? 'primary' : 'outline'} iconEnd={<LuArrowRight />} onClick={() => !complete ? setGateError(`Score every criterion for every bid first (${missing} missing).`) : unexplained ? setGateError(`Give a reason for every technical score first (${unexplained} missing).`) : setStage('review')}>Review &amp; submit</Button>
       </div>
     </Card>
     <BidDetailsDrawer bid={viewing} requiredDelivery={frame.deliveryRequirements} onClose={() => setViewing(null)} />

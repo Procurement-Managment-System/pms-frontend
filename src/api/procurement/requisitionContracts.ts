@@ -15,6 +15,8 @@ export type RequisitionContractPayload = {
   start_date: string;
   end_date: string;
   obligations: string;
+  /** The staff member chosen to manage the contract. */
+  contract_officer?: number;
   /** The signed agreement, stored as the contract's “Original agreement” document. */
   file: File;
 };
@@ -36,6 +38,7 @@ export const requisitionContractsApi = {
     body.set('start_date', payload.start_date);
     body.set('end_date', payload.end_date);
     body.set('obligations', payload.obligations);
+    if (payload.contract_officer) body.set('contract_officer', String(payload.contract_officer));
     body.set('file', payload.file);
     return request<RequisitionContractRecord>(`/api/contracts/generate/${requisitionId}/`, { method: 'POST', body });
   },

@@ -25,7 +25,7 @@ export function AwardProgress({ solicitation, evaluation, quotes, onCreatePurcha
   const recommendation = evaluation && recommendedQuote(evaluation, quotes);
   const status = failed ? 'Could not load the award. Refresh to retry.' : !records ? 'Checking award status...'
     : final ? 'Awarded' : !evaluation ? 'Evaluation in progress'
-    : records.some(item => item.budget_revision_status === 'PENDING') ? 'Awaiting Finance review'
+    : records.some(item => item.budget_revision_status === 'PENDING') ? 'Awaiting Finance: the chosen quote is above the approved amount'
     : ['award', 'review'].includes(evaluation.recommendation) ? 'Awaiting CFO award' : 'Recommendation sent to CFO';
   return <section className="space-y-3 rounded-card border border-line bg-panel p-5">
     <h2 className="text-base font-bold" role="status">{status}</h2>
