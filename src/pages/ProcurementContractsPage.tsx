@@ -17,6 +17,7 @@ import type { Navigate } from '../types';
 import { requestCode } from '../utils/recordCodes.ts';
 import { contractItems, needsContract, sumAmounts, withContractItems } from '../utils/contractLines.ts';
 import { useRequestResult } from '../hooks/useRequestResult.ts';
+import { ContractOfficerWorkspace } from './ContractOfficerWorkspace.tsx';
 
 type QueueTab = 'ready' | 'contracts';
 
@@ -84,6 +85,8 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
     .some((value) => (value ?? '').toLowerCase().includes(query)));
   const approvedValue = sumAmounts(contracts.filter((contract) => contract.status === 'APPROVED').map((contract) => contract.value));
 
+  const [openContractId, setOpenContractId] = useState<number | null>(null);
+
   const choose = (record: RequisitionRecord) => {
     setSaved(null);
     setSelectedId(record.id);
@@ -109,7 +112,7 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
         <div className="grid gap-3 p-4">
           <div className="rounded-lg border border-line bg-surface p-4" role="status">
             <strong className="text-content">{saved.reference} saved</strong>
-            <p className="mb-0 mt-1 text-sm text-muted">{saved.supplier_name} · {formatMoney(saved.value, { currency: saved.currency })} · {saved.display_status || saved.status}. The contract officer reviews the draft and sends it for approval.</p>
+            <p className="mb-0 mt-1 text-sm text-muted">{saved.supplier_name} · {formatMoney(saved.value, { currency: saved.currency })} · {saved.display_status || saved.status}. {saved.contract_officer_name ? `${saved.contract_officer_name} manages it from here: review, approval, milestones and closing.` : 'The contract officer reviews the draft and sends it for approval.'}</p>
           </div>
           {savedWarnings.map((warning) => <p key={warning} className="m-0 text-sm text-danger-text" role="alert">{warning}</p>)}
           <div><Button variant="outline" onClick={() => (createMode ? navigate('Contracts') : finish())}>Back to contracts</Button></div>
@@ -208,7 +211,9 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
                       { key: 'requisition', header: 'Requisition', cell: (contract) => contract.requisition ? <>{requestCode(contract.requisition)}<div className="text-muted">{contract.title}</div></> : contract.title },
                       { key: 'value', header: 'Value', align: 'end', className: 'whitespace-nowrap', cell: (contract) => formatMoney(contract.value, { currency: contract.currency }) },
                       { key: 'end', header: 'End date', cell: (contract) => formatDate(contract.end_date) },
+                      { key: 'officer', header: 'Contract officer', cell: (contract) => contract.contract_officer_name || <span className="text-muted">Not chosen</span> },
                       { key: 'status', header: 'Status', cell: (contract) => <Badge tone={contractTone(contract.status)}>{contract.display_status || contract.status}</Badge> },
+                      { key: 'open', header: 'Action', cell: (contract) => <Button size="sm" variant="outline" aria-label={`Open ${contract.reference}`} onClick={() => setOpenContractId(contract.id)}>Open</Button> },
                     ]}
                   />,
                 },
@@ -219,6 +224,15 @@ export function ProcurementContractsPage({ navigate, createMode = false }: { nav
       )}
 
       {preparation}
+      {openContractId !== null && (
+        <ContractOfficerWorkspace
+          key={openContractId}
+          page="Contract Register"
+          navigate={navigate}
+          contractId={openContractId}
+          onClose={() => { setOpenContractId(null); retry(); }}
+        />
+      )}
     </DashboardPageLayout>
   );
 }

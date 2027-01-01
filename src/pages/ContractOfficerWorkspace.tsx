@@ -1,7 +1,8 @@
+import { useCurrentSessionUser } from '../access/CurrentSessionContext.ts';
 import { WorkActivityPanel, WorkActivitySummary, WorkActivityFilter, useWorkActivityFilter } from '../components/shared/WorkActivity.tsx';
 import { useDashboardGreeting } from '../hooks/useDashboardGreeting.ts';
 import { OverviewGauge, OverviewStatusChart } from '../components/layout/OverviewCharts.tsx';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   LuArrowLeft,
   LuCalendarClock,
@@ -175,7 +176,8 @@ type Editor = {
     | 'evidence'
     | 'change'
     | 'review'
-    | 'complete';
+    | 'complete'
+    | 'officer';
   action?: string;
   resource?: string;
   item?: number;
@@ -185,12 +187,13 @@ const editorTitle = (editor: Editor) =>
     new: 'Register a contract',
     edit: 'Edit contract',
     action: `${titleCase(editor.action || '')} contract`,
-    milestone: 'Add milestone & obligation',
+    milestone: editor.item ? 'Edit milestone' : 'Add milestone & obligation',
     document: 'Upload contract document',
     evidence: 'Submit service-delivery evidence',
     change: 'Propose a contract change',
     review: 'Record review decision',
     complete: 'Complete milestone',
+    officer: 'Choose the contract officer',
   })[editor.kind];
 
 function nextMilestoneLabel(record: ContractRecord) {
@@ -313,17 +316,25 @@ export function ContractOfficerWorkspace({
   navigate,
   readOnly = false,
   showComments = false,
+  contractId,
+  onClose,
 }: {
   page: string;
   navigate: Navigate;
   readOnly?: boolean;
   showComments?: boolean;
+  /** Show only this contract's details (with every action), not the register. */
+  contractId?: number;
+  /** Called when the details opened through `contractId` are closed. */
+  onClose?: () => void;
 }) {
+  const sessionUser = useCurrentSessionUser();
   const greeting = useDashboardGreeting();
   const collection = useApiCollection<ContractRecord>('/api/contracts/');
   const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
   const [savingCommentId, setSavingCommentId] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(() => {
+    if (contractId !== undefined) return contractId;
     const value =
       typeof window === 'undefined'
         ? null
@@ -369,6 +380,14 @@ export function ContractOfficerWorkspace({
     '/api/contracts/lookups/departments/',
     editor?.kind === 'new' || editor?.kind === 'edit',
   );
+  // The person chosen to manage a contract cannot hand it to someone else: procurement does.
+  const isAssignedOfficer = Boolean(detail?.contract_officer) && String(detail?.contract_officer) === String(sessionUser?.id ?? '');
+  const choosesOfficer = editor?.kind === 'edit' && Boolean(detail) && !isAssignedOfficer;
+  const canChangeOfficer = !readOnly && !isAssignedOfficer && ['DRAFT', 'RETURNED', 'PENDING', 'APPROVED'].includes(detail?.status ?? '');
+  const officers = useApiCollection<{ id: number; name: string }>(
+    '/api/contracts/lookups/officers/',
+    choosesOfficer || editor?.kind === 'officer',
+  );
   useEffect(() => {
     if (editor) dialog.current?.showModal();
     else {
@@ -401,6 +420,13 @@ export function ContractOfficerWorkspace({
     return () => window.removeEventListener('popstate', onHistory);
   }, []);
   function open(id: number | null, nextTab = 'Overview') {
+    if (contractId !== undefined) {
+      if (id === null) onClose?.();
+      else setSelected(id);
+      setTab(nextTab);
+      setNotice('');
+      return;
+    }
     const url = new URL(window.location.href);
     if (id === null) url.searchParams.delete('contractId');
     else url.searchParams.set('contractId', String(id));
@@ -468,6 +494,23 @@ export function ContractOfficerWorkspace({
       if (!controller.signal.aborted) setReading(false);
     }
   }
+  const editingMilestone = editor?.kind === 'milestone' && editor.item
+    ? detail?.milestones.find((item) => item.id === editor.item)
+    : undefined;
+  const milestoneTotal = (detail?.milestones ?? []).reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
+  const milestonesChangeable = ['DRAFT', 'RETURNED'].includes(detail?.status ?? '');
+
+  async function removeMilestone(item: number, title: string) {
+    if (!selected || !window.confirm(`Remove the milestone “${title}”?`)) return;
+    try {
+      await contractsApi.removeMilestone(selected, item);
+      refresh();
+      setNotice('Milestone removed.');
+    } catch (reason) {
+      setNotice(errorMessage(reason));
+    }
+  }
+
   function refresh() {
     collection.reload();
     setRevision((value) => value + 1);
@@ -482,7 +525,10 @@ export function ContractOfficerWorkspace({
     setFormError('');
     try {
       if (editor.kind === 'new' || editor.kind === 'edit') {
-        for (const key of ['supplier', 'department', 'notice_days']) body[key] = Number(body[key]);
+        for (const key of ['supplier', 'notice_days']) body[key] = Number(body[key]);
+        // A contract from a request without a department keeps no department.
+        body.department = body.department ? Number(body.department) : null;
+        if ('contract_officer' in body) body.contract_officer = body.contract_officer ? Number(body.contract_officer) : null;
         body.currency = 'UGX';
         if (editor.kind === 'new') {
           let payload: Record<string, unknown> | FormData = body;
@@ -495,10 +541,19 @@ export function ContractOfficerWorkspace({
           const created = await contractsApi.create(payload);
           open(created.id, 'Documents');
         } else if (selected) await contractsApi.edit(selected, body);
+      } else if (selected && editor.kind === 'officer') {
+        await contractsApi.edit(selected, {
+          contract_officer: body.contract_officer ? Number(body.contract_officer) : null,
+          reason: body.reason,
+        });
       } else if (selected) {
         if (editor.kind === 'action')
           await contractsApi.action(selected, { action: editor.action, reason: body.reason });
-        if (editor.kind === 'milestone') await contractsApi.add(selected, 'milestones', body);
+        if (editor.kind === 'milestone') {
+          if (!body.amount) delete body.amount;
+          if (editor.item) await contractsApi.editMilestone(selected, editor.item, body);
+          else await contractsApi.add(selected, 'milestones', body);
+        }
         if (editor.kind === 'document' || editor.kind === 'evidence')
           await contractsApi.add(
             selected,
@@ -583,8 +638,8 @@ export function ContractOfficerWorkspace({
     const totals = new Map<string, number>();
     for (const record of records.filter((item) => item.status === 'APPROVED'))
       totals.set(
-        record.department_name,
-        (totals.get(record.department_name) || 0) + Number(record.value),
+        record.department_name || 'No department',
+        (totals.get(record.department_name || 'No department') || 0) + Number(record.value),
       );
     return Array.from(totals, ([name, value]) => ({ name, value }));
   }, [records]);
@@ -778,7 +833,7 @@ export function ContractOfficerWorkspace({
 
   return (
     <div className="contract-workspace">
-      {page === 'Contract Overview' ? (
+      {contractId !== undefined ? null : page === 'Contract Overview' ? (
         overview
       ) : (
         <DashboardPageLayout
@@ -896,7 +951,32 @@ export function ContractOfficerWorkspace({
                   </span>
                   <span>
                     <small>Department</small>
-                    <strong>{detail.department_name}</strong>
+                    <strong>{detail.department_name || 'None'}</strong>
+                  </span>
+                  <span>
+                    <small>Supplier</small>
+                    <strong>
+                      {detail.supplier_acknowledged_at
+                        ? `Acknowledged ${dateLabel(detail.supplier_acknowledged_at)}`
+                        : ['APPROVED'].includes(detail.status)
+                          ? 'Not yet acknowledged'
+                          : 'Sees it once approved'}
+                    </strong>
+                    {detail.supplier_acknowledgement_note && <small>{detail.supplier_acknowledgement_note}</small>}
+                  </span>
+                  <span>
+                    <small>Contract officer</small>
+                    <strong>{detail.contract_officer_name || 'Not chosen yet'}</strong>
+                    {canChangeOfficer && (
+                      <button
+                        type="button"
+                        className={buttonClass}
+                        aria-label={detail.contract_officer ? 'Change contract officer' : 'Choose contract officer'}
+                        onClick={() => begin({ kind: 'officer' })}
+                      >
+                        {detail.contract_officer ? 'Change' : 'Choose'}
+                      </button>
+                    )}
                   </span>
                 </section>
                 {!readOnly && <div className="operations-toolbar operations-actions">
@@ -1019,17 +1099,49 @@ export function ContractOfficerWorkspace({
                       </button>
                     }
                   >
+                    {detail.milestones.length > 0 && (
+                      <p
+                        className={`operations-message ${milestoneTotal === Number(detail.value) ? '' : 'operations-message--warning'}`}
+                        role="status"
+                      >
+                        Milestones total {formatMoney(milestoneTotal)} of the {formatMoney(detail.value)} contract value
+                        {milestoneTotal === Number(detail.value)
+                          ? '.'
+                          : `: ${formatMoney(Number(detail.value) - milestoneTotal)} is not yet in a milestone. They must add up to the value before the contract can close.`}
+                      </p>
+                    )}
                     {detail.milestones.map((item) => (
                       <div key={item.id} className="operations-task">
                         <LuCircleCheck size={21} />
                         <span>
                           <strong>{item.title}</strong>
                           <small>
-                            {dateLabel(item.due_date)} ·{' '}
+                            {dateLabel(item.due_date)}
+                            {item.amount ? ` · ${formatMoney(item.amount)}` : ''} ·{' '}
                             {item.obligation || 'No additional obligation'}
                           </small>
                           {item.completion_notes && <small>{item.completion_notes}</small>}
                         </span>
+                        {!readOnly && !item.completed_at && (milestonesChangeable || detail.status === 'APPROVED') && (
+                          <button
+                            type="button"
+                            className={buttonClass}
+                            aria-label={`Edit milestone ${item.title}`}
+                            onClick={() => begin({ kind: 'milestone', item: item.id })}
+                          >
+                            Edit
+                          </button>
+                        )}
+                        {!readOnly && milestonesChangeable && (
+                          <button
+                            type="button"
+                            className={buttonClass}
+                            aria-label={`Remove milestone ${item.title}`}
+                            onClick={() => void removeMilestone(item.id, item.title)}
+                          >
+                            Remove
+                          </button>
+                        )}
                         {item.completed_at ? (
                           <Status value="Completed" />
                         ) : detail.status === 'APPROVED' && !readOnly ? (
@@ -1405,17 +1517,31 @@ export function ContractOfficerWorkspace({
                     name="department"
                     label="Department"
                     value={
-                      editor.kind === 'edit' ? detail?.department : (suggested.department ?? '')
+                      editor.kind === 'edit' ? (detail?.department ?? '') : (suggested.department ?? '')
                     }
-                    required
+                    required={!(editor.kind === 'edit' && detail?.requisition && !detail.department)}
                   >
-                    <option value="">Select department</option>
+                    <option value="">{editor.kind === 'edit' && detail?.requisition && !detail.department ? 'No department (as on the request)' : 'Select department'}</option>
                     {departments.records.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
                       </option>
                     ))}
                   </Field>
+                  {choosesOfficer && (
+                    <Field
+                      name="contract_officer"
+                      label="Contract officer"
+                      value={detail?.contract_officer ?? ''}
+                    >
+                      <option value="">Not chosen yet</option>
+                      {officers.records.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </Field>
+                  )}
                   <Field
                     name="value"
                     label="Contract value (UGX)"
@@ -1478,24 +1604,56 @@ export function ContractOfficerWorkspace({
                   </p>
                 </>
               )}
-              {editor.kind === 'milestone' && (
+              {editor.kind === 'officer' && (
                 <>
-                  <Field name="title" label="Milestone title" required />
+                  <Field
+                    name="contract_officer"
+                    label="Contract officer"
+                    value={detail?.contract_officer ?? ''}
+                    required
+                  >
+                    <option value="">Choose a staff member</option>
+                    {officers.records.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Field>
+                  <p className="operations-message">
+                    They manage this contract: approval, milestones, evidence and closing. Choose someone
+                    other than the person who drafted it, so they can approve it.
+                  </p>
+                </>
+              )}
+              {editor.kind === 'milestone' && (
+                <Fragment key={editor.item ?? 'new'}>
+                  <Field name="title" label="Milestone title" value={editingMilestone?.title} required />
                   <Field
                     name="due_date"
                     label="Due date"
                     type="date"
+                    value={editingMilestone?.due_date}
                     min={detail?.start_date}
                     max={detail?.end_date}
                     required
                   />
                   <Field
+                    name="amount"
+                    label="Amount (UGX)"
+                    type="number"
+                    value={editingMilestone?.amount ?? ''}
+                    min="0.01"
+                    step="0.01"
+                    required={Boolean(detail?.requisition)}
+                  />
+                  <Field
                     name="obligation"
                     label="Supplier obligation / acceptance criteria"
                     type="textarea"
+                    value={editingMilestone?.obligation}
                     required
                   />
-                </>
+                </Fragment>
               )}
               {(editor.kind === 'document' || editor.kind === 'evidence') && (
                 <>
@@ -1565,7 +1723,7 @@ export function ContractOfficerWorkspace({
                   <option value="REJECTED">Reject</option>
                 </Field>
               )}
-              {['edit', 'action', 'change', 'review', 'complete'].includes(editor.kind) && (
+              {['edit', 'action', 'change', 'review', 'complete', 'officer'].includes(editor.kind) && (
                 <Field
                   name="reason"
                   label={editor.kind === 'complete' ? 'Completion evidence / notes' : 'Reason'}
@@ -1611,12 +1769,13 @@ export function ContractOfficerWorkspace({
                         : `${titleCase(editor.action || 'Record')} contract`
                       : {
                           edit: 'Save changes',
-                          milestone: 'Add milestone',
+                          milestone: editor.item ? 'Save milestone' : 'Add milestone',
                           document: 'Upload document',
                           evidence: 'Submit evidence',
                           change: 'Send change for review',
                           review: 'Record decision',
                           complete: 'Confirm completion',
+                          officer: 'Save contract officer',
                         }[editor.kind]}
               </button>
             </footer>

@@ -24,6 +24,15 @@ describe('nextProcurementStep', () => {
     expect(nextProcurementStep(record(), { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('rebid')] }).label).toBe('Track CFO decision');
   });
 
+  it('moves to the purchase order or contract once the CFO finalizes the award, even after a split committee', () => {
+    const closed = { ...none, solicitations: [solicitation('CLOSED')], evaluations: [evaluation('review')] };
+    expect(nextProcurementStep(record(), closed).label).toBe('Track CFO decision');
+    const awarded = record({ purchase_order_award: { award_id: 1 } } as Partial<RequisitionRecord>);
+    expect(nextProcurementStep(awarded, closed)).toMatchObject({ label: 'Create purchase order', page: 'Create Purchase Order', tone: 'action' });
+    const contract = record({ contract_award: { next_document: 'CONTRACT' } } as Partial<RequisitionRecord>);
+    expect(nextProcurementStep(contract, closed)).toMatchObject({ label: 'Prepare contract', page: 'Contracts' });
+  });
+
   it('sends single-source requests straight to the purchase order', () => {
     expect(nextProcurementStep(record({ single_source_purchase: { id: 1, supplier: 3, supplier_name: 'ChemLab', justification: 'Sole agent' } }), none).page).toBe('Create Purchase Order');
   });

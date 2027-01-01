@@ -31,6 +31,8 @@ export type CataloguePreviewRow = {
     code: string;
     description: string;
     is_active: boolean;
+    unit?: string;
+    unit_price?: string | number | null;
   };
 };
 

@@ -65,3 +65,8 @@ export function notificationRelatedConfigurationChangeId(
   const id = String(notification.related_id).trim();
   return /^\d+$/.test(id) ? id : null;
 }
+
+/** A recommendation (bid evaluation) waiting for the CFO to choose the supplier. */
+export function notificationIsAwardReview(notification: NotificationRecord): boolean {
+  return notification.related_type.trim().toLowerCase() === 'requisitions.bidevaluation';
+}

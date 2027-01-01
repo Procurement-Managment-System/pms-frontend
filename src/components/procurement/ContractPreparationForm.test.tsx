@@ -9,6 +9,13 @@ vi.mock('../../api/procurement/requisitionContracts.ts', () => ({
   requisitionContractsApi: { generate, addMilestone },
 }));
 
+vi.mock('../../hooks/useApiCollection.ts', () => ({
+  useApiCollection: () => ({ records: [{ id: 7, name: 'Grace Officer' }], loading: false, error: '' }),
+}));
+
+const chooseOfficer = () =>
+  fireEvent.change(screen.getByRole('combobox', { name: 'Contract officer' }), { target: { value: '7' } });
+
 const record = {
   id: 142,
   title: 'Science lab refurbishment',
@@ -61,6 +68,7 @@ it('creates the draft contract from the service lines, then adds its milestones'
   type('Amount (UGX)', '3000000');
   const signed = new File(['signed'], 'contract.pdf', { type: 'application/pdf' });
   await userEvent.upload(screen.getByLabelText(/Signed contract document/), signed);
+  chooseOfficer();
   await userEvent.click(screen.getByRole('button', { name: 'Review contract' }));
   expect(screen.getByText('Matches the estimated total')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Generate contract' }));
@@ -71,6 +79,7 @@ it('creates the draft contract from the service lines, then adds its milestones'
     start_date: '2027-01-11',
     end_date: '2027-02-26',
     obligations: 'Test certificate on completion.',
+    contract_officer: 7,
     file: signed,
   });
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: 34, reference: 'CT-2026-00034' }, []));
@@ -91,6 +100,7 @@ it('reports a milestone the backend refuses after the contract is saved', async 
   type('Due date', '2027-02-05');
   type('Amount (UGX)', '3000000');
   await userEvent.upload(screen.getByLabelText(/Signed contract document/), new File(['x'], 'c.pdf'));
+  chooseOfficer();
   await userEvent.click(screen.getByRole('button', { name: 'Review contract' }));
   await userEvent.click(screen.getByRole('button', { name: 'Generate contract' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(
@@ -108,6 +118,7 @@ it('rejects milestones due outside the contract period', async () => {
   type(/^Milestone 1/, 'Rewiring');
   type('Due date', '2027-03-30');
   type('Amount (UGX)', '3000000');
+  chooseOfficer();
   await userEvent.click(screen.getByRole('button', { name: 'Review contract' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Each milestone must be due within the contract period.');
   expect(screen.queryByRole('button', { name: 'Generate contract' })).not.toBeInTheDocument();
