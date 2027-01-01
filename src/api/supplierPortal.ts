@@ -67,6 +67,17 @@ export interface SupplierAward {
   finalized_at?: string | null; outcome?: string; purchase_order?: { id: number; reference: string; status: string } | null;
 }
 
+export interface SupplierContract {
+  id: number; reference: string; title: string; kind: string; value: string; currency: string;
+  start_date: string; end_date: string; notice_days: number; description: string; obligations: string;
+  /** APPROVED, CLOSED or TERMINATED: a supplier never sees a contract before it is approved. */
+  status: string; display_status: string;
+  requisition: number | null; award: number | null; award_reference: string | null;
+  milestones: Array<{ id: number; title: string; due_date: string; obligation: string; amount: string | null; completed_at: string | null }>;
+  documents: Array<{ id: number; title: string; uploaded_at: string }>;
+  supplier_acknowledged_at: string | null; supplier_acknowledgement_note: string;
+}
+
 export interface SupplierClarification {
   id: number; question: string; asked_at: string; answer: string; answered_at: string | null;
   published_at: string | null; shared_with_all_invitees: boolean;
@@ -94,6 +105,10 @@ export const supplierPortalApi = {
   purchaseOrder: (id: number, signal?: AbortSignal) => request<SupplierPurchaseOrder>(`/api/suppliers/me/purchase-orders/${id}/`, { signal }),
   acknowledgePurchaseOrder: (id: number, note = '') => request<SupplierPurchaseOrder>(`/api/suppliers/me/purchase-orders/${id}/acknowledge/`, { method: 'POST', body: JSON.stringify({ note }) }),
   disputePurchaseOrder: (id: number, reason: string) => request<SupplierPurchaseOrder>(`/api/suppliers/me/purchase-orders/${id}/dispute/`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  contracts: (signal?: AbortSignal) => request<SupplierContract[]>('/api/suppliers/me/contracts/', { signal }),
+  contract: (id: number, signal?: AbortSignal) => request<SupplierContract>(`/api/suppliers/me/contracts/${id}/`, { signal }),
+  acknowledgeContract: (id: number, note = '') => request<SupplierContract>(`/api/suppliers/me/contracts/${id}/acknowledge/`, { method: 'POST', body: JSON.stringify({ note }) }),
+  contractDocumentPath: (id: number, documentId: number) => `/api/suppliers/me/contracts/${id}/documents/${documentId}/download/`,
   awards: (signal?: AbortSignal) => listRecords<SupplierAward>('/api/suppliers/me/awards/', signal),
   award: (id: number, signal?: AbortSignal) => request<SupplierAward>(`/api/suppliers/me/awards/${id}/`, { signal }),
   deliveryUpdates: (orderId: number, signal?: AbortSignal) => listRecords<Record<string, unknown>>(`/api/suppliers/me/purchase-orders/${orderId}/delivery-updates/`, signal),

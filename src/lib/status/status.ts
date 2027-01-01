@@ -115,6 +115,13 @@ export const supplierAwardStatus = lookup({
   Active: { label: 'Active', tone: 'success' },
   'Expiring Soon': { label: 'Expiring soon', tone: 'warning' },
   Completed: { label: 'Completed', tone: 'neutral' },
+  'Not Awarded': { label: 'Not awarded', tone: 'neutral' },
+  Scheduled: { label: 'Scheduled', tone: 'info' },
+  'Expiring soon': { label: 'Expiring soon', tone: 'warning' },
+  Expired: { label: 'Expired', tone: 'neutral' },
+  Closed: { label: 'Closed', tone: 'neutral' },
+  Terminated: { label: 'Terminated', tone: 'danger' },
+  'Awaiting acknowledgement': { label: 'Awaiting your acknowledgement', tone: 'warning' },
 });
 
 /** Supplier portal: deliveries. */

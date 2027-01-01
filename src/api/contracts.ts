@@ -14,8 +14,14 @@ export type ContractRecord = {
   title: string;
   supplier: number;
   supplier_name: string;
-  department: number;
-  department_name: string;
+  department: number | null;
+  department_name: string | null;
+  /** The person chosen to manage this contract, when procurement has chosen one. */
+  contract_officer?: number | null;
+  contract_officer_name?: string | null;
+  /** When the supplier acknowledged the approved contract in the supplier portal. */
+  supplier_acknowledged_at?: string | null;
+  supplier_acknowledgement_note?: string;
   kind: string;
   value: string;
   currency: string;
@@ -131,6 +137,13 @@ export const contractsApi = {
       method: 'POST',
       body: body instanceof FormData ? body : JSON.stringify(body),
     }),
+  editMilestone: (id: number, item: number, body: Record<string, unknown>) =>
+    request<ContractMilestone>(`/api/contracts/${id}/milestones/${item}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  removeMilestone: (id: number, item: number) =>
+    request(`/api/contracts/${id}/milestones/${item}/`, { method: 'DELETE' }),
   review: (id: number, resource: string, item: number, body: Record<string, unknown>) =>
     request(`/api/contracts/${id}/${resource}/${item}/actions/`, {
       method: 'POST',
