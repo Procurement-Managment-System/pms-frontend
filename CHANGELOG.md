@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02
+
+- PMS keeps the workspace mounted and pauses interaction during session outages. Automatic checks resume the workspace after verification. Chromium tests cover retained input, retry and expired access.
+
 ## 2026-12-30
 
 - Procurement can track competitive recommendations and award outcomes. The CFO reviews officer and committee results per tender in Supplier awards, sees submitted members and chooses the supplier. Direct responses retain their existing order and contract options.

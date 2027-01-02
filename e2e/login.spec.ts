@@ -238,3 +238,28 @@ test('a hung initial session request offers a bounded retry', async ({ page }) =
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to PMS' })).toBeVisible();
 });
+
+test('session outage pauses the workspace and retries without losing input', async ({ page }) => {
+  await page.clock.install();
+  let outage = false;
+  await page.route('**/api/**', route => route.fulfill({ json: [] }));
+  await page.route('**/api/auth/session/', route => outage
+    ? route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+    : route.fulfill({ json: {
+      authenticated: true,
+      user: { id: '1', name: 'Finance user', email: '', roles: ['Finance'], workspaces: ['finance'] },
+    } }));
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: 'Find a page' }).first();
+  await input.fill('budget');
+  outage = true;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const pause = page.getByRole('dialog', { name: /Reconnecting to PMS/ });
+  await expect(pause).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(pause).toBeVisible();
+  outage = false;
+  await page.clock.fastForward(5100);
+  await expect(pause).toHaveCount(0);
+  await expect(input).toHaveValue('budget');
+});
