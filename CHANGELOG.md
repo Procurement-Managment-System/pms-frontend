@@ -2,6 +2,8 @@
 
 ## 2027-01-02
 
+- Render uses a built frontend and proxies session and API requests through the frontend origin. Local Compose selects the Vite development stage.
+
 - PMS keeps the workspace mounted and pauses interaction during session outages. Automatic checks resume the workspace after verification. Chromium tests cover retained input, retry and expired access.
 
 ## 2026-12-30

@@ -1,0 +1,28 @@
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:10000} {
+	encode gzip zstd
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+
+	# Keep HttpOnly cookies and the OAuth callback on the frontend origin.
+	route {
+		rewrite /auth/callback /api/auth/callback/
+		uri /backend/* strip_prefix /backend
+		@django path /api/* /auth/* /admin/* /static/* /healthz
+		reverse_proxy @django https://{$PMS_RENDER_API_HOST:pms-backend-wb0r.onrender.com} {
+			header_up Host {upstream_hostport}
+			header_up X-Forwarded-Proto https
+		}
+		root * /srv
+		try_files {path} /index.html
+		header /index.html Cache-Control no-cache
+		file_server
+	}
+}
