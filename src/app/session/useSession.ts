@@ -42,20 +42,29 @@ export function useSession({ skip }: { skip: boolean }) {
     if (skip) return;
 
     let pending: AbortController | undefined;
+    let retryTimer: number | undefined;
+    let failures = 0;
     clearSignInError();
 
+    function failedCheck() {
+      setUnavailable(true);
+      setChecked(true);
+      const delay = Math.min(4000 * 2 ** failures++, 30000);
+      retryTimer = window.setTimeout(() => {
+        retryTimer = undefined;
+        visibilityChanged();
+      }, delay + Math.random() * 1000);
+    }
+
     async function checkSession() {
-      if (pending) return; // Visibility and periodic checks share one request.
+      if (pending || retryTimer !== undefined) return;
       const controller = new AbortController();
       pending = controller;
-      let timedOut = false;
       const timeout = window.setTimeout(() => {
         if (pending !== controller) return;
-        timedOut = true;
         controller.abort();
         pending = undefined;
-        setUnavailable(true);
-        setChecked(true);
+        failedCheck();
       }, SESSION_CHECK_TIMEOUT);
 
       try {
@@ -64,6 +73,7 @@ export function useSession({ skip }: { skip: boolean }) {
           cache: 'no-store',
         });
         if (controller.signal.aborted) return;
+        failures = 0;
         setSsoEnabled(Boolean(session.ssoEnabled));
         if (hasSession.current && !session.authenticated) setMessage(SESSION_EXPIRED_MESSAGE);
         if (session.authenticated) setMessage('');
@@ -71,15 +81,17 @@ export function useSession({ skip }: { skip: boolean }) {
         setUser(session.authenticated ? session.user : null);
         setUnavailable(false);
       } catch {
-        if (!controller.signal.aborted) setUnavailable(true);
+        if (!controller.signal.aborted) failedCheck();
       } finally {
         window.clearTimeout(timeout);
         if (pending === controller) pending = undefined;
-        if (!controller.signal.aborted || timedOut) setChecked(true);
+        if (!controller.signal.aborted) setChecked(true);
       }
     }
 
     function sessionExpired() {
+      window.clearTimeout(retryTimer);
+      retryTimer = undefined;
       pending?.abort();
       pending = undefined;
       hasSession.current = false;
@@ -91,7 +103,8 @@ export function useSession({ skip }: { skip: boolean }) {
 
     function pageShown(event: PageTransitionEvent) {
       if (!event.persisted) return;
-      setChecked(false);
+      if (hasSession.current) setUnavailable(true);
+      else setChecked(false);
       void checkSession();
     }
 
@@ -108,6 +121,7 @@ export function useSession({ skip }: { skip: boolean }) {
     void checkSession();
 
     return () => {
+      window.clearTimeout(retryTimer);
       window.clearInterval(recheck);
       pending?.abort();
       window.removeEventListener(SESSION_EXPIRED_EVENT, sessionExpired);
@@ -124,7 +138,7 @@ export function useSession({ skip }: { skip: boolean }) {
   }
 
   function retry() {
-    setChecked(false);
+    if (!hasSession.current) setChecked(false);
     setAttempt((value) => value + 1);
   }
 

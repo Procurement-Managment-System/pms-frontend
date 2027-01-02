@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState } from 'react';
+import { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { setActiveWorkspace } from './api/client.ts';
 import { workspaceProfiles, type AccessProfile } from './access/roleProfiles.ts';
 import { SessionWorkspaceContext } from './access/CurrentSessionContext.ts';
@@ -46,7 +46,7 @@ export default function App() {
     );
   }
 
-  if (session.unavailable) {
+  if (session.unavailable && !session.user) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-brand-50 p-4 text-center text-brand-950">
         <p role="alert">PMS could not check your session right now.</p>
@@ -119,7 +119,25 @@ export default function App() {
           <AdminApp key={access.id} authenticatedAccess={access} sessionUser={user} />
         )}
         {access.id === 'reviewer' && <ToastViewport />}
+        {session.unavailable && <SessionRecovery retry={session.retry} />}
       </CatalogueCartProvider>
     </SessionWorkspaceContext.Provider>
+  );
+}
+
+// A native modal also pauses interaction with forms rendered in portals.
+function SessionRecovery({ retry }: { retry: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog ref={ref} aria-labelledby="session-recovery" onCancel={(event) => event.preventDefault()}
+      className="m-auto max-w-sm rounded-xl bg-white p-5 text-sm text-brand-950 shadow-lg backdrop:bg-black/20 dark:bg-gray-900 dark:text-white">
+      <p id="session-recovery" role="status">Reconnecting to PMS. Your work is paused while we verify your session.</p>
+      <button type="button" className="mt-3 underline" onClick={retry}>Try again</button>
+    </dialog>
   );
 }
